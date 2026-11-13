@@ -745,7 +745,7 @@
     <string name="rd_err_target_switch_unsupported">لا يمكن لهذه الجلسة تبديل شاشات العرض أثناء البث. أوقف البث، ثم ابدأه مجدداً على الشاشة التي تريدها.</string>
     <string name="rd_err_runtime_unavailable">سطح المكتب البعيد غير متاح على جهاز الكمبيوتر الخاص بك حالياً. يعني هذا عادةً أن RemEx على جهاز الكمبيوتر يحتاج إلى تحديث، أو أنه يعمل بدون المكونات التي يتطلبها سطح المكتب البعيد.</string>
     <string name="rd_err_input_unavailable">جهاز الكمبيوتر الخاص بك لا يقبل إدخال لوحة المفاتيح أو الماوس. ربما تم رفض مطالبة الإذن على الكمبيوتر - انقر فوق \"طلب مرة أخرى\" ليتم عرضها هناك مرة أخرى. لا يزال بإمكانك رؤية الشاشة.</string>
-    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. Tap Start to view it again.</string>
     <string name="rd_input_retry_button">اطلب مجدداً</string>
     <string name="rd_input_retry_sent">تم إرسال الطلب إلى جهاز الكمبيوتر الخاص بك مرة أخرى — يرجى قبول المطالبة هناك.</string>
     <string name="rd_err_connect_timeout">لم يستجب جهاز الكمبيوتر الخاص بك في %1$s. تأكد من أنه قيد التشغيل ومتصل بنفس شبكة Wi-Fi المتصل بها هذا الهاتف، ثم حاول مرة أخرى.</string>

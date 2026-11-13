@@ -710,7 +710,7 @@
     <string name="rd_err_target_switch_unsupported">Cette session ne peut pas changer d’écran pendant la diffusion. Arrêtez le flux, puis relancez-le sur l’écran voulu.</string>
     <string name="rd_err_runtime_unavailable">Le bureau à distance n’est pas disponible sur votre PC pour le moment. Cela signifie généralement que RemEx doit être mis à jour sur le PC, ou qu’il lui manque les composants nécessaires.</string>
     <string name="rd_err_input_unavailable">Votre PC n’accepte pas les entrées clavier ou souris. Une invite d’autorisation a peut-être été refusée sur le PC — appuyez sur Redemander pour qu’elle s’affiche à nouveau là-bas. Vous pouvez toujours voir l’écran.</string>
-    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. Tap Start to view it again.</string>
     <string name="rd_input_retry_button">Redemander</string>
     <string name="rd_input_retry_sent">Votre PC a été sollicité de nouveau — acceptez l’invite là-bas.</string>
     <string name="rd_err_connect_timeout">Votre PC à l’adresse %1$s n’a pas répondu. Vérifiez qu’il est allumé et connecté au même réseau Wi‑Fi que ce téléphone, puis réessayez.</string>

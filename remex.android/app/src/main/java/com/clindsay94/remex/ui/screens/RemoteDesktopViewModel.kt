@@ -67,8 +67,9 @@ private object DesktopErrorCodes {
     const val INPUT_UNAVAILABLE = "input_unavailable"
 
     /**
-     * The PC user pressed Stop, and the PC refuses our streams for a minute (RemEx-vvzv5). Final:
-     * matched by [isStoppedByHostError] before the reconnecting path.
+     * The PC user pressed Stop (RemEx-vvzv5). Final: matched by [isStoppedByHostError] before the
+     * reconnecting path. Because we advertise `supportsStopNotice`, the PC tells us in-band and does
+     * not hold our next start.
      */
     const val STOPPED_BY_HOST = "stopped_by_host"
 }
@@ -1139,10 +1140,10 @@ class RemoteDesktopViewModel(application: Application) : AndroidViewModel(applic
                     return@collect
                 }
 
-                // The PC user pressed Stop (RemEx-vvzv5). Retrying would undo that, and every retry
-                // inside the PC's one-minute hold is refused with this same code, so end exactly as a
-                // manual stop does: no reconnect, and the native stop flag keeps input from quietly
-                // reopening the stream. A later manual start resets the budget as usual.
+                // The PC user pressed Stop (RemEx-vvzv5). Retrying would undo that, so end exactly as
+                // a manual stop does: no reconnect, and the native stop flag keeps input from quietly
+                // reopening the stream. The message is set AFTER stopStreaming so the stop cannot clear
+                // it; the next manual start clears it and resets the reconnect budget as usual.
                 if (isStoppedByHostError(errorText)) {
                     Log.i(TAG, "The PC stopped the screen view.")
                     stopStreaming()
@@ -2404,6 +2405,9 @@ class RemoteDesktopViewModel(application: Application) : AndroidViewModel(applic
                         put("supportsCursorShape", true)
                         // RD-E: receive cursor position as a binary packet (no JSON/GC at 60–90 Hz).
                         put("supportsBinaryCursor", true)
+                        // We treat stopped_by_host as final (isStoppedByHostError), so the PC tells us
+                        // in-band and skips the one-minute hold it keeps for retrying clients (RemEx-vvzv5).
+                        put("supportsStopNotice", true)
                     }
             )
             val option = selectedDisplayOption()

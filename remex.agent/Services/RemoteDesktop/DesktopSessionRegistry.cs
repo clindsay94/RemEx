@@ -38,7 +38,7 @@ public sealed class DesktopSessionRegistry : IDesktopViewerSource
     // Viewers keyed by the session's CTS reference, not clientId, so a superseded session's drain
     // cannot remove the viewer its replacement reported. At most one per clientId.
     private readonly object _viewerGate = new();
-    private readonly List<(CancellationTokenSource Cts, DesktopViewer Viewer)> _viewers = [];
+    private readonly List<(CancellationTokenSource Cts, DesktopViewer Viewer, bool SupportsStopNotice)> _viewers = [];
     private volatile IReadOnlyList<DesktopViewer> _viewerSnapshot = [];
 
     private readonly TimeProvider _time;
@@ -46,13 +46,22 @@ public sealed class DesktopSessionRegistry : IDesktopViewerSource
     // clientId -> when the Stop hold ends. In memory only: a restart forgets every hold.
     private readonly ConcurrentDictionary<string, DateTimeOffset> _stopHolds = new(StringComparer.Ordinal);
 
+    private readonly ConditionalWeakTable<CancellationTokenSource, DesktopStopNotice> _stopNotices = new();
+
+    // Clients that have advertised supportsStopNotice this process lifetime, so a later start that
+    // carries no capabilities cannot drop a capable phone back onto the held path.
+    private readonly ConcurrentDictionary<string, bool> _stopNoticeClients = new(StringComparer.Ordinal);
+
+    /// <summary>How long Stop waits for the handler to deliver the in-band notice before cancelling.</summary>
+    public static readonly TimeSpan StopNoticeTimeout = TimeSpan.FromSeconds(1);
+
     // The capture target is host-wide and outlives sessions, so a start that names none keeps this one.
     private readonly object _targetGate = new();
     private DesktopCaptureTarget? _lastReportedTarget;
 
     /// <summary>
-    /// How long a Stop from the PC refuses that phone's new streams. The phone retries any dropped
-    /// stream by itself, so without the hold Stop is undone a few seconds later.
+    /// How long a Stop from the PC refuses the new streams of a phone that was not told in-band. Such a
+    /// phone retries any dropped stream by itself, so without the hold Stop is undone a few seconds later.
     /// </summary>
     public static readonly TimeSpan StopHold = TimeSpan.FromSeconds(60);
 
@@ -87,6 +96,7 @@ public sealed class DesktopSessionRegistry : IDesktopViewerSource
         var newCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var newDrain = new TaskCompletionSource();
         _drainSignals.Add(newCts, newDrain);
+        _stopNotices.Add(newCts, new DesktopStopNotice());
 
         // Snapshot the old CTS, then atomically replace it.
         _activeSessions.TryGetValue(registryKey, out var priorCts);
@@ -137,16 +147,68 @@ public sealed class DesktopSessionRegistry : IDesktopViewerSource
         CancelRegisteredSessionAsync(clientId, "pairing revoked");
 
     /// <summary>
-    /// Ends one phone's screen stream because the user clicked Stop on the PC (RemEx-vvzv5), and
-    /// refuses that phone's new streams for <see cref="StopHold"/>. The pairing and the <c>/ws</c>
-    /// session are untouched, and the viewer leaves <see cref="Snapshot"/> when the loop drains, not here.
+    /// Ends one phone's screen stream because the user clicked Stop on the PC (RemEx-vvzv5). The
+    /// pairing and the <c>/ws</c> session are untouched, and the viewer leaves <see cref="Snapshot"/>
+    /// when the loop drains, not here.
     /// </summary>
-    /// <remarks>The hold is set before the cancel, so a reconnect racing it is refused too.</remarks>
-    public Task<bool> StopViewerAsync(string clientId)
+    /// <remarks>
+    /// <para>
+    /// A streaming session is told in-band first (<see cref="DesktopStopNotice"/>), and gets up to
+    /// <see cref="StopNoticeTimeout"/> to end by itself before the cancel below, which stays as the fallback.
+    /// </para>
+    /// <para>
+    /// The <see cref="StopHold"/> is set before anything else, so a reconnect racing this is refused,
+    /// and lifted only when the viewer advertised <c>supportsStopNotice</c> AND the notice was delivered:
+    /// that phone will not retry, and its user's own Start right after must work. Any other phone keeps
+    /// the hold, because it retries a dropped stream on its own.
+    /// </para>
+    /// </remarks>
+    public async Task<bool> StopViewerAsync(string clientId)
     {
-        if (!string.IsNullOrWhiteSpace(clientId))
-            _stopHolds[clientId] = _time.GetUtcNow() + StopHold;
-        return CancelRegisteredSessionAsync(clientId, "stopped from the PC");
+        if (string.IsNullOrWhiteSpace(clientId)) return false;
+
+        var until = _time.GetUtcNow() + StopHold;
+        _stopHolds[clientId] = until;
+
+        var stoppedInBand = false;
+        if (_activeSessions.TryGetValue(clientId, out var cts)
+            && _stopNotices.TryGetValue(cts, out var notice)
+            && notice.IsListening)
+        {
+            // Read before the request: the row leaves with the drain the request causes.
+            var capable = ViewerSupportsStopNotice(cts);
+            await notice.RequestAsync();
+            if (_drainSignals.TryGetValue(cts, out var drain))
+                await Task.WhenAny(drain.Task, Task.Delay(StopNoticeTimeout, _time));
+
+            stoppedInBand = notice.Delivered;
+            if (stoppedInBand && capable)
+                _stopHolds.TryRemove(new KeyValuePair<string, DateTimeOffset>(clientId, until));
+        }
+
+        var cancelled = await CancelRegisteredSessionAsync(clientId, "stopped from the PC");
+        return stoppedInBand || cancelled;
+    }
+
+    /// <summary>The in-band Stop for the session owning <paramref name="ownedCts"/>; the handler listens on it.</summary>
+    public DesktopStopNotice StopNoticeFor(CancellationTokenSource ownedCts)
+    {
+        ArgumentNullException.ThrowIfNull(ownedCts);
+        return _stopNotices.GetValue(ownedCts, _ => new DesktopStopNotice());
+    }
+
+    // A session that never reported viewing is treated as one that would retry.
+    private bool ViewerSupportsStopNotice(CancellationTokenSource cts)
+    {
+        lock (_viewerGate)
+        {
+            foreach (var entry in _viewers)
+            {
+                if (ReferenceEquals(entry.Cts, cts)) return entry.SupportsStopNotice;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -264,14 +326,20 @@ public sealed class DesktopSessionRegistry : IDesktopViewerSource
     /// Ignored for a blank id and for a session that is no longer the one registered for that client,
     /// so a superseded loop cannot re-add itself. The capture target is host-wide, not per session
     /// (one phone's switch moves every stream), so the reported target applies to every viewer.
+    /// <paramref name="supportsStopNotice"/> is the session's <c>supportsStopNotice</c>; once a client
+    /// has advertised it, it counts for that client's later sessions too.
     /// </remarks>
     public void ReportViewing(
         CancellationTokenSource ownedCts, string clientId, string? deviceName,
-        DesktopCaptureMode captureMode, IReadOnlyList<DesktopDisplayInfo> displays)
+        DesktopCaptureMode captureMode, IReadOnlyList<DesktopDisplayInfo> displays,
+        bool supportsStopNotice = false)
     {
         ArgumentNullException.ThrowIfNull(ownedCts);
         ArgumentNullException.ThrowIfNull(displays);
         if (string.IsNullOrWhiteSpace(clientId)) return;
+
+        if (supportsStopNotice) _stopNoticeClients[clientId] = true;
+        else supportsStopNotice = _stopNoticeClients.ContainsKey(clientId);
 
         var displaysCopy = displays.ToArray();
         bool changed;
@@ -289,11 +357,11 @@ public sealed class DesktopSessionRegistry : IDesktopViewerSource
 
             var index = _viewers.FindIndex(v => ReferenceEquals(v.Cts, ownedCts));
             var viewer = new DesktopViewer(clientId, deviceName, captureMode, displaysCopy);
-            if (index >= 0) _viewers[index] = (ownedCts, viewer);
-            else _viewers.Add((ownedCts, viewer));
+            if (index >= 0) _viewers[index] = (ownedCts, viewer, supportsStopNotice);
+            else _viewers.Add((ownedCts, viewer, supportsStopNotice));
 
             for (var i = 0; i < _viewers.Count; i++)
-                _viewers[i] = (_viewers[i].Cts, _viewers[i].Viewer with { CaptureMode = captureMode, Displays = displaysCopy });
+                _viewers[i] = _viewers[i] with { Viewer = _viewers[i].Viewer with { CaptureMode = captureMode, Displays = displaysCopy } };
 
             PublishSnapshotLocked();
             changed = !DesktopViewing.SameViewers(before, _viewerSnapshot);

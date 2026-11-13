@@ -883,17 +883,18 @@ public static class HostBootstrapper
 
                 // The PC's watching indicator (RemEx-vvzv5). Gated on loopback, not on a blank id:
                 // loopback can arrive with a blank or an unpaired id, and is never a phone.
-                Action<Remex.Core.Models.DesktopCaptureTarget?>? onViewingTarget = null;
+                Action<Remex.Core.Models.DesktopCaptureTarget?, bool>? onViewingTarget = null;
                 if (!isLoopbackDesktop)
                 {
                     var viewerCapture = context.RequestServices.GetRequiredService<IScreenCaptureService>();
                     var ownerDirectory = context.RequestServices
                         .GetRequiredService<Remex.Agent.Services.Routines.IRoutineOwnerDirectory>();
-                    onViewingTarget = target =>
+                    onViewingTarget = (target, supportsStopNotice) =>
                     {
                         var (captureMode, displays) = Remex.Agent.Services.RemoteDesktop.DesktopViewerDisplays.Resolve(
                             registry.ResolveReportedTarget(target), viewerCapture.GetDisplayCatalog());
-                        registry.ReportViewing(sessionCts, clientId, ownerDirectory.DisplayName(clientId), captureMode, displays);
+                        registry.ReportViewing(
+                            sessionCts, clientId, ownerDirectory.DisplayName(clientId), captureMode, displays, supportsStopNotice);
                     };
                 }
 
@@ -910,7 +911,7 @@ public static class HostBootstrapper
 
                 // Pass sessionCts.Token (not context.RequestAborted) so the registry
                 // can cancel this loop independently of the HTTP connection lifetime.
-                await handler.HandleAsync(ws, sessionCts.Token);
+                await handler.HandleAsync(ws, sessionCts.Token, registry.StopNoticeFor(sessionCts));
             }
             finally
             {

@@ -709,7 +709,7 @@
     <string name="rd_err_target_switch_unsupported">ਸਟ੍ਰੀਮਿੰਗ ਦੌਰਾਨ ਇਹ ਸੈਸ਼ਨ ਡਿਸਪਲੇਅ ਨਹੀਂ ਬਦਲ ਸਕਦਾ। ਸਟ੍ਰੀਮ ਨੂੰ ਰੋਕੋ, ਫਿਰ ਇਸਨੂੰ ਉਸ ਡਿਸਪਲੇਅ \'ਤੇ ਦੁਬਾਰਾ ਸ਼ੁਰੂ ਕਰੋ ਜੋ ਤੁਸੀਂ ਚਾਹੁੰਦੇ ਹੋ।</string>
     <string name="rd_err_runtime_unavailable">ਰਿਮੋਟ ਡੈਸਕਟਾਪ ਇਸ ਸਮੇਂ ਤੁਹਾਡੇ PC \'ਤੇ ਉਪਲਬਧ ਨਹੀਂ ਹੈ। ਇਸਦਾ ਆਮ ਤੌਰ \'ਤੇ ਮਤਲਬ ਹੈ ਕਿ PC \'ਤੇ RemEx ਨੂੰ ਅਪਡੇਟ ਕਰਨ ਦੀ ਲੋੜ ਹੈ, ਜਾਂ ਇਹ ਉਹਨਾਂ ਕੰਪੋਨੈਂਟਸ ਤੋਂ ਬਿਨਾਂ ਚੱਲ ਰਿਹਾ ਹੈ ਜਿਨ੍ਹਾਂ ਦੀ ਰਿਮੋਟ ਡੈਸਕਟਾਪ ਨੂੰ ਲੋੜ ਹੁੰਦੀ ਹੈ।</string>
     <string name="rd_err_input_unavailable">ਤੁਹਾਡਾ PC ਕੀਬੋਰਡ ਜਾਂ ਮਾਊਸ ਇਨਪੁਟ ਸਵੀਕਾਰ ਨਹੀਂ ਕਰ ਰਿਹਾ ਹੈ। PC \'ਤੇ ਇੱਕ ਅਨੁਮਤੀ ਪ੍ਰੋਂਪਟ ਨੂੰ ਸ਼ਾਇਦ ਅਸਵੀਕਾਰ ਕਰ ਦਿੱਤਾ ਗਿਆ ਹੋਵੇਗਾ — ਇਸਨੂੰ ਉੱਥੇ ਦੁਬਾਰਾ ਦਿਖਾਉਣ ਲਈ \'ਦੁਬਾਰਾ ਪੁੱਛੋ\' \'ਤੇ ਟੈਪ ਕਰੋ। ਤੁਸੀਂ ਅਜੇ ਵੀ ਸਕ੍ਰੀਨ ਦੇਖ ਸਕਦੇ ਹੋ।</string>
-    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. Tap Start to view it again.</string>
     <string name="rd_input_retry_button">ਦੁਬਾਰਾ ਪੁੱਛੋ</string>
     <string name="rd_input_retry_sent">ਤੁਹਾਡੇ PC ਨੂੰ ਦੁਬਾਰਾ ਪੁੱਛਿਆ ਗਿਆ ਹੈ — ਉੱਥੇ ਪ੍ਰੋਂਪਟ ਨੂੰ ਸਵੀਕਾਰ ਕਰੋ।</string>
     <string name="rd_err_connect_timeout">%1$s \'ਤੇ ਤੁਹਾਡੇ PC ਨੇ ਜਵਾਬ ਨਹੀਂ ਦਿੱਤਾ। ਯਕੀਨੀ ਬਣਾਓ ਕਿ ਇਹ ਜਾਗ ਰਿਹਾ ਹੈ ਅਤੇ ਇਸ ਫ਼ੋਨ ਵਾਂਗ ਹੀ Wi-Fi ਨੈੱਟਵਰਕ ਨਾਲ ਜੁੜਿਆ ਹੋਇਆ ਹੈ, ਫਿਰ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>

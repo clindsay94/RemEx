@@ -700,7 +700,7 @@
     <string name="rd_err_target_switch_unsupported">เซสชันนี้ไม่สามารถสลับหน้าจอในขณะสตรีมได้ โปรดหยุดการสตรีม แล้วเริ่มใหม่อีกครั้งบนหน้าจอที่คุณต้องการ</string>
     <string name="rd_err_runtime_unavailable">ขณะนี้รีโมทเดสก์ท็อปไม่พร้อมใช้งานบนพีซีของคุณ โดยปกติแล้วหมายความว่า RemEx บนพีซีจำเป็นต้องได้รับการอัปเดต หรือกำลังทำงานโดยไม่มีส่วนประกอบที่รีโมทเดสก์ท็อปต้องการ</string>
     <string name="rd_err_input_unavailable">พีซีของคุณไม่ยอมรับการป้อนข้อมูลจากแป้นพิมพ์หรือเมาส์ อาจมีการปฏิเสธคำขอสิทธิ์บนพีซี ให้แตะ \"ถามอีกครั้ง\" เพื่อให้แสดงคำขออีกครั้ง คุณยังคงสามารถดูหน้าจอได้</string>
-    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. Tap Start to view it again.</string>
     <string name="rd_input_retry_button">ถามอีกครั้ง</string>
     <string name="rd_input_retry_sent">ขอให้พีซีของคุณอีกครั้ง — ยอมรับข้อความแจ้งเตือนที่นั่น</string>
     <string name="rd_err_connect_timeout">พีซีของคุณที่ %1$s ไม่ตอบรับ โปรดตรวจสอบให้แน่ใจว่าเปิดเครื่องอยู่และเชื่อมต่อกับเครือข่าย Wi-Fi เดียวกันกับโทรศัพท์เครื่องนี้ จากนั้นลองใหม่อีกครั้ง</string>

@@ -700,7 +700,7 @@
     <string name="rd_err_target_switch_unsupported">Phiên này không thể chuyển đổi màn hình khi đang phát trực tuyến. Hãy dừng phát trực tuyến, sau đó bắt đầu lại trên màn hình bạn muốn.</string>
     <string name="rd_err_runtime_unavailable">Máy tính từ xa hiện không khả dụng trên PC của bạn. Điều này thường có nghĩa là RemEx trên PC cần được cập nhật, hoặc nó đang chạy mà thiếu các thành phần mà máy tính từ xa yêu cầu.</string>
     <string name="rd_err_input_unavailable">PC của bạn không chấp nhận đầu vào từ bàn phím hoặc chuột. Lời nhắc cấp quyền trên PC có thể đã bị từ chối — hãy nhấn \"Hỏi lại\" để hiển thị lại lời nhắc đó. Bạn vẫn có thể xem màn hình.</string>
-    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. Tap Start to view it again.</string>
     <string name="rd_input_retry_button">Hỏi lại</string>
     <string name="rd_input_retry_sent">Đã gửi yêu cầu lại tới PC của bạn — hãy chấp nhận lời nhắc ở đó.</string>
     <string name="rd_err_connect_timeout">PC của bạn tại %1$s không phản hồi. Hãy đảm bảo PC đang bật và kết nối cùng mạng Wi-Fi với điện thoại này, sau đó thử lại.</string>

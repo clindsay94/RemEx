@@ -709,7 +709,7 @@
     <string name="rd_err_target_switch_unsupported">Le seshini ayikwazi ukushintsha izibonisi ngenkathi isakaza. Misa ukusakaza, bese uqala futhi esibonisini osifunayo.</string>
     <string name="rd_err_runtime_unavailable">Ideskithophu ekude ayitholakali ku-PC yakho njengamanje. Lokhu kuvame ukusho ukuthi i-RemEx ku-PC idinga ukubuyekezwa, noma isebenza ngaphandle kwezingxenye ezidingwa yideskithophu ekude.</string>
     <string name="rd_err_input_unavailable">I-PC yakho ayikwamukeli ukufakwa kwekhibhodi noma kwegundane. Kungenzeka ukuthi imvume eceliwe ku-PC inqatshiwe — thepha u-Cela futhi ukuze iboniswe lapho futhi. Usengakwazi ukubona isikrini.</string>
-    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. Tap Start to view it again.</string>
     <string name="rd_input_retry_button">Buza futhi</string>
     <string name="rd_input_retry_sent">Icele i-PC yakho futhi — yamukela umyalo lapho.</string>
     <string name="rd_err_connect_timeout">I-PC yakho ekuthi %1$s ayiphendulanga. Qiniseka ukuthi ivukile futhi ixhumeke kunethiwekhi efanayo ye-Wi-Fi nale foni, bese uzama futhi.</string>

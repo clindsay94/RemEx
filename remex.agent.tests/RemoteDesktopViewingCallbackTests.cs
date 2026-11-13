@@ -77,8 +77,12 @@ public sealed class RemoteDesktopViewingCallbackTests
             }
         }
 
+        public WebSocketCloseStatus? ClosedOutputWith { get; private set; }
+        public bool WasAborted { get; private set; }
+
         public override Task CloseOutputAsync(WebSocketCloseStatus status, string? description, CancellationToken ct)
         {
+            ClosedOutputWith ??= status;
             _state = WebSocketState.CloseSent;
             return Task.CompletedTask;
         }
@@ -90,7 +94,12 @@ public sealed class RemoteDesktopViewingCallbackTests
         public override string? CloseStatusDescription => null;
         public override WebSocketState State => _state;
         public override string? SubProtocol => null;
-        public override void Abort() => _state = WebSocketState.Aborted;
+
+        public override void Abort()
+        {
+            WasAborted = true;
+            _state = WebSocketState.Aborted;
+        }
         public override void Dispose() { }
     }
 
@@ -134,6 +143,7 @@ public sealed class RemoteDesktopViewingCallbackTests
     {
         private readonly object _gate = new();
         private readonly List<DesktopCaptureTarget?> _calls = [];
+        private readonly List<bool> _stopNoticeFlags = [];
 
         public bool Throw { get; init; }
 
@@ -142,9 +152,19 @@ public sealed class RemoteDesktopViewingCallbackTests
             get { lock (_gate) return [.. _calls]; }
         }
 
-        public void Record(DesktopCaptureTarget? target)
+        public IReadOnlyList<bool> StopNoticeFlags
         {
-            lock (_gate) _calls.Add(target);
+            get { lock (_gate) return [.. _stopNoticeFlags]; }
+        }
+
+        public void Record(DesktopCaptureTarget? target, bool supportsStopNotice)
+        {
+            lock (_gate)
+            {
+                _calls.Add(target);
+                _stopNoticeFlags.Add(supportsStopNotice);
+            }
+
             if (Throw) throw new InvalidOperationException("viewer callback bug");
         }
 
@@ -357,5 +377,106 @@ public sealed class RemoteDesktopViewingCallbackTests
 
         socket.Disconnect();
         await CompletesWithinBudget(run);
+    }
+
+    private static DesktopConfig StopNoticeConfig() => SwitchCapableConfig(DesktopCaptureMode.VirtualDesktop) with
+    {
+        ClientCapabilities = new DesktopClientCapabilities
+        {
+            SupportsDisplaySelection = true,
+            SupportsFrameEnvelope = true,
+            SupportsTargetSwitch = true,
+            SupportsStopNotice = true,
+        },
+    };
+
+    // Defect: report a constant false instead of _clientCapabilities.SupportsStopNotice.
+    [Fact]
+    public async Task TheViewingReport_CarriesSupportsStopNotice_AcrossATargetSwitch()
+    {
+        var recorder = new Recorder();
+        await using var handler = NewHandler(new TwoDisplayCapture(), recorder);
+        var socket = new ScriptedSocket();
+        var run = handler.HandleAsync(socket, CancellationToken.None);
+
+        socket.Receive(Start(StopNoticeConfig()));
+        await recorder.WaitForCountAsync(1);
+        socket.Receive(Switch("D2"));
+        await recorder.WaitForCountAsync(2);
+        socket.Disconnect();
+        await CompletesWithinBudget(run);
+
+        Assert.Equal(new[] { true, true }, recorder.StopNoticeFlags);
+    }
+
+    [Fact]
+    public async Task AClientWithoutTheCapability_IsReportedAsNotSupportingStopNotices()
+    {
+        var recorder = new Recorder();
+        await using var handler = NewHandler(new TwoDisplayCapture(), recorder);
+        var socket = new ScriptedSocket();
+        var run = handler.HandleAsync(socket, CancellationToken.None);
+
+        socket.Receive(Start(SwitchCapableConfig(DesktopCaptureMode.VirtualDesktop)));
+        await recorder.WaitForCountAsync(1);
+        socket.Disconnect();
+        await CompletesWithinBudget(run);
+
+        Assert.Equal(new[] { false }, recorder.StopNoticeFlags);
+    }
+
+    // Defect: drop stopNoticeTask from the Task.WhenAny in HandleAsync.
+    [Fact]
+    public async Task AStopNotice_SendsTheCodedErrorOnce_ThenClosesNormally_WithoutAnAbort()
+    {
+        var capture = new TwoDisplayCapture();
+        var recorder = new Recorder();
+        await using var handler = NewHandler(capture, recorder);
+        var socket = new ScriptedSocket();
+        var notice = new Remex.Agent.Services.RemoteDesktop.DesktopStopNotice();
+        using var session = new CancellationTokenSource();
+        var run = handler.HandleAsync(socket, session.Token, notice);
+
+        socket.Receive(Start(StopNoticeConfig()));
+        await recorder.WaitForCountAsync(1);
+        await WaitForCapturesAsync(capture, 1);
+        Assert.True(notice.IsListening);
+
+        await notice.RequestAsync();
+        await socket.WaitForAsync(m => m.Type == MessageTypes.DesktopError);
+        var deadline = DateTime.UtcNow + Budget;
+        while (socket.ClosedOutputWith is null && DateTime.UtcNow < deadline) await Task.Delay(10);
+
+        // The phone answers the close.
+        socket.Disconnect();
+        await CompletesWithinBudget(run);
+
+        var error = Assert.Single(socket.Sent, m => m.Type == MessageTypes.DesktopError);
+        Assert.StartsWith(DesktopErrorCodes.StoppedByHost + DesktopErrorCodes.Delimiter, error.ErrorText, StringComparison.Ordinal);
+        Assert.True(notice.Delivered);
+        Assert.Equal(WebSocketCloseStatus.NormalClosure, socket.ClosedOutputWith);
+        Assert.False(socket.WasAborted);
+        Assert.False(session.IsCancellationRequested, "The stop needed the fallback cancel.");
+        Assert.False(notice.IsListening);
+    }
+
+    [Fact]
+    public async Task WithoutAStopNotice_TheStreamRunsUntilTheClientLeaves()
+    {
+        var capture = new TwoDisplayCapture();
+        var recorder = new Recorder();
+        await using var handler = NewHandler(capture, recorder);
+        var socket = new ScriptedSocket();
+        var run = handler.HandleAsync(socket, CancellationToken.None, stopNotice: null);
+
+        socket.Receive(Start(StopNoticeConfig()));
+        await recorder.WaitForCountAsync(1);
+        var captures = Volatile.Read(ref capture.Captures);
+        await WaitForCapturesAsync(capture, captures + 2);
+        Assert.False(run.IsCompleted);
+
+        socket.Disconnect();
+        await CompletesWithinBudget(run);
+        Assert.DoesNotContain(socket.Sent, m => m.Type == MessageTypes.DesktopError);
     }
 }

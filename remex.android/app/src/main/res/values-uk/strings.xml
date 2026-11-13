@@ -727,7 +727,7 @@
     <string name="rd_err_target_switch_unsupported">Цей сеанс не може перемикати екрани під час трансляції. Зупиніть її й запустіть знову на потрібному екрані.</string>
     <string name="rd_err_runtime_unavailable">Віддалений робочий стіл наразі недоступний на вашому ПК. Зазвичай це означає, що RemEx на ПК потребує оновлення або йому бракує потрібних компонентів.</string>
     <string name="rd_err_input_unavailable">Ваш ПК не приймає введення з клавіатури чи миші. Запит на дозвіл на ПК, можливо, було відхилено — торкніться «Запитати знову», щоб він з’явився там ще раз. Ви й далі бачите екран.</string>
-    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. Tap Start to view it again.</string>
     <string name="rd_input_retry_button">Запитати знову</string>
     <string name="rd_input_retry_sent">Ваш ПК запитано ще раз — прийміть запит там.</string>
     <string name="rd_err_connect_timeout">Ваш ПК за адресою %1$s не відповів. Переконайтеся, що він увімкнений і підключений до тієї самої мережі Wi‑Fi, що й цей телефон, і спробуйте ще раз.</string>

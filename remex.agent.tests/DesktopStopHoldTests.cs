@@ -140,6 +140,114 @@ public sealed class DesktopStopHoldTests
         Assert.False(registry.RefusesStream(clientId, isLoopback: false));
     }
 
+    // Stands in for a streaming handler that understands the notice: it sends it and drains.
+    private static DesktopStopNotice ARespondingHandler(DesktopSessionRegistry registry, string clientId, CancellationTokenSource cts)
+    {
+        var notice = registry.StopNoticeFor(cts);
+        notice.Listen();
+        notice.Requested.Register(() =>
+        {
+            notice.MarkDelivered();
+            notice.StopListening();
+            registry.MarkDrained(clientId, cts);
+        });
+        return notice;
+    }
+
+    // Defect: drop the TryRemove of the hold in StopViewerAsync.
+    [Fact]
+    public async Task ACapableViewerToldInBand_IsNotHeld_SoItsOwnStartWorks()
+    {
+        var (registry, _) = Make();
+        var cts = await Bounded(registry.TakeOverAsync("phone-a", TimeSpan.FromMilliseconds(100), CancellationToken.None));
+        registry.ReportViewing(cts, "phone-a", "Pixel 9", DesktopCaptureMode.Monitor, [Left], supportsStopNotice: true);
+        var notice = ARespondingHandler(registry, "phone-a", cts);
+
+        Assert.True(await Bounded(registry.StopViewerAsync("phone-a")));
+
+        Assert.True(notice.Delivered);
+        Assert.False(registry.RefusesStream("phone-a", isLoopback: false));
+        // In-band, not by the fallback cancel.
+        Assert.False(cts.Token.IsCancellationRequested);
+        Assert.Empty(((IDesktopViewerSource)registry).Snapshot());
+    }
+
+    // Defect: lift the hold on delivery alone, ignoring the capability.
+    [Fact]
+    public async Task AnOldViewerToldInBand_IsStillHeld_BecauseItWouldRetry()
+    {
+        var (registry, _) = Make();
+        var cts = await Bounded(registry.TakeOverAsync("phone-a", TimeSpan.FromMilliseconds(100), CancellationToken.None));
+        registry.ReportViewing(cts, "phone-a", "Old phone", DesktopCaptureMode.Monitor, [Left]);
+        var notice = ARespondingHandler(registry, "phone-a", cts);
+
+        Assert.True(await Bounded(registry.StopViewerAsync("phone-a")));
+
+        Assert.True(notice.Delivered);
+        Assert.True(registry.RefusesStream("phone-a", isLoopback: false));
+    }
+
+    [Fact]
+    public async Task ASessionThatNeverReportedViewing_IsHeld()
+    {
+        var (registry, _) = Make();
+        var cts = await Bounded(registry.TakeOverAsync("phone-a", TimeSpan.FromMilliseconds(100), CancellationToken.None));
+        ARespondingHandler(registry, "phone-a", cts);
+
+        await Bounded(registry.StopViewerAsync("phone-a"));
+
+        Assert.True(registry.RefusesStream("phone-a", isLoopback: false));
+    }
+
+    // Defect: drop the CancelRegisteredSessionAsync fallback after the notice wait.
+    [Fact]
+    public async Task AHandlerThatNeverAnswers_IsCancelledAfterTheTimeout_AndTheHoldStays()
+    {
+        var (registry, time) = Make();
+        var cts = await Bounded(registry.TakeOverAsync("phone-a", TimeSpan.FromMilliseconds(100), CancellationToken.None));
+        registry.ReportViewing(cts, "phone-a", "Pixel 9", DesktopCaptureMode.Monitor, [Left], supportsStopNotice: true);
+        var notice = registry.StopNoticeFor(cts);
+        notice.Listen();
+
+        var stop = registry.StopViewerAsync("phone-a");
+        var deadline = DateTime.UtcNow + Budget;
+        while (!notice.Requested.IsCancellationRequested && DateTime.UtcNow < deadline) await Task.Delay(10);
+        await Task.Delay(50);
+        Assert.False(cts.Token.IsCancellationRequested, "Cancelled before the notice had its chance.");
+
+        while (!stop.IsCompleted && DateTime.UtcNow < deadline)
+        {
+            time.Advance(TimeSpan.FromMilliseconds(100));
+            await Task.Delay(10);
+        }
+
+        Assert.True(await Bounded(stop));
+        Assert.True(notice.Requested.IsCancellationRequested);
+        Assert.True(cts.Token.IsCancellationRequested);
+        Assert.False(notice.Delivered);
+        Assert.True(registry.RefusesStream("phone-a", isLoopback: false));
+    }
+
+    // Defect: drop the _stopNoticeClients fallback in ReportViewing.
+    [Fact]
+    public async Task ARestartWithoutCapabilities_DoesNotDropACapablePhoneOntoTheHeldPath()
+    {
+        var (registry, _) = Make();
+        var first = await Bounded(registry.TakeOverAsync("phone-a", TimeSpan.FromMilliseconds(100), CancellationToken.None));
+        registry.ReportViewing(first, "phone-a", "Pixel 9", DesktopCaptureMode.Monitor, [Left], supportsStopNotice: true);
+        registry.MarkDrained("phone-a", first);
+
+        // A recovery restart that carried no capabilities, then a target re-report from it.
+        var second = await Bounded(registry.TakeOverAsync("phone-a", TimeSpan.FromMilliseconds(100), CancellationToken.None));
+        registry.ReportViewing(second, "phone-a", "Pixel 9", DesktopCaptureMode.Monitor, [Left]);
+        registry.ReportViewing(second, "phone-a", "Pixel 9", DesktopCaptureMode.Monitor, [Right]);
+        ARespondingHandler(registry, "phone-a", second);
+
+        await Bounded(registry.StopViewerAsync("phone-a"));
+
+        Assert.False(registry.RefusesStream("phone-a", isLoopback: false));
+    }
+
     [Fact]
     public void TheCode_IsPinned_BecauseThePhoneMatchesItVerbatim()
     {

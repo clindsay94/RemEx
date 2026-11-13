@@ -8,6 +8,7 @@ namespace Remex.Agent.Services.RemoteDesktop;
 /// <summary>
 /// What a phone held by <see cref="DesktopSessionRegistry.StopHold"/> is told when it opens a new
 /// <c>/ws/desktop</c> (RemEx-vvzv5): one coded <c>desktop_error</c>, then a normal close, and no capture.
+/// <see cref="Message"/> is also the in-band notice a live stream gets when Stop is pressed.
 /// </summary>
 public static class DesktopStopRefusal
 {

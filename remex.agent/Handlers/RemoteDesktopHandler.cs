@@ -96,8 +96,9 @@ public sealed class RemoteDesktopHandler : IDisposable, IAsyncDisposable
 
     private readonly Remex.Agent.Services.Session.IInteractiveSessionGuard _sessionGuard;
 
-    // Null for loopback streams, which are never announced as a viewer (RemEx-vvzv5).
-    private readonly Action<DesktopCaptureTarget?>? _onViewingTarget;
+    // Null for loopback streams, which are never announced as a viewer (RemEx-vvzv5). The bool is the
+    // client's supportsStopNotice, so the registry knows whether a Stop needs the hold.
+    private readonly Action<DesktopCaptureTarget?, bool>? _onViewingTarget;
 
     public RemoteDesktopHandler(
         ILogger<RemoteDesktopHandler> logger,
@@ -106,7 +107,7 @@ public sealed class RemoteDesktopHandler : IDisposable, IAsyncDisposable
         IDesktopWindowControlService windowControl,
         IHostCapabilitiesProvider hostCapabilitiesProvider,
         Remex.Agent.Services.Session.IInteractiveSessionGuard sessionGuard,
-        Action<DesktopCaptureTarget?>? onViewingTarget = null)
+        Action<DesktopCaptureTarget?, bool>? onViewingTarget = null)
     {
         _logger = Guard.NotNull(logger);
         _screenCapture = Guard.NotNull(screenCapture);
@@ -199,7 +200,10 @@ public sealed class RemoteDesktopHandler : IDisposable, IAsyncDisposable
         }
     }
 
-    public async Task HandleAsync(WebSocket webSocket, CancellationToken ct)
+    /// <param name="webSocket">The accepted <c>/ws/desktop</c> socket.</param>
+    /// <param name="ct">Ends the session from outside (take-over, revocation, Stop's fallback).</param>
+    /// <param name="stopNotice">The PC user's in-band Stop for this session (RemEx-vvzv5), or null.</param>
+    public async Task HandleAsync(WebSocket webSocket, CancellationToken ct, DesktopStopNotice? stopNotice = null)
     {
         using var sendLock = new SemaphoreSlim(1, 1);
         var sessionGuardClientId = Guid.NewGuid().ToString("N");
@@ -338,10 +342,16 @@ public sealed class RemoteDesktopHandler : IDisposable, IAsyncDisposable
                                 var streamTask = StreamFramesAsync(webSocket, frameBuffer, sessionState, sendLock, streamCts.Token);
                                 var receiveTask = ReceiveInputLoopAsync(webSocket, frameBuffer, sessionState, sendLock, streamCts, ct);
                                 var cursorTask = StreamCursorPositionAsync(webSocket, sessionState, sendLock, streamCts.Token);
+                                var stopNoticeTask = WhenStopRequestedAsync(stopNotice);
+                                stopNotice?.Listen();
 
                                 // When either finishes, cancel the others
-                                await Task.WhenAny(streamTask, receiveTask, cursorTask);
+                                await Task.WhenAny(streamTask, receiveTask, cursorTask, stopNoticeTask);
+                                stopNotice?.StopListening();
                                 await streamCts.CancelAsync();
+
+                                if (stopNotice is { Requested.IsCancellationRequested: true })
+                                    await SendStopNoticeAsync(webSocket, stopNotice, streamTask, cursorTask, sendLock, ct);
 
                                 try { await streamTask; } catch (OperationCanceledException) { /* we just cancelled it; this is the acknowledgement, not a failure */ }
                                 try { await receiveTask; } catch (OperationCanceledException) { /* as above - draining the task so teardown does not race it */ }
@@ -1584,11 +1594,41 @@ public sealed class RemoteDesktopHandler : IDisposable, IAsyncDisposable
         return _screenCapture.TrySetCaptureTarget(target, out error);
     }
 
+    // Never completes without a notice; a cancelled Delay is not faulted, so nothing goes unobserved.
+    private static Task WhenStopRequestedAsync(DesktopStopNotice? notice) =>
+        notice is null ? Task.Delay(Timeout.Infinite) : Task.Delay(Timeout.Infinite, notice.Requested);
+
+    /// <summary>
+    /// Tells the phone the PC user stopped its stream (RemEx-vvzv5), then closes normally. The phone
+    /// answers the close, which ends the receive loop; if it does not, Stop's fallback cancel does.
+    /// </summary>
+    private async Task SendStopNoticeAsync(
+        WebSocket webSocket, DesktopStopNotice notice, Task streamTask, Task cursorTask,
+        SemaphoreSlim sendLock, CancellationToken ct)
+    {
+        // No frame may follow the notice. Failures surface where these are awaited again below.
+        try { await Task.WhenAll(streamTask, cursorTask); }
+        catch (Exception ex) { _logger.LogTrace(ex, "A stream task ended badly before the stop notice."); }
+
+        try
+        {
+            if (webSocket.State != WebSocketState.Open) return;
+            await SendMessageAsync(webSocket, DesktopStopRefusal.Message(), sendLock, ct);
+            notice.MarkDelivered();
+            _logger.LogInformation("Told the client its desktop stream was stopped from the PC.");
+            await webSocket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "stopped by host", ct);
+        }
+        catch (Exception ex) when (ex is WebSocketException or OperationCanceledException or ObjectDisposedException)
+        {
+            _logger.LogInformation(ex, "Could not tell the client its stream was stopped; the fallback cancel ends it.");
+        }
+    }
+
     // The indicator is a bystander: a throwing callback must never end the stream.
     private void NotifyViewingTarget(DesktopCaptureTarget? target)
     {
         if (_onViewingTarget is null) return;
-        try { _onViewingTarget(target); }
+        try { _onViewingTarget(target, _clientCapabilities.SupportsStopNotice); }
         catch (Exception ex) { _logger.LogWarning(ex, "Reporting the desktop viewer failed; the stream continues."); }
     }
 

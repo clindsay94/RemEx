@@ -718,7 +718,7 @@
     <string name="rd_err_target_switch_unsupported">Ova sesija ne može mijenjati zaslone tijekom strujanja. Zaustavite strujanje, a zatim ga ponovno pokrenite na željenom zaslonu.</string>
     <string name="rd_err_runtime_unavailable">Udaljena radna površina trenutno nije dostupna na vašem računalu. To obično znači da RemEx na računalu treba ažuriranje ili se pokreće bez komponenti koje zahtijeva udaljena radna površina.</string>
     <string name="rd_err_input_unavailable">Vaše računalo ne prihvaća unos tipkovnice ili miša. Možda je odbijen upit za dopuštenje na računalu — dodirnite Ponovno zatraži kako bi se ponovno prikazao. I dalje možete vidjeti zaslon.</string>
-    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. Tap Start to view it again.</string>
     <string name="rd_input_retry_button">Pitaj ponovo</string>
     <string name="rd_input_retry_sent">Ponovno smo upitali vaše računalo — prihvatite upit na njemu.</string>
     <string name="rd_err_connect_timeout">Vaše računalo na %1$s nije odgovorilo. Provjerite je li budno i povezano na istu Wi-Fi mrežu kao i ovaj telefon, a zatim pokušajte ponovno.</string>

@@ -700,7 +700,7 @@
     <string name="rd_err_target_switch_unsupported">ストリーミング中はディスプレイを切り替えられません。ストリームを停止してから、目的のディスプレイで再度開始してください。</string>
     <string name="rd_err_runtime_unavailable">現在、PCでリモートデスクトップを利用できません。通常、これはPC上のRemExの更新が必要であるか、リモートデスクトップに必要なコンポーネントなしで実行されていることを意味します。</string>
     <string name="rd_err_input_unavailable">PCがキーボードまたはマウスの入力を受け付けていません。PC上の許可プロンプトが拒否された可能性があります。「再度確認」をタップして、PC上にプロンプトを再表示させてください。画面は引き続き表示可能です。</string>
-    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. Tap Start to view it again.</string>
     <string name="rd_input_retry_button">再試行</string>
     <string name="rd_input_retry_sent">PCに再度要求を送信しました。PC側のプロンプトを承認してください。</string>
     <string name="rd_err_connect_timeout">%1$sのPCが応答しませんでした。PCがスリープ解除されており、このスマートフォンと同じWi-Fiネットワークに接続されていることを確認してから、もう一度試してください。</string>

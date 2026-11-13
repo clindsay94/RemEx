@@ -183,10 +183,15 @@ which the handler calls through `NotifyViewingTarget` after the stream bootstrap
   pipeline for the next client.
 - **Loopback never counts.** The callback is only passed when the session is not loopback
   (`remex.agent/HostBootstrapper.cs`, the `/ws/desktop` delegate).
-- **Stop needs the hold.** The phone retries every dropped stream with backoff (and its native input path
-  restarts one on the next touch), so `StopViewerAsync` alone was undone ~7 s later. It also starts a 60 s
-  per-client hold that the `/ws/desktop` delegate enforces after proof-of-possession with a `stopped_by_host`
-  `desktop_error`, which the phone treats as final. Revocation never starts a hold, and loopback is never held.
+- **Stop has two paths, and the hold is only for phones that would retry.** A phone retries every dropped
+  stream with backoff (and its native input path restarts one on the next touch), so a bare cancel was undone
+  ~7 s later. `StopViewerAsync` first tells a streaming session in-band (`DesktopStopNotice`: the handler sends
+  `stopped_by_host` under its send lock and closes normally), with the cancel after `StopNoticeTimeout` (1 s) as
+  the fallback. It sets a 60 s per-client hold up front, enforced by the `/ws/desktop` delegate after
+  proof-of-possession, and lifts it only when the notice was delivered AND the viewer reported
+  `supportsStopNotice` (remembered per client, so a restart without capabilities cannot drop a capable phone back
+  onto the held path). Holding a capable phone blocks its user's own Start; not holding an old one undoes Stop.
+  Revocation never starts a hold, and loopback is never held.
 - **A start with no target means "unchanged", not "every display".** The capture target persists across
   sessions, so the delegate reports `DesktopSessionRegistry.ResolveReportedTarget`, never the raw null; the raw
   null lit a pill on a screen nobody was streaming.

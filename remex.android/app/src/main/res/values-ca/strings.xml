@@ -718,7 +718,7 @@
     <string name="rd_err_target_switch_unsupported">Aquesta sessió no pot canviar de pantalla mentre s\'emet en continu. Atureu l\'emissió i torneu-la a iniciar a la pantalla que vulgueu.</string>
     <string name="rd_err_runtime_unavailable">L\'escriptori remot no està disponible al teu PC en aquest moment. Això normalment significa que el RemEx del PC necessita una actualització, o que s\'està executant sense els components que requereix l\'escriptori remot.</string>
     <string name="rd_err_input_unavailable">El vostre PC no accepta entrades de teclat o ratolí. És possible que s\'hagi rebutjat una sol·licitud de permís al PC; toqueu \"Demana-ho de nou\" perquè es torni a mostrar allà. Encara podeu veure la pantalla.</string>
-    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. Tap Start to view it again.</string>
     <string name="rd_input_retry_button">Torna-ho a provar</string>
     <string name="rd_input_retry_sent">S\'ha tornat a demanar al teu PC: accepta l\'avís que hi apareixerà.</string>
     <string name="rd_err_connect_timeout">El teu PC a %1$s no ha respost. Assegura\'t que estigui despert i connectat a la mateixa xarxa Wi-Fi que aquest telèfon, i torna-ho a provar.</string>

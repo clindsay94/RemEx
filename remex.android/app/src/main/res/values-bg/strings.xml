@@ -709,7 +709,7 @@
     <string name="rd_err_target_switch_unsupported">Тази сесия не може да превключва дисплеи по време на стрийминг. Спрете стрийма, след което го стартирайте отново на желания дисплей.</string>
     <string name="rd_err_runtime_unavailable">Отдалеченият работен плот не е наличен на вашия компютър в момента. Това обикновено означава, че RemEx на компютъра се нуждае от актуализация или работи без компонентите, необходими за отдалечен работен плот.</string>
     <string name="rd_err_input_unavailable">Компютърът ви не приема въвеждане от клавиатура или мишка. Възможно е запитване за разрешение на компютъра да е било отхвърлено – докоснете „Попитай отново“, за да се покаже там отново. Все още можете да виждате екрана.</string>
-    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. Tap Start to view it again.</string>
     <string name="rd_input_retry_button">Попитай отново</string>
     <string name="rd_input_retry_sent">Изпратено е повторно запитване към компютъра ви – приемете подканата там.</string>
     <string name="rd_err_connect_timeout">Вашият компютър на %1$s не отговори. Уверете се, че е включен и свързан към същата Wi-Fi мрежа като този телефон, след което опитайте отново.</string>

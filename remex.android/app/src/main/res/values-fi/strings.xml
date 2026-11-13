@@ -709,7 +709,7 @@
     <string name="rd_err_target_switch_unsupported">Tämä istunto ei voi vaihtaa näyttöä suoratoiston aikana. Pysäytä suoratoisto ja käynnistä se uudelleen haluamallasi näytöllä.</string>
     <string name="rd_err_runtime_unavailable">Etätyöpöytä ei ole käytettävissä tietokoneellasi juuri nyt. Tämä tarkoittaa yleensä sitä, että tietokoneen RemEx on päivitettävä tai se on käynnissä ilman etätyöpöydän vaatimia komponentteja.</string>
     <string name="rd_err_input_unavailable">Tietokoneesi ei hyväksy näppäimistö- tai hiirisyötettä. Tietokoneen käyttöoikeuspyyntö on saatettu hylätä – napauta Pyydä uudelleen, jotta se näkyy siellä taas. Voit silti nähdä näytön.</string>
-    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. Tap Start to view it again.</string>
     <string name="rd_input_retry_button">Kysy uudelleen</string>
     <string name="rd_input_retry_sent">Pyydettiin tietokonettasi uudelleen – hyväksy kehotus siellä.</string>
     <string name="rd_err_connect_timeout">Tietokoneesi osoitteessa %1$s ei vastannut. Varmista, että se on päällä ja yhdistetty samaan Wi-Fi-verkkoon kuin tämä puhelin, ja yritä sitten uudelleen.</string>

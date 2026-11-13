@@ -727,7 +727,7 @@
     <string name="rd_err_target_switch_unsupported">Počas streamovania nie je možné prepínať zobrazenia. Zastavte stream a potom ho znova spustite na požadovanom displeji.</string>
     <string name="rd_err_runtime_unavailable">Vzdialená plocha nie je momentálne vo vašom počítači k dispozícii. Zvyčajne to znamená, že aplikáciu RemEx v počítači treba aktualizovať alebo beží bez komponentov, ktoré vzdialená plocha vyžaduje.</string>
     <string name="rd_err_input_unavailable">Váš PC neprijíma vstup z klávesnice alebo myši. Výzva na povolenie v PC bola možno zamietnutá – klepnite na Opýtať sa znova, aby sa tam zobrazila znova. Obrazovku stále vidíte.</string>
-    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. Tap Start to view it again.</string>
     <string name="rd_input_retry_button">Opýtať sa znova</string>
     <string name="rd_input_retry_sent">Znova sme požiadali váš počítač — potvrďte výzvu na ňom.</string>
     <string name="rd_err_connect_timeout">Váš počítač na %1$s neodpovedal. Uistite sa, že je zapnutý a pripojený k rovnakej sieti Wi-Fi ako tento telefón, a potom to skúste znova.</string>

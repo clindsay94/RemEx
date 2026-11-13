@@ -222,6 +222,21 @@ internal fun shouldOfferStartAction(
     hasError: Boolean
 ): Boolean = !isStreaming && (supportsRemoteDesktop || hasError)
 
+/**
+ * Whether the video area shows the stream rather than the idle panel that carries the error text and
+ * Start (RemEx-vvzv5).
+ *
+ * `activeCodec` stays "H264" after a stream ends, so this used to pick the (empty) video area forever
+ * once any H.264 stream had run, and every error after it went unseen: the PC's "stopped the screen
+ * view" arrived and was set, but nothing drew it. A stopped stream with an error now gets the panel.
+ */
+internal fun showsStreamContent(
+    isH264: Boolean,
+    hasFrame: Boolean,
+    isStreaming: Boolean,
+    hasError: Boolean
+): Boolean = (isH264 || hasFrame) && (isStreaming || !hasError)
+
 /** How long an open-and-start waits for the host to say it can stream (RemEx-wqo7a.2). */
 private const val OPEN_START_CAPABILITY_WAIT_MS = 3_000L
 
@@ -2279,7 +2294,13 @@ fun RemoteDesktopScreenContent(
                         ) {
                                 val safeFrame = currentBitmap
 
-                                if (activeCodec == "H264" || (safeFrame != null && !safeFrame.isRecycled)) {
+                                if (showsStreamContent(
+                                                isH264 = activeCodec == "H264",
+                                                hasFrame = safeFrame != null && !safeFrame.isRecycled,
+                                                isStreaming = uiState.isStreaming,
+                                                hasError = uiState.desktopError != null
+                                        )
+                                ) {
                                         // Gate first surface creation on desktopMetaReady: without this, the surface can be
                                         // created at the 1920x1080 placeholder (streamPixelWidth/Height defaults) before the
                                         // host's real desktop_meta arrives, freezing the SurfaceView's buffer->view scale at

@@ -709,7 +709,7 @@
     <string name="rd_err_target_switch_unsupported">यह सत्र स्ट्रीमिंग के दौरान डिस्प्ले नहीं बदल सकता। स्ट्रीम रोकें और मनचाहे डिस्प्ले पर फिर से शुरू करें।</string>
     <string name="rd_err_runtime_unavailable">इस समय आपके पीसी पर रिमोट डेस्कटॉप उपलब्ध नहीं है। आमतौर पर इसका मतलब है कि पीसी पर RemEx को अपडेट करना होगा या आवश्यक घटक मौजूद नहीं हैं।</string>
     <string name="rd_err_input_unavailable">आपका पीसी कीबोर्ड या माउस इनपुट स्वीकार नहीं कर रहा। पीसी पर अनुमति संकेत अस्वीकार हुआ हो सकता है — इसे फिर से दिखाने के लिए फिर से पूछें दबाएँ। आप स्क्रीन अब भी देख सकते हैं।</string>
-    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. Tap Start to view it again.</string>
     <string name="rd_input_retry_button">फिर से पूछें</string>
     <string name="rd_input_retry_sent">आपके पीसी से फिर से पूछा गया — वहाँ संकेत स्वीकार करें।</string>
     <string name="rd_err_connect_timeout">%1$s पर आपके पीसी ने जवाब नहीं दिया। पक्का करें कि वह चालू है और इस फ़ोन वाले Wi‑Fi नेटवर्क से जुड़ा है, फिर दोबारा कोशिश करें।</string>

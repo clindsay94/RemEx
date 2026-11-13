@@ -27,8 +27,9 @@ It also reorganises where things live on both apps, so each page is grouped by w
 - The tray shows the same state: the icon gets a red dot, the tooltip starts with the viewing line, the menu gets
   "Stop screen viewing", and the tray flyout's header shows the line with a Stop button.
 - Stop ends that phone's screen stream only. The phone stays paired and stays connected for everything else.
-  For a minute afterwards the PC refuses that phone's new streams and tells it why (`stopped_by_host`), because
-  the phone retries a dropped stream by itself and used to come straight back a few seconds after Stop.
+  The stream is told why on its own socket (`stopped_by_host`) before it ends. A phone that says it understands
+  that (`supportsStopNotice`) stops for good and can start again straight away. An older phone, which retries a
+  dropped stream by itself and used to come straight back a few seconds after Stop, is refused for a minute instead.
 - A stream start that names no screen (the phone's quiet recovery after a dropped socket) no longer lights a banner
   on every screen. Capture stays on the screen picked earlier, and the banner now says the same.
 - Settings has "Show screen viewing in the tray only". It makes the indicator quieter but cannot turn it off.
@@ -38,8 +39,12 @@ It also reorganises where things live on both apps, so each page is grouped by w
 - `scripts/make_viewing_tray_icon.py` rebuilds `Assets/icon-viewing.png` from `icon.png` (standard library only).
 
 **Phone**
-- When the PC presses Stop, the phone ends the screen view and says "Your PC stopped the screen view. You can start
-  it again in a minute." instead of reconnecting. Starting it again yourself works as usual once the minute is up.
+- When the PC presses Stop, the phone ends the screen view and says "Your PC stopped the screen view. Tap Start to
+  view it again." instead of reconnecting. Tapping Start works straight away.
+- Errors that end an H.264 stream are shown again. Once any H.264 stream had run, the stopped screen kept the empty
+  video area instead of the panel with the message and Start, so the message was set but never drawn.
+- When the phone quietly restarts a dropped stream from a touch, it now sends the same settings and capabilities as
+  the original start. It used to send none, so the restarted stream lost the PC's cursor updates.
 
 ### Added (RemEx-fwhqw)
 
