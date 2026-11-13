@@ -709,6 +709,7 @@
     <string name="rd_err_target_switch_unsupported">این نشست نمی‌تواند هنگام استریم، نمایشگرها را تغییر دهد. استریم را متوقف کنید و سپس آن را دوباره روی نمایشگر مورد نظر خود شروع کنید.</string>
     <string name="rd_err_runtime_unavailable">دسکتاپ از راه دور در حال حاضر روی رایانه شما در دسترس نیست. این معمولاً به این معنی است که RemEx روی رایانه نیاز به به‌روزرسانی دارد یا بدون اجزای مورد نیاز دسکتاپ از راه دور در حال اجرا است.</string>
     <string name="rd_err_input_unavailable">رایانه شما ورودی صفحه‌کلید یا ماوس را نمی‌پذیرد. ممکن است درخواست مجوز در رایانه رد شده باشد — برای نمایش دوباره آن، روی «پرسش مجدد» ضربه بزنید. همچنان می‌توانید صفحه را ببینید.</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
     <string name="rd_input_retry_button">پرسش مجدد</string>
     <string name="rd_input_retry_sent">دوباره از رایانه شما درخواست شد — اعلان را در آنجا بپذیرید.</string>
     <string name="rd_err_connect_timeout">کامپیوتر شما در %1$s پاسخ نداد. مطمئن شوید که روشن است و به همان شبکه وای‌فای گوشی متصل است، سپس دوباره تلاش کنید.</string>

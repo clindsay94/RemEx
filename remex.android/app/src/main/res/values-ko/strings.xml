@@ -700,6 +700,7 @@
     <string name="rd_err_target_switch_unsupported">스트리밍 중에는 이 세션의 디스플레이를 전환할 수 없습니다. 스트림을 중지한 후 원하는 디스플레이에서 다시 시작하세요.</string>
     <string name="rd_err_runtime_unavailable">현재 PC에서 원격 데스크톱을 사용할 수 없습니다. 일반적으로 PC의 RemEx를 업데이트해야 하거나 원격 데스크톱에 필요한 구성 요소 없이 실행 중임을 의미합니다.</string>
     <string name="rd_err_input_unavailable">PC가 키보드 또는 마우스 입력을 허용하지 않습니다. PC의 권한 프롬프트가 거부되었을 수 있습니다. \'다시 요청\'을 탭하여 PC에 다시 표시되도록 하세요. 화면은 계속 볼 수 있습니다.</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
     <string name="rd_input_retry_button">다시 요청</string>
     <string name="rd_input_retry_sent">PC에 다시 요청했습니다. PC에서 메시지를 수락하세요.</string>
     <string name="rd_err_connect_timeout">%1$s의 PC가 응답하지 않습니다. PC가 켜져 있고 이 휴대폰과 동일한 Wi-Fi 네트워크에 연결되어 있는지 확인한 후 다시 시도하세요.</string>

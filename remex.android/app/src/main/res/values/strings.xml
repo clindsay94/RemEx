@@ -799,6 +799,7 @@
     <string name="rd_err_target_switch_unsupported">This session can’t switch displays while streaming. Stop the stream, then start it again on the display you want.</string>
     <string name="rd_err_runtime_unavailable">Remote desktop isn’t available on your PC right now. This usually means RemEx on the PC needs updating, or it’s running without the components remote desktop requires.</string>
     <string name="rd_err_input_unavailable">Your PC isn’t accepting keyboard or mouse input. A permission prompt on the PC may have been declined — tap Ask again to have it shown there again. You can still see the screen.</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
     <string name="rd_input_retry_button">Ask again</string>
     <string name="rd_input_retry_sent">Asked your PC again — accept the prompt there.</string>
     <string name="rd_err_connect_timeout">Your PC at %1$s didn’t answer. Make sure it’s awake and connected to the same Wi‑Fi network as this phone, then try again.</string>

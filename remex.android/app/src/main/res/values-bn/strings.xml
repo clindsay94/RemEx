@@ -709,6 +709,7 @@
     <string name="rd_err_target_switch_unsupported">স্ট্রিমিং চলাকালীন এই সেশনটি ডিসপ্লে পরিবর্তন করতে পারে না। স্ট্রিমটি বন্ধ করুন, তারপর আপনি যে ডিসপ্লেতে চান সেখানে আবার শুরু করুন।</string>
     <string name="rd_err_runtime_unavailable">রিমোট ডেস্কটপ এখন আপনার পিসিতে উপলব্ধ নেই। এর মানে সাধারণত পিসিতে RemEx আপডেট করা প্রয়োজন, অথবা এটি রিমোট ডেস্কটপের জন্য প্রয়োজনীয় উপাদান ছাড়াই চলছে।</string>
     <string name="rd_err_input_unavailable">আপনার পিসি কিবোর্ড বা মাউস ইনপুট গ্রহণ করছে না। পিসিতে একটি অনুমতির অনুরোধ প্রত্যাখ্যান করা হতে পারে — এটি সেখানে আবার দেখানোর জন্য \'আবার জিজ্ঞাসা করুন\' ট্যাপ করুন। আপনি এখনও স্ক্রিনটি দেখতে পাচ্ছেন।</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
     <string name="rd_input_retry_button">আবার জিজ্ঞাসা করুন</string>
     <string name="rd_input_retry_sent">আপনার পিসিকে আবার জিজ্ঞাসা করা হয়েছে — সেখানে প্রম্পটটি গ্রহণ করুন।</string>
     <string name="rd_err_connect_timeout">%1$s এ আপনার পিসি সাড়া দেয়নি। নিশ্চিত করুন যে এটি চালু আছে এবং এই ফোনের মতো একই ওয়াই-ফাই নেটওয়ার্কে যুক্ত আছে, তারপর আবার চেষ্টা করুন।</string>

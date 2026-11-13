@@ -75,6 +75,12 @@ public static class DesktopErrorCodes
     public const string InputUnavailable = "input_unavailable";
 
     /// <summary>
+    /// The PC user pressed Stop on the watching indicator, and the host refuses this phone's streams
+    /// for a minute. The phone must treat it as final rather than retry. (RemEx-vvzv5)
+    /// </summary>
+    public const string StoppedByHost = "stopped_by_host";
+
+    /// <summary>
     /// Builds the wire string <c>"code␟arg␟englishFallback"</c>. <paramref name="arg"/> is an
     /// optional machine-readable parameter (e.g. a frame count) the client can substitute into its
     /// localized template; pass null when there is none.

@@ -718,6 +718,7 @@
     <string name="rd_err_target_switch_unsupported">Această sesiune nu poate schimba afișajele în timpul streamingului. Oprește streamingul, apoi pornește-l din nou pe afișajul dorit.</string>
     <string name="rd_err_runtime_unavailable">Desktopul la distanță nu este disponibil pe PC-ul tău în acest moment. De obicei, acest lucru înseamnă că RemEx de pe PC trebuie actualizat sau rulează fără componentele necesare pentru desktopul la distanță.</string>
     <string name="rd_err_input_unavailable">PC-ul dvs. nu acceptă introducerea de la tastatură sau mouse. Este posibil ca o solicitare de permisiune pe PC să fi fost refuzată — apăsați „Întreabă din nou” pentru a o afișa din nou acolo. Puteți vedea în continuare ecranul.</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
     <string name="rd_input_retry_button">Întreabă din nou</string>
     <string name="rd_input_retry_sent">Am întrebat din nou PC-ul — acceptă solicitarea acolo.</string>
     <string name="rd_err_connect_timeout">PC-ul tău de la %1$s nu a răspuns. Asigură-te că este pornit și conectat la aceeași rețea Wi-Fi ca acest telefon, apoi încearcă din nou.</string>

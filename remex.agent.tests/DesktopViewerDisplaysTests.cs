@@ -5,7 +5,9 @@ namespace Remex.Agent.Tests;
 
 /// <summary>
 /// Which displays the watching indicator marks for a capture target (RemEx-vvzv5). One monitor gets
-/// one pill; "both screens", no target or a target that no longer resolves mark every display.
+/// one pill; "both screens", no target or a target that no longer resolves mark every display. A start
+/// that names no target reaches here as the last reported one (see <c>DesktopStopHoldTests</c>), so null
+/// means only "never set".
 /// </summary>
 public sealed class DesktopViewerDisplaysTests
 {

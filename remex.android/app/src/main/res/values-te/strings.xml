@@ -709,6 +709,7 @@
     <string name="rd_err_target_switch_unsupported">స్ట్రీమింగ్ జరుగుతున్నప్పుడు ఈ సెషన్ డిస్‌ప్లేలను మార్చలేదు. స్ట్రీమ్‌ను ఆపివేసి, ఆపై మీకు కావలసిన డిస్‌ప్లేలో మళ్ళీ ప్రారంభించండి.</string>
     <string name="rd_err_runtime_unavailable">రిమోట్ డెస్క్‌టాప్ ప్రస్తుతం మీ PCలో అందుబాటులో లేదు. దీని అర్థం సాధారణంగా PCలో RemExని అప్‌డేట్ చేయాల్సి ఉంటుంది లేదా రిమోట్ డెస్క్‌టాప్‌కు అవసరమైన భాగాలు లేకుండానే ఇది రన్ అవుతోంది.</string>
     <string name="rd_err_input_unavailable">మీ PC కీబోర్డ్ లేదా మౌస్ ఇన్‌పుట్‌ను అంగీకరించడం లేదు. PCలో అనుమతి ప్రాంప్ట్ తిరస్కరించబడి ఉండవచ్చు — దాన్ని మళ్ళీ చూపించడానికి \'మళ్ళీ అడుగు\' (Ask again) పై నొక్కండి. మీరు ఇప్పటికీ స్క్రీన్‌ను చూడవచ్చు.</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
     <string name="rd_input_retry_button">మళ్ళీ అడగండి</string>
     <string name="rd_input_retry_sent">మీ PCని మళ్ళీ అడిగాను — అక్కడ ప్రాంప్ట్‌ను అంగీకరించండి.</string>
     <string name="rd_err_connect_timeout">%1$s వద్ద ఉన్న మీ PC స్పందించలేదు. అది ఆన్‌లో ఉందని మరియు ఈ ఫోన్ ఉన్న అదే Wi-Fi నెట్‌వర్క్‌కు కనెక్ట్ అయి ఉందని నిర్ధారించుకుని, ఆపై మళ్ళీ ప్రయత్నించండి.</string>

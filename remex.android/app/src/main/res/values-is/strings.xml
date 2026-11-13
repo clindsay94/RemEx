@@ -709,6 +709,7 @@
     <string name="rd_err_target_switch_unsupported">Ekki er hægt að skipta um skjá á meðan streymt er. Stöðvaðu strauminn og ræstu hann aftur á skjánum sem þú vilt nota.</string>
     <string name="rd_err_runtime_unavailable">Fjarstýrt skjáborð er ekki tiltækt á tölvunni þinni eins og er. Þetta þýðir venjulega að uppfæra þurfi RemEx á tölvunni, eða að það sé í gangi án þeirra íhluta sem fjarstýrt skjáborð krefst.</string>
     <string name="rd_err_input_unavailable">Tölvan þín tekur ekki við lyklaborðs- eða músarinntaki. Hugsanlega hefur verið hafnað leyfisbeiðni á tölvunni — bankaðu á „Biðja aftur“ til að láta hana birtast þar aftur. Þú getur samt séð skjáinn.</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
     <string name="rd_input_retry_button">Spyrja aftur</string>
     <string name="rd_input_retry_sent">Beðin um að reyna aftur á tölvunni þinni — samþykktu beiðnina þar.</string>
     <string name="rd_err_connect_timeout">Tölvan þín á %1$s svaraði ekki. Gakktu úr skugga um að hún sé vöknuð og tengd sama Wi-Fi neti og þessi sími, og reyndu síðan aftur.</string>

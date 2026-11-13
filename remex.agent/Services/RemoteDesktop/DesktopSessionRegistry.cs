@@ -41,12 +41,28 @@ public sealed class DesktopSessionRegistry : IDesktopViewerSource
     private readonly List<(CancellationTokenSource Cts, DesktopViewer Viewer)> _viewers = [];
     private volatile IReadOnlyList<DesktopViewer> _viewerSnapshot = [];
 
+    private readonly TimeProvider _time;
+
+    // clientId -> when the Stop hold ends. In memory only: a restart forgets every hold.
+    private readonly ConcurrentDictionary<string, DateTimeOffset> _stopHolds = new(StringComparer.Ordinal);
+
+    // The capture target is host-wide and outlives sessions, so a start that names none keeps this one.
+    private readonly object _targetGate = new();
+    private DesktopCaptureTarget? _lastReportedTarget;
+
+    /// <summary>
+    /// How long a Stop from the PC refuses that phone's new streams. The phone retries any dropped
+    /// stream by itself, so without the hold Stop is undone a few seconds later.
+    /// </summary>
+    public static readonly TimeSpan StopHold = TimeSpan.FromSeconds(60);
+
     /// <inheritdoc />
     public event Action? Changed;
 
-    public DesktopSessionRegistry(ILogger<DesktopSessionRegistry> logger)
+    public DesktopSessionRegistry(ILogger<DesktopSessionRegistry> logger, TimeProvider? timeProvider = null)
     {
         _logger = logger;
+        _time = timeProvider ?? TimeProvider.System;
     }
 
     /// <summary>
@@ -121,12 +137,31 @@ public sealed class DesktopSessionRegistry : IDesktopViewerSource
         CancelRegisteredSessionAsync(clientId, "pairing revoked");
 
     /// <summary>
-    /// Ends one phone's screen stream because the user clicked Stop on the PC (RemEx-vvzv5). The
-    /// pairing and the <c>/ws</c> session are untouched, and the viewer leaves <see cref="Snapshot"/>
-    /// when the loop drains, not here.
+    /// Ends one phone's screen stream because the user clicked Stop on the PC (RemEx-vvzv5), and
+    /// refuses that phone's new streams for <see cref="StopHold"/>. The pairing and the <c>/ws</c>
+    /// session are untouched, and the viewer leaves <see cref="Snapshot"/> when the loop drains, not here.
     /// </summary>
-    public Task<bool> StopViewerAsync(string clientId) =>
-        CancelRegisteredSessionAsync(clientId, "stopped from the PC");
+    /// <remarks>The hold is set before the cancel, so a reconnect racing it is refused too.</remarks>
+    public Task<bool> StopViewerAsync(string clientId)
+    {
+        if (!string.IsNullOrWhiteSpace(clientId))
+            _stopHolds[clientId] = _time.GetUtcNow() + StopHold;
+        return CancelRegisteredSessionAsync(clientId, "stopped from the PC");
+    }
+
+    /// <summary>
+    /// Whether a new <c>/ws/desktop</c> stream from this client must be refused because the PC user
+    /// stopped it less than <see cref="StopHold"/> ago. Loopback is never held.
+    /// </summary>
+    public bool RefusesStream(string clientId, bool isLoopback)
+    {
+        if (isLoopback || string.IsNullOrWhiteSpace(clientId)) return false;
+        if (!_stopHolds.TryGetValue(clientId, out var until)) return false;
+        if (_time.GetUtcNow() < until) return true;
+
+        _stopHolds.TryRemove(new KeyValuePair<string, DateTimeOffset>(clientId, until));
+        return false;
+    }
 
     /// <summary>Cancels the loop currently registered for <paramref name="clientId"/>.</summary>
     /// <remarks>
@@ -265,6 +300,24 @@ public sealed class DesktopSessionRegistry : IDesktopViewerSource
         }
 
         if (changed) RaiseChanged();
+    }
+
+    /// <summary>
+    /// The target a stream is really capturing, for the indicator. An explicit target is remembered for
+    /// the life of the process; null (a start that named none, such as the phone's input-path recovery)
+    /// means "unchanged" and gives the last one, or null (the whole desktop) when there was none.
+    /// </summary>
+    /// <remarks>
+    /// Null used to mean every display, while capture kept the earlier monitor, so a reconnect lit a
+    /// pill on a screen nobody was watching (RemEx-vvzv5).
+    /// </remarks>
+    public DesktopCaptureTarget? ResolveReportedTarget(DesktopCaptureTarget? reported)
+    {
+        lock (_targetGate)
+        {
+            if (reported is not null) _lastReportedTarget = reported;
+            return _lastReportedTarget;
+        }
     }
 
     /// <inheritdoc />

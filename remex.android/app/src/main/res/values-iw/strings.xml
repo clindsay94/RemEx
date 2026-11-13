@@ -718,6 +718,7 @@
     <string name="rd_err_target_switch_unsupported">לא ניתן להחליף תצוגות במהלך הזרמה. עצור את ההזרמה, ולאחר מכן התחל אותה שוב בתצוגה הרצויה.</string>
     <string name="rd_err_runtime_unavailable">שולחן עבודה מרוחק אינו זמין במחשב שלך כרגע. המשמעות היא בדרך כלל ש-RemEx במחשב זקוק לעדכון, או שהוא פועל ללא הרכיבים ששולחן עבודה מרוחק דורש.</string>
     <string name="rd_err_input_unavailable">המחשב שלך אינו מקבל קלט מהמקלדת או מהעכבר. ייתכן שהודעת הרשאה במחשב נדחתה — הקש על \'שאל שוב\' כדי להציג אותה שם שוב. עדיין ניתן לראות את המסך.</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
     <string name="rd_input_retry_button">שאל שוב</string>
     <string name="rd_input_retry_sent">שאלנו את המחשב שלך שוב — אשר את ההודעה שם.</string>
     <string name="rd_err_connect_timeout">המחשב שלך ב-%1$s לא ענה. ודא שהוא דולק ומחובר לאותה רשת Wi-Fi כמו טלפון זה, ואז נסה שוב.</string>

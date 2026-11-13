@@ -709,6 +709,7 @@
     <string name="rd_err_target_switch_unsupported">Denne økten kan ikke bytte skjerm mens du strømmer. Stopp strømmen, og start den deretter på nytt på skjermen du ønsker.</string>
     <string name="rd_err_runtime_unavailable">Skrivebordsoverføring er ikke tilgjengelig på PC-en din akkurat nå. Dette betyr vanligvis at RemEx på PC-en må oppdateres, eller at den kjører uten komponentene som skrivebordsoverføring krever.</string>
     <string name="rd_err_input_unavailable">PC-en din godtar ikke tastatur- eller mus-input. En tillatelsesforespørsel på PC-en kan ha blitt avvist – trykk på Spør igjen for å få den vist der på nytt. Du kan fortsatt se skjermen.</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
     <string name="rd_input_retry_button">Spør igjen</string>
     <string name="rd_input_retry_sent">Spurte PC-en din på nytt – godta forespørselen der.</string>
     <string name="rd_err_connect_timeout">PC-en din på %1$s svarte ikke. Sørg for at den er våken og koblet til det samme Wi-Fi-nettverket som denne telefonen, og prøv deretter igjen.</string>

@@ -84,6 +84,43 @@ public sealed class DesktopViewerLoopbackTests
         Assert.Empty(source.Snapshot());
     }
 
+    // Defect: drop the isLoopback check from DesktopSessionRegistry.RefusesStream.
+    [Fact]
+    public async Task AStopHold_NeverRefusesLoopback_ThroughTheRealDelegate()
+    {
+        using var factory = Factory();
+        var registry = factory.Services.GetRequiredService<DesktopSessionRegistry>();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        const string clientId = "loopback-held";
+
+        await registry.StopViewerAsync(clientId);
+        // Anti-vacuity: the same id from a phone would be refused.
+        Assert.True(registry.RefusesStream(clientId, isLoopback: false));
+
+        using var ws = await factory.Server.CreateWebSocketClient()
+            .ConnectAsync(new Uri($"ws://localhost/ws/desktop?clientId={clientId}"), timeout.Token);
+        try
+        {
+            await MessageSerializer.SendAsync(ws, new RemexMessage
+            {
+                Type = MessageTypes.DesktopStart,
+                DesktopConfig = new DesktopConfig { Quality = 50, Scale = 0.5, TargetFps = 10 },
+            }, timeout.Token);
+
+            await ReceiveFirstBinaryFrameAsync(ws, timeout.Token);
+
+            await MessageSerializer.SendAsync(ws, new RemexMessage { Type = MessageTypes.DesktopStop }, timeout.Token);
+        }
+        finally
+        {
+            if (ws.State is WebSocketState.Open or WebSocketState.CloseReceived)
+            {
+                try { await ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "done", CancellationToken.None); }
+                catch { /* best effort, as above */ }
+            }
+        }
+    }
+
     private static async Task ReceiveFirstBinaryFrameAsync(WebSocket ws, CancellationToken ct)
     {
         var buffer = new byte[64 * 1024];

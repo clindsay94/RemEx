@@ -709,6 +709,7 @@
     <string name="rd_err_target_switch_unsupported">See seanss ei saa voogesituse ajal kuvareid vahetada. Peatage voog ja käivitage see uuesti soovitud kuvaril.</string>
     <string name="rd_err_runtime_unavailable">Kaugtöölaud pole praegu teie arvutis saadaval. See tähendab tavaliselt, et arvutis olev RemEx vajab värskendamist või see töötab ilma kaugtöölauaks vajalike komponentideta.</string>
     <string name="rd_err_input_unavailable">Teie arvuti ei võta vastu klaviatuuri- ega hiiresisendit. Arvutis võidi loa küsimise viip tagasi lükata – puudutage valikut Küsi uuesti, et see seal uuesti kuvada. Ekraani näete endiselt.</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
     <string name="rd_input_retry_button">Küsi uuesti</string>
     <string name="rd_input_retry_sent">Küsisime arvutilt uuesti – nõustuge seal kuvatava viibaga.</string>
     <string name="rd_err_connect_timeout">Teie arvuti aadressil %1$s ei vastanud. Veenduge, et see on ärkvel ja ühendatud sama Wi-Fi-võrguga kui see telefon, seejärel proovige uuesti.</string>

@@ -27,11 +27,19 @@ It also reorganises where things live on both apps, so each page is grouped by w
 - The tray shows the same state: the icon gets a red dot, the tooltip starts with the viewing line, the menu gets
   "Stop screen viewing", and the tray flyout's header shows the line with a Stop button.
 - Stop ends that phone's screen stream only. The phone stays paired and stays connected for everything else.
+  For a minute afterwards the PC refuses that phone's new streams and tells it why (`stopped_by_host`), because
+  the phone retries a dropped stream by itself and used to come straight back a few seconds after Stop.
+- A stream start that names no screen (the phone's quiet recovery after a dropped socket) no longer lights a banner
+  on every screen. Capture stays on the screen picked earlier, and the banner now says the same.
 - Settings has "Show screen viewing in the tray only". It makes the indicator quieter but cannot turn it off.
 - The indicator lights only once the phone's stream has actually started, not when it first knocks, and loopback
   streams never light it. Two phones viewing at once show one line and one banner per screen.
 - The banner is not click-through: clicks on it outside Stop do not reach the window underneath.
 - `scripts/make_viewing_tray_icon.py` rebuilds `Assets/icon-viewing.png` from `icon.png` (standard library only).
+
+**Phone**
+- When the PC presses Stop, the phone ends the screen view and says "Your PC stopped the screen view. You can start
+  it again in a minute." instead of reconnecting. Starting it again yourself works as usual once the minute is up.
 
 ### Added (RemEx-fwhqw)
 

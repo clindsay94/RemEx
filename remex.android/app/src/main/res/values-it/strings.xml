@@ -718,6 +718,7 @@
     <string name="rd_err_target_switch_unsupported">Questa sessione non può cambiare display durante lo streaming. Interrompi lo streaming, quindi avvialo di nuovo sul display desiderato.</string>
     <string name="rd_err_runtime_unavailable">Il desktop remoto non è disponibile sul tuo PC in questo momento. Di solito significa che RemEx sul PC deve essere aggiornato o che è in esecuzione senza i componenti richiesti dal desktop remoto.</string>
     <string name="rd_err_input_unavailable">Il tuo PC non accetta input da tastiera o mouse. Potrebbe essere stata rifiutata una richiesta di autorizzazione sul PC: tocca Chiedi di nuovo per visualizzarla di nuovo lì. Puoi comunque vedere lo schermo.</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
     <string name="rd_input_retry_button">Chiedi di nuovo</string>
     <string name="rd_input_retry_sent">Richiesta inviata di nuovo al PC: accetta il prompt lì.</string>
     <string name="rd_err_connect_timeout">Il tuo PC su %1$s non ha risposto. Assicurati che sia attivo e connesso alla stessa rete Wi-Fi di questo telefono, quindi riprova.</string>

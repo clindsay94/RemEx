@@ -709,6 +709,7 @@
     <string name="rd_err_target_switch_unsupported">સ્ટ્રીમિંગ કરતી વખતે આ સેશન ડિસ્પ્લે બદલી શકતું નથી. સ્ટ્રીમ બંધ કરો, અને પછી તમે જે ડિસ્પ્લે પર ઇચ્છો છો તેના પર તેને ફરીથી શરૂ કરો.</string>
     <string name="rd_err_runtime_unavailable">રિમોટ ડેસ્કટોપ અત્યારે તમારા PC પર ઉપલબ્ધ નથી. આનો સામાન્ય રીતે અર્થ એ છે કે PC પર RemEx ને અપડેટ કરવાની જરૂર છે, અથવા તે રિમોટ ડેસ્કટોપ માટે જરૂરી ઘટકો વિના ચાલી રહ્યું છે.</string>
     <string name="rd_err_input_unavailable">તમારું PC કીબોર્ડ અથવા માઉસ ઇનપુટ સ્વીકારી રહ્યું નથી. PC પરની પરવાનગી પ્રોમ્પ્ટ કદાચ નકારવામાં આવી હશે — તેને ફરીથી ત્યાં બતાવવા માટે \'ફરી પૂછો\' પર ટેપ કરો. તમે હજી પણ સ્ક્રીન જોઈ શકો છો.</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
     <string name="rd_input_retry_button">ફરીથી પૂછો</string>
     <string name="rd_input_retry_sent">તમારા PC ને ફરીથી પૂછ્યું છે — ત્યાં પ્રોમ્પ્ટ સ્વીકારો.</string>
     <string name="rd_err_connect_timeout">%1$s પર તમારા PC એ જવાબ આપ્યો નથી. ખાતરી કરો કે તે ચાલુ છે અને આ ફોન જેવા જ Wi-Fi નેટવર્ક સાથે જોડાયેલું છે, પછી ફરી પ્રયાસ કરો.</string>

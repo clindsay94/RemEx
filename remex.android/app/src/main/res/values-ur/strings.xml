@@ -709,6 +709,7 @@
     <string name="rd_err_target_switch_unsupported">یہ سیشن اسٹریمنگ کے دوران ڈسپلے تبدیل نہیں کر سکتا۔ اسٹریم کو روکیں، پھر اسے اس ڈسپلے پر دوبارہ شروع کریں جسے آپ چاہتے ہیں۔</string>
     <string name="rd_err_runtime_unavailable">ریموٹ ڈیسک ٹاپ فی الحال آپ کے پی سی پر دستیاب نہیں ہے۔ اس کا عام طور پر مطلب یہ ہے کہ پی سی پر RemEx کو اپ ڈیٹ کرنے کی ضرورت ہے، یا یہ ان اجزاء کے بغیر چل رہا ہے جن کی ریموٹ ڈیسک ٹاپ کو ضرورت ہوتی ہے۔</string>
     <string name="rd_err_input_unavailable">آپ کا پی سی کی بورڈ یا ماؤس ان پٹ قبول نہیں کر رہا ہے۔ پی سی پر اجازت کا پرامپٹ شاید مسترد کر دیا گیا ہو — اسے وہاں دوبارہ دکھانے کے لیے \'دوبارہ پوچھیں\' (Ask again) پر ٹیپ کریں۔ آپ اب بھی اسکرین دیکھ سکتے ہیں۔</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
     <string name="rd_input_retry_button">دوبارہ پوچھیں</string>
     <string name="rd_input_retry_sent">آپ کے پی سی سے دوبارہ پوچھا گیا ہے - وہاں پرومپٹ کو قبول کریں۔</string>
     <string name="rd_err_connect_timeout">%1$s پر آپ کا پی سی جواب نہیں دے رہا ہے۔ یقینی بنائیں کہ یہ جاگ رہا ہے اور اسی وائی فائی نیٹ ورک سے منسلک ہے جس سے یہ فون ہے، پھر دوبارہ کوشش کریں۔</string>

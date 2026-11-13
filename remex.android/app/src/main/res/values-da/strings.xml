@@ -709,6 +709,7 @@
     <string name="rd_err_target_switch_unsupported">Denne session kan ikke skifte skærm under streaming. Stop streamen, og start den derefter igen på den skærm, du ønsker.</string>
     <string name="rd_err_runtime_unavailable">Fjernskrivebord er ikke tilgængeligt på din pc lige nu. Dette betyder normalt, at RemEx på pc\'en skal opdateres, eller at den kører uden de komponenter, som fjernskrivebord kræver.</string>
     <string name="rd_err_input_unavailable">Din pc accepterer ikke tastatur- eller museinput. En tilladelsesanmodning på pc\'en kan være blevet afvist – tryk på Spørg igen for at få den vist der igen. Du kan stadig se skærmen.</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
     <string name="rd_input_retry_button">Spørg igen</string>
     <string name="rd_input_retry_sent">Spurgte din pc igen – acceptér prompten der.</string>
     <string name="rd_err_connect_timeout">Din pc på %1$s svarede ikke. Sørg for, at den er vågen og forbundet til det samme Wi-Fi-netværk som denne telefon, og prøv derefter igen.</string>

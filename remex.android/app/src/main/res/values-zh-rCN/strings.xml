@@ -700,6 +700,7 @@
     <string name="rd_err_target_switch_unsupported">流式传输期间无法切换显示器。请先停止流式传输，然后在所需的显示器上重新开始。</string>
     <string name="rd_err_runtime_unavailable">您的电脑目前无法使用远程桌面。这通常意味着电脑上的 RemEx 需要更新，或者它在运行时缺少远程桌面所需的组件。</string>
     <string name="rd_err_input_unavailable">您的电脑当前不接受键盘或鼠标输入。您可能拒绝了电脑上的权限请求提示 — 点击“再次请求”可重新触发显示。您仍然可以查看屏幕。</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
     <string name="rd_input_retry_button">再次询问</string>
     <string name="rd_input_retry_sent">已再次向您的电脑发送请求 — 请在电脑上接受提示。</string>
     <string name="rd_err_connect_timeout">您的电脑 %1$s 未响应。请确保其已唤醒并连接到与此手机相同的 Wi-Fi 网络，然后重试。</string>

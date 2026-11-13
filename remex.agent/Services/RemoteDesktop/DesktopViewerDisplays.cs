@@ -10,6 +10,10 @@ public static class DesktopViewerDisplays
     /// catalog no longer has gives every display: the stream is then showing more than one screen, or
     /// the host fell back to the whole desktop, and the pill must not under-report.
     /// </summary>
+    /// <remarks>
+    /// Pass the target from <see cref="DesktopSessionRegistry.ResolveReportedTarget"/>, not the raw report:
+    /// a start that names no target leaves capture where it was, so null here means "never set".
+    /// </remarks>
     public static (DesktopCaptureMode CaptureMode, IReadOnlyList<DesktopDisplayInfo> Displays) Resolve(
         DesktopCaptureTarget? target, DesktopDisplayCatalog catalog)
     {

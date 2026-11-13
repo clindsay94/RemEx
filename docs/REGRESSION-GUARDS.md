@@ -183,6 +183,13 @@ which the handler calls through `NotifyViewingTarget` after the stream bootstrap
   pipeline for the next client.
 - **Loopback never counts.** The callback is only passed when the session is not loopback
   (`remex.agent/HostBootstrapper.cs`, the `/ws/desktop` delegate).
+- **Stop needs the hold.** The phone retries every dropped stream with backoff (and its native input path
+  restarts one on the next touch), so `StopViewerAsync` alone was undone ~7 s later. It also starts a 60 s
+  per-client hold that the `/ws/desktop` delegate enforces after proof-of-possession with a `stopped_by_host`
+  `desktop_error`, which the phone treats as final. Revocation never starts a hold, and loopback is never held.
+- **A start with no target means "unchanged", not "every display".** The capture target persists across
+  sessions, so the delegate reports `DesktopSessionRegistry.ResolveReportedTarget`, never the raw null; the raw
+  null lit a pill on a screen nobody was streaming.
 
 ### Watching pill: ownerless, never activated, and its grace tracks live viewers only (RemEx-vvzv5)
 

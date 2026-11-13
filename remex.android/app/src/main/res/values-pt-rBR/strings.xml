@@ -710,6 +710,7 @@
     <string name="rd_err_target_switch_unsupported">Esta sessão não pode alternar telas durante a transmissão. Interrompa a transmissão e inicie-a novamente na tela desejada.</string>
     <string name="rd_err_runtime_unavailable">A área de trabalho remota não está disponível no seu PC agora. Isso geralmente significa que o RemEx no PC precisa ser atualizado ou está sendo executado sem os componentes necessários para a área de trabalho remota.</string>
     <string name="rd_err_input_unavailable">Seu PC não está aceitando entrada de teclado ou mouse. Um prompt de permissão no PC pode ter sido recusado — toque em Pedir novamente para que ele seja exibido lá novamente. Você ainda pode ver a tela.</string>
+    <string name="rd_err_stopped_by_host">Your PC stopped the screen view. You can start it again in a minute.</string>
     <string name="rd_input_retry_button">Perguntar novamente</string>
     <string name="rd_input_retry_sent">Solicitado novamente ao seu PC — aceite o aviso lá.</string>
     <string name="rd_err_connect_timeout">Seu PC em %1$s não respondeu. Certifique-se de que ele esteja ativo e conectado à mesma rede Wi-Fi que este celular, depois tente novamente.</string>

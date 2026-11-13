@@ -848,6 +848,18 @@ public static class HostBootstrapper
                     return;
                 }
 
+                // Stop on the PC holds this phone off for a minute (RemEx-vvzv5); it retries dropped
+                // streams by itself, so without this Stop would be undone seconds later. After auth, so
+                // an unproven caller learns nothing, and before any capture starts.
+                if (registry.RefusesStream(clientId, isLoopbackDesktop))
+                {
+                    authLogger.LogInformation(
+                        "Refused /ws/desktop for clientIdPrefix={ClientIdPrefix}: stopped from the PC.",
+                        RedactClientId(clientId));
+                    await Remex.Agent.Services.RemoteDesktop.DesktopStopRefusal.RefuseAsync(ws, context.RequestAborted);
+                    return;
+                }
+
                 // Track A: acquire the PipeWire lifetime (Linux only; returns null on other platforms).
                 // The cast guard keeps this code path CA1416-clean on Windows builds.
                 if (OperatingSystem.IsLinux())
@@ -880,7 +892,7 @@ public static class HostBootstrapper
                     onViewingTarget = target =>
                     {
                         var (captureMode, displays) = Remex.Agent.Services.RemoteDesktop.DesktopViewerDisplays.Resolve(
-                            target, viewerCapture.GetDisplayCatalog());
+                            registry.ResolveReportedTarget(target), viewerCapture.GetDisplayCatalog());
                         registry.ReportViewing(sessionCts, clientId, ownerDirectory.DisplayName(clientId), captureMode, displays);
                     };
                 }
