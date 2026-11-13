@@ -4627,7 +4627,7 @@ Aby rutyny nie startowały same, kliknij Wstrzymaj wszystko na stronie Rutyny. N
     <value>Pokazuj oglądanie ekranu tylko w zasobniku</value>
   </data>
   <data name="Settings_WatchingIndicatorTrayOnlyDesc" xml:space="preserve">
-    <value>Gdy telefon ogląda ten ekran, RemEx wyświetla mały baner u góry tego ekranu. Włącz tę opcję, aby pokazywać go tylko na ikonie w zasobniku. Zasobnik zawsze go pokazuje.</value>
+    <value>Gdy telefon ogląda ten ekran, RemEx wyświetla mały baner u góry tego ekranu i ramkę wokół jego krawędzi. Włącz tę opcję, aby pokazywać go tylko na ikonie w zasobniku. Zasobnik zawsze go pokazuje.</value>
   </data>
   <data name="Settings_WatchingIndicatorTrayOnlyTooltip" xml:space="preserve">
     <value>Możesz go wyciszyć, ale nie możesz go wyłączyć.</value>

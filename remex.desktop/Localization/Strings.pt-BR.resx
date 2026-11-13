@@ -4626,7 +4626,7 @@ Para impedir que as rotinas comecem sozinhas, clique em Pausar tudo na página R
     <value>Mostrar a visualização da tela só na bandeja</value>
   </data>
   <data name="Settings_WatchingIndicatorTrayOnlyDesc" xml:space="preserve">
-    <value>Quando um telefone está vendo esta tela, o RemEx mostra um pequeno aviso no topo dessa tela. Ative esta opção para mostrá-lo só no ícone da bandeja. A bandeja sempre mostra.</value>
+    <value>Quando um telefone está vendo esta tela, o RemEx mostra um pequeno aviso no topo dessa tela e uma borda em volta dela. Ative esta opção para mostrá-lo só no ícone da bandeja. A bandeja sempre mostra.</value>
   </data>
   <data name="Settings_WatchingIndicatorTrayOnlyTooltip" xml:space="preserve">
     <value>Você pode deixá-lo mais discreto, mas não desativá-lo.</value>

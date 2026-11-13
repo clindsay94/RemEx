@@ -1,0 +1,12 @@
+<Window xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    x:Class="Remex.Desktop.Views.WatchingBorderWindow"
+    Topmost="True" ShowActivated="False" Focusable="False" ShowInTaskbar="False"
+    WindowDecorations="None" CanResize="False" SizeToContent="Manual"
+    WindowStartupLocation="Manual" Background="Transparent" TransparencyLevelHint="Transparent, None"
+    IsHitTestVisible="False">
+
+    <!-- One edge of the watching border (RemEx-ntn1d). The accent fades to nothing toward the inside through
+         an alpha-only mask set per edge in code, so the four strips read as one soft inner glow. -->
+    <Border x:Name="Glow" Background="{DynamicResource AccentPrimaryBrush}" IsHitTestVisible="False"/>
+</Window>

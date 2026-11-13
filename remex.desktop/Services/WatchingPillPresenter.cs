@@ -4,8 +4,10 @@ using System.ComponentModel;
 using System.Linq;
 using System.Threading;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
+using Remex.Core.Guards;
 using Remex.Core.Logging;
 using Remex.Core.Models;
 using Remex.Desktop.ViewModels;
@@ -14,8 +16,9 @@ using Remex.Desktop.Views;
 namespace Remex.Desktop.Services;
 
 /// <summary>
-/// Keeps one <see cref="WatchingPillWindow"/> per streamed display while a phone is viewing this PC
-/// (RemEx-vvzv5).
+/// Keeps one <see cref="WatchingPillWindow"/> and four <see cref="WatchingBorderWindow"/> edge strips per
+/// streamed display while a phone is viewing this PC (RemEx-vvzv5, RemEx-ntn1d). Both come from the same
+/// inputs, so they appear and go together; only the strips hide while a full-screen app is in front.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -31,13 +34,21 @@ namespace Remex.Desktop.Services;
 /// </remarks>
 public sealed class WatchingPillPresenter
 {
+    // Only while a border is wanted; checking for a full-screen app costs nothing worth paying otherwise.
+    private static readonly TimeSpan FullScreenPollInterval = TimeSpan.FromSeconds(2);
+
     private readonly DesktopViewerMonitor _monitor;
     private readonly DashboardLayoutService _layout;
     private readonly TimeProvider _time;
     private readonly bool _platformSupportsPill;
+    private readonly bool _platformSupportsBorder;
     private readonly WatchingPillGrace _grace;
     private readonly Dictionary<string, WatchingPillWindow> _windows = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, WatchingBorderWindow> _strips = new(StringComparer.Ordinal);
     private ITimer? _deadlineTimer;
+    private DispatcherTimer? _fullScreenTimer;
+    private bool _hiddenForFullScreen;
+    private int _reconcilePosted;
     private bool _started;
     private bool _dismissImmediately;
 
@@ -45,12 +56,14 @@ public sealed class WatchingPillPresenter
         DesktopViewerMonitor monitor,
         DashboardLayoutService layout,
         TimeProvider time,
-        bool platformSupportsPill)
+        bool platformSupportsPill,
+        bool platformSupportsBorder)
     {
-        _monitor = monitor ?? throw new ArgumentNullException(nameof(monitor));
-        _layout = layout ?? throw new ArgumentNullException(nameof(layout));
-        _time = time ?? throw new ArgumentNullException(nameof(time));
+        _monitor = Guard.NotNull(monitor);
+        _layout = Guard.NotNull(layout);
+        _time = Guard.NotNull(time);
         _platformSupportsPill = platformSupportsPill;
+        _platformSupportsBorder = platformSupportsBorder;
         _grace = new WatchingPillGrace(time);
     }
 
@@ -61,8 +74,17 @@ public sealed class WatchingPillPresenter
     /// </summary>
     public static bool PlatformSupportsPill => OperatingSystem.IsWindows() || OperatingSystem.IsLinux();
 
+    /// <summary>
+    /// Whether this platform shows the border around a streamed display (RemEx-ntn1d). Windows only: X11 and
+    /// Wayland give no reliable click-through, and a strip on a screen edge that takes clicks is worse than none.
+    /// </summary>
+    public static bool PlatformSupportsBorder => OperatingSystem.IsWindows();
+
     /// <summary>How many pill windows are open; for tests.</summary>
     internal int WindowCount => _windows.Count;
+
+    /// <summary>How many border strips are open; for tests.</summary>
+    internal int StripCount => _strips.Count;
 
     /// <summary>Subscribes to everything that changes what should show. Call once, on the UI thread.</summary>
     public void Start()
@@ -103,10 +125,19 @@ public sealed class WatchingPillPresenter
         ScheduleDeadline(_grace.NextDeadline);
 
         var profile = _layout.CurrentProfile;
-        var displays = DesktopViewing.DisplaysToShow(visible, profile.WatchingIndicatorTrayOnly, _platformSupportsPill);
+        var immediate = _dismissImmediately || profile.WatchingIndicatorTrayOnly;
+        var animate = !SystemMotionPreference.Resolve(
+            profile.IsReducedMotion, profile.IsReducedMotionSet, SystemMotionPreference.TryGetOsPrefersReducedMotion());
+
+        ReconcilePills(visible, profile.WatchingIndicatorTrayOnly, immediate, animate);
+        ReconcileBorder(visible, profile.WatchingIndicatorTrayOnly, immediate, animate);
+    }
+
+    private void ReconcilePills(IReadOnlyList<DesktopViewer> visible, bool trayOnly, bool immediate, bool animate)
+    {
+        var displays = DesktopViewing.DisplaysToShow(visible, trayOnly, _platformSupportsPill);
         var wanted = displays.ToDictionary(DesktopViewing.DisplayKey, StringComparer.Ordinal);
 
-        var immediate = _dismissImmediately || profile.WatchingIndicatorTrayOnly;
         foreach (var key in _windows.Keys.Where(k => !wanted.ContainsKey(k)).ToList())
         {
             var window = _windows[key];
@@ -117,8 +148,6 @@ public sealed class WatchingPillPresenter
         if (wanted.Count == 0) return;
 
         var text = DesktopViewerMonitor.FormatLine(DesktopViewing.Describe(visible));
-        var animate = !SystemMotionPreference.Resolve(
-            profile.IsReducedMotion, profile.IsReducedMotionSet, SystemMotionPreference.TryGetOsPrefersReducedMotion());
 
         foreach (var (key, display) in wanted)
         {
@@ -131,10 +160,76 @@ public sealed class WatchingPillPresenter
 
             window.AnimateFades = animate;
             window.ViewingText = text;
-            Place(window, display);
+            var (workingArea, _, scaling) = ResolveScreen(window, display);
+            window.PlaceOn(workingArea, scaling);
             if (isNew) window.ShowPassive();
         }
     }
+
+    private void ReconcileBorder(IReadOnlyList<DesktopViewer> visible, bool trayOnly, bool immediate, bool animate)
+    {
+        var displays = DesktopViewing.DisplaysToShow(visible, trayOnly, _platformSupportsBorder);
+        UpdateFullScreenPolling(displays.Count > 0);
+        _hiddenForFullScreen = displays.Count > 0 && IsFullScreenAppInFront();
+
+        var wanted = DesktopViewing.BorderStrips(displays, _hiddenForFullScreen);
+        foreach (var key in _strips.Keys.Where(k => !wanted.ContainsKey(k)).ToList())
+        {
+            var strip = _strips[key];
+            _strips.Remove(key);
+            strip.Dismiss(immediate || _hiddenForFullScreen);
+        }
+
+        foreach (var (key, (display, edge)) in wanted)
+        {
+            var isNew = !_strips.TryGetValue(key, out var strip);
+            if (strip is null)
+            {
+                strip = CreateStrip(key, edge);
+                _strips[key] = strip;
+            }
+
+            strip.AnimateFades = animate;
+            var (_, bounds, scaling) = ResolveScreen(strip, display);
+            strip.PlaceOn(TrayPlacement.EdgeStrips(bounds, WatchingBorderWindow.ThicknessLogical, scaling)[(int)edge], scaling);
+            if (isNew) strip.ShowPassive();
+        }
+    }
+
+    private WatchingBorderWindow CreateStrip(string key, BorderEdge edge)
+    {
+        var strip = new WatchingBorderWindow { Edge = edge };
+        strip.Closed += (_, _) =>
+        {
+            if (_strips.TryGetValue(key, out var current) && ReferenceEquals(current, strip))
+                _strips.Remove(key);
+        };
+        strip.Screens.Changed += (_, _) => PostReconcile();
+        return strip;
+    }
+
+    private void UpdateFullScreenPolling(bool bordersWanted)
+    {
+        if (!bordersWanted)
+        {
+            _fullScreenTimer?.Stop();
+            return;
+        }
+
+        if (_fullScreenTimer is null)
+        {
+            _fullScreenTimer = new DispatcherTimer { Interval = FullScreenPollInterval };
+            _fullScreenTimer.Tick += (_, _) =>
+            {
+                if (IsFullScreenAppInFront() != _hiddenForFullScreen) Reconcile();
+            };
+        }
+
+        if (!_fullScreenTimer.IsEnabled) _fullScreenTimer.Start();
+    }
+
+    private bool IsFullScreenAppInFront() =>
+        _platformSupportsBorder && OperatingSystem.IsWindows() && WatchingPillWin32.IsFullScreenAppInFront();
 
     private WatchingPillWindow CreateWindow(string key)
     {
@@ -148,13 +243,13 @@ public sealed class WatchingPillPresenter
         return window;
     }
 
-    private static void Place(WatchingPillWindow window, DesktopDisplayInfo display)
+    private static (PixelRect WorkingArea, PixelRect Bounds, double Scaling) ResolveScreen(Window window, DesktopDisplayInfo display)
     {
         var screens = window.Screens.All;
         if (screens.Count == 0)
         {
-            window.PlaceOn(new PixelRect(display.Left, display.Top, display.Width, display.Height), 1);
-            return;
+            var rect = new PixelRect(display.Left, display.Top, display.Width, display.Height);
+            return (rect, rect, 1);
         }
 
         var primary = 0;
@@ -165,7 +260,7 @@ public sealed class WatchingPillPresenter
 
         var index = DesktopViewing.MatchScreen(display, screens.Select(s => s.Bounds).ToList(), primary);
         var screen = screens[index];
-        window.PlaceOn(screen.WorkingArea, screen.Scaling);
+        return (screen.WorkingArea, screen.Bounds, screen.Scaling);
     }
 
     private void ScheduleDeadline(DateTimeOffset? deadline)
@@ -193,5 +288,14 @@ public sealed class WatchingPillPresenter
         finally { _dismissImmediately = false; }
     }
 
-    private void PostReconcile() => Dispatcher.UIThread.Post(Reconcile);
+    // Coalesced: a screen change reaches every pill and strip window at once.
+    private void PostReconcile()
+    {
+        if (Interlocked.Exchange(ref _reconcilePosted, 1) == 1) return;
+        Dispatcher.UIThread.Post(() =>
+        {
+            Interlocked.Exchange(ref _reconcilePosted, 0);
+            Reconcile();
+        });
+    }
 }

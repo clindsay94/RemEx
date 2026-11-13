@@ -4630,7 +4630,7 @@ Rutinlerin kendiliğinden başlamasını durdurmak için Rutinler sayfasında T�
     <value>Ekran görüntülemeyi yalnızca tepside göster</value>
   </data>
   <data name="Settings_WatchingIndicatorTrayOnlyDesc" xml:space="preserve">
-    <value>Bir telefon bu ekranı görüntülerken RemEx o ekranın üstünde küçük bir şerit gösterir. Yalnızca tepsi simgesinde göstermek için bunu açın. Tepsi bunu her zaman gösterir.</value>
+    <value>Bir telefon bu ekranı görüntülerken RemEx o ekranın üstünde küçük bir şerit ve kenarlarında bir çerçeve gösterir. Yalnızca tepsi simgesinde göstermek için bunu açın. Tepsi bunu her zaman gösterir.</value>
   </data>
   <data name="Settings_WatchingIndicatorTrayOnlyTooltip" xml:space="preserve">
     <value>Bunu daha sessiz yapabilirsiniz ama kapatamazsınız.</value>

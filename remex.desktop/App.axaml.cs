@@ -774,7 +774,8 @@ public partial class App : Application
                 monitor,
                 Services.GetRequiredService<DashboardLayoutService>(),
                 TimeProvider.System,
-                WatchingPillPresenter.PlatformSupportsPill);
+                WatchingPillPresenter.PlatformSupportsPill,
+                WatchingPillPresenter.PlatformSupportsBorder);
             _watchingPillPresenter.Start();
         }
         catch (Exception ex)

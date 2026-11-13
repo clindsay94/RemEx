@@ -4638,7 +4638,7 @@ Para que las rutinas no empiecen solas, haz clic en Pausar todo en la página Ru
     <value>Mostrar la visualización de pantalla solo en la bandeja</value>
   </data>
   <data name="Settings_WatchingIndicatorTrayOnlyDesc" xml:space="preserve">
-    <value>Cuando un teléfono está viendo esta pantalla, RemEx muestra un pequeño aviso en la parte superior de esa pantalla. Activa esta opción para mostrarlo solo en el icono de la bandeja. La bandeja siempre lo muestra.</value>
+    <value>Cuando un teléfono está viendo esta pantalla, RemEx muestra un pequeño aviso en la parte superior de esa pantalla y un marco alrededor de sus bordes. Activa esta opción para mostrarlo solo en el icono de la bandeja. La bandeja siempre lo muestra.</value>
   </data>
   <data name="Settings_WatchingIndicatorTrayOnlyTooltip" xml:space="preserve">
     <value>Puedes hacerlo más discreto, pero no desactivarlo.</value>

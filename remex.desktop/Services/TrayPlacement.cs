@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Avalonia;
 
 namespace Remex.Desktop.Services;
@@ -71,4 +72,34 @@ public static class TrayPlacement
             workingArea.X + Math.Max(0, (workingArea.Width - width) / 2),
             workingArea.Y + (int)Math.Round(marginLogical * scaling));
     }
+
+    /// <summary>
+    /// The four strips of the watching border (RemEx-ntn1d), in <see cref="BorderEdge"/> order. Each runs
+    /// the full length of its edge, so the strips overlap at the corners instead of needing corner pieces.
+    /// </summary>
+    /// <param name="bounds">The screen's FULL bounds (not its work area), in PHYSICAL pixels.</param>
+    /// <param name="thicknessLogical">How thick each strip is, in LOGICAL units.</param>
+    /// <param name="scaling">Physical pixels per logical unit of THAT screen.</param>
+    public static IReadOnlyList<PixelRect> EdgeStrips(PixelRect bounds, double thicknessLogical, double scaling)
+    {
+        var physical = Math.Max(1, (int)Math.Round(thicknessLogical * (scaling > 0 ? scaling : 1)));
+        var tall = Math.Min(physical, bounds.Height);
+        var wide = Math.Min(physical, bounds.Width);
+        return
+        [
+            new PixelRect(bounds.X, bounds.Y, bounds.Width, tall),
+            new PixelRect(bounds.X, bounds.Bottom - tall, bounds.Width, tall),
+            new PixelRect(bounds.X, bounds.Y, wide, bounds.Height),
+            new PixelRect(bounds.Right - wide, bounds.Y, wide, bounds.Height),
+        ];
+    }
+}
+
+/// <summary>Which screen edge a watching-border strip sits on; also its index in <see cref="TrayPlacement.EdgeStrips"/>.</summary>
+public enum BorderEdge
+{
+    Top,
+    Bottom,
+    Left,
+    Right,
 }

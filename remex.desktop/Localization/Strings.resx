@@ -4632,7 +4632,7 @@ To stop routines from starting on their own, click Pause all on the Routines pag
     <value>Show screen viewing in the tray only</value>
   </data>
   <data name="Settings_WatchingIndicatorTrayOnlyDesc" xml:space="preserve">
-    <value>When a phone is viewing this screen, RemEx shows a small banner at the top of that screen. Turn this on to show it on the tray icon only. The tray always shows it.</value>
+    <value>When a phone is viewing this screen, RemEx shows a small banner at the top of that screen and a border around its edges. Turn this on to show it on the tray icon only. The tray always shows it.</value>
   </data>
   <data name="Settings_WatchingIndicatorTrayOnlyTooltip" xml:space="preserve">
     <value>You can make this quieter, but not turn it off.</value>

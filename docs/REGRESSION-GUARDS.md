@@ -208,6 +208,17 @@ which the handler calls through `NotifyViewingTarget` after the stream bootstrap
   own Stop could not clear it either, because there was no viewer left to stop.
 - Never use `WDA_MONITOR` for the display affinity. It paints a black rectangle into the stream.
 
+### Watching border: four click-through strips, hidden over full-screen apps (RemEx-ntn1d)
+
+- The border is four thin `WatchingBorderWindow`s per display (`TrayPlacement.EdgeStrips`), never one
+  monitor-sized transparent overlay. A topmost window that size is composed every frame and can knock a game
+  off independent flip.
+- Click-through is mandatory: `WatchingPillWin32.BorderExStyle` adds `WS_EX_LAYERED | WS_EX_TRANSPARENT`. The
+  strips lie over scrollbars, hot corners and resize grips, so a strip that takes clicks breaks every app's
+  edges. That is also why Linux has no border (`WatchingPillPresenter.PlatformSupportsBorder`).
+- The strips hide while `SHQueryUserNotificationState` reports a full-screen app, game or presentation
+  (`WatchingPillWin32.HidesBorder`). The 2 s poll runs only while a border is wanted. The pill stays.
+
 ---
 
 ## Linux capture / portal

@@ -16,6 +16,7 @@ public class WatchingPillSurfaceTests
     private static readonly string[] PillCodeFiles =
     [
         Path.Combine("remex.desktop", "Views", "WatchingPillWindow.axaml.cs"),
+        Path.Combine("remex.desktop", "Views", "WatchingBorderWindow.axaml.cs"),
         Path.Combine("remex.desktop", "Services", "WatchingPillPresenter.cs"),
     ];
 
@@ -63,6 +64,35 @@ public class WatchingPillSurfaceTests
         stop.Success.Should().BeTrue("the pill must have a Stop button to scan");
         stop.Value.Should().Contain(@"Focusable=""False""", "clicking Stop must not focus the pill");
         stop.Value.Should().Contain("AutomationProperties.Name");
+    }
+
+    [Fact]
+    public void TheBorderStripMarkupCarriesTheNoFocusPropertiesAndUsesOnlyTheAccentRole()
+    {
+        var xaml = Regex.Replace(Read(Path.Combine("remex.desktop", "Views", "WatchingBorderWindow.axaml")),
+            "<!--.*?-->", string.Empty, RegexOptions.Singleline);
+        var root = Regex.Match(xaml, @"<Window\b[^>]*>", RegexOptions.Singleline);
+        root.Success.Should().BeTrue("the border strip markup must have a <Window> root to scan");
+        root.Value.Should().Contain("WatchingBorderWindow", "this is not the border strip's root element");
+
+        root.Value.Should().Contain(@"Topmost=""True""");
+        root.Value.Should().Contain(@"ShowActivated=""False""", "showing a strip must not take the foreground");
+        root.Value.Should().Contain(@"Focusable=""False""");
+        root.Value.Should().Contain(@"ShowInTaskbar=""False""");
+        root.Value.Should().Contain(@"IsHitTestVisible=""False""", "a strip must never take a click, even before the Win32 styles land");
+
+        Regex.IsMatch(xaml, "#[0-9A-Fa-f]{3,8}\\b").Should().BeFalse("colours come from the role brushes, never a hex literal");
+        xaml.Should().Contain(@"{DynamicResource AccentPrimaryBrush}", "the glow follows palette changes live");
+    }
+
+    [Fact]
+    public void TheBorderWindowIsMadeClickThroughOnceItHasAWindow()
+    {
+        var code = StripCSharpComments(Read(Path.Combine("remex.desktop", "Views", "WatchingBorderWindow.axaml.cs")));
+        code.Should().Contain("class WatchingBorderWindow", "this is not the border strip's code-behind");
+        code.Should().Contain("WatchingPillWin32.ApplyBorder(",
+            "without ApplyBorder the strips take every click on the screen's edges");
+        code.Should().NotContain("WatchingPillWin32.Apply(", "the pill's Apply leaves the strip clickable");
     }
 
     [Fact]

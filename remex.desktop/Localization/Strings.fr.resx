@@ -4626,7 +4626,7 @@ Pour empêcher les routines de démarrer seules, cliquez sur Tout mettre en paus
     <value>Signaler le visionnage de l’écran uniquement dans la zone de notification</value>
   </data>
   <data name="Settings_WatchingIndicatorTrayOnlyDesc" xml:space="preserve">
-    <value>Lorsqu’un téléphone regarde cet écran, RemEx affiche un petit bandeau en haut de cet écran. Activez cette option pour l’afficher uniquement sur l’icône de la zone de notification. La zone de notification l’affiche toujours.</value>
+    <value>Lorsqu’un téléphone regarde cet écran, RemEx affiche un petit bandeau en haut de cet écran et une bordure tout autour. Activez cette option pour l’afficher uniquement sur l’icône de la zone de notification. La zone de notification l’affiche toujours.</value>
   </data>
   <data name="Settings_WatchingIndicatorTrayOnlyTooltip" xml:space="preserve">
     <value>Vous pouvez le rendre plus discret, mais pas le désactiver.</value>

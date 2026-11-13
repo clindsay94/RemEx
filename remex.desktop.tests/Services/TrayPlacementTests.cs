@@ -164,4 +164,56 @@ public class TrayPlacementTests
 
         at.X.Should().Be(area.X, "Stop must stay reachable");
     }
+
+    // ── EdgeStrips: the watching border (RemEx-ntn1d) ───────────────────────
+
+    [Theory]
+    [InlineData(1.0, 6)]
+    [InlineData(1.5, 9)]
+    [InlineData(2.0, 12)]
+    public void EdgeStrips_HugTheFullBoundsWithTheThicknessScaledIntoPhysicalPixels(double scaling, int thick)
+    {
+        var bounds = new PixelRect(0, 0, (int)(1920 * scaling), (int)(1080 * scaling));
+
+        var strips = TrayPlacement.EdgeStrips(bounds, 6, scaling);
+
+        strips.Should().HaveCount(4);
+        strips[(int)BorderEdge.Top].Should().Be(new PixelRect(bounds.X, bounds.Y, bounds.Width, thick));
+        strips[(int)BorderEdge.Bottom].Should().Be(new PixelRect(bounds.X, bounds.Bottom - thick, bounds.Width, thick));
+        strips[(int)BorderEdge.Left].Should().Be(new PixelRect(bounds.X, bounds.Y, thick, bounds.Height));
+        strips[(int)BorderEdge.Right].Should().Be(new PixelRect(bounds.Right - thick, bounds.Y, thick, bounds.Height));
+    }
+
+    [Fact]
+    public void EdgeStrips_OnAMonitorAtNegativeCoordinates_StayOnThatMonitor()
+    {
+        // A monitor left of and above the primary, at 150%.
+        var bounds = new PixelRect(-2560, -1440, 2560, 1440);
+
+        var strips = TrayPlacement.EdgeStrips(bounds, 6, 1.5);
+
+        strips[(int)BorderEdge.Top].Should().Be(new PixelRect(-2560, -1440, 2560, 9));
+        strips[(int)BorderEdge.Bottom].Should().Be(new PixelRect(-2560, -9, 2560, 9));
+        strips[(int)BorderEdge.Left].Should().Be(new PixelRect(-2560, -1440, 9, 1440));
+        strips[(int)BorderEdge.Right].Should().Be(new PixelRect(-9, -1440, 9, 1440));
+        foreach (var strip in strips)
+            bounds.Contains(strip).Should().BeTrue("no strip may spill onto the neighbouring monitor");
+    }
+
+    [Fact]
+    public void EdgeStrips_OverlapAtTheCornersRatherThanLeavingGaps()
+    {
+        var bounds = new PixelRect(100, 50, 1920, 1080);
+
+        var strips = TrayPlacement.EdgeStrips(bounds, 6, 1.0);
+
+        foreach (var corner in new[]
+                 {
+                     new PixelPoint(bounds.X, bounds.Y), new PixelPoint(bounds.Right - 1, bounds.Y),
+                     new PixelPoint(bounds.X, bounds.Bottom - 1), new PixelPoint(bounds.Right - 1, bounds.Bottom - 1),
+                 })
+        {
+            strips.Count(s => s.Contains(corner)).Should().Be(2, $"corner {corner} is covered by both strips that meet there");
+        }
+    }
 }

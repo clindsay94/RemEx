@@ -30,7 +30,7 @@ public partial class WatchingPillWindow : Window
     /// <summary>The gap between the pill and the top of the work area, in logical units.</summary>
     internal const double TopMarginLogical = 12;
 
-    private static readonly TimeSpan FadeDuration = TimeSpan.FromMilliseconds(180);
+    internal static readonly TimeSpan FadeDuration = TimeSpan.FromMilliseconds(180);
 
     private PixelRect _workingArea;
     private double _scaling = 1;

@@ -24,6 +24,11 @@ It also reorganises where things live on both apps, so each page is grouped by w
   full-screen app in front keeps running. On Windows it asks to be left out of screen capture, so the phone does not
   see it in its own stream (Windows 10 2004 or later; on older builds it shows in the stream). Set
   `REMEX_WATCHING_PILL_CAPTURABLE=1` to leave it capturable for screenshots.
+- On Windows the streamed screen also gets a thin accent-coloured glow along its edges, so you can tell at a glance
+  which monitor the phone sees. It is four thin strips, not a window over the whole screen, so games are not slowed
+  down. Clicks go straight through it, it is left out of the phone's stream like the banner, and it goes away while
+  a full-screen app, game or presentation is in front. It comes and goes with the banner, and "tray only" hides
+  both. Linux shows the banner only, because there is no reliable click-through there. (RemEx-ntn1d)
 - The tray shows the same state: the icon gets a red dot, the tooltip starts with the viewing line, the menu gets
   "Stop screen viewing", and the tray flyout's header shows the line with a Stop button.
 - Stop ends that phone's screen stream only. The phone stays paired and stays connected for everything else.

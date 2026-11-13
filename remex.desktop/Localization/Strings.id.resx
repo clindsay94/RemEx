@@ -4629,7 +4629,7 @@ Agar rutinitas tidak mulai sendiri, klik Jeda semua di halaman Rutinitas. Tidak 
     <value>Tampilkan layar sedang dilihat hanya di tray</value>
   </data>
   <data name="Settings_WatchingIndicatorTrayOnlyDesc" xml:space="preserve">
-    <value>Saat ponsel sedang melihat layar ini, RemEx menampilkan spanduk kecil di bagian atas layar tersebut. Aktifkan ini untuk menampilkannya hanya di ikon tray. Tray selalu menampilkannya.</value>
+    <value>Saat ponsel sedang melihat layar ini, RemEx menampilkan spanduk kecil di bagian atas layar tersebut dan bingkai di sekeliling tepinya. Aktifkan ini untuk menampilkannya hanya di ikon tray. Tray selalu menampilkannya.</value>
   </data>
   <data name="Settings_WatchingIndicatorTrayOnlyTooltip" xml:space="preserve">
     <value>Anda bisa membuatnya lebih senyap, tetapi tidak bisa mematikannya.</value>
