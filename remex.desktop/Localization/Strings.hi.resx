@@ -4598,4 +4598,37 @@ Windows: RemEx को व्यवस्थापक (administrator) अधि�
   <data name="Tray_Send_Partial" xml:space="preserve">
     <value>{1} में से {0} फ़ाइलें {2} पर पहुँचीं। क्या गड़बड़ हुई, यह देखने के लिए फ़ाइलें पेज खोलें।</value>
   </data>
+  <data name="Watching_PillSingle" xml:space="preserve">
+    <value>{0} यह स्क्रीन देख रहा है</value>
+  </data>
+  <data name="Watching_PillUnnamed" xml:space="preserve">
+    <value>एक पेयर किया गया फ़ोन यह स्क्रीन देख रहा है</value>
+  </data>
+  <data name="Watching_PillMultiple" xml:space="preserve">
+    <value>{0} फ़ोन यह स्क्रीन देख रहे हैं</value>
+  </data>
+  <data name="Watching_Stop" xml:space="preserve">
+    <value>रोकें</value>
+  </data>
+  <data name="Watching_StopTooltip" xml:space="preserve">
+    <value>इस फ़ोन को आपकी स्क्रीन देखने से रोकें। यह पेयर रहेगा।</value>
+  </data>
+  <data name="A11y_WatchingPill" xml:space="preserve">
+    <value>स्क्रीन देखे जाने का संकेतक</value>
+  </data>
+  <data name="A11y_WatchingStop" xml:space="preserve">
+    <value>स्क्रीन देखना रोकें</value>
+  </data>
+  <data name="Tray_Menu_StopViewing" xml:space="preserve">
+    <value>स्क्रीन देखना रोकें</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnly" xml:space="preserve">
+    <value>स्क्रीन देखे जाने की सूचना केवल ट्रे में दिखाएँ</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnlyDesc" xml:space="preserve">
+    <value>जब कोई फ़ोन यह स्क्रीन देख रहा होता है, तो RemEx उस स्क्रीन के ऊपर एक छोटा बैनर दिखाता है। इसे केवल ट्रे आइकन पर दिखाने के लिए इसे चालू करें। ट्रे इसे हमेशा दिखाती है।</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnlyTooltip" xml:space="preserve">
+    <value>आप इसे कम ध्यान खींचने वाला बना सकते हैं, लेकिन बंद नहीं कर सकते।</value>
+  </data>
 </root>

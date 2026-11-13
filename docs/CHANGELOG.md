@@ -16,6 +16,23 @@ features and fixes, plus first-visit tips for the screens people tend to miss. (
 
 It also reorganises where things live on both apps, so each page is grouped by what you are doing. (RemEx-172ba)
 
+### Added (RemEx-vvzv5)
+
+**PC**
+- While a paired phone is streaming the PC's screen, a small banner at the top of each streamed screen says
+  "<phone> is viewing this screen" and has a Stop button. It never takes focus and never activates, so a
+  full-screen app in front keeps running. On Windows it asks to be left out of screen capture, so the phone does not
+  see it in its own stream (Windows 10 2004 or later; on older builds it shows in the stream). Set
+  `REMEX_WATCHING_PILL_CAPTURABLE=1` to leave it capturable for screenshots.
+- The tray shows the same state: the icon gets a red dot, the tooltip starts with the viewing line, the menu gets
+  "Stop screen viewing", and the tray flyout's header shows the line with a Stop button.
+- Stop ends that phone's screen stream only. The phone stays paired and stays connected for everything else.
+- Settings has "Show screen viewing in the tray only". It makes the indicator quieter but cannot turn it off.
+- The indicator lights only once the phone's stream has actually started, not when it first knocks, and loopback
+  streams never light it. Two phones viewing at once show one line and one banner per screen.
+- The banner is not click-through: clicks on it outside Stop do not reach the window underneath.
+- `scripts/make_viewing_tray_icon.py` rebuilds `Assets/icon-viewing.png` from `icon.png` (standard library only).
+
 ### Added (RemEx-fwhqw)
 
 **Phone**

@@ -166,6 +166,36 @@ the caller falls back to GDI+ bilinear. Lives in `Remex.Core`; NativeAOT-safe.
 `Graphics.DrawImage`, and copied via `LockBits` — allocating multi-MB objects **per frame**. Do NOT
 reintroduce `Bitmap` or `Graphics.DrawImage` on the hot capture path. (RD-C)
 
+### Watching indicator: "viewing" starts at `DesktopStart`, never at take-over (RemEx-vvzv5)
+
+The PC's "a phone is viewing this screen" pill and tray state read `DesktopSessionRegistry.Snapshot()`.
+A viewer is added only by `ReportViewing` (`remex.agent/Services/RemoteDesktop/DesktopSessionRegistry.cs:233`),
+which the handler calls through `NotifyViewingTarget` after the stream bootstrap is sent
+(`remex.agent/Handlers/RemoteDesktopHandler.cs:318`) and after a successful target switch (`:1615`).
+
+- **Do not add the viewer in `TakeOverAsync`.** It runs before the socket is accepted and before
+  proof-of-possession, so the indicator would light for an unauthenticated attempt, and for a session that
+  only asks for the display list.
+- **Viewers are keyed by the session's `CancellationTokenSource`, not by `clientId`.** Keyed by id, a
+  superseded session's late drain removes the *new* session's viewer and a live stream goes unannounced.
+- **`Changed` is raised after the drain signal, outside the lock, each subscriber isolated.** A subscriber
+  that throws or blocks must never delay a take-over or a drain; that path is what frees the capture
+  pipeline for the next client.
+- **Loopback never counts.** The callback is only passed when the session is not loopback
+  (`remex.agent/HostBootstrapper.cs`, the `/ws/desktop` delegate).
+
+### Watching pill: ownerless, never activated, and its grace tracks live viewers only (RemEx-vvzv5)
+
+- `remex.desktop/Views/WatchingPillWindow.axaml:5` carries `ShowActivated="False"` and `Focusable="False"`,
+  and `WatchingPillPresenter` never calls `Activate`, `Focus` or `ShowDialog` and never touches `MainWindow`.
+  A pill that takes focus pulls a full-screen game out of the foreground every time a stream starts; one
+  owned by `MainWindow` does not exist after a `--minimized` start.
+- `WatchingPillGrace._lastShownLive` (`remex.desktop/Services/WatchingPillGrace.cs:37`) holds live viewers
+  only. The first version tracked everything it had returned, lingering viewers included, so an expired
+  grace entry was re-added on the next call and **the pill of a disconnected phone never went away**. Its
+  own Stop could not clear it either, because there was no viewer left to stop.
+- Never use `WDA_MONITOR` for the display affinity. It paints a black rectangle into the stream.
+
 ---
 
 ## Linux capture / portal

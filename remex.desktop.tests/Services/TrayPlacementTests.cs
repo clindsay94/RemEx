@@ -115,4 +115,53 @@ public class TrayPlacementTests
             "the old form put the window's left edge so far right that it ran off the screen");
         correct.Should().BeLessThan(old);
     }
+
+    // ── TopCentre: the watching pill (RemEx-vvzv5) ───────────────────────────
+
+    [Theory]
+    [InlineData(1.0)]
+    [InlineData(1.5)]
+    [InlineData(2.0)]
+    public void TopCentre_CentresTheScaledWidth_AndScalesTheTopMargin(double scaling)
+    {
+        var area = WorkArea(scaling);
+
+        var at = TrayPlacement.TopCentre(area, widthLogical: 360, scaling, marginLogical: 12);
+
+        var physicalWidth = (int)Math.Ceiling(360 * scaling);
+        var leftGap = at.X - area.X;
+        var rightGap = area.Right - (at.X + physicalWidth);
+        Math.Abs(leftGap - rightGap).Should().BeLessThanOrEqualTo(1,
+            "the pill is centred by its PHYSICAL width, or it drifts right as scaling rises");
+        at.Y.Should().BeInRange(area.Y + (int)(12 * scaling) - 1, area.Y + (int)Math.Ceiling(12 * scaling) + 1,
+            "the logical margin grows with the display");
+    }
+
+    [Theory]
+    [InlineData(1.0)]
+    [InlineData(1.5)]
+    public void TopCentre_OnAMonitorLeftOfThePrimary_StaysOnThatMonitor(double scaling)
+    {
+        // Negative X: a monitor to the left of the primary. Centring on 0 instead of the area would
+        // put the pill on the wrong screen.
+        var area = new PixelRect(-2560, -200, 2560, 1400);
+
+        var at = TrayPlacement.TopCentre(area, 360, scaling, 12);
+
+        var physicalWidth = (int)Math.Ceiling(360 * scaling);
+        at.X.Should().BeGreaterThanOrEqualTo(area.X);
+        (at.X + physicalWidth).Should().BeLessThanOrEqualTo(area.Right);
+        Math.Abs((at.X - area.X) - (area.Right - (at.X + physicalWidth))).Should().BeLessThanOrEqualTo(1);
+        at.Y.Should().BeGreaterThan(area.Y).And.BeLessThan(area.Y + 100);
+    }
+
+    [Fact]
+    public void TopCentre_APillWiderThanTheArea_IsPinnedToItsLeftEdgeRatherThanPushedOff()
+    {
+        var area = new PixelRect(-800, 0, 800, 600);
+
+        var at = TrayPlacement.TopCentre(area, 1000, 1.0, 12);
+
+        at.X.Should().Be(area.X, "Stop must stay reachable");
+    }
 }

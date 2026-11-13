@@ -65,7 +65,7 @@
                  material|Badged.dot style in Window.Styles - the count state is left unsized, same
                  shape as the nav count badges (ShellView.axaml:806/848/865). The drawer-footer twin
                  in ShellView.axaml:928 has no count to show and keeps its own literal 10x10. -->
-            <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,Auto"
+            <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto"
                   PointerPressed="OnHeaderPressed"
                   Background="Transparent"
                   AutomationProperties.Name="{local:Localize A11y_TrayFlyout_Header}">
@@ -86,13 +86,29 @@
                                Theme="{StaticResource Subtitle2TextBlock}" FontWeight="SemiBold"
                                TextTrimming="CharacterEllipsis"
                                Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    <!-- While a phone views the screen its line takes the status line's place, so the
+                         header keeps its height and TrayFlyoutGeometry is unchanged (RemEx-vvzv5). -->
                     <TextBlock Text="{Binding Connection.StatusText}"
+                               IsVisible="{Binding !Viewing.IsAnyoneViewing}"
                                Theme="{StaticResource OverlineTextBlock}"
                                TextTrimming="CharacterEllipsis"
                                Foreground="{DynamicResource TextMutedBrush}"/>
+                    <TextBlock Text="{Binding Viewing.ViewingText}"
+                               IsVisible="{Binding Viewing.IsAnyoneViewing}"
+                               Theme="{StaticResource OverlineTextBlock}"
+                               TextTrimming="CharacterEllipsis"
+                               Foreground="{DynamicResource TextPrimaryBrush}"/>
                 </StackPanel>
 
-                <Button Grid.Column="2" Classes="tertiary icon-button compact" Click="OnOpenMainApp"
+                <Button Grid.Column="2" Classes="tertiary icon-button compact"
+                        IsVisible="{Binding Viewing.IsAnyoneViewing}"
+                        Command="{Binding StopViewingCommand}"
+                        ToolTip.Tip="{local:Localize Watching_StopTooltip}"
+                        AutomationProperties.Name="{local:Localize A11y_WatchingStop}">
+                    <mi:MaterialIcon Kind="StopCircleOutline" Width="14" Height="14"/>
+                </Button>
+
+                <Button Grid.Column="3" Classes="tertiary icon-button compact" Click="OnOpenMainApp"
                         Command="{Binding OpenSettingsCommand}"
                         ToolTip.Tip="{local:Localize Palette_Settings}"
                         AutomationProperties.Name="{local:Localize Palette_Settings}">
@@ -103,7 +119,7 @@
                      handler runs, so OnTogglePin would read the already-flipped value and flip it
                      straight back - the pin button would appear dead. The handler is the only writer;
                      this binding just reflects the result. -->
-                <ToggleButton Grid.Column="3" Classes="tertiary icon-button compact"
+                <ToggleButton Grid.Column="4" Classes="tertiary icon-button compact"
                               IsChecked="{Binding IsPinned, Mode=OneWay}"
                               Click="OnTogglePin"
                               ToolTip.Tip="{Binding PinTooltip}"
@@ -111,7 +127,7 @@
                     <mi:MaterialIcon Kind="Pin" Width="14" Height="14"/>
                 </ToggleButton>
 
-                <Button Grid.Column="4" Classes="tertiary icon-button compact" Click="OnCloseFlyout"
+                <Button Grid.Column="5" Classes="tertiary icon-button compact" Click="OnCloseFlyout"
                         ToolTip.Tip="{local:Localize A11y_Close}"
                         AutomationProperties.Name="{local:Localize A11y_Close}">
                     <mi:MaterialIcon Kind="Close" Width="14" Height="14"/>

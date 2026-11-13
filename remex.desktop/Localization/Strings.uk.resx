@@ -4599,4 +4599,37 @@ Windows: RemEx потрібні права адміністратора, бо ц
   <data name="Tray_Send_Partial" xml:space="preserve">
     <value>На {2} надійшло файлів: {0} з {1}. Відкрийте сторінку «Файли», щоб побачити, що пішло не так.</value>
   </data>
+  <data name="Watching_PillSingle" xml:space="preserve">
+    <value>{0} переглядає цей екран</value>
+  </data>
+  <data name="Watching_PillUnnamed" xml:space="preserve">
+    <value>Спарений телефон переглядає цей екран</value>
+  </data>
+  <data name="Watching_PillMultiple" xml:space="preserve">
+    <value>Кількість телефонів, що переглядають цей екран: {0}</value>
+  </data>
+  <data name="Watching_Stop" xml:space="preserve">
+    <value>Зупинити</value>
+  </data>
+  <data name="Watching_StopTooltip" xml:space="preserve">
+    <value>Заборонити цьому телефону переглядати ваш екран. Він залишиться спареним.</value>
+  </data>
+  <data name="A11y_WatchingPill" xml:space="preserve">
+    <value>Індикатор перегляду екрана</value>
+  </data>
+  <data name="A11y_WatchingStop" xml:space="preserve">
+    <value>Зупинити перегляд екрана</value>
+  </data>
+  <data name="Tray_Menu_StopViewing" xml:space="preserve">
+    <value>Зупинити перегляд екрана</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnly" xml:space="preserve">
+    <value>Показувати перегляд екрана лише в треї</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnlyDesc" xml:space="preserve">
+    <value>Коли телефон переглядає цей екран, RemEx показує невеликий банер угорі цього екрана. Увімкніть, щоб показувати його лише на значку в треї. Трей показує його завжди.</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnlyTooltip" xml:space="preserve">
+    <value>Його можна зробити тихішим, але не вимкнути.</value>
+  </data>
 </root>

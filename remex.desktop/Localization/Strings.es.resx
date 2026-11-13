@@ -4610,4 +4610,37 @@ Para que las rutinas no empiecen solas, haz clic en Pausar todo en la página Ru
   <data name="Tray_Send_Partial" xml:space="preserve">
     <value>Llegaron {0} de {1} archivos a {2}. Abre la página Archivos para ver qué falló.</value>
   </data>
+  <data name="Watching_PillSingle" xml:space="preserve">
+    <value>{0} está viendo esta pantalla</value>
+  </data>
+  <data name="Watching_PillUnnamed" xml:space="preserve">
+    <value>Un teléfono vinculado está viendo esta pantalla</value>
+  </data>
+  <data name="Watching_PillMultiple" xml:space="preserve">
+    <value>{0} teléfonos están viendo esta pantalla</value>
+  </data>
+  <data name="Watching_Stop" xml:space="preserve">
+    <value>Detener</value>
+  </data>
+  <data name="Watching_StopTooltip" xml:space="preserve">
+    <value>Impide que este teléfono vea tu pantalla. Seguirá vinculado.</value>
+  </data>
+  <data name="A11y_WatchingPill" xml:space="preserve">
+    <value>Indicador de visualización de pantalla</value>
+  </data>
+  <data name="A11y_WatchingStop" xml:space="preserve">
+    <value>Dejar de compartir la pantalla</value>
+  </data>
+  <data name="Tray_Menu_StopViewing" xml:space="preserve">
+    <value>Dejar de compartir la pantalla</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnly" xml:space="preserve">
+    <value>Mostrar la visualización de pantalla solo en la bandeja</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnlyDesc" xml:space="preserve">
+    <value>Cuando un teléfono está viendo esta pantalla, RemEx muestra un pequeño aviso en la parte superior de esa pantalla. Activa esta opción para mostrarlo solo en el icono de la bandeja. La bandeja siempre lo muestra.</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnlyTooltip" xml:space="preserve">
+    <value>Puedes hacerlo más discreto, pero no desactivarlo.</value>
+  </data>
 </root>

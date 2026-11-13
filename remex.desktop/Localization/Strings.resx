@@ -4604,4 +4604,37 @@ To stop routines from starting on their own, click Pause all on the Routines pag
   <data name="Tray_Send_Partial" xml:space="preserve">
     <value>{0} of {1} files arrived on {2}. Open the Files page to see what went wrong.</value>
   </data>
+  <data name="Watching_PillSingle" xml:space="preserve">
+    <value>{0} is viewing this screen</value>
+  </data>
+  <data name="Watching_PillUnnamed" xml:space="preserve">
+    <value>A paired phone is viewing this screen</value>
+  </data>
+  <data name="Watching_PillMultiple" xml:space="preserve">
+    <value>{0} phones are viewing this screen</value>
+  </data>
+  <data name="Watching_Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="Watching_StopTooltip" xml:space="preserve">
+    <value>Stop this phone from viewing your screen. It stays paired.</value>
+  </data>
+  <data name="A11y_WatchingPill" xml:space="preserve">
+    <value>Screen viewing indicator</value>
+  </data>
+  <data name="A11y_WatchingStop" xml:space="preserve">
+    <value>Stop screen viewing</value>
+  </data>
+  <data name="Tray_Menu_StopViewing" xml:space="preserve">
+    <value>Stop screen viewing</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnly" xml:space="preserve">
+    <value>Show screen viewing in the tray only</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnlyDesc" xml:space="preserve">
+    <value>When a phone is viewing this screen, RemEx shows a small banner at the top of that screen. Turn this on to show it on the tray icon only. The tray always shows it.</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnlyTooltip" xml:space="preserve">
+    <value>You can make this quieter, but not turn it off.</value>
+  </data>
 </root>

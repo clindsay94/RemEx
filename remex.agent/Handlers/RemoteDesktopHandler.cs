@@ -96,13 +96,17 @@ public sealed class RemoteDesktopHandler : IDisposable, IAsyncDisposable
 
     private readonly Remex.Agent.Services.Session.IInteractiveSessionGuard _sessionGuard;
 
+    // Null for loopback streams, which are never announced as a viewer (RemEx-vvzv5).
+    private readonly Action<DesktopCaptureTarget?>? _onViewingTarget;
+
     public RemoteDesktopHandler(
         ILogger<RemoteDesktopHandler> logger,
         IScreenCaptureService screenCapture,
         IInputSimulationService inputSimulation,
         IDesktopWindowControlService windowControl,
         IHostCapabilitiesProvider hostCapabilitiesProvider,
-        Remex.Agent.Services.Session.IInteractiveSessionGuard sessionGuard)
+        Remex.Agent.Services.Session.IInteractiveSessionGuard sessionGuard,
+        Action<DesktopCaptureTarget?>? onViewingTarget = null)
     {
         _logger = Guard.NotNull(logger);
         _screenCapture = Guard.NotNull(screenCapture);
@@ -110,6 +114,7 @@ public sealed class RemoteDesktopHandler : IDisposable, IAsyncDisposable
         _windowControl = Guard.NotNull(windowControl);
         _hostCapabilitiesProvider = Guard.NotNull(hostCapabilitiesProvider);
         _sessionGuard = Guard.NotNull(sessionGuard);
+        _onViewingTarget = onViewingTarget;
 
         // Start dedicated input processing thread
         _inputProcessingTask = Task.Factory.StartNew(ProcessInputQueue, TaskCreationOptions.LongRunning);
@@ -307,6 +312,12 @@ public sealed class RemoteDesktopHandler : IDisposable, IAsyncDisposable
                         var frameBuffer = new FrameBuffer();
                         _screenCapture.WarmUpCapture();
                         await SendCurrentStreamBootstrapAsync(webSocket, sessionState, sendLock, ct);
+
+                        // The "someone is watching" edge (RemEx-vvzv5): here, not at take-over, so a
+                        // query-only or unproven session never lights the PC's indicator.
+                        NotifyViewingTarget(message.DesktopConfig is { CaptureMode: { } startMode } startConfig
+                            ? new DesktopCaptureTarget { CaptureMode = startMode, DisplayId = startConfig.DisplayId }
+                            : null);
 
                         // Keep the signed-in session from idle-locking for the life of this stream when
                         // the user has opted in (off by default). Engages only while actively streaming;
@@ -1573,6 +1584,14 @@ public sealed class RemoteDesktopHandler : IDisposable, IAsyncDisposable
         return _screenCapture.TrySetCaptureTarget(target, out error);
     }
 
+    // The indicator is a bystander: a throwing callback must never end the stream.
+    private void NotifyViewingTarget(DesktopCaptureTarget? target)
+    {
+        if (_onViewingTarget is null) return;
+        try { _onViewingTarget(target); }
+        catch (Exception ex) { _logger.LogWarning(ex, "Reporting the desktop viewer failed; the stream continues."); }
+    }
+
     private async Task HandleTargetSwitchAsync(
         WebSocket webSocket,
         FrameBuffer frameBuffer,
@@ -1592,6 +1611,8 @@ public sealed class RemoteDesktopHandler : IDisposable, IAsyncDisposable
             await SendDesktopErrorCoded(webSocket, DesktopErrorCodes.TargetUnavailable, error ?? "The requested desktop target is unavailable.", sendLock, ct);
             return;
         }
+
+        NotifyViewingTarget(request.Target);
 
         Interlocked.Exchange(ref frameBuffer.Frame, null);
         sessionState.ResetStream();

@@ -148,6 +148,13 @@ public record DashboardProfile
     public bool CloseToTray { get; init; } = true;
 
     /// <summary>
+    /// When true, a phone viewing this PC's screen is shown on the tray icon only, not as a banner at
+    /// the top of the streamed screen (RemEx-vvzv5). Quieter, never off: there is deliberately no
+    /// setting that hides it. Absent in older profiles, which reads as false (banner shown).
+    /// </summary>
+    public bool WatchingIndicatorTrayOnly { get; init; }
+
+    /// <summary>
     /// When true, the desktop app checks the public GitHub Releases API for a newer RemEx build
     /// on startup and shows a notice in About. PC-only; the Android client ignores it. Defaults to
     /// true — the check is a single anonymous request to api.github.com with no telemetry.

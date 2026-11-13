@@ -29,6 +29,12 @@ public partial class App : Application
     /// <summary>The tray menu, and its "Cancel routine" item shown only during a routine countdown.</summary>
     private NativeMenu? _trayMenu;
     private NativeMenuItem? _cancelRoutineItem;
+    /// <summary>"Stop screen viewing", present only while a phone streams this screen (RemEx-vvzv5).</summary>
+    private NativeMenuItem? _stopViewingItem;
+    /// <summary>The tooltip before the viewing line is put in front of it; both writers set this.</summary>
+    private string _trayTooltipBase = string.Empty;
+    private WatchingPillPresenter? _watchingPillPresenter;
+    private bool? _trayIconShowsViewing;
     public static IServiceProvider Services { get; private set; } = null!;
     public static bool IsShuttingDown { get; set; }
 
@@ -144,6 +150,7 @@ public partial class App : Application
         BuildTrayMenu();
         WireRoutineCancelItem();
         WireTrayTooltipToPhonePresence();
+        WireDesktopViewing();
 
         _ = InitializeAppAsync();
 
@@ -539,13 +546,15 @@ public partial class App : Application
     /// </remarks>
     private void WireTrayTooltipToPhonePresence()
     {
-        if (TrayIcon.GetIcons(this) is not { Count: > 0 } icons) return;
+        if (TrayIcon.GetIcons(this) is not { Count: > 0 }) return;
 
-        var icon = icons[0];
         var product = LocalizationService.Instance["Tray_TooltipDefault"];
 
-        void Apply() => icon.ToolTipText =
-            TrayTooltip.Compose(product, PhonePresenceMonitor.Instance.PresenceText);
+        void Apply()
+        {
+            _trayTooltipBase = TrayTooltip.Compose(product, PhonePresenceMonitor.Instance.PresenceText);
+            ApplyTrayTooltip();
+        }
 
         // One 3-second poll drives both surfaces. The menu's status header is the same sentence as
         // the tooltip, so refreshing them from separate subscriptions would only create a window in
@@ -725,9 +734,99 @@ public partial class App : Application
 
     private void UpdateTrayTooltip(string text)
     {
-        var icons = TrayIcon.GetIcons(this);
-        if (icons?.FirstOrDefault() is { } icon)
-            icon.ToolTipText = text;
+        _trayTooltipBase = text;
+        ApplyTrayTooltip();
+    }
+
+    /// <summary>
+    /// The ONE place the tray tooltip is written. The screen-viewing line goes first so the OS's
+    /// tooltip truncation can never cut it (RemEx-vvzv5); both tooltip writers feed this.
+    /// </summary>
+    private void ApplyTrayTooltip()
+    {
+        if (TrayIcon.GetIcons(this)?.FirstOrDefault() is { } icon)
+            icon.ToolTipText = TrayTooltip.WithViewing(_trayTooltipBase, DesktopViewerMonitor.Instance.ViewingText);
+    }
+
+    // ═══════════════ Screen viewing (RemEx-vvzv5) ═══════════════
+
+    /// <summary>
+    /// Wires every "a phone is viewing this screen" surface, once for the app's life: the monitor's
+    /// host subscription, the pill presenter, and the tray icon, tooltip and menu item.
+    /// </summary>
+    /// <remarks>
+    /// Runs at app init, before and independent of MainWindow, so a <c>--minimized</c> start with no
+    /// main window still announces a stream. The host container is already published by then.
+    /// </remarks>
+    private void WireDesktopViewing()
+    {
+        var monitor = DesktopViewerMonitor.Instance;
+        monitor.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(DesktopViewerMonitor.ViewingText) or nameof(DesktopViewerMonitor.IsAnyoneViewing))
+                SyncDesktopViewingTray();
+        };
+        monitor.Attach();
+
+        try
+        {
+            _watchingPillPresenter = new WatchingPillPresenter(
+                monitor,
+                Services.GetRequiredService<DashboardLayoutService>(),
+                TimeProvider.System,
+                WatchingPillPresenter.PlatformSupportsPill);
+            _watchingPillPresenter.Start();
+        }
+        catch (Exception ex)
+        {
+            // The tray still shows the state and still offers Stop.
+            InMemoryLogSink.Append(LogLevel.Warning, "Watching", "The screen viewing banner could not start", ex);
+        }
+
+        SyncDesktopViewingTray();
+    }
+
+    /// <summary>Brings the tray icon, tooltip and Stop item in line with who is viewing.</summary>
+    private void SyncDesktopViewingTray()
+    {
+        ApplyTrayTooltip();
+        SyncStopViewingItem();
+
+        var viewing = DesktopViewerMonitor.Instance.IsAnyoneViewing;
+        if (_trayIconShowsViewing == viewing) return;
+        if (TrayIcon.GetIcons(this)?.FirstOrDefault() is not { } icon) return;
+
+        try
+        {
+            var uri = new Uri(viewing
+                ? "avares://Remex.Desktop/Assets/icon-viewing.png"
+                : "avares://Remex.Desktop/Assets/icon.png");
+            using var stream = Avalonia.Platform.AssetLoader.Open(uri);
+            icon.Icon = new WindowIcon(stream);
+            _trayIconShowsViewing = viewing;
+        }
+        catch (Exception ex)
+        {
+            InMemoryLogSink.Append(LogLevel.Warning, "Watching", "Could not swap the tray icon", ex);
+        }
+    }
+
+    /// <summary>Adds or removes the tray menu's "Stop screen viewing" item to match who is viewing.</summary>
+    private void SyncStopViewingItem()
+    {
+        if (_trayMenu is null || _stopViewingItem is null)
+            return;
+
+        var viewing = DesktopViewerMonitor.Instance.IsAnyoneViewing;
+        var present = _trayMenu.Items.Contains(_stopViewingItem);
+        if (viewing && !present)
+        {
+            _trayMenu.Items.Insert(0, _stopViewingItem);
+        }
+        else if (!viewing && present)
+        {
+            _trayMenu.Items.Remove(_stopViewingItem);
+        }
     }
 
     // ═══════════════ Tray context menu ═══════════════
@@ -827,6 +926,13 @@ public partial class App : Application
         // and subscribing per rebuild would pile up handlers. It is made once, in
         // WireRoutineCancelItem, and SyncRoutineCancelItem reads whichever menu is current.
         SyncRoutineCancelItem();
+
+        // The keyboard-reachable Stop, and the only one in tray-only mode (RemEx-vvzv5). Its
+        // subscription is made once, in WireDesktopViewing, for the same reason as the item above.
+        _stopViewingItem = new NativeMenuItem { Header = strings["Tray_Menu_StopViewing"] };
+        _stopViewingItem.Click += (_, _) =>
+            DesktopViewerMonitor.Instance.StopAllAsync().FireAndForget("stop screen viewing from the tray menu");
+        SyncStopViewingItem();
 
         RefreshTrayMenu();
     }

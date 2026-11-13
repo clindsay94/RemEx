@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Logging;
+using Remex.Core.Models;
+using Remex.Desktop.Services;
 
 namespace Remex.Agent.Services.RemoteDesktop;
 
@@ -14,8 +16,12 @@ namespace Remex.Agent.Services.RemoteDesktop;
 /// configurable timeout) before returning the new one.
 ///
 /// Thread safety: all public methods are safe to call from any thread.
+///
+/// It is also the desktop's <see cref="IDesktopViewerSource"/> (RemEx-vvzv5). A session becomes a
+/// viewer only when the handler reports a started stream through <see cref="ReportViewing"/>, never at
+/// take-over, which runs before the socket is accepted or proven.
 /// </summary>
-public sealed class DesktopSessionRegistry
+public sealed class DesktopSessionRegistry : IDesktopViewerSource
 {
     // Maps clientId → the CTS that is currently active for that client.
     private readonly ConcurrentDictionary<string, CancellationTokenSource> _activeSessions = new();
@@ -28,6 +34,15 @@ public sealed class DesktopSessionRegistry
     private readonly ConditionalWeakTable<CancellationTokenSource, TaskCompletionSource> _drainSignals = new();
 
     private readonly ILogger<DesktopSessionRegistry> _logger;
+
+    // Viewers keyed by the session's CTS reference, not clientId, so a superseded session's drain
+    // cannot remove the viewer its replacement reported. At most one per clientId.
+    private readonly object _viewerGate = new();
+    private readonly List<(CancellationTokenSource Cts, DesktopViewer Viewer)> _viewers = [];
+    private volatile IReadOnlyList<DesktopViewer> _viewerSnapshot = [];
+
+    /// <inheritdoc />
+    public event Action? Changed;
 
     public DesktopSessionRegistry(ILogger<DesktopSessionRegistry> logger)
     {
@@ -60,6 +75,9 @@ public sealed class DesktopSessionRegistry
         // Snapshot the old CTS, then atomically replace it.
         _activeSessions.TryGetValue(registryKey, out var priorCts);
         _activeSessions[registryKey] = newCts;
+
+        if (priorCts is not null && RemoveViewer(priorCts))
+            RaiseChanged();
 
         if (priorCts is not null && !ReferenceEquals(priorCts, newCts))
         {
@@ -98,6 +116,19 @@ public sealed class DesktopSessionRegistry
     /// Cancels the streaming loop for a client whose pairing has been revoked (RemEx-6nkht).
     /// Returns true when there was one to cancel.
     /// </summary>
+    /// <remarks>See <see cref="CancelRegisteredSessionAsync"/>, which this shares with <see cref="StopViewerAsync"/>.</remarks>
+    public Task<bool> CancelSessionsForAsync(string clientId) =>
+        CancelRegisteredSessionAsync(clientId, "pairing revoked");
+
+    /// <summary>
+    /// Ends one phone's screen stream because the user clicked Stop on the PC (RemEx-vvzv5). The
+    /// pairing and the <c>/ws</c> session are untouched, and the viewer leaves <see cref="Snapshot"/>
+    /// when the loop drains, not here.
+    /// </summary>
+    public Task<bool> StopViewerAsync(string clientId) =>
+        CancelRegisteredSessionAsync(clientId, "stopped from the PC");
+
+    /// <summary>Cancels the loop currently registered for <paramref name="clientId"/>.</summary>
     /// <remarks>
     /// <para>
     /// CANCEL, NOT ABORT, and that difference is the whole reason this lives here rather than being
@@ -127,15 +158,16 @@ public sealed class DesktopSessionRegistry
     /// above, which uses it for the inline-callback reason.
     /// </para>
     /// </remarks>
-    public async Task<bool> CancelSessionsForAsync(string clientId)
+    private async Task<bool> CancelRegisteredSessionAsync(string clientId, string reason)
     {
         // A blank id is loopback, which is keyed synthetically and has no pairing to revoke.
         if (string.IsNullOrWhiteSpace(clientId)) return false;
         if (!_activeSessions.TryGetValue(clientId, out var cts)) return false;
 
         _logger.LogInformation(
-            "Cancelling desktop session for clientId={ClientIdPrefix}: pairing revoked.",
-            RedactKey(clientId));
+            "Cancelling desktop session for clientId={ClientIdPrefix}: {Reason}.",
+            RedactKey(clientId),
+            reason);
 
         // A handler that has finished can dispose its CTS between the lookup and here — the `using
         // var sessionCts` in the /ws/desktop delegate disposes AFTER its finally calls MarkDrained,
@@ -166,21 +198,101 @@ public sealed class DesktopSessionRegistry
         if (!string.IsNullOrEmpty(clientId))
         {
             _activeSessions.TryRemove(new KeyValuePair<string, CancellationTokenSource>(clientId, ownedCts));
-            return;
+        }
+        else
+        {
+            // Loopback: the synthetic key is not known at the call site, so find this CTS's own entry.
+            // This used to be skipped, which left every loopback session's entry — and the CTS it
+            // references — in the map for the life of the process (perf audit P3-41). Loopback sessions
+            // are rare and the map holds one entry per live session, so the scan is trivial.
+            foreach (var entry in _activeSessions)
+            {
+                if (ReferenceEquals(entry.Value, ownedCts) &&
+                    entry.Key.StartsWith(LoopbackKeyPrefix, StringComparison.Ordinal))
+                {
+                    _activeSessions.TryRemove(entry);
+                    break;
+                }
+            }
         }
 
-        // Loopback: the synthetic key is not known at the call site, so find this CTS's own entry.
-        // This used to be skipped, which left every loopback session's entry — and the CTS it
-        // references — in the map for the life of the process (perf audit P3-41). Loopback sessions
-        // are rare and the map holds one entry per live session, so the scan is trivial.
-        foreach (var entry in _activeSessions)
+        // After the drain signal and the removal, so a subscriber can never delay a take-over.
+        if (RemoveViewer(ownedCts))
+            RaiseChanged();
+    }
+
+    /// <summary>
+    /// Records that the session owning <paramref name="ownedCts"/> has started streaming (or switched
+    /// target), so the PC can show it is being watched (RemEx-vvzv5).
+    /// </summary>
+    /// <remarks>
+    /// Ignored for a blank id and for a session that is no longer the one registered for that client,
+    /// so a superseded loop cannot re-add itself. The capture target is host-wide, not per session
+    /// (one phone's switch moves every stream), so the reported target applies to every viewer.
+    /// </remarks>
+    public void ReportViewing(
+        CancellationTokenSource ownedCts, string clientId, string? deviceName,
+        DesktopCaptureMode captureMode, IReadOnlyList<DesktopDisplayInfo> displays)
+    {
+        ArgumentNullException.ThrowIfNull(ownedCts);
+        ArgumentNullException.ThrowIfNull(displays);
+        if (string.IsNullOrWhiteSpace(clientId)) return;
+
+        var displaysCopy = displays.ToArray();
+        bool changed;
+        lock (_viewerGate)
         {
-            if (ReferenceEquals(entry.Value, ownedCts) &&
-                entry.Key.StartsWith(LoopbackKeyPrefix, StringComparison.Ordinal))
-            {
-                _activeSessions.TryRemove(entry);
+            // Checked under the gate: TakeOverAsync replaces the CTS before it removes the prior
+            // viewer under this same gate, so a stale report either sees the new CTS here or is
+            // removed straight after.
+            if (!_activeSessions.TryGetValue(clientId, out var registered) || !ReferenceEquals(registered, ownedCts))
                 return;
-            }
+
+            var before = _viewerSnapshot;
+            _viewers.RemoveAll(v => string.Equals(v.Viewer.ClientId, clientId, StringComparison.Ordinal)
+                                    && !ReferenceEquals(v.Cts, ownedCts));
+
+            var index = _viewers.FindIndex(v => ReferenceEquals(v.Cts, ownedCts));
+            var viewer = new DesktopViewer(clientId, deviceName, captureMode, displaysCopy);
+            if (index >= 0) _viewers[index] = (ownedCts, viewer);
+            else _viewers.Add((ownedCts, viewer));
+
+            for (var i = 0; i < _viewers.Count; i++)
+                _viewers[i] = (_viewers[i].Cts, _viewers[i].Viewer with { CaptureMode = captureMode, Displays = displaysCopy });
+
+            PublishSnapshotLocked();
+            changed = !DesktopViewing.SameViewers(before, _viewerSnapshot);
+        }
+
+        if (changed) RaiseChanged();
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<DesktopViewer> Snapshot() => _viewerSnapshot;
+
+    private bool RemoveViewer(CancellationTokenSource cts)
+    {
+        lock (_viewerGate)
+        {
+            if (_viewers.RemoveAll(v => ReferenceEquals(v.Cts, cts)) == 0) return false;
+            PublishSnapshotLocked();
+            return true;
+        }
+    }
+
+    private void PublishSnapshotLocked() =>
+        _viewerSnapshot = _viewers.Select(v => v.Viewer).ToArray();
+
+    // Never under the gate, and each subscriber isolated: a throwing UI handler must not break a
+    // drain or a take-over.
+    private void RaiseChanged()
+    {
+        var handlers = Changed;
+        if (handlers is null) return;
+        foreach (var handler in handlers.GetInvocationList())
+        {
+            try { ((Action)handler)(); }
+            catch (Exception ex) { _logger.LogWarning(ex, "A desktop viewer subscriber threw; ignoring it."); }
         }
     }
 

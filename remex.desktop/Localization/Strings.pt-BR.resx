@@ -4598,4 +4598,37 @@ Para impedir que as rotinas comecem sozinhas, clique em Pausar tudo na página R
   <data name="Tray_Send_Partial" xml:space="preserve">
     <value>{0} de {1} arquivos chegaram em {2}. Abra a página Arquivos para ver o que deu errado.</value>
   </data>
+  <data name="Watching_PillSingle" xml:space="preserve">
+    <value>{0} está vendo esta tela</value>
+  </data>
+  <data name="Watching_PillUnnamed" xml:space="preserve">
+    <value>Um telefone pareado está vendo esta tela</value>
+  </data>
+  <data name="Watching_PillMultiple" xml:space="preserve">
+    <value>{0} telefones estão vendo esta tela</value>
+  </data>
+  <data name="Watching_Stop" xml:space="preserve">
+    <value>Parar</value>
+  </data>
+  <data name="Watching_StopTooltip" xml:space="preserve">
+    <value>Impede que este telefone veja sua tela. Ele continua pareado.</value>
+  </data>
+  <data name="A11y_WatchingPill" xml:space="preserve">
+    <value>Indicador de visualização da tela</value>
+  </data>
+  <data name="A11y_WatchingStop" xml:space="preserve">
+    <value>Parar a visualização da tela</value>
+  </data>
+  <data name="Tray_Menu_StopViewing" xml:space="preserve">
+    <value>Parar a visualização da tela</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnly" xml:space="preserve">
+    <value>Mostrar a visualização da tela só na bandeja</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnlyDesc" xml:space="preserve">
+    <value>Quando um telefone está vendo esta tela, o RemEx mostra um pequeno aviso no topo dessa tela. Ative esta opção para mostrá-lo só no ícone da bandeja. A bandeja sempre mostra.</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnlyTooltip" xml:space="preserve">
+    <value>Você pode deixá-lo mais discreto, mas não desativá-lo.</value>
+  </data>
 </root>

@@ -288,6 +288,15 @@
                             <ToggleSwitch AutomationProperties.Name="{local:Localize Settings_CloseToTray}" Grid.Column="1" IsChecked="{Binding IsCloseToTrayEnabled}" OnContent="" OffContent="" VerticalAlignment="Center"/>
                         </Grid>
 
+                        <!-- Screen viewing indicator: quieter (tray only), never off (RemEx-vvzv5) -->
+                        <Grid ColumnDefinitions="*,Auto" ToolTip.Tip="{local:Localize Settings_WatchingIndicatorTrayOnlyTooltip}">
+                            <StackPanel Spacing="2">
+                                <TextBlock Text="{local:Localize Settings_WatchingIndicatorTrayOnly}" Theme="{StaticResource Body2TextBlock}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                <TextBlock Text="{local:Localize Settings_WatchingIndicatorTrayOnlyDesc}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <ToggleSwitch AutomationProperties.Name="{local:Localize Settings_WatchingIndicatorTrayOnly}" Grid.Column="1" IsChecked="{Binding IsWatchingIndicatorTrayOnly}" OnContent="" OffContent="" VerticalAlignment="Center"/>
+                        </Grid>
+
                         <!-- Automatic update check: query GitHub for a newer release on startup -->
                         <Grid ColumnDefinitions="*,Auto" ToolTip.Tip="{local:Localize Settings_CheckForUpdatesTooltip}">
                             <StackPanel Spacing="2">

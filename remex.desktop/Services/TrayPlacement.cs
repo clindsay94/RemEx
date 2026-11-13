@@ -54,4 +54,21 @@ public static class TrayPlacement
             workingArea.X + Math.Max(0, (workingArea.Width - width) / 2),
             workingArea.Y + Math.Max(0, (workingArea.Height - height) / 2));
     }
+
+    /// <summary>
+    /// Parks a window at the top centre of a work area (the watching pill, RemEx-vvzv5). A window wider
+    /// than the area is pinned to its left edge rather than pushed off it.
+    /// </summary>
+    /// <param name="workingArea">The screen's work area, in PHYSICAL pixels.</param>
+    /// <param name="widthLogical">The window's width, in LOGICAL units.</param>
+    /// <param name="scaling">Physical pixels per logical unit of THAT screen.</param>
+    /// <param name="marginLogical">The gap from the top edge, in LOGICAL units.</param>
+    public static PixelPoint TopCentre(
+        PixelRect workingArea, double widthLogical, double scaling, double marginLogical)
+    {
+        var width = (int)Math.Ceiling(widthLogical * scaling);
+        return new PixelPoint(
+            workingArea.X + Math.Max(0, (workingArea.Width - width) / 2),
+            workingArea.Y + (int)Math.Round(marginLogical * scaling));
+    }
 }

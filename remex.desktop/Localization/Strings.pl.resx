@@ -4599,4 +4599,37 @@ Aby rutyny nie startowały same, kliknij Wstrzymaj wszystko na stronie Rutyny. N
   <data name="Tray_Send_Partial" xml:space="preserve">
     <value>Dotarło plików: {0} z {1} na: {2}. Otwórz stronę Pliki, aby zobaczyć, co poszło nie tak.</value>
   </data>
+  <data name="Watching_PillSingle" xml:space="preserve">
+    <value>{0} ogląda ten ekran</value>
+  </data>
+  <data name="Watching_PillUnnamed" xml:space="preserve">
+    <value>Sparowany telefon ogląda ten ekran</value>
+  </data>
+  <data name="Watching_PillMultiple" xml:space="preserve">
+    <value>Liczba telefonów oglądających ten ekran: {0}</value>
+  </data>
+  <data name="Watching_Stop" xml:space="preserve">
+    <value>Zatrzymaj</value>
+  </data>
+  <data name="Watching_StopTooltip" xml:space="preserve">
+    <value>Zatrzymaj oglądanie ekranu przez ten telefon. Pozostanie sparowany.</value>
+  </data>
+  <data name="A11y_WatchingPill" xml:space="preserve">
+    <value>Wskaźnik oglądania ekranu</value>
+  </data>
+  <data name="A11y_WatchingStop" xml:space="preserve">
+    <value>Zatrzymaj oglądanie ekranu</value>
+  </data>
+  <data name="Tray_Menu_StopViewing" xml:space="preserve">
+    <value>Zatrzymaj oglądanie ekranu</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnly" xml:space="preserve">
+    <value>Pokazuj oglądanie ekranu tylko w zasobniku</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnlyDesc" xml:space="preserve">
+    <value>Gdy telefon ogląda ten ekran, RemEx wyświetla mały baner u góry tego ekranu. Włącz tę opcję, aby pokazywać go tylko na ikonie w zasobniku. Zasobnik zawsze go pokazuje.</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnlyTooltip" xml:space="preserve">
+    <value>Możesz go wyciszyć, ale nie możesz go wyłączyć.</value>
+  </data>
 </root>

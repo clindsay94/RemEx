@@ -44,6 +44,15 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     partial void OnIsCloseToTrayEnabledChanged(bool value) => Save();
 
     /// <summary>
+    /// When true, screen viewing shows on the tray only, with no banner on the streamed screen
+    /// (RemEx-vvzv5). There is no "off".
+    /// </summary>
+    [ObservableProperty]
+    private bool _isWatchingIndicatorTrayOnly;
+
+    partial void OnIsWatchingIndicatorTrayOnlyChanged(bool value) => Save();
+
+    /// <summary>
     /// When true, the app checks GitHub for a newer release on startup and surfaces it in About.
     /// A single anonymous request to api.github.com; no telemetry. Defaults to true.
     /// </summary>
@@ -767,6 +776,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         {
             Language = string.IsNullOrWhiteSpace(_profile.Language) ? "en" : _profile.Language;
             IsCloseToTrayEnabled = _profile.CloseToTray;
+            IsWatchingIndicatorTrayOnly = _profile.WatchingIndicatorTrayOnly;
             IsCheckForUpdatesEnabled = _profile.CheckForUpdatesAutomatically;
 
             var startupService = App.Services?.GetService(typeof(IStartupRegistrationService)) as IStartupRegistrationService;
@@ -1471,6 +1481,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         {
             Language = Language,
             CloseToTray = IsCloseToTrayEnabled,
+            WatchingIndicatorTrayOnly = IsWatchingIndicatorTrayOnly,
             CheckForUpdatesAutomatically = IsCheckForUpdatesEnabled,
             StreamQuality = StreamQuality,
             StreamFps = StreamFps

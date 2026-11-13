@@ -464,6 +464,11 @@ public static class HostBootstrapper
             sp => sp.GetRequiredService<PhoneFileRelay>());
         builder.Services.AddSingleton<Remex.Agent.Services.RemoteDesktop.DesktopSessionRegistry>();
 
+        // The same registry under the interface the desktop's watching indicator reads (RemEx-vvzv5).
+        // A forward, not a second AddSingleton<Interface, Impl>, which would build an empty registry.
+        builder.Services.AddSingleton<Remex.Desktop.Services.IDesktopViewerSource>(
+            sp => sp.GetRequiredService<Remex.Agent.Services.RemoteDesktop.DesktopSessionRegistry>());
+
         // Headless: suppress browser launch and Kestrel HTTPS dev-cert noise.
         // Clients (Android + desktop) dial the canonical port. If a stale/duplicate Remex.Agent
         // is still holding it, we first reclaim it (terminate the stale instance) so we keep the
@@ -864,6 +869,22 @@ public static class HostBootstrapper
                     }
                 }
 
+                // The PC's watching indicator (RemEx-vvzv5). Gated on loopback, not on a blank id:
+                // loopback can arrive with a blank or an unpaired id, and is never a phone.
+                Action<Remex.Core.Models.DesktopCaptureTarget?>? onViewingTarget = null;
+                if (!isLoopbackDesktop)
+                {
+                    var viewerCapture = context.RequestServices.GetRequiredService<IScreenCaptureService>();
+                    var ownerDirectory = context.RequestServices
+                        .GetRequiredService<Remex.Agent.Services.Routines.IRoutineOwnerDirectory>();
+                    onViewingTarget = target =>
+                    {
+                        var (captureMode, displays) = Remex.Agent.Services.RemoteDesktop.DesktopViewerDisplays.Resolve(
+                            target, viewerCapture.GetDisplayCatalog());
+                        registry.ReportViewing(sessionCts, clientId, ownerDirectory.DisplayName(clientId), captureMode, displays);
+                    };
+                }
+
                 // AWAIT using: teardown waits up to 2 s for the input thread to drain, and that wait
                 // should not park a request thread (perf audit P3-40).
                 await using var handler = new RemoteDesktopHandler(
@@ -872,7 +893,8 @@ public static class HostBootstrapper
                     context.RequestServices.GetRequiredService<IInputSimulationService>(),
                     context.RequestServices.GetRequiredService<IDesktopWindowControlService>(),
                     context.RequestServices.GetRequiredService<IHostCapabilitiesProvider>(),
-                    context.RequestServices.GetRequiredService<Remex.Agent.Services.Session.IInteractiveSessionGuard>());
+                    context.RequestServices.GetRequiredService<Remex.Agent.Services.Session.IInteractiveSessionGuard>(),
+                    onViewingTarget);
 
                 // Pass sessionCts.Token (not context.RequestAborted) so the registry
                 // can cancel this loop independently of the HTTP connection lifetime.
