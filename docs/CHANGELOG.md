@@ -16,6 +16,16 @@ features and fixes, plus first-visit tips for the screens people tend to miss. (
 
 It also reorganises where things live on both apps, so each page is grouped by what you are doing. (RemEx-172ba)
 
+### Fixed (RemEx-zd0cu)
+
+**PC**
+- RemEx now starts at sign-in on a PC whose `Remex.Agent.exe` was signed for remote control of UAC prompts
+  (`scripts/sign-uiaccess.ps1`). Windows refuses to start such a program the way Task Scheduler does, so the
+  sign-in task failed with "requires elevation" and nothing started. The task now starts it through the Windows
+  shell instead. Both the installer script and the **Launch at login** switch register it that way.
+- `scripts/update-local-install.ps1` no longer says "RemEx started" when it did not. It checks, and tells you what
+  to do if the task failed. `scripts/autostart-remex.ps1 -Action RepairTask` fixes an existing task in place.
+
 ### Added (RemEx-vvzv5)
 
 **PC**
