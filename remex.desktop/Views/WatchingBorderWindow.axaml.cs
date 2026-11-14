@@ -86,15 +86,14 @@ public partial class WatchingBorderWindow : Window
     }
 
     /// <summary>
-    /// The accent, secondary and tertiary roles as the theme paints them now, so a palette change shows on the
-    /// next show. Neutral fallbacks only if a brush is missing.
+    /// The accent and secondary roles as the theme paints them now, so a palette change shows on the next show.
+    /// Aura's pearl colours are derived from the accent. Neutral fallbacks only if a brush is missing.
     /// </summary>
     internal static WatchingBorderPalette ReadPalette()
     {
         var accent = BrushColour("AccentPrimaryBrush") ?? new SKColor(0x8A, 0xB4, 0xF8);
         var secondary = BrushColour("PaletteSecondaryBrush") ?? accent;
-        var tertiary = BrushColour("PaletteTertiaryBrush") ?? secondary;
-        return new WatchingBorderPalette(accent, secondary, tertiary);
+        return new WatchingBorderPalette(accent, secondary);
     }
 
     private static SKColor? BrushColour(string key)

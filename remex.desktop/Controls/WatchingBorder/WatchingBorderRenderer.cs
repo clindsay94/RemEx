@@ -3,16 +3,11 @@ using SkiaSharp;
 
 namespace Remex.Desktop.Controls.WatchingBorder;
 
-/// <summary>The three palette colours the border draws with, read from the live role brushes.</summary>
-public readonly record struct WatchingBorderPalette(SKColor Accent, SKColor Secondary, SKColor Tertiary)
-{
-    public SKColor this[int index] => index switch
-    {
-        0 => Accent,
-        1 => Secondary,
-        _ => Tertiary,
-    };
-}
+/// <summary>
+/// The theme colours the border starts from, read from the live role brushes. Glow uses both; Aura derives its
+/// pearl palette from the accent (<see cref="WatchingBorderPearl"/>).
+/// </summary>
+public readonly record struct WatchingBorderPalette(SKColor Accent, SKColor Secondary);
 
 /// <summary>
 /// Paints one frame of the watching border (RemEx-ntn1d) onto a canvas in PHYSICAL pixels.
@@ -52,6 +47,8 @@ public sealed class WatchingBorderRenderer
     private readonly SKPath _clip = new();
     private readonly SKSamplingOptions _sampling = new(SKFilterMode.Linear, SKMipmapMode.None);
     private readonly SKShader?[] _sweep = new SKShader?[SweepSteps];
+    private readonly SKShader?[] _sheen = new SKShader?[SweepSteps];
+    private SKColor[] _pearl = [];
 
     private int _width;
     private int _height;
@@ -105,9 +102,21 @@ public sealed class WatchingBorderRenderer
             canvas.ClipPath(_clip, SKClipOperation.Intersect, antialias: true);
         }
 
-        _paint.Shader = _style == WatchingBorderStyle.Aura ? Sweep(frame.GradientDegrees) : _linear;
+        var aura = _style == WatchingBorderStyle.Aura;
+        _paint.Shader = aura ? Sweep(frame.GradientDegrees) : _linear;
         if (glow > 0) NinePatch(canvas, _glowTile!, glow);
         if (core > 0) NinePatch(canvas, _coreTile!, core);
+
+        // Pearl's shimmer: a faint second gradient turning the other way, screened over the first.
+        if (aura)
+        {
+            _paint.Shader = Sheen(frame.GradientDegrees);
+            _paint.BlendMode = SKBlendMode.Screen;
+            if (glow > 0) NinePatch(canvas, _glowTile!, glow * 0.35f);
+            if (core > 0) NinePatch(canvas, _coreTile!, core * 0.3f);
+            _paint.BlendMode = SKBlendMode.SrcOver;
+        }
+
         _paint.Shader = null;
 
         if (clipped) canvas.Restore();
@@ -190,7 +199,9 @@ public sealed class WatchingBorderRenderer
             var cx = x - (nx * radius * 0.2f);
             var cy = y - (ny * radius * 0.2f);
             var pulse = 0.85f + (0.15f * MathF.Sin((t * 1.3f) + blob.PulsePhase));
-            _paint.Color = _palette[blob.Colour].WithAlpha(ToByte(alpha * blob.Alpha * pulse));
+            var blend = 0.5f + (0.5f * MathF.Sin((blob.BlendRate * t) + blob.PulsePhase));
+            var colour = WatchingBorderPearl.Mix(_pearl[blob.Colour], _pearl[blob.NextColour], blend);
+            _paint.Color = colour.WithAlpha(ToByte(alpha * blob.Alpha * pulse));
             canvas.DrawImage(_blob!, new SKRect(cx - radius, cy - radius, cx + radius, cy + radius), _sampling, _paint);
         }
     }
@@ -204,15 +215,16 @@ public sealed class WatchingBorderRenderer
         {
             var appear = Math.Clamp((t - mote.Delay) / 0.4f, 0f, 1f);
             if (appear <= 0) continue;
-            var twinkle = 0.6f + (0.4f * MathF.Sin((mote.TwinkleRate * t) + mote.TwinklePhase));
-            var alpha = frame.DotAlpha * appear * twinkle * frame.Presence;
+            var wave = MathF.Sin((MathF.Tau * t / mote.TwinklePeriod) + mote.TwinklePhase);
+            var flare = mote.FlareAt < 0 ? 0f : MathF.Exp(-MathF.Pow((t - mote.FlareAt) / 0.18f, 2));
+            var alpha = Math.Clamp(frame.DotAlpha * appear * (0.6f + (0.4f * wave) + flare), 0f, 1f) * frame.Presence;
             if (alpha <= 0) continue;
 
             var (x, y, nx, ny) = WatchingBorderScene.PerimeterPoint(mote.Perimeter, w, h, 0);
             var depth = mote.Depth * peak * MathF.Max(frame.Bloom, 0.25f);
             var cx = x + (nx * depth) + (mote.DriftX * _scale * t);
             var cy = y + (ny * depth) + (mote.DriftY * _scale * t);
-            var half = mote.Size * _scale;
+            var radius = mote.Size * _scale * 0.5f * (0.85f + (0.2f * wave) + (1.6f * flare));
 
             var sprite = mote.Shape switch
             {
@@ -221,11 +233,7 @@ public sealed class WatchingBorderRenderer
                 _ => _circle!,
             };
 
-            _paint.Color = _palette[mote.Colour].WithAlpha(ToByte(alpha));
-            canvas.Save();
-            canvas.RotateDegrees(mote.Spin * t, cx, cy);
-            canvas.DrawImage(sprite, new SKRect(cx - half, cy - half, cx + half, cy + half), _sampling, _paint);
-            canvas.Restore();
+            Sparkle(canvas, sprite, cx, cy, radius, _pearl[mote.Colour], alpha, mote.Spin * t);
         }
     }
 
@@ -236,36 +244,71 @@ public sealed class WatchingBorderRenderer
 
         foreach (ref readonly var mote in scene.LineMotes.AsSpan())
         {
-            var twinkle = 0.35f + (0.65f * (0.5f + (0.5f * MathF.Sin((mote.TwinkleRate * t) + mote.TwinklePhase))));
-            var alpha = frame.MoteAlpha * frame.Breath * twinkle * frame.Presence;
+            var wave = MathF.Sin((MathF.Tau * t / mote.TwinklePeriod) + mote.TwinklePhase);
+            var alpha = frame.MoteAlpha * (0.6f + (0.4f * wave)) * (0.7f + (0.3f * frame.Breath)) * frame.Presence;
             if (alpha <= 0) continue;
 
             var (x, y, nx, ny) = WatchingBorderScene.PerimeterPoint(mote.Perimeter + (mote.Speed * t), w, h, inset);
             var cx = x + (nx * mote.Offset * _scale);
             var cy = y + (ny * mote.Offset * _scale);
-            var half = mote.Size * _scale;
+            var radius = mote.Size * _scale * 0.5f * (0.85f + (0.15f * wave));
 
-            _paint.Color = _palette[mote.Colour].WithAlpha(ToByte(alpha));
-            canvas.DrawImage(_circle!, new SKRect(cx - half, cy - half, cx + half, cy + half), _sampling, _paint);
+            Sparkle(canvas, _circle!, cx, cy, radius, _pearl[mote.Colour], alpha, 0);
         }
+    }
+
+    // A pearl-coloured halo with a near-white core of the given shape on top.
+    private void Sparkle(SKCanvas canvas, SKImage core, float cx, float cy, float radius, SKColor colour, float alpha, float degrees)
+    {
+        var halo = radius * WatchingBorderScene.HaloScale;
+        _paint.Color = colour.WithAlpha(ToByte(alpha * 0.75f));
+        canvas.DrawImage(_blob!, new SKRect(cx - halo, cy - halo, cx + halo, cy + halo), _sampling, _paint);
+
+        _paint.Color = WatchingBorderPearl.Mix(SKColors.White, colour, 0.15f).WithAlpha(ToByte(alpha));
+        if (degrees != 0)
+        {
+            canvas.Save();
+            canvas.RotateDegrees(degrees, cx, cy);
+        }
+
+        canvas.DrawImage(core, new SKRect(cx - radius, cy - radius, cx + radius, cy + radius), _sampling, _paint);
+        if (degrees != 0) canvas.Restore();
     }
 
     private SKShader Sweep(float degrees)
     {
-        var index = (int)(degrees * (SweepSteps / 360f)) % SweepSteps;
-        if (index < 0) index += SweepSteps;
-        return _sweep[index] ??= CreateSweep(index * (360f / SweepSteps));
+        var index = StepOf(degrees);
+        return _sweep[index] ??= CreateSweep(index * (360f / SweepSteps), reversed: false);
     }
 
-    private SKShader CreateSweep(float degrees)
+    // Turns the other way, a little faster, so the two layers slide against each other.
+    private SKShader Sheen(float degrees)
+    {
+        var index = StepOf(360f - (degrees * 1.6f % 360f));
+        return _sheen[index] ??= CreateSweep(index * (360f / SweepSteps), reversed: true);
+    }
+
+    private static int StepOf(float degrees)
+    {
+        var index = (int)(degrees * (SweepSteps / 360f)) % SweepSteps;
+        return index < 0 ? index + SweepSteps : index;
+    }
+
+    private SKShader CreateSweep(float degrees, bool reversed)
     {
         var cx = _width / 2f;
         var cy = _height / 2f;
+        var colours = new SKColor[_pearl.Length + 1];
+        var stops = new float[_pearl.Length + 1];
+        for (var i = 0; i <= _pearl.Length; i++)
+        {
+            var at = i % _pearl.Length;
+            colours[i] = _pearl[reversed ? (_pearl.Length - at) % _pearl.Length : at];
+            stops[i] = i / (float)_pearl.Length;
+        }
+
         return SKShader.CreateSweepGradient(
-            new SKPoint(cx, cy),
-            [_palette.Accent, _palette.Secondary, _palette.Tertiary, _palette.Accent],
-            [0f, 1f / 3f, 2f / 3f, 1f],
-            SKMatrix.CreateRotationDegrees(degrees, cx, cy));
+            new SKPoint(cx, cy), colours, stops, SKMatrix.CreateRotationDegrees(degrees, cx, cy));
     }
 
     private void EnsureAssets(int width, int height, float scale, WatchingBorderStyle style, WatchingBorderPalette palette)
@@ -280,6 +323,7 @@ public sealed class WatchingBorderRenderer
         _style = style;
         _palette = palette;
 
+        _pearl = WatchingBorderPearl.FromAccent(palette.Accent);
         var glowReach = style == WatchingBorderStyle.Glow ? GlowGlowLogical : AuraGlowLogical;
         _corner = (int)MathF.Ceiling(BandLogical(style) * scale);
         _coreTile = BakeRingTile(_corner, scale, glowReach, glow: false);
@@ -313,6 +357,8 @@ public sealed class WatchingBorderRenderer
         {
             _sweep[i]?.Dispose();
             _sweep[i] = null;
+            _sheen[i]?.Dispose();
+            _sheen[i] = null;
         }
 
         _coreTile?.Dispose();

@@ -26,9 +26,12 @@ It also reorganises where things live on both apps, so each page is grouped by w
   `REMEX_WATCHING_PILL_CAPTURABLE=1` to leave it capturable for screenshots.
 - On Windows the streamed screen also gets a glowing border, so you can tell at a glance which monitor the phone
   sees. It has two looks, picked under Personalize, Layout, "Screen viewing border":
-  - **Aura** (the default): a soft aura of drifting colour blobs, dots and sparkles blooms in from the edges for a
-    couple of seconds, then settles into a thin rounded line that slowly pulses, with your accent, secondary and
-    tertiary colours travelling around it and a few small motes drifting along it. It runs at up to 60 fps.
+  - **Aura** (the default): a mother-of-pearl palette, seven soft pinks, lilacs, aquas, mints and golds walking
+    the hue wheel from your accent colour. Drifting colour blobs of different sizes blend into one another as they
+    bloom in from the edges, with about seventy twinkling dots, squares and sparkles (bright cores in pearl
+    halos, a few flaring once). It then settles into a thin rounded line that slowly pulses, with the pearl colours
+    travelling around it, a faint second layer turning the other way for shimmer, and about thirty bright motes
+    drifting along it. It runs at up to 60 fps.
   - **Glow**: a lighter version for older PCs. The line draws itself on from the top centre, then pulses gently in
     your accent and secondary colours. It never draws inside the screen and runs at 10 fps once it has settled.
   - With reduced motion on, either look is a still line with a short fade.

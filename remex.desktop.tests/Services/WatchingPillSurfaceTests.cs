@@ -94,7 +94,7 @@ public class WatchingPillSurfaceTests
 
         var keys = Regex.Matches(code, @"BrushColour\(""(\w+)""\)").Select(m => m.Groups[1].Value).ToList();
         keys.Should().NotBeEmpty("a scan that finds no brush lookup proves nothing");
-        keys.Should().Equal("AccentPrimaryBrush", "PaletteSecondaryBrush", "PaletteTertiaryBrush");
+        keys.Should().Equal("AccentPrimaryBrush", "PaletteSecondaryBrush");
     }
 
     [Fact]

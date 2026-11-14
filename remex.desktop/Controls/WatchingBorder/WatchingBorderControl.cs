@@ -35,7 +35,7 @@ public sealed class WatchingBorderControl : Control
 
     private WatchingBorderStyle _style;
     private bool _reducedMotion;
-    private WatchingBorderPalette _palette = new(SKColors.White, SKColors.White, SKColors.White);
+    private WatchingBorderPalette _palette = new(SKColors.White, SKColors.White);
     private double _elapsed;
     private double _resumeElapsed = double.PositiveInfinity;
     private double? _outroElapsed;

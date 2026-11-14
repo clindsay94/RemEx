@@ -88,6 +88,36 @@ public sealed class WatchingBorderWindowRenderTests
     }
 
     [AvaloniaFact]
+    public void AuraAtRest_RunsThroughAtLeastFourClearlyDifferentHuesAroundTheLine()
+    {
+        var window = Open(WatchingBorderStyle.Aura, 10);
+        var p = Capture(window);
+        var (w, h) = (p.Size.Width, p.Size.Height);
+        var line = (int)(WatchingBorderRenderer.InsetLogical + (WatchingBorderRenderer.LineLogical / 2));
+
+        var hues = new List<double>();
+        for (var x = 40; x < w - 40; x += 8) { hues.AddIfHue(p.ColorAt(x, line)); hues.AddIfHue(p.ColorAt(x, h - 1 - line)); }
+        for (var y = 40; y < h - 40; y += 8) { hues.AddIfHue(p.ColorAt(line, y)); hues.AddIfHue(p.ColorAt(w - 1 - line, y)); }
+        hues.Should().HaveCountGreaterThan(50, "the line must have been sampled, or the count below proves nothing");
+
+        // Greedy: a hue counts as new only if it is at least 35 degrees from every one already counted.
+        var distinct = new List<double>();
+        foreach (var hue in hues)
+        {
+            if (distinct.All(d => HueGap(d, hue) >= 35)) distinct.Add(hue);
+        }
+
+        distinct.Should().HaveCountGreaterThanOrEqualTo(4, "the pearl palette walks the whole hue wheel");
+        window.Dismiss(immediate: true);
+    }
+
+    private static double HueGap(double a, double b)
+    {
+        var d = Math.Abs(a - b) % 360;
+        return d > 180 ? 360 - d : d;
+    }
+
+    [AvaloniaFact]
     public void AuraAtItsIntroPeak_BloomsFurtherInThanTheRestingBand()
     {
         var window = Open(WatchingBorderStyle.Aura, 1.6, 1280, 720);
@@ -139,5 +169,25 @@ public sealed class WatchingBorderWindowRenderTests
         Dispatcher.UIThread.RunJobs();
 
         window.IsVisible.Should().BeFalse();
+    }
+}
+
+internal static class HueSampling
+{
+    // Only clearly visible, clearly coloured pixels: greys and faint edges carry no reliable hue.
+    public static void AddIfHue(this List<double> hues, Avalonia.Media.Color c)
+    {
+        if (c.A < 60) return;
+        double r = c.R, g = c.G, b = c.B;
+        var max = Math.Max(r, Math.Max(g, b));
+        var min = Math.Min(r, Math.Min(g, b));
+        var spread = max - min;
+        if (spread < 12) return;
+
+        double hue;
+        if (max == r) hue = 60 * (((g - b) / spread) % 6);
+        else if (max == g) hue = 60 * (((b - r) / spread) + 2);
+        else hue = 60 * (((r - g) / spread) + 4);
+        hues.Add(hue < 0 ? hue + 360 : hue);
     }
 }

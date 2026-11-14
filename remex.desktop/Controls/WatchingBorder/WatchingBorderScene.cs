@@ -14,21 +14,29 @@ public enum WatchingBorderShape
 /// <param name="Perimeter">Start position around the edge, 0..1 clockwise from the top-left corner.</param>
 /// <param name="Speed">Laps per second (signed).</param>
 /// <param name="Radius">Radius as a fraction of the bloom's peak reach.</param>
-public readonly record struct AuraBlob(float Perimeter, float Speed, float Radius, int Colour, float Alpha, float PulsePhase);
+/// <param name="Colour">Index into the pearl palette; never the same as the blob before or after it.</param>
+/// <param name="NextColour">The colour it slowly cross-fades toward: its neighbour's.</param>
+/// <param name="BlendRate">Radians per second of that cross-fade.</param>
+public readonly record struct AuraBlob(
+    float Perimeter, float Speed, float Radius, int Colour, int NextColour, float Alpha, float PulsePhase, float BlendRate);
 
-/// <summary>A small dot or shape over the Aura intro's bloom.</summary>
+/// <summary>A dot or shape over the Aura intro's bloom: a near-white core in a pearl-coloured halo.</summary>
 /// <param name="Depth">Distance in from the edge, as a fraction of the bloom's reach.</param>
-/// <param name="Size">Size in logical units.</param>
+/// <param name="Size">Core diameter in logical units.</param>
 /// <param name="Delay">Seconds before it starts to fade in.</param>
 /// <param name="DriftX">Drift in logical units per second.</param>
+/// <param name="TwinklePeriod">Seconds per twinkle of alpha and scale.</param>
 /// <param name="Spin">Degrees per second (sparkles).</param>
+/// <param name="FlareAt">Seconds into the intro when it flares once, or a negative number for never.</param>
 public readonly record struct AuraMote(
     WatchingBorderShape Shape, float Perimeter, float Depth, float Size, int Colour, float Delay,
-    float DriftX, float DriftY, float TwinkleRate, float TwinklePhase, float Spin);
+    float DriftX, float DriftY, float TwinklePeriod, float TwinklePhase, float Spin, float FlareAt);
 
-/// <summary>A small soft mote drifting along the Aura's resting line.</summary>
+/// <summary>A small bright mote drifting along the Aura's resting line.</summary>
 /// <param name="Offset">Logical units across the line (signed), small enough to stay in the band.</param>
-public readonly record struct LineMote(float Perimeter, float Speed, float Offset, float Size, int Colour, float TwinkleRate, float TwinklePhase);
+/// <param name="Size">Core diameter in logical units.</param>
+public readonly record struct LineMote(
+    float Perimeter, float Speed, float Offset, float Size, int Colour, float TwinklePeriod, float TwinklePhase);
 
 /// <summary>
 /// The Aura's blobs and motes, from a seeded generator so a frame is the same on every run and in tests.
@@ -36,11 +44,23 @@ public readonly record struct LineMote(float Perimeter, float Speed, float Offse
 public sealed class WatchingBorderScene
 {
     public const int BlobCount = 12;
-    public const int MoteCount = 36;
-    public const int LineMoteCount = 14;
+    public const int MoteCount = 72;
+    public const int FlareCount = 5;
+    public const int LineMoteCount = 30;
+
+    public const float MoteMinSize = 4f;
+    public const float MoteMaxSize = 14f;
+    public const float MinTwinklePeriod = 0.8f;
+    public const float MaxTwinklePeriod = 2.2f;
+
+    /// <summary>A halo's diameter as a multiple of its core's.</summary>
+    public const float HaloScale = 2.2f;
 
     /// <summary>A resting mote never sits further than this from the line, in logical units.</summary>
     public const float LineMoteMaxOffset = 6f;
+
+    /// <summary>The largest resting mote core, in logical units.</summary>
+    public const float LineMoteMaxSize = 6f;
 
     private WatchingBorderScene(AuraBlob[] blobs, AuraMote[] motes, LineMote[] lineMotes)
     {
@@ -58,34 +78,52 @@ public sealed class WatchingBorderScene
     public static WatchingBorderScene Generate(uint seed)
     {
         var rng = new SplitMix(seed);
+        const int colours = WatchingBorderPearl.Count;
+
+        // Neighbours differ, including the last and the first, which meet around the corner.
+        var blobColours = new int[BlobCount];
+        for (var i = 0; i < BlobCount; i++)
+        {
+            int pick;
+            do
+            {
+                pick = rng.Index(colours);
+            }
+            while ((i > 0 && pick == blobColours[i - 1]) || (i == BlobCount - 1 && pick == blobColours[0]));
+            blobColours[i] = pick;
+        }
 
         var blobs = new AuraBlob[BlobCount];
         for (var i = 0; i < blobs.Length; i++)
         {
             blobs[i] = new AuraBlob(
                 Perimeter: (i + rng.Next(-0.3f, 0.3f)) / BlobCount,
-                Speed: rng.Next(0.006f, 0.016f) * (i % 2 == 0 ? 1 : -1),
-                Radius: rng.Next(0.9f, 1.6f),
-                Colour: i % 3,
-                Alpha: rng.Next(0.35f, 0.6f),
-                PulsePhase: rng.Next(0f, MathF.Tau));
+                Speed: rng.Next(0.003f, 0.02f) * (rng.Next(0f, 1f) < 0.5f ? -1 : 1),
+                Radius: rng.Next(0.6f, 1.8f),
+                Colour: blobColours[i],
+                NextColour: blobColours[(i + 1) % BlobCount],
+                Alpha: rng.Next(0.4f, 0.65f),
+                PulsePhase: rng.Next(0f, MathF.Tau),
+                BlendRate: rng.Next(0.8f, 2.0f));
         }
 
         var motes = new AuraMote[MoteCount];
         for (var i = 0; i < motes.Length; i++)
         {
+            var flare = i < FlareCount;
             motes[i] = new AuraMote(
-                Shape: (WatchingBorderShape)(i % 3),
+                Shape: flare ? WatchingBorderShape.Sparkle : (WatchingBorderShape)(i % 3),
                 Perimeter: rng.Next(0f, 1f),
                 Depth: rng.Next(0.1f, 0.9f),
-                Size: rng.Next(3f, 9f),
-                Colour: (int)rng.Next(0f, 2.999f),
+                Size: flare ? rng.Next(11f, MoteMaxSize) : rng.Next(MoteMinSize, MoteMaxSize),
+                Colour: rng.Index(colours),
                 Delay: rng.Next(0f, 0.9f),
-                DriftX: rng.Next(-6f, 6f),
-                DriftY: rng.Next(-6f, 6f),
-                TwinkleRate: rng.Next(2f, 5f),
+                DriftX: rng.Next(-8f, 8f),
+                DriftY: rng.Next(-8f, 8f),
+                TwinklePeriod: rng.Next(MinTwinklePeriod, MaxTwinklePeriod),
                 TwinklePhase: rng.Next(0f, MathF.Tau),
-                Spin: rng.Next(-40f, 40f));
+                Spin: rng.Next(-40f, 40f),
+                FlareAt: flare ? rng.Next(0.7f, 2.0f) : -1f);
         }
 
         var lineMotes = new LineMote[LineMoteCount];
@@ -93,11 +131,11 @@ public sealed class WatchingBorderScene
         {
             lineMotes[i] = new LineMote(
                 Perimeter: (i + rng.Next(0f, 0.8f)) / LineMoteCount,
-                Speed: rng.Next(0.002f, 0.006f) * (i % 2 == 0 ? 1 : -1),
+                Speed: rng.Next(0.002f, 0.007f) * (rng.Next(0f, 1f) < 0.5f ? -1 : 1),
                 Offset: rng.Next(-LineMoteMaxOffset, LineMoteMaxOffset),
-                Size: rng.Next(2f, 5f),
-                Colour: i % 3,
-                TwinkleRate: rng.Next(0.6f, 1.6f),
+                Size: rng.Next(3f, LineMoteMaxSize),
+                Colour: rng.Index(colours),
+                TwinklePeriod: rng.Next(MinTwinklePeriod, MaxTwinklePeriod),
                 TwinklePhase: rng.Next(0f, MathF.Tau));
         }
 
@@ -143,5 +181,7 @@ public sealed class WatchingBorderScene
             var unit = (z >> 40) / (float)(1UL << 24);
             return min + ((max - min) * unit);
         }
+
+        public int Index(int count) => Math.Min(count - 1, (int)Next(0f, count));
     }
 }
