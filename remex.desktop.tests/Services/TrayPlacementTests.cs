@@ -165,55 +165,57 @@ public class TrayPlacementTests
         at.X.Should().Be(area.X, "Stop must stay reachable");
     }
 
-    // ── EdgeStrips: the watching border (RemEx-ntn1d) ───────────────────────
+    // ── CoverScreen: the watching border (RemEx-ntn1d) ──────────────────────
+
+    // What Avalonia's Win32 resize does with a logical size: multiply by the scaling and truncate.
+    private static int PhysicalAfterResize(double logical, double scaling) => (int)(logical * scaling);
 
     [Theory]
-    [InlineData(1.0, 6)]
-    [InlineData(1.5, 9)]
-    [InlineData(2.0, 12)]
-    public void EdgeStrips_HugTheFullBoundsWithTheThicknessScaledIntoPhysicalPixels(double scaling, int thick)
+    [InlineData(1.0)]
+    [InlineData(1.25)]
+    [InlineData(1.5)]
+    [InlineData(2.0)]
+    public void CoverScreen_PutsTheWindowExactlyOverTheBounds(double scaling)
     {
-        var bounds = new PixelRect(0, 0, (int)(1920 * scaling), (int)(1080 * scaling));
+        var bounds = new PixelRect(0, 0, (int)(2560 * scaling), (int)(1440 * scaling));
 
-        var strips = TrayPlacement.EdgeStrips(bounds, 6, scaling);
+        var (position, width, height) = TrayPlacement.CoverScreen(bounds, scaling);
 
-        strips.Should().HaveCount(4);
-        strips[(int)BorderEdge.Top].Should().Be(new PixelRect(bounds.X, bounds.Y, bounds.Width, thick));
-        strips[(int)BorderEdge.Bottom].Should().Be(new PixelRect(bounds.X, bounds.Bottom - thick, bounds.Width, thick));
-        strips[(int)BorderEdge.Left].Should().Be(new PixelRect(bounds.X, bounds.Y, thick, bounds.Height));
-        strips[(int)BorderEdge.Right].Should().Be(new PixelRect(bounds.Right - thick, bounds.Y, thick, bounds.Height));
+        position.Should().Be(bounds.Position, "Position is physical pixels, so it is the bounds' corner unscaled");
+        PhysicalAfterResize(width, scaling).Should().Be(bounds.Width, "the right edge must reach the screen's right edge");
+        PhysicalAfterResize(height, scaling).Should().Be(bounds.Height, "the bottom edge must reach the screen's bottom edge");
+        width.Should().BeApproximately(bounds.Width / scaling, 0.5, "Width is logical units");
     }
 
     [Fact]
-    public void EdgeStrips_OnAMonitorAtNegativeCoordinates_StayOnThatMonitor()
+    public void CoverScreen_OnAMonitorAtNegativeCoordinates_StaysOnThatMonitor()
     {
         // A monitor left of and above the primary, at 150%.
-        var bounds = new PixelRect(-2560, -1440, 2560, 1440);
+        var bounds = new PixelRect(-3840, -2160, 3840, 2160);
 
-        var strips = TrayPlacement.EdgeStrips(bounds, 6, 1.5);
+        var (position, width, height) = TrayPlacement.CoverScreen(bounds, 1.5);
 
-        strips[(int)BorderEdge.Top].Should().Be(new PixelRect(-2560, -1440, 2560, 9));
-        strips[(int)BorderEdge.Bottom].Should().Be(new PixelRect(-2560, -9, 2560, 9));
-        strips[(int)BorderEdge.Left].Should().Be(new PixelRect(-2560, -1440, 9, 1440));
-        strips[(int)BorderEdge.Right].Should().Be(new PixelRect(-9, -1440, 9, 1440));
-        foreach (var strip in strips)
-            bounds.Contains(strip).Should().BeTrue("no strip may spill onto the neighbouring monitor");
+        position.Should().Be(new PixelPoint(-3840, -2160));
+        PhysicalAfterResize(width, 1.5).Should().Be(3840);
+        PhysicalAfterResize(height, 1.5).Should().Be(2160);
     }
 
     [Fact]
-    public void EdgeStrips_OverlapAtTheCornersRatherThanLeavingGaps()
+    public void CoverScreen_SurvivesTheResizeTruncatingAQuotientThatRoundsDown()
     {
-        var bounds = new PixelRect(100, 50, 1920, 1080);
+        // 230 / 1.75 * 1.75 is 229.99..., which a plain division would lose a pixel to.
+        PhysicalAfterResize(230 / 1.75, 1.75).Should().Be(229, "the case this guards must exist, or the test proves nothing");
 
-        var strips = TrayPlacement.EdgeStrips(bounds, 6, 1.0);
-
-        foreach (var corner in new[]
-                 {
-                     new PixelPoint(bounds.X, bounds.Y), new PixelPoint(bounds.Right - 1, bounds.Y),
-                     new PixelPoint(bounds.X, bounds.Bottom - 1), new PixelPoint(bounds.Right - 1, bounds.Bottom - 1),
-                 })
+        var gaps = new List<string>();
+        for (var size = 100; size <= 8000; size++)
         {
-            strips.Count(s => s.Contains(corner)).Should().Be(2, $"corner {corner} is covered by both strips that meet there");
+            foreach (var scaling in new[] { 1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 3.0 })
+            {
+                var (_, width, _) = TrayPlacement.CoverScreen(new PixelRect(0, 0, size, 100), scaling);
+                if (PhysicalAfterResize(width, scaling) != size) gaps.Add($"{size} px at {scaling:P0}");
+            }
         }
+
+        gaps.Should().BeEmpty();
     }
 }

@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Avalonia;
 
 namespace Remex.Desktop.Services;
@@ -74,32 +73,18 @@ public static class TrayPlacement
     }
 
     /// <summary>
-    /// The four strips of the watching border (RemEx-ntn1d), in <see cref="BorderEdge"/> order. Each runs
-    /// the full length of its edge, so the strips overlap at the corners instead of needing corner pieces.
+    /// A window that covers exactly one screen (the watching border, RemEx-ntn1d): its position in PHYSICAL
+    /// pixels and its size in LOGICAL units.
     /// </summary>
+    /// <remarks>
+    /// The half pixel is deliberate. Avalonia's Win32 resize TRUNCATES <c>Width × scaling</c>, and an exact
+    /// quotient can round down (230 / 1.75 × 1.75 is 229.99…), which would leave a one-pixel gap at the edge.
+    /// </remarks>
     /// <param name="bounds">The screen's FULL bounds (not its work area), in PHYSICAL pixels.</param>
-    /// <param name="thicknessLogical">How thick each strip is, in LOGICAL units.</param>
     /// <param name="scaling">Physical pixels per logical unit of THAT screen.</param>
-    public static IReadOnlyList<PixelRect> EdgeStrips(PixelRect bounds, double thicknessLogical, double scaling)
+    public static (PixelPoint Position, double WidthLogical, double HeightLogical) CoverScreen(PixelRect bounds, double scaling)
     {
-        var physical = Math.Max(1, (int)Math.Round(thicknessLogical * (scaling > 0 ? scaling : 1)));
-        var tall = Math.Min(physical, bounds.Height);
-        var wide = Math.Min(physical, bounds.Width);
-        return
-        [
-            new PixelRect(bounds.X, bounds.Y, bounds.Width, tall),
-            new PixelRect(bounds.X, bounds.Bottom - tall, bounds.Width, tall),
-            new PixelRect(bounds.X, bounds.Y, wide, bounds.Height),
-            new PixelRect(bounds.Right - wide, bounds.Y, wide, bounds.Height),
-        ];
+        var s = scaling > 0 ? scaling : 1;
+        return (bounds.Position, (bounds.Width + 0.5) / s, (bounds.Height + 0.5) / s);
     }
-}
-
-/// <summary>Which screen edge a watching-border strip sits on; also its index in <see cref="TrayPlacement.EdgeStrips"/>.</summary>
-public enum BorderEdge
-{
-    Top,
-    Bottom,
-    Left,
-    Right,
 }

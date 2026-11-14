@@ -1,0 +1,425 @@
+using System;
+using SkiaSharp;
+
+namespace Remex.Desktop.Controls.WatchingBorder;
+
+/// <summary>The three palette colours the border draws with, read from the live role brushes.</summary>
+public readonly record struct WatchingBorderPalette(SKColor Accent, SKColor Secondary, SKColor Tertiary)
+{
+    public SKColor this[int index] => index switch
+    {
+        0 => Accent,
+        1 => Secondary,
+        _ => Tertiary,
+    };
+}
+
+/// <summary>
+/// Paints one frame of the watching border (RemEx-ntn1d) onto a canvas in PHYSICAL pixels.
+/// </summary>
+/// <remarks>
+/// <para>
+/// EVERYTHING SOFT IS BAKED ONCE PER SIZE, NOTHING IS BLURRED PER FRAME. The line and its glow are two
+/// small alpha-only nine-patch tiles (corners as-is, edges stretched from their middle row or column), the
+/// bloom is four alpha-only falloff strips, and the blobs and shapes are small alpha-only sprites. An
+/// alpha-only image is coloured by the paint's shader or colour, so a frame only varies alpha and which
+/// cached gradient is bound. The centre of the monitor is never drawn: the nine-patch skips its middle.
+/// </para>
+/// <para>
+/// Used only from the render thread. Rebuilding disposes the old assets on that same thread.
+/// </para>
+/// </remarks>
+public sealed class WatchingBorderRenderer
+{
+    public const float InsetLogical = 5f;
+    public const float RadiusLogical = 22f;
+    public const float LineLogical = 3f;
+    public const float AuraGlowLogical = 24f;
+    public const float GlowGlowLogical = 8f;
+
+    /// <summary>How far the Aura bloom reaches at its peak, as a fraction of the monitor's shorter side.</summary>
+    public const float PeakBloomFraction = 0.11f;
+
+    /// <summary>The widest a resting frame can paint, in logical units from the monitor edge.</summary>
+    public static float BandLogical(WatchingBorderStyle style) =>
+        InsetLogical + RadiusLogical + (style == WatchingBorderStyle.Glow ? GlowGlowLogical : AuraGlowLogical) + 2f;
+
+    private const int SweepSteps = 720;
+    private const int FalloffLength = 128;
+    private const int SpriteSize = 48;
+
+    private readonly SKPaint _paint = new() { IsAntialias = true };
+    private readonly SKPath _clip = new();
+    private readonly SKSamplingOptions _sampling = new(SKFilterMode.Linear, SKMipmapMode.None);
+    private readonly SKShader?[] _sweep = new SKShader?[SweepSteps];
+
+    private int _width;
+    private int _height;
+    private float _scale;
+    private WatchingBorderPalette _palette;
+    private WatchingBorderStyle _style;
+    private bool _built;
+
+    private int _corner;
+    private SKImage? _coreTile;
+    private SKImage? _glowTile;
+    private SKShader? _linear;
+    private SKImage? _falloffTop, _falloffBottom, _falloffLeft, _falloffRight;
+    private SKImage? _blob, _circle, _square, _sparkle;
+
+    /// <summary>Paints <paramref name="frame"/>. <paramref name="width"/> and <paramref name="height"/> are physical pixels.</summary>
+    public void Render(
+        SKCanvas canvas, int width, int height, float scale, WatchingBorderStyle style,
+        WatchingBorderPalette palette, in WatchingBorderFrame frame, float seconds, WatchingBorderScene scene)
+    {
+        ArgumentNullException.ThrowIfNull(canvas);
+        ArgumentNullException.ThrowIfNull(scene);
+        if (width <= 0 || height <= 0 || frame.Presence <= 0) return;
+        if (scale <= 0) scale = 1;
+
+        EnsureAssets(width, height, scale, style, palette);
+
+        if (style == WatchingBorderStyle.Aura)
+        {
+            if (frame.Bloom > 0 && frame.BloomAlpha > 0) DrawBloom(canvas, frame, seconds, scene);
+            if (frame.DotAlpha > 0) DrawIntroMotes(canvas, frame, seconds, scene);
+        }
+
+        DrawRing(canvas, frame);
+
+        if (style == WatchingBorderStyle.Aura && frame.MoteAlpha > 0) DrawLineMotes(canvas, frame, seconds, scene);
+    }
+
+    private void DrawRing(SKCanvas canvas, in WatchingBorderFrame frame)
+    {
+        var glow = frame.GlowAlpha * frame.Breath * frame.Presence;
+        var core = frame.LineAlpha * frame.Breath * frame.Presence;
+        if ((glow <= 0 && core <= 0) || frame.DrawOn <= 0) return;
+        if (_width < (2 * _corner) + 1 || _height < (2 * _corner) + 1) return;
+
+        var clipped = frame.DrawOn < 1;
+        if (clipped)
+        {
+            canvas.Save();
+            BuildDrawOnClip(frame.DrawOn);
+            canvas.ClipPath(_clip, SKClipOperation.Intersect, antialias: true);
+        }
+
+        _paint.Shader = _style == WatchingBorderStyle.Aura ? Sweep(frame.GradientDegrees) : _linear;
+        if (glow > 0) NinePatch(canvas, _glowTile!, glow);
+        if (core > 0) NinePatch(canvas, _coreTile!, core);
+        _paint.Shader = null;
+
+        if (clipped) canvas.Restore();
+    }
+
+    private void NinePatch(SKCanvas canvas, SKImage tile, float alpha)
+    {
+        _paint.Color = SKColors.White.WithAlpha(ToByte(alpha));
+        float c = _corner, w = _width, h = _height, s = tile.Width;
+        Piece(canvas, tile, new SKRect(0, 0, c, c), new SKRect(0, 0, c, c));
+        Piece(canvas, tile, new SKRect(c + 1, 0, s, c), new SKRect(w - c, 0, w, c));
+        Piece(canvas, tile, new SKRect(0, c + 1, c, s), new SKRect(0, h - c, c, h));
+        Piece(canvas, tile, new SKRect(c + 1, c + 1, s, s), new SKRect(w - c, h - c, w, h));
+        Piece(canvas, tile, new SKRect(c, 0, c + 1, c), new SKRect(c, 0, w - c, c));
+        Piece(canvas, tile, new SKRect(c, c + 1, c + 1, s), new SKRect(c, h - c, w - c, h));
+        Piece(canvas, tile, new SKRect(0, c, c, c + 1), new SKRect(0, c, c, h - c));
+        Piece(canvas, tile, new SKRect(c + 1, c, s, c + 1), new SKRect(w - c, c, w, h - c));
+    }
+
+    private void Piece(SKCanvas canvas, SKImage image, SKRect source, SKRect dest) =>
+        canvas.DrawImage(image, source, dest, _sampling, _paint);
+
+    // A fan from the centre through the revealed stretch of the perimeter, which starts at the top centre and
+    // grows both ways. Rewound, not reallocated.
+    private void BuildDrawOnClip(float progress)
+    {
+        float w = _width, h = _height;
+        var length = 2 * (w + h);
+        var top = w / 2;
+        var half = progress * length / 2;
+        var start = top - half;
+        var end = top + half;
+
+        _clip.Rewind();
+        _clip.MoveTo(w / 2, h / 2);
+        LineToPerimeter(start, w, h, length);
+        for (var k = -1; k <= 1; k++)
+        {
+            CornerIfInside(0 + (k * length), start, end, 0, 0);
+            CornerIfInside(w + (k * length), start, end, w, 0);
+            CornerIfInside(w + h + (k * length), start, end, w, h);
+            CornerIfInside((2 * w) + h + (k * length), start, end, 0, h);
+        }
+        LineToPerimeter(end, w, h, length);
+        _clip.Close();
+    }
+
+    // Corners are added in perimeter order: k = -1 covers a start before the top-left corner.
+    private void CornerIfInside(float at, float start, float end, float x, float y)
+    {
+        if (at > start && at < end) _clip.LineTo(x, y);
+    }
+
+    private void LineToPerimeter(float distance, float w, float h, float length)
+    {
+        var (x, y, _, _) = WatchingBorderScene.PerimeterPoint(distance / length, w, h, 0);
+        _clip.LineTo(x, y);
+    }
+
+    private void DrawBloom(SKCanvas canvas, in WatchingBorderFrame frame, float t, WatchingBorderScene scene)
+    {
+        float w = _width, h = _height;
+        var peak = PeakBloomFraction * MathF.Min(w, h);
+        var reach = peak * frame.Bloom;
+        var alpha = frame.BloomAlpha * frame.Presence;
+
+        _paint.Shader = Sweep(frame.GradientDegrees);
+        _paint.Color = SKColors.White.WithAlpha(ToByte(alpha * 0.55f));
+        canvas.DrawImage(_falloffTop!, new SKRect(0, 0, w, reach), _sampling, _paint);
+        canvas.DrawImage(_falloffBottom!, new SKRect(0, h - reach, w, h), _sampling, _paint);
+        canvas.DrawImage(_falloffLeft!, new SKRect(0, 0, reach, h), _sampling, _paint);
+        canvas.DrawImage(_falloffRight!, new SKRect(w - reach, 0, w, h), _sampling, _paint);
+        _paint.Shader = null;
+
+        foreach (ref readonly var blob in scene.Blobs.AsSpan())
+        {
+            var (x, y, nx, ny) = WatchingBorderScene.PerimeterPoint(blob.Perimeter + (blob.Speed * t), w, h, 0);
+            var radius = peak * blob.Radius * frame.Bloom;
+            if (radius < 1) continue;
+            var cx = x - (nx * radius * 0.2f);
+            var cy = y - (ny * radius * 0.2f);
+            var pulse = 0.85f + (0.15f * MathF.Sin((t * 1.3f) + blob.PulsePhase));
+            _paint.Color = _palette[blob.Colour].WithAlpha(ToByte(alpha * blob.Alpha * pulse));
+            canvas.DrawImage(_blob!, new SKRect(cx - radius, cy - radius, cx + radius, cy + radius), _sampling, _paint);
+        }
+    }
+
+    private void DrawIntroMotes(SKCanvas canvas, in WatchingBorderFrame frame, float t, WatchingBorderScene scene)
+    {
+        float w = _width, h = _height;
+        var peak = PeakBloomFraction * MathF.Min(w, h);
+
+        foreach (ref readonly var mote in scene.Motes.AsSpan())
+        {
+            var appear = Math.Clamp((t - mote.Delay) / 0.4f, 0f, 1f);
+            if (appear <= 0) continue;
+            var twinkle = 0.6f + (0.4f * MathF.Sin((mote.TwinkleRate * t) + mote.TwinklePhase));
+            var alpha = frame.DotAlpha * appear * twinkle * frame.Presence;
+            if (alpha <= 0) continue;
+
+            var (x, y, nx, ny) = WatchingBorderScene.PerimeterPoint(mote.Perimeter, w, h, 0);
+            var depth = mote.Depth * peak * MathF.Max(frame.Bloom, 0.25f);
+            var cx = x + (nx * depth) + (mote.DriftX * _scale * t);
+            var cy = y + (ny * depth) + (mote.DriftY * _scale * t);
+            var half = mote.Size * _scale;
+
+            var sprite = mote.Shape switch
+            {
+                WatchingBorderShape.RoundedSquare => _square!,
+                WatchingBorderShape.Sparkle => _sparkle!,
+                _ => _circle!,
+            };
+
+            _paint.Color = _palette[mote.Colour].WithAlpha(ToByte(alpha));
+            canvas.Save();
+            canvas.RotateDegrees(mote.Spin * t, cx, cy);
+            canvas.DrawImage(sprite, new SKRect(cx - half, cy - half, cx + half, cy + half), _sampling, _paint);
+            canvas.Restore();
+        }
+    }
+
+    private void DrawLineMotes(SKCanvas canvas, in WatchingBorderFrame frame, float t, WatchingBorderScene scene)
+    {
+        float w = _width, h = _height;
+        var inset = InsetLogical * _scale;
+
+        foreach (ref readonly var mote in scene.LineMotes.AsSpan())
+        {
+            var twinkle = 0.35f + (0.65f * (0.5f + (0.5f * MathF.Sin((mote.TwinkleRate * t) + mote.TwinklePhase))));
+            var alpha = frame.MoteAlpha * frame.Breath * twinkle * frame.Presence;
+            if (alpha <= 0) continue;
+
+            var (x, y, nx, ny) = WatchingBorderScene.PerimeterPoint(mote.Perimeter + (mote.Speed * t), w, h, inset);
+            var cx = x + (nx * mote.Offset * _scale);
+            var cy = y + (ny * mote.Offset * _scale);
+            var half = mote.Size * _scale;
+
+            _paint.Color = _palette[mote.Colour].WithAlpha(ToByte(alpha));
+            canvas.DrawImage(_circle!, new SKRect(cx - half, cy - half, cx + half, cy + half), _sampling, _paint);
+        }
+    }
+
+    private SKShader Sweep(float degrees)
+    {
+        var index = (int)(degrees * (SweepSteps / 360f)) % SweepSteps;
+        if (index < 0) index += SweepSteps;
+        return _sweep[index] ??= CreateSweep(index * (360f / SweepSteps));
+    }
+
+    private SKShader CreateSweep(float degrees)
+    {
+        var cx = _width / 2f;
+        var cy = _height / 2f;
+        return SKShader.CreateSweepGradient(
+            new SKPoint(cx, cy),
+            [_palette.Accent, _palette.Secondary, _palette.Tertiary, _palette.Accent],
+            [0f, 1f / 3f, 2f / 3f, 1f],
+            SKMatrix.CreateRotationDegrees(degrees, cx, cy));
+    }
+
+    private void EnsureAssets(int width, int height, float scale, WatchingBorderStyle style, WatchingBorderPalette palette)
+    {
+        if (_built && width == _width && height == _height && scale == _scale && style == _style && palette == _palette)
+            return;
+
+        ReleaseAssets();
+        _width = width;
+        _height = height;
+        _scale = scale;
+        _style = style;
+        _palette = palette;
+
+        var glowReach = style == WatchingBorderStyle.Glow ? GlowGlowLogical : AuraGlowLogical;
+        _corner = (int)MathF.Ceiling(BandLogical(style) * scale);
+        _coreTile = BakeRingTile(_corner, scale, glowReach, glow: false);
+        _glowTile = BakeRingTile(_corner, scale, glowReach, glow: true);
+        _linear = SKShader.CreateLinearGradient(
+            new SKPoint(0, 0), new SKPoint(width, height),
+            [palette.Accent, palette.Secondary], [0f, 1f], SKShaderTileMode.Clamp);
+
+        if (style == WatchingBorderStyle.Aura)
+        {
+            _falloffTop = BakeFalloff(horizontal: false, flipped: false);
+            _falloffBottom = BakeFalloff(horizontal: false, flipped: true);
+            _falloffLeft = BakeFalloff(horizontal: true, flipped: false);
+            _falloffRight = BakeFalloff(horizontal: true, flipped: true);
+            _blob = BakeSprite(96, static (x, y) => Soft(1f - ((x * x) + (y * y)), 2f));
+            _circle = BakeSprite(SpriteSize, static (x, y) => Edge(0.5f - MathF.Sqrt((x * x) + (y * y)), 0.35f));
+            _square = BakeSprite(SpriteSize, static (x, y) => Edge(-RoundedBox(x, y, 0.38f, 0.14f), 0.3f));
+            _sparkle = BakeSprite(SpriteSize, static (x, y) =>
+            {
+                var star = MathF.Sqrt(MathF.Abs(x)) + MathF.Sqrt(MathF.Abs(y));
+                return MathF.Max(Edge(0.85f - star, 0.18f), 0.6f * Soft(1f - (((x * x) + (y * y)) * 9f), 2f));
+            });
+        }
+
+        _built = true;
+    }
+
+    private void ReleaseAssets()
+    {
+        for (var i = 0; i < _sweep.Length; i++)
+        {
+            _sweep[i]?.Dispose();
+            _sweep[i] = null;
+        }
+
+        _coreTile?.Dispose();
+        _glowTile?.Dispose();
+        _linear?.Dispose();
+        _falloffTop?.Dispose();
+        _falloffBottom?.Dispose();
+        _falloffLeft?.Dispose();
+        _falloffRight?.Dispose();
+        _blob?.Dispose();
+        _circle?.Dispose();
+        _square?.Dispose();
+        _sparkle?.Dispose();
+        _coreTile = _glowTile = _falloffTop = _falloffBottom = _falloffLeft = _falloffRight = null;
+        _blob = _circle = _square = _sparkle = null;
+        _linear = null;
+        _built = false;
+    }
+
+    // The rounded rectangle of a monitor shrunk to its four corners: the outline sits InsetLogical in from the
+    // tile's edges, so the corners and the middle row/column map straight onto the real screen.
+    private static SKImage BakeRingTile(int corner, float scale, float glowReach, bool glow)
+    {
+        var size = (2 * corner) + 1;
+        var pixels = new byte[size * size];
+        var centre = size / 2f;
+        var inset = InsetLogical * scale;
+        var radius = RadiusLogical * scale;
+        var halfExtent = centre - inset - radius;
+        var halfLine = LineLogical * scale / 2f;
+        var reach = glowReach * scale;
+
+        for (var y = 0; y < size; y++)
+        {
+            for (var x = 0; x < size; x++)
+            {
+                var qx = MathF.Abs(x + 0.5f - centre) - halfExtent;
+                var qy = MathF.Abs(y + 0.5f - centre) - halfExtent;
+                var outside = MathF.Sqrt((MathF.Max(qx, 0) * MathF.Max(qx, 0)) + (MathF.Max(qy, 0) * MathF.Max(qy, 0)));
+                var distance = MathF.Abs(outside + MathF.Min(MathF.Max(qx, qy), 0) - radius);
+
+                float alpha;
+                if (glow)
+                {
+                    var u = Math.Clamp((distance - halfLine) / reach, 0f, 1f);
+                    alpha = 0.7f * MathF.Pow(1f - u, 2.2f);
+                }
+                else
+                {
+                    alpha = Math.Clamp(halfLine - distance + 0.5f, 0f, 1f);
+                }
+
+                pixels[(y * size) + x] = ToByte(alpha);
+            }
+        }
+
+        return FromAlpha(size, size, pixels);
+    }
+
+    private static SKImage BakeFalloff(bool horizontal, bool flipped)
+    {
+        var pixels = new byte[FalloffLength];
+        for (var i = 0; i < FalloffLength; i++)
+        {
+            var u = (i + 0.5f) / FalloffLength;
+            var from = flipped ? 1f - u : u;
+            pixels[i] = ToByte(Soft(1f - from, 2.2f));
+        }
+
+        return horizontal ? FromAlpha(FalloffLength, 1, pixels) : FromAlpha(1, FalloffLength, pixels);
+    }
+
+    // Coordinates handed to the shape run from -1 to 1 across the sprite.
+    private static SKImage BakeSprite(int size, Func<float, float, float> shape)
+    {
+        var pixels = new byte[size * size];
+        for (var y = 0; y < size; y++)
+        {
+            for (var x = 0; x < size; x++)
+            {
+                var u = ((x + 0.5f) / size * 2f) - 1f;
+                var v = ((y + 0.5f) / size * 2f) - 1f;
+                pixels[(y * size) + x] = ToByte(shape(u, v));
+            }
+        }
+
+        return FromAlpha(size, size, pixels);
+    }
+
+    private static SKImage FromAlpha(int width, int height, byte[] pixels) =>
+        SKImage.FromPixelCopy(new SKImageInfo(width, height, SKColorType.Alpha8, SKAlphaType.Premul), pixels, width);
+
+    private static float Soft(float x, float power) => MathF.Pow(Math.Clamp(x, 0f, 1f), power);
+
+    private static float Edge(float signedDistance, float softness)
+    {
+        var u = Math.Clamp((signedDistance / softness) + 0.5f, 0f, 1f);
+        return u * u * (3 - (2 * u));
+    }
+
+    private static float RoundedBox(float x, float y, float half, float radius)
+    {
+        var qx = MathF.Abs(x) - half + radius;
+        var qy = MathF.Abs(y) - half + radius;
+        return MathF.Sqrt((MathF.Max(qx, 0) * MathF.Max(qx, 0)) + (MathF.Max(qy, 0) * MathF.Max(qy, 0)))
+            + MathF.Min(MathF.Max(qx, qy), 0) - radius;
+    }
+
+    private static byte ToByte(float alpha) => (byte)Math.Clamp((int)MathF.Round(alpha * 255f), 0, 255);
+}

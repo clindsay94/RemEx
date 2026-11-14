@@ -28,7 +28,38 @@ public class WatchingIndicatorLocalizationTests
         "Settings_WatchingIndicatorTrayOnly",
         "Settings_WatchingIndicatorTrayOnlyDesc",
         "Settings_WatchingIndicatorTrayOnlyTooltip",
+        "Custom_ViewingBorder",
+        "Custom_ViewingBorderDesc",
+        "Custom_ViewingBorderAura",
+        "Custom_ViewingBorderAuraDesc",
+        "Custom_ViewingBorderGlow",
+        "Custom_ViewingBorderGlowDesc",
+        "Custom_ViewingBorderTrayOnlyTooltip",
+        WatchingBorderNotice.TitleKey,
+        WatchingBorderNotice.BodyKey,
     ];
+
+    // The notice and the tray-only tooltip send the reader to other controls, so they must name them as shown.
+    [Theory]
+    [InlineData("Strings.resx")]
+    [InlineData("Strings.es.resx")]
+    [InlineData("Strings.fr.resx")]
+    [InlineData("Strings.hi.resx")]
+    [InlineData("Strings.id.resx")]
+    [InlineData("Strings.pl.resx")]
+    [InlineData("Strings.pt-BR.resx")]
+    [InlineData("Strings.tr.resx")]
+    [InlineData("Strings.uk.resx")]
+    public void TheBorderStringsNameTheControlsTheyPointTo_InTheSameLanguage(string fileName)
+    {
+        var strings = LoadResx(fileName);
+        var body = strings[WatchingBorderNotice.BodyKey];
+
+        Assert.Contains(strings["Personalize_Title"], body);
+        Assert.Contains(strings["Custom_Tab_Layout"], body);
+        Assert.Contains(strings["Custom_ViewingBorderGlow"], body);
+        Assert.Contains(strings["Settings_WatchingIndicatorTrayOnly"], strings["Custom_ViewingBorderTrayOnlyTooltip"]);
+    }
 
     [Fact]
     public void EnglishDeclaresEveryKey_WithThePlaceholdersItsCallersFill()

@@ -4631,4 +4631,31 @@ Windows: RemEx को व्यवस्थापक (administrator) अधि�
   <data name="Settings_WatchingIndicatorTrayOnlyTooltip" xml:space="preserve">
     <value>आप इसे कम ध्यान खींचने वाला बना सकते हैं, लेकिन बंद नहीं कर सकते।</value>
   </data>
+  <data name="Custom_ViewingBorder" xml:space="preserve">
+    <value>स्क्रीन देखे जाने की बॉर्डर</value>
+  </data>
+  <data name="Custom_ViewingBorderDesc" xml:space="preserve">
+    <value>जब कोई फ़ोन यह स्क्रीन देख रहा हो, तब बॉर्डर कैसी दिखे।</value>
+  </data>
+  <data name="Custom_ViewingBorderAura" xml:space="preserve">
+    <value>ऑरा</value>
+  </data>
+  <data name="Custom_ViewingBorderAuraDesc" xml:space="preserve">
+    <value>एक हल्की चमक जो धीरे-धीरे फैलती है, फिर धीमी धड़कन में बदल जाती है। सबसे अच्छी दिखती है, पर ग्राफ़िक्स कार्ड का ज़्यादा इस्तेमाल करती है।</value>
+  </data>
+  <data name="Custom_ViewingBorderGlow" xml:space="preserve">
+    <value>ग्लो</value>
+  </data>
+  <data name="Custom_ViewingBorderGlowDesc" xml:space="preserve">
+    <value>एक सादी रेखा जो अपने आप बनती है और धीरे-धीरे धड़कती है। पुराने पीसी पर हल्की।</value>
+  </data>
+  <data name="Custom_ViewingBorderTrayOnlyTooltip" xml:space="preserve">
+    <value>बॉर्डर इस्तेमाल करने के लिए 'स्क्रीन देखे जाने की सूचना केवल ट्रे में दिखाएँ' बंद करें।</value>
+  </data>
+  <data name="Watching_BorderNoticeTitle" xml:space="preserve">
+    <value>नया: स्क्रीन देखे जाने पर एक बॉर्डर</value>
+  </data>
+  <data name="Watching_BorderNoticeBody" xml:space="preserve">
+    <value>जब कोई फ़ोन यह स्क्रीन देख रहा होता है, तब RemEx अब एक चमकती बॉर्डर दिखाता है। हल्के संस्करण के लिए वैयक्तिकृत करें खोलें, फिर लेआउट, और ग्लो चुनें।</value>
+  </data>
 </root>

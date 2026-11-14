@@ -4631,4 +4631,31 @@ Para impedir que as rotinas comecem sozinhas, clique em Pausar tudo na página R
   <data name="Settings_WatchingIndicatorTrayOnlyTooltip" xml:space="preserve">
     <value>Você pode deixá-lo mais discreto, mas não desativá-lo.</value>
   </data>
+  <data name="Custom_ViewingBorder" xml:space="preserve">
+    <value>Borda de visualização da tela</value>
+  </data>
+  <data name="Custom_ViewingBorderDesc" xml:space="preserve">
+    <value>Como a borda aparece enquanto um celular está vendo esta tela.</value>
+  </data>
+  <data name="Custom_ViewingBorderAura" xml:space="preserve">
+    <value>Aura</value>
+  </data>
+  <data name="Custom_ViewingBorderAuraDesc" xml:space="preserve">
+    <value>Um brilho suave que surge aos poucos e depois vira um pulso lento. Fica mais bonito, mas usa mais a placa de vídeo.</value>
+  </data>
+  <data name="Custom_ViewingBorderGlow" xml:space="preserve">
+    <value>Brilho</value>
+  </data>
+  <data name="Custom_ViewingBorderGlowDesc" xml:space="preserve">
+    <value>Uma linha simples que se desenha sozinha e pulsa de leve. Mais leve em PCs antigos.</value>
+  </data>
+  <data name="Custom_ViewingBorderTrayOnlyTooltip" xml:space="preserve">
+    <value>Desative "Mostrar a visualização da tela só na bandeja" para usar a borda.</value>
+  </data>
+  <data name="Watching_BorderNoticeTitle" xml:space="preserve">
+    <value>Novidade: uma borda enquanto sua tela é vista</value>
+  </data>
+  <data name="Watching_BorderNoticeBody" xml:space="preserve">
+    <value>Agora o RemEx mostra uma borda brilhante enquanto um celular está vendo esta tela. Para uma versão mais leve, abra Personalizar, depois Disposição, e escolha Brilho.</value>
+  </data>
 </root>

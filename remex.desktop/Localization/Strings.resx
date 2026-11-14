@@ -4637,4 +4637,31 @@ To stop routines from starting on their own, click Pause all on the Routines pag
   <data name="Settings_WatchingIndicatorTrayOnlyTooltip" xml:space="preserve">
     <value>You can make this quieter, but not turn it off.</value>
   </data>
+  <data name="Custom_ViewingBorder" xml:space="preserve">
+    <value>Screen viewing border</value>
+  </data>
+  <data name="Custom_ViewingBorderDesc" xml:space="preserve">
+    <value>How the border looks while a phone is viewing this screen.</value>
+  </data>
+  <data name="Custom_ViewingBorderAura" xml:space="preserve">
+    <value>Aura</value>
+  </data>
+  <data name="Custom_ViewingBorderAuraDesc" xml:space="preserve">
+    <value>A soft glow that blooms in, then settles to a slow pulse. Looks best, uses more of your graphics card.</value>
+  </data>
+  <data name="Custom_ViewingBorderGlow" xml:space="preserve">
+    <value>Glow</value>
+  </data>
+  <data name="Custom_ViewingBorderGlowDesc" xml:space="preserve">
+    <value>A simple line that draws on and pulses gently. Lighter on older PCs.</value>
+  </data>
+  <data name="Custom_ViewingBorderTrayOnlyTooltip" xml:space="preserve">
+    <value>Turn off 'Show screen viewing in the tray only' to use the border.</value>
+  </data>
+  <data name="Watching_BorderNoticeTitle" xml:space="preserve">
+    <value>New: a border while your screen is viewed</value>
+  </data>
+  <data name="Watching_BorderNoticeBody" xml:space="preserve">
+    <value>RemEx now shows a glowing border while a phone is viewing this screen. For a lighter version, open Personalize, then Layout, and pick Glow.</value>
+  </data>
 </root>

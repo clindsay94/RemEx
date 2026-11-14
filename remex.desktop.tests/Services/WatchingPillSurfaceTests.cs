@@ -17,6 +17,7 @@ public class WatchingPillSurfaceTests
     [
         Path.Combine("remex.desktop", "Views", "WatchingPillWindow.axaml.cs"),
         Path.Combine("remex.desktop", "Views", "WatchingBorderWindow.axaml.cs"),
+        Path.Combine("remex.desktop", "Controls", "WatchingBorder", "WatchingBorderControl.cs"),
         Path.Combine("remex.desktop", "Services", "WatchingPillPresenter.cs"),
     ];
 
@@ -67,32 +68,43 @@ public class WatchingPillSurfaceTests
     }
 
     [Fact]
-    public void TheBorderStripMarkupCarriesTheNoFocusPropertiesAndUsesOnlyTheAccentRole()
+    public void TheBorderMarkupCarriesTheNoFocusPropertiesAndNoColours()
     {
         var xaml = Regex.Replace(Read(Path.Combine("remex.desktop", "Views", "WatchingBorderWindow.axaml")),
             "<!--.*?-->", string.Empty, RegexOptions.Singleline);
         var root = Regex.Match(xaml, @"<Window\b[^>]*>", RegexOptions.Singleline);
-        root.Success.Should().BeTrue("the border strip markup must have a <Window> root to scan");
-        root.Value.Should().Contain("WatchingBorderWindow", "this is not the border strip's root element");
+        root.Success.Should().BeTrue("the border markup must have a <Window> root to scan");
+        root.Value.Should().Contain("WatchingBorderWindow", "this is not the border's root element");
 
         root.Value.Should().Contain(@"Topmost=""True""");
-        root.Value.Should().Contain(@"ShowActivated=""False""", "showing a strip must not take the foreground");
+        root.Value.Should().Contain(@"ShowActivated=""False""", "showing the border must not take the foreground");
         root.Value.Should().Contain(@"Focusable=""False""");
         root.Value.Should().Contain(@"ShowInTaskbar=""False""");
-        root.Value.Should().Contain(@"IsHitTestVisible=""False""", "a strip must never take a click, even before the Win32 styles land");
+        root.Value.Should().Contain(@"IsHitTestVisible=""False""", "the border covers the screen and must never take a click, even before the Win32 styles land");
+        root.Value.Should().Contain(@"Background=""Transparent""");
 
         Regex.IsMatch(xaml, "#[0-9A-Fa-f]{3,8}\\b").Should().BeFalse("colours come from the role brushes, never a hex literal");
-        xaml.Should().Contain(@"{DynamicResource AccentPrimaryBrush}", "the glow follows palette changes live");
+    }
+
+    [Fact]
+    public void TheBorderTakesItsColoursFromTheLiveRoleBrushes()
+    {
+        var code = StripCSharpComments(Read(Path.Combine("remex.desktop", "Views", "WatchingBorderWindow.axaml.cs")));
+        code.Should().Contain("class WatchingBorderWindow", "this is not the border's code-behind");
+
+        var keys = Regex.Matches(code, @"BrushColour\(""(\w+)""\)").Select(m => m.Groups[1].Value).ToList();
+        keys.Should().NotBeEmpty("a scan that finds no brush lookup proves nothing");
+        keys.Should().Equal("AccentPrimaryBrush", "PaletteSecondaryBrush", "PaletteTertiaryBrush");
     }
 
     [Fact]
     public void TheBorderWindowIsMadeClickThroughOnceItHasAWindow()
     {
         var code = StripCSharpComments(Read(Path.Combine("remex.desktop", "Views", "WatchingBorderWindow.axaml.cs")));
-        code.Should().Contain("class WatchingBorderWindow", "this is not the border strip's code-behind");
+        code.Should().Contain("class WatchingBorderWindow", "this is not the border's code-behind");
         code.Should().Contain("WatchingPillWin32.ApplyBorder(",
-            "without ApplyBorder the strips take every click on the screen's edges");
-        code.Should().NotContain("WatchingPillWin32.Apply(", "the pill's Apply leaves the strip clickable");
+            "without ApplyBorder the border takes every click on the screen");
+        code.Should().NotContain("WatchingPillWin32.Apply(", "the pill's Apply leaves the border clickable");
     }
 
     [Fact]

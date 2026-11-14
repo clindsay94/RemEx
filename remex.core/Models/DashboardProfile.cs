@@ -155,6 +155,18 @@ public record DashboardProfile
     public bool WatchingIndicatorTrayOnly { get; init; }
 
     /// <summary>
+    /// How the border around a streamed screen looks (RemEx-ntn1d): one of <see cref="WatchingBorderStyles"/>.
+    /// Absent or unknown reads as <see cref="WatchingBorderStyles.Aura"/>. Reduced motion overrides either.
+    /// </summary>
+    public string WatchingBorderStyle { get; init; } = WatchingBorderStyles.Aura;
+
+    /// <summary>
+    /// Whether the one-time "new: a border while your screen is viewed" notice has been shown on this PC
+    /// (RemEx-ntn1d). Set only once the notice actually reached a toast or balloon.
+    /// </summary>
+    public bool WatchingBorderNoticeShown { get; init; }
+
+    /// <summary>
     /// When true, the desktop app checks the public GitHub Releases API for a newer RemEx build
     /// on startup and shows a notice in About. PC-only; the Android client ignores it. Defaults to
     /// true — the check is a single anonymous request to api.github.com with no telemetry.
@@ -208,6 +220,14 @@ public static class ThemeModes
     public const string Light = "Light";
     public const string Dark = "Dark";
     public const string System = "System";
+}
+
+/// <summary>The values <see cref="DashboardProfile.WatchingBorderStyle"/> can carry (RemEx-ntn1d).</summary>
+/// <remarks>String constants for the same reason as <see cref="ThemeModes"/>.</remarks>
+public static class WatchingBorderStyles
+{
+    public const string Aura = "Aura";
+    public const string Glow = "Glow";
 }
 
 /// <summary>The values <see cref="CustomizationSettings.ColorSource"/> can carry.</summary>

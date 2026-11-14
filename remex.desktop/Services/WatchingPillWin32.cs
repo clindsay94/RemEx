@@ -54,8 +54,8 @@ public static class WatchingPillWin32
     public static long PillExStyle(long current) => current | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW;
 
     /// <summary>
-    /// The extended style a watching-border strip runs with (RemEx-ntn1d): the pill's, plus fully
-    /// click-through, because the strips lie over scrollbars, hot corners and resize grips.
+    /// The extended style the watching-border window runs with (RemEx-ntn1d): the pill's, plus fully
+    /// click-through, because it lies over the whole screen.
     /// </summary>
     public static long BorderExStyle(long current) => PillExStyle(current) | WS_EX_LAYERED | WS_EX_TRANSPARENT;
 
@@ -88,7 +88,7 @@ public static class WatchingPillWin32
         }
     }
 
-    /// <summary>Applies a border strip's click-through styles and capture exclusion to a live window. Never throws.</summary>
+    /// <summary>Applies the border window's click-through styles and capture exclusion to a live window. Never throws.</summary>
     [SupportedOSPlatform("windows")]
     public static void ApplyBorder(IntPtr hwnd)
     {

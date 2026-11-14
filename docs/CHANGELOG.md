@@ -24,11 +24,22 @@ It also reorganises where things live on both apps, so each page is grouped by w
   full-screen app in front keeps running. On Windows it asks to be left out of screen capture, so the phone does not
   see it in its own stream (Windows 10 2004 or later; on older builds it shows in the stream). Set
   `REMEX_WATCHING_PILL_CAPTURABLE=1` to leave it capturable for screenshots.
-- On Windows the streamed screen also gets a thin accent-coloured glow along its edges, so you can tell at a glance
-  which monitor the phone sees. It is four thin strips, not a window over the whole screen, so games are not slowed
-  down. Clicks go straight through it, it is left out of the phone's stream like the banner, and it goes away while
-  a full-screen app, game or presentation is in front. It comes and goes with the banner, and "tray only" hides
-  both. Linux shows the banner only, because there is no reliable click-through there. (RemEx-ntn1d)
+- On Windows the streamed screen also gets a glowing border, so you can tell at a glance which monitor the phone
+  sees. It has two looks, picked under Personalize, Layout, "Screen viewing border":
+  - **Aura** (the default): a soft aura of drifting colour blobs, dots and sparkles blooms in from the edges for a
+    couple of seconds, then settles into a thin rounded line that slowly pulses, with your accent, secondary and
+    tertiary colours travelling around it and a few small motes drifting along it. It runs at up to 60 fps.
+  - **Glow**: a lighter version for older PCs. The line draws itself on from the top centre, then pulses gently in
+    your accent and secondary colours. It never draws inside the screen and runs at 10 fps once it has settled.
+  - With reduced motion on, either look is a still line with a short fade.
+  Clicks go straight through it, it is left out of the phone's stream like the banner, and it goes away while a
+  full-screen app, game or presentation is in front (and comes back without replaying its intro). It comes and goes
+  with the banner, and "tray only" hides both and disables the picker. The first time a border ever appears, one
+  notice says so and points to Glow; it is never shown again. Linux shows the banner only, because there is no
+  reliable click-through there. (RemEx-ntn1d)
+- Fixed: the first version of the border showed only its top and left edges. It was four thin windows, and Windows
+  will not make an ordinary window that thin, so the bottom and right ones grew off the screen. It is now one
+  transparent window over the whole monitor. (RemEx-ntn1d)
 - The tray shows the same state: the icon gets a red dot, the tooltip starts with the viewing line, the menu gets
   "Stop screen viewing", and the tray flyout's header shows the line with a Stop button.
 - Stop ends that phone's screen stream only. The phone stays paired and stays connected for everything else.

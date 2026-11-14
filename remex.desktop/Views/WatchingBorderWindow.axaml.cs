@@ -1,128 +1,119 @@
 using System;
 using Avalonia;
-using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Media;
-using Avalonia.Threading;
+using Remex.Desktop.Controls.WatchingBorder;
 using Remex.Desktop.Services;
+using SkiaSharp;
 
 namespace Remex.Desktop.Views;
 
 /// <summary>
-/// One edge of the glowing border around a streamed display (RemEx-ntn1d). Four of these per display,
-/// created and placed by <see cref="WatchingPillPresenter"/> alongside the pill.
+/// The glowing border around one streamed display (RemEx-ntn1d): one transparent window covering exactly
+/// that monitor's bounds, created and placed by <see cref="WatchingPillPresenter"/> alongside the pill.
 /// </summary>
 /// <remarks>
 /// <para>
-/// FOUR THIN STRIPS, NOT ONE FULL-SCREEN OVERLAY. A topmost window the size of the monitor is composed on
-/// every frame and can knock a game off independent flip; four strips a few pixels wide cost next to nothing.
+/// ONE MONITOR-SIZED WINDOW, NOT EDGE STRIPS. Avalonia's undecorated window is not WS_POPUP, so Windows
+/// clamps it to the minimum window size: a 9 px strip came back 39 px tall. The bottom and right strips grew
+/// off the screen from their top-left and showed only their transparent inner end. A monitor-sized window
+/// has no such limit, and only it can draw rounded corners and an inward bloom.
 /// </para>
 /// <para>
 /// OWNERLESS, NEVER ACTIVATED, AND CLICK-THROUGH on Windows (<see cref="WatchingPillWin32.ApplyBorder"/>):
-/// the strips lie over scrollbars, hot corners and resize grips, so they must never take a click.
+/// it lies over the whole screen, so it must never take a click.
 /// </para>
-/// <para>NO LOOPING ANIMATION, only the pill's one-off fade, which reduced motion skips.</para>
 /// </remarks>
 public partial class WatchingBorderWindow : Window
 {
-    /// <summary>How thick each strip is, in logical units.</summary>
-    internal const double ThicknessLogical = 6;
-
-    private PixelRect _rect;
-    private double _scaling = 1;
+    private PixelPoint _position;
+    private double _widthLogical;
+    private double _heightLogical;
     private bool _placed;
     private bool _closing;
-    private BorderEdge _edge;
 
     public WatchingBorderWindow()
     {
         InitializeComponent();
-        Glow.OpacityMask = MaskFor(_edge);
         Opened += OnOpened;
+        Closed += (_, _) => Aura.Stop();
         ScalingChanged += (_, _) => Reposition();
     }
 
-    /// <summary>Which edge this strip sits on; the glow fades from that edge inward.</summary>
-    public BorderEdge Edge
-    {
-        get => _edge;
-        set
-        {
-            _edge = value;
-            Glow.OpacityMask = MaskFor(value);
-        }
-    }
+    /// <summary>The drawing surface; for tests.</summary>
+    internal WatchingBorderControl Surface => Aura;
 
-    /// <summary>Whether the opacity fades run. False under reduced motion.</summary>
-    public bool AnimateFades { get; set; } = true;
-
-    /// <summary>Puts the strip exactly over <paramref name="rect"/> (physical pixels) on a screen of <paramref name="scaling"/>.</summary>
-    public void PlaceOn(PixelRect rect, double scaling)
+    /// <summary>Covers <paramref name="bounds"/> (the screen's full bounds, physical pixels) on a screen of <paramref name="scaling"/>.</summary>
+    public void PlaceOn(PixelRect bounds, double scaling)
     {
-        _rect = rect;
-        _scaling = scaling > 0 ? scaling : 1;
+        (_position, _widthLogical, _heightLogical) = TrayPlacement.CoverScreen(bounds, scaling);
         _placed = true;
         Reposition();
     }
 
-    /// <summary>Shows the strip without activating it, faded in unless reduced motion is on.</summary>
-    public void ShowPassive()
+    /// <summary>Shows the border without activating it and starts its animation.</summary>
+    /// <param name="skipIntro">Start at rest: this display's border was already introduced during this stream.</param>
+    public void ShowPassive(WatchingBorderStyle style, bool reducedMotion, bool skipIntro)
     {
-        Glow.Transitions = AnimateFades
-            ? [new DoubleTransition { Property = OpacityProperty, Duration = WatchingPillWindow.FadeDuration }]
-            : null;
-        Glow.Opacity = AnimateFades ? 0 : 1;
         Reposition();
         Show();
-        if (AnimateFades) Dispatcher.UIThread.Post(() => Glow.Opacity = 1, DispatcherPriority.Background);
+        Aura.Play(style, reducedMotion, ReadPalette(), skipIntro);
     }
 
-    /// <summary>Fades the strip out and closes it. Immediate when <paramref name="immediate"/> or under reduced motion.</summary>
+    /// <summary>
+    /// Applies a style or motion change to a border already showing. A new style plays its intro, so the
+    /// change is visible; a motion change alone resumes at rest.
+    /// </summary>
+    public void Restyle(WatchingBorderStyle style, bool reducedMotion)
+    {
+        if (_closing || (Aura.Style == style && Aura.ReducedMotion == reducedMotion)) return;
+        Aura.Play(style, reducedMotion, ReadPalette(), skipIntro: Aura.Style == style);
+    }
+
+    /// <summary>Fades the border out and closes it. Immediate when <paramref name="immediate"/>.</summary>
     public void Dismiss(bool immediate)
     {
         if (_closing) return;
         _closing = true;
 
-        if (immediate || !AnimateFades || !IsVisible)
+        if (immediate || !IsVisible)
         {
             Close();
             return;
         }
 
-        Glow.Opacity = 0;
-        DispatcherTimer.RunOnce(Close, WatchingPillWindow.FadeDuration);
+        Aura.FadeOut(Close);
     }
 
-    // Alpha only: fading the accent toward a transparent colour stop would darken the glow on the way.
-    private static LinearGradientBrush MaskFor(BorderEdge edge)
+    /// <summary>
+    /// The accent, secondary and tertiary roles as the theme paints them now, so a palette change shows on the
+    /// next show. Neutral fallbacks only if a brush is missing.
+    /// </summary>
+    internal static WatchingBorderPalette ReadPalette()
     {
-        var (start, end) = edge switch
-        {
-            BorderEdge.Bottom => (new RelativePoint(0, 1, RelativeUnit.Relative), new RelativePoint(0, 0, RelativeUnit.Relative)),
-            BorderEdge.Left => (new RelativePoint(0, 0, RelativeUnit.Relative), new RelativePoint(1, 0, RelativeUnit.Relative)),
-            BorderEdge.Right => (new RelativePoint(1, 0, RelativeUnit.Relative), new RelativePoint(0, 0, RelativeUnit.Relative)),
-            _ => (new RelativePoint(0, 0, RelativeUnit.Relative), new RelativePoint(0, 1, RelativeUnit.Relative)),
-        };
-
-        return new LinearGradientBrush
-        {
-            StartPoint = start,
-            EndPoint = end,
-            GradientStops =
-            {
-                new GradientStop(Colors.Black, 0),
-                new GradientStop(Color.FromArgb(110, 0, 0, 0), 0.45),
-                new GradientStop(Colors.Transparent, 1),
-            },
-        };
+        var accent = BrushColour("AccentPrimaryBrush") ?? new SKColor(0x8A, 0xB4, 0xF8);
+        var secondary = BrushColour("PaletteSecondaryBrush") ?? accent;
+        var tertiary = BrushColour("PaletteTertiaryBrush") ?? secondary;
+        return new WatchingBorderPalette(accent, secondary, tertiary);
     }
 
+    private static SKColor? BrushColour(string key)
+    {
+        var app = Application.Current;
+        if (app is null || !app.TryGetResource(key, app.ActualThemeVariant, out var value)) return null;
+        if (value is not ISolidColorBrush brush) return null;
+        var c = brush.Color;
+        return new SKColor(c.R, c.G, c.B, 255);
+    }
+
+    // Position first: moving onto a monitor of another DPI rescales the window, and the size set after it then
+    // lands in the right units.
     private void Reposition()
     {
         if (!_placed) return;
-        Width = _rect.Width / _scaling;
-        Height = _rect.Height / _scaling;
-        Position = _rect.Position;
+        Position = _position;
+        Width = _widthLogical;
+        Height = _heightLogical;
     }
 
     private void OnOpened(object? sender, EventArgs e)

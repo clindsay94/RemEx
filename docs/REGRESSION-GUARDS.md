@@ -208,16 +208,32 @@ which the handler calls through `NotifyViewingTarget` after the stream bootstrap
   own Stop could not clear it either, because there was no viewer left to stop.
 - Never use `WDA_MONITOR` for the display affinity. It paints a black rectangle into the stream.
 
-### Watching border: four click-through strips, hidden over full-screen apps (RemEx-ntn1d)
+### Watching border: one click-through overlay per display, cheap at rest, hidden over full-screen apps (RemEx-ntn1d)
 
-- The border is four thin `WatchingBorderWindow`s per display (`TrayPlacement.EdgeStrips`), never one
-  monitor-sized transparent overlay. A topmost window that size is composed every frame and can knock a game
-  off independent flip.
+- **One `WatchingBorderWindow` per display covering exactly `Screen.Bounds`, never thin edge strips.** The
+  first version was four strips; on 150% monitors only top and left showed. Avalonia's undecorated window is not
+  `WS_POPUP`, so Windows clamps it to the minimum window size (a 9 px strip came back 39 px tall) and the bottom
+  and right strips grew off the screen, showing only their transparent inner end. No test or log caught it.
+- **Physical position, logical size, plus half a pixel:** `TrayPlacement.CoverScreen`. `Position` is physical,
+  `Width`/`Height` are logical, and Avalonia's resize truncates `Width × scaling`, so a bare division can lose
+  the last pixel row (`CoverScreen_SurvivesTheResizeTruncatingAQuotientThatRoundsDown`).
+- **It animates, and the cost is contained** (Connor, 2026-11-13: he wants an animated aura; this reverses the
+  "four strips, no looping animation" rule written the same morning). Aura may run at up to 60 fps; Glow is capped
+  at 10 fps at rest; reduced motion stops the timer after its fade (`WatchingBorderTimeline.FrameInterval`). Once
+  the intro has settled, nothing is drawn outside the perimeter band (`WatchingBorderRenderer.BandLogical`), and
+  Glow never draws inside it at all. Nothing soft is blurred per frame: tiles and sprites are baked once per size,
+  and a frame varies only alpha and a cached gradient. The pill's own no-looping-animation rule is unchanged.
+- **The timer stops whenever the border is not on screen**: `WatchingBorderControl` stops on close and detach,
+  and the presenter closes the window over a full-screen app. Re-shown afterwards, a display already introduced
+  resumes at rest (`_introduced`), so Alt+Tab out of a game does not replay the bloom.
 - Click-through is mandatory: `WatchingPillWin32.BorderExStyle` adds `WS_EX_LAYERED | WS_EX_TRANSPARENT`. The
-  strips lie over scrollbars, hot corners and resize grips, so a strip that takes clicks breaks every app's
-  edges. That is also why Linux has no border (`WatchingPillPresenter.PlatformSupportsBorder`).
-- The strips hide while `SHQueryUserNotificationState` reports a full-screen app, game or presentation
+  overlay covers the whole screen, so one that takes a click breaks everything under it. That is also why Linux
+  has no border (`WatchingPillPresenter.PlatformSupportsBorder`).
+- The border hides while `SHQueryUserNotificationState` reports a full-screen app, game or presentation
   (`WatchingPillWin32.HidesBorder`). The 2 s poll runs only while a border is wanted. The pill stays.
+- Three looks only: Aura (default), Glow, and reduced motion overriding both. The one-time notice is recorded in
+  `DashboardProfile.WatchingBorderNoticeShown` only after `NotificationService.Present` reports a toast or balloon
+  (`WatchingBorderNotice.ShouldRecord`); recording it before delivery loses it for good.
 
 ---
 

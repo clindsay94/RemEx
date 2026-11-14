@@ -4635,4 +4635,31 @@ Rutinlerin kendiliğinden başlamasını durdurmak için Rutinler sayfasında T�
   <data name="Settings_WatchingIndicatorTrayOnlyTooltip" xml:space="preserve">
     <value>Bunu daha sessiz yapabilirsiniz ama kapatamazsınız.</value>
   </data>
+  <data name="Custom_ViewingBorder" xml:space="preserve">
+    <value>Ekran görüntüleme çerçevesi</value>
+  </data>
+  <data name="Custom_ViewingBorderDesc" xml:space="preserve">
+    <value>Bir telefon bu ekranı görüntülerken çerçevenin nasıl görüneceği.</value>
+  </data>
+  <data name="Custom_ViewingBorderAura" xml:space="preserve">
+    <value>Aura</value>
+  </data>
+  <data name="Custom_ViewingBorderAuraDesc" xml:space="preserve">
+    <value>Yavaşça yayılan, sonra ağır bir nabza dönüşen yumuşak bir ışıltı. En güzel görünen seçenek, ancak ekran kartını daha çok kullanır.</value>
+  </data>
+  <data name="Custom_ViewingBorderGlow" xml:space="preserve">
+    <value>Parıltı</value>
+  </data>
+  <data name="Custom_ViewingBorderGlowDesc" xml:space="preserve">
+    <value>Kendini çizen ve hafifçe nabız gibi atan sade bir çizgi. Eski bilgisayarlarda daha hafif.</value>
+  </data>
+  <data name="Custom_ViewingBorderTrayOnlyTooltip" xml:space="preserve">
+    <value>Çerçeveyi kullanmak için 'Ekran görüntülemeyi yalnızca tepside göster' seçeneğini kapatın.</value>
+  </data>
+  <data name="Watching_BorderNoticeTitle" xml:space="preserve">
+    <value>Yeni: ekranınız görüntülenirken bir çerçeve</value>
+  </data>
+  <data name="Watching_BorderNoticeBody" xml:space="preserve">
+    <value>RemEx artık bir telefon bu ekranı görüntülerken parlayan bir çerçeve gösteriyor. Daha hafif bir sürüm için Kişiselleştir'i, ardından Düzen'i açın ve Parıltı'yı seçin.</value>
+  </data>
 </root>

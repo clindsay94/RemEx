@@ -69,13 +69,13 @@ public class WatchingPillWin32Tests
     [InlineData(0L)]
     [InlineData(WsExTopmost)]
     [InlineData(WsExTopmost | WsExLayered)]
-    public void BorderStripsAreClickThroughNonActivatingToolWindows(long created)
+    public void TheBorderIsAClickThroughNonActivatingToolWindow(long created)
     {
         var style = WatchingPillWin32.BorderExStyle(created);
 
         (style & WsExLayered).Should().Be(WsExLayered, "WS_EX_TRANSPARENT only passes clicks through a layered window");
         (style & WsExTransparent).Should().Be(WsExTransparent,
-            "the strips lie over scrollbars, hot corners and resize grips, so every click must reach the app beneath");
+            "the border covers the whole screen, so every click must reach the app beneath");
         (style & 0x08000000).Should().Be(0x08000000, "WS_EX_NOACTIVATE");
         (style & 0x00000080).Should().Be(0x00000080, "WS_EX_TOOLWINDOW");
         (style & created).Should().Be(created, "Avalonia's own extended styles must survive");

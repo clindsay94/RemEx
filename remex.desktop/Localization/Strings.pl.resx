@@ -4632,4 +4632,31 @@ Aby rutyny nie startowały same, kliknij Wstrzymaj wszystko na stronie Rutyny. N
   <data name="Settings_WatchingIndicatorTrayOnlyTooltip" xml:space="preserve">
     <value>Możesz go wyciszyć, ale nie możesz go wyłączyć.</value>
   </data>
+  <data name="Custom_ViewingBorder" xml:space="preserve">
+    <value>Ramka oglądanego ekranu</value>
+  </data>
+  <data name="Custom_ViewingBorderDesc" xml:space="preserve">
+    <value>Jak wygląda ramka, gdy telefon ogląda ten ekran.</value>
+  </data>
+  <data name="Custom_ViewingBorderAura" xml:space="preserve">
+    <value>Aura</value>
+  </data>
+  <data name="Custom_ViewingBorderAuraDesc" xml:space="preserve">
+    <value>Miękka poświata, która rozkwita, a potem przechodzi w powolne pulsowanie. Wygląda najlepiej, ale bardziej obciąża kartę graficzną.</value>
+  </data>
+  <data name="Custom_ViewingBorderGlow" xml:space="preserve">
+    <value>Blask</value>
+  </data>
+  <data name="Custom_ViewingBorderGlowDesc" xml:space="preserve">
+    <value>Prosta linia, która sama się rysuje i łagodnie pulsuje. Lżejsza dla starszych komputerów.</value>
+  </data>
+  <data name="Custom_ViewingBorderTrayOnlyTooltip" xml:space="preserve">
+    <value>Wyłącz „Pokazuj oglądanie ekranu tylko w zasobniku”, aby używać ramki.</value>
+  </data>
+  <data name="Watching_BorderNoticeTitle" xml:space="preserve">
+    <value>Nowość: ramka, gdy ktoś ogląda Twój ekran</value>
+  </data>
+  <data name="Watching_BorderNoticeBody" xml:space="preserve">
+    <value>RemEx pokazuje teraz świecącą ramkę, gdy telefon ogląda ten ekran. Aby użyć lżejszej wersji, otwórz Personalizuj, potem Układ, i wybierz Blask.</value>
+  </data>
 </root>

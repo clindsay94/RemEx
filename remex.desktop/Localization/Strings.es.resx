@@ -4643,4 +4643,31 @@ Para que las rutinas no empiecen solas, haz clic en Pausar todo en la página Ru
   <data name="Settings_WatchingIndicatorTrayOnlyTooltip" xml:space="preserve">
     <value>Puedes hacerlo más discreto, pero no desactivarlo.</value>
   </data>
+  <data name="Custom_ViewingBorder" xml:space="preserve">
+    <value>Borde de visualización de pantalla</value>
+  </data>
+  <data name="Custom_ViewingBorderDesc" xml:space="preserve">
+    <value>Cómo se ve el borde mientras un teléfono está viendo esta pantalla.</value>
+  </data>
+  <data name="Custom_ViewingBorderAura" xml:space="preserve">
+    <value>Aura</value>
+  </data>
+  <data name="Custom_ViewingBorderAuraDesc" xml:space="preserve">
+    <value>Un brillo suave que aparece poco a poco y luego se queda en un pulso lento. Se ve mejor, pero usa más la tarjeta gráfica.</value>
+  </data>
+  <data name="Custom_ViewingBorderGlow" xml:space="preserve">
+    <value>Brillo</value>
+  </data>
+  <data name="Custom_ViewingBorderGlowDesc" xml:space="preserve">
+    <value>Una línea sencilla que se dibuja sola y late suavemente. Más ligera en PC antiguos.</value>
+  </data>
+  <data name="Custom_ViewingBorderTrayOnlyTooltip" xml:space="preserve">
+    <value>Desactiva «Mostrar la visualización de pantalla solo en la bandeja» para usar el borde.</value>
+  </data>
+  <data name="Watching_BorderNoticeTitle" xml:space="preserve">
+    <value>Novedad: un borde mientras se ve tu pantalla</value>
+  </data>
+  <data name="Watching_BorderNoticeBody" xml:space="preserve">
+    <value>RemEx ahora muestra un borde luminoso mientras un teléfono está viendo esta pantalla. Para una versión más ligera, abre Personalizar, luego Diseño, y elige Brillo.</value>
+  </data>
 </root>

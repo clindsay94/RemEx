@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Remex.Desktop.Controls.WatchingBorder;
 using Remex.Desktop.Services;
 using Remex.Desktop.Models;
 using Remex.Core.Models;
@@ -789,6 +790,9 @@ public partial class CustomizationViewModel : ObservableObject, IDisposable
                 : 1;
 
         _splashStyle = settings.SplashStyle;
+        _viewingBorderStyleIndex = WatchingBorderTimeline.ParseStyle(_layoutService.CurrentProfile.WatchingBorderStyle) == WatchingBorderStyle.Glow ? 1 : 0;
+        _layoutService.ProfileSaved += OnProfileChangedElsewhere;
+        _layoutService.ProfileReplaced += OnProfileChangedElsewhere;
         _selectedPageTitleFont = AvailableFonts.FirstOrDefault(f => f.Value == settings.PageTitleFontFamily)
                                  ?? AvailableFonts.FirstOrDefault();
         // Null on disk means "follows the title font" (RemEx-n6csl); the picker shows the effective font.
@@ -1479,6 +1483,37 @@ public partial class CustomizationViewModel : ObservableObject, IDisposable
     {
         "LiveHandshake", "RemexCommand", "CosmicZoom", "Pong", "Random"
     };
+
+    private int _viewingBorderStyleIndex;
+
+    /// <summary>
+    /// The screen-viewing border's look (RemEx-ntn1d): 0 Aura, 1 Glow. Stored on the profile itself, not in
+    /// <see cref="CustomizationSettings"/>, next to the tray-only switch it depends on. A border already
+    /// showing picks the change up from the presenter's ProfileSaved reconcile.
+    /// </summary>
+    public int ViewingBorderStyleIndex
+    {
+        get => _viewingBorderStyleIndex;
+        set
+        {
+            var clamped = value == 1 ? 1 : 0;
+            if (_viewingBorderStyleIndex == clamped) return;
+            _viewingBorderStyleIndex = clamped;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsAuraBorderSelected));
+            var style = WatchingBorderTimeline.ToStored(clamped == 1 ? WatchingBorderStyle.Glow : WatchingBorderStyle.Aura);
+            _layoutService.RequestSave(_layoutService.CurrentProfile with { WatchingBorderStyle = style });
+        }
+    }
+
+    /// <summary>Whether Aura is picked; switches which description shows under the picker.</summary>
+    public bool IsAuraBorderSelected => _viewingBorderStyleIndex == 0;
+
+    /// <summary>The border is not shown at all in tray-only mode, so its picker is disabled then.</summary>
+    public bool IsViewingBorderAvailable => !_layoutService.CurrentProfile.WatchingIndicatorTrayOnly;
+
+    private void OnProfileChangedElsewhere() =>
+        Dispatcher.UIThread.Post(() => OnPropertyChanged(nameof(IsViewingBorderAvailable)));
 
     /// <summary>Plays the selected splash over the shell (spec section 8).</summary>
     [RelayCommand]
@@ -2410,6 +2445,8 @@ public partial class CustomizationViewModel : ObservableObject, IDisposable
         if (_phoneThemeStore is not null) _phoneThemeStore.Changed -= _onPhoneThemeChanged;
         if (_home is not null && _onPinnedSensorsChanged is not null) _home.PinnedSensors.CollectionChanged -= _onPinnedSensorsChanged;
         LocalizationService.Instance.PropertyChanged -= OnLocalizationChanged;
+        _layoutService.ProfileSaved -= OnProfileChangedElsewhere;
+        _layoutService.ProfileReplaced -= OnProfileChangedElsewhere;
     }
 }
 

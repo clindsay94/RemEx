@@ -4634,4 +4634,31 @@ Agar rutinitas tidak mulai sendiri, klik Jeda semua di halaman Rutinitas. Tidak 
   <data name="Settings_WatchingIndicatorTrayOnlyTooltip" xml:space="preserve">
     <value>Anda bisa membuatnya lebih senyap, tetapi tidak bisa mematikannya.</value>
   </data>
+  <data name="Custom_ViewingBorder" xml:space="preserve">
+    <value>Bingkai layar sedang dilihat</value>
+  </data>
+  <data name="Custom_ViewingBorderDesc" xml:space="preserve">
+    <value>Tampilan bingkai saat ponsel sedang melihat layar ini.</value>
+  </data>
+  <data name="Custom_ViewingBorderAura" xml:space="preserve">
+    <value>Aura</value>
+  </data>
+  <data name="Custom_ViewingBorderAuraDesc" xml:space="preserve">
+    <value>Cahaya lembut yang mekar perlahan, lalu tenang menjadi denyut pelan. Paling bagus, tetapi lebih banyak memakai kartu grafis.</value>
+  </data>
+  <data name="Custom_ViewingBorderGlow" xml:space="preserve">
+    <value>Pendar</value>
+  </data>
+  <data name="Custom_ViewingBorderGlowDesc" xml:space="preserve">
+    <value>Garis sederhana yang tergambar sendiri lalu berdenyut lembut. Lebih ringan untuk PC lama.</value>
+  </data>
+  <data name="Custom_ViewingBorderTrayOnlyTooltip" xml:space="preserve">
+    <value>Matikan 'Tampilkan layar sedang dilihat hanya di tray' untuk memakai bingkai.</value>
+  </data>
+  <data name="Watching_BorderNoticeTitle" xml:space="preserve">
+    <value>Baru: bingkai saat layar Anda sedang dilihat</value>
+  </data>
+  <data name="Watching_BorderNoticeBody" xml:space="preserve">
+    <value>RemEx kini menampilkan bingkai bercahaya saat ponsel sedang melihat layar ini. Untuk versi yang lebih ringan, buka Personalisasi, lalu Tata Letak, dan pilih Pendar.</value>
+  </data>
 </root>

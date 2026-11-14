@@ -51,6 +51,40 @@ public sealed class WatchingIndicatorProfileTests : IDisposable
         Assert.True(profile!.WatchingIndicatorTrayOnly);
     }
 
+    [Fact]
+    public void AProfileWithoutTheBorderStyle_ReadsAsAura_AndGlowRoundTrips()
+    {
+        File.WriteAllText(ProfilePath, "{\"closeToTray\":true}");
+        Assert.Equal(WatchingBorderStyles.Aura, DashboardLayoutService.ReadAndMigrate(ProfilePath, out _)!.WatchingBorderStyle);
+
+        File.WriteAllText(ProfilePath, JsonSerializer.Serialize(
+            new DashboardProfile { WatchingBorderStyle = WatchingBorderStyles.Glow }, DashboardLayoutService.JsonOptions));
+        Assert.Equal(WatchingBorderStyles.Glow, DashboardLayoutService.ReadAndMigrate(ProfilePath, out _)!.WatchingBorderStyle);
+    }
+
+    [Fact]
+    public async Task PickingGlowInPersonalize_IsSavedToDisk_AndTrayOnlyDisablesThePicker()
+    {
+        var theme = new ThemeService { PostToUiThread = action => action() };
+        _layoutService = new DashboardLayoutService(ProfilePath, theme);
+        await _layoutService.LoadAsync();
+        using var vm = new CustomizationViewModel(null!, _layoutService, theme);
+        Assert.Equal(0, vm.ViewingBorderStyleIndex);
+        Assert.True(vm.IsViewingBorderAvailable);
+
+        vm.ViewingBorderStyleIndex = 1;
+
+        Assert.Equal(WatchingBorderStyles.Glow, _layoutService.CurrentProfile.WatchingBorderStyle);
+        Assert.False(vm.IsAuraBorderSelected);
+        var flush = _layoutService.FlushAsync();
+        Assert.Same(flush, await Task.WhenAny(flush, Task.Delay(TimeSpan.FromSeconds(10))));
+        await flush;
+        Assert.Equal(WatchingBorderStyles.Glow, DashboardLayoutService.ReadAndMigrate(ProfilePath, out _)!.WatchingBorderStyle);
+
+        _layoutService.RequestSave(_layoutService.CurrentProfile with { WatchingIndicatorTrayOnly = true });
+        Assert.False(vm.IsViewingBorderAvailable, "tray-only shows no border, so its look cannot be picked");
+    }
+
     // Defect: leave WatchingIndicatorTrayOnly out of the `with` in SettingsViewModel.Save.
     [Fact]
     public async Task TurningItOnInSettings_IsSavedToDisk()

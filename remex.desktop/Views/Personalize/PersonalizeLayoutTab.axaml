@@ -39,6 +39,25 @@
                         </StackPanel>
                     </Grid>
 
+                    <!-- Screen viewing border (RemEx-ntn1d). The tooltip hangs on the enabled Panel: a disabled
+                         control never opens its own, and tray-only is exactly when this one has to explain itself. -->
+                    <Panel ToolTip.Tip="{local:Localize Custom_ViewingBorderTrayOnlyTooltip}" ToolTip.ServiceEnabled="{Binding !IsViewingBorderAvailable}">
+                        <Grid ColumnDefinitions="*,2*" IsEnabled="{Binding IsViewingBorderAvailable}">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{local:Localize Custom_ViewingBorder}" Theme="{StaticResource Body2TextBlock}" FontWeight="SemiBold"/>
+                                <TextBlock Text="{local:Localize Custom_ViewingBorderDesc}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Spacing="6">
+                                <ComboBox SelectedIndex="{Binding ViewingBorderStyleIndex}" HorizontalAlignment="Left" Width="160" AutomationProperties.Name="{local:Localize Custom_ViewingBorder}" assists:ComboBoxAssist.Label="{local:Localize Custom_ViewingBorder}">
+                                    <ComboBoxItem Content="{local:Localize Custom_ViewingBorderAura}" ToolTip.Tip="{local:Localize Custom_ViewingBorderAuraDesc}"/>
+                                    <ComboBoxItem Content="{local:Localize Custom_ViewingBorderGlow}" ToolTip.Tip="{local:Localize Custom_ViewingBorderGlowDesc}"/>
+                                </ComboBox>
+                                <TextBlock Text="{local:Localize Custom_ViewingBorderAuraDesc}" IsVisible="{Binding IsAuraBorderSelected}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{local:Localize Custom_ViewingBorderGlowDesc}" IsVisible="{Binding !IsAuraBorderSelected}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Grid>
+                    </Panel>
+
                     <Separator Background="{DynamicResource CardBorderBrush}" Opacity="0.3"/>
 
                     <!-- Reduced Motion -->

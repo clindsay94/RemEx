@@ -4631,4 +4631,31 @@ Pour empêcher les routines de démarrer seules, cliquez sur Tout mettre en paus
   <data name="Settings_WatchingIndicatorTrayOnlyTooltip" xml:space="preserve">
     <value>Vous pouvez le rendre plus discret, mais pas le désactiver.</value>
   </data>
+  <data name="Custom_ViewingBorder" xml:space="preserve">
+    <value>Bordure de visionnage de l’écran</value>
+  </data>
+  <data name="Custom_ViewingBorderDesc" xml:space="preserve">
+    <value>L’apparence de la bordure pendant qu’un téléphone regarde cet écran.</value>
+  </data>
+  <data name="Custom_ViewingBorderAura" xml:space="preserve">
+    <value>Aura</value>
+  </data>
+  <data name="Custom_ViewingBorderAuraDesc" xml:space="preserve">
+    <value>Une lueur douce qui s’épanouit, puis se calme en une pulsation lente. Le plus beau rendu, mais sollicite davantage la carte graphique.</value>
+  </data>
+  <data name="Custom_ViewingBorderGlow" xml:space="preserve">
+    <value>Lueur</value>
+  </data>
+  <data name="Custom_ViewingBorderGlowDesc" xml:space="preserve">
+    <value>Une simple ligne qui se trace puis pulse doucement. Plus légère pour les PC anciens.</value>
+  </data>
+  <data name="Custom_ViewingBorderTrayOnlyTooltip" xml:space="preserve">
+    <value>Désactivez « Signaler le visionnage de l’écran uniquement dans la zone de notification » pour utiliser la bordure.</value>
+  </data>
+  <data name="Watching_BorderNoticeTitle" xml:space="preserve">
+    <value>Nouveau : une bordure quand votre écran est regardé</value>
+  </data>
+  <data name="Watching_BorderNoticeBody" xml:space="preserve">
+    <value>RemEx affiche désormais une bordure lumineuse pendant qu’un téléphone regarde cet écran. Pour une version plus légère, ouvrez Personnaliser, puis Mise en page, et choisissez Lueur.</value>
+  </data>
 </root>

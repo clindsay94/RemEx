@@ -49,25 +49,21 @@ public static class DesktopViewing
     }
 
     /// <summary>
-    /// The watching-border strips that should exist (RemEx-ntn1d): four per display in
-    /// <paramref name="displays"/>, none while a full-screen app is in front. Keyed by display and edge, so a
-    /// display that stops being streamed drops exactly its own four.
+    /// The watching-border windows that should exist (RemEx-ntn1d): one per display in
+    /// <paramref name="displays"/>, none while a full-screen app is in front. Keyed by display, so a display
+    /// that stops being streamed drops exactly its own.
     /// </summary>
     /// <param name="displays">From <see cref="DisplaysToShow"/>, so tray-only and the platform gate apply as they do to the pill.</param>
     /// <param name="hiddenForFullScreen">A full-screen app, game or presentation is in front.</param>
-    public static IReadOnlyDictionary<string, (DesktopDisplayInfo Display, BorderEdge Edge)> BorderStrips(
+    public static IReadOnlyDictionary<string, DesktopDisplayInfo> BorderDisplays(
         IReadOnlyList<DesktopDisplayInfo> displays, bool hiddenForFullScreen)
     {
         ArgumentNullException.ThrowIfNull(displays);
-        var result = new Dictionary<string, (DesktopDisplayInfo, BorderEdge)>(StringComparer.Ordinal);
+        var result = new Dictionary<string, DesktopDisplayInfo>(StringComparer.Ordinal);
         if (hiddenForFullScreen) return result;
 
         foreach (var display in displays)
-        {
-            var key = DisplayKey(display);
-            foreach (var edge in Enum.GetValues<BorderEdge>())
-                result[FormattableString.Invariant($"{key}|{edge}")] = (display, edge);
-        }
+            result[DisplayKey(display)] = display;
         return result;
     }
 
