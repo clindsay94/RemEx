@@ -235,6 +235,26 @@ which the handler calls through `NotifyViewingTarget` after the stream bootstrap
   `DashboardProfile.WatchingBorderNoticeShown` only after `NotificationService.Present` reports a toast or balloon
   (`WatchingBorderNotice.ShouldRecord`); recording it before delivery loses it for good.
 
+### Live peek never captures during a stream, a lock or display-off, and never touches the stream (RemEx-xxz5f)
+
+`DesktopPeekService.AnswerAsync` (`remex.agent/Services/Screenshot/DesktopPeekService.cs:119`) answers `held`,
+`locked`, `unavailable` (display off) and `busy` (`Snapshot().Count > 0`, `:124`) **before** any capture call, in
+that order.
+
+- **A peek during a live stream would fight it.** The peek goes through `IScreenshotService.CapturePeekAsync`,
+  which calls the same shared `IScreenCaptureService` the stream's pacer is calling. A second raw capture
+  mid-stream steals a frame from the duplication output and costs the stream a frame time. Answer `busy`.
+- **Display off and lock are the same rule as the stream's.** Poking a powered-off output is the DXGI re-init
+  storm `IsDisplayPoweredOff` exists to stop (RemEx-960); a locked PC is the secure desktop, and a picture of it
+  is either black or a lock screen the phone should not be shown.
+- **Never through `/ws/desktop`.** A peek never calls `TakeOverAsync`, never joins the viewers, never calls
+  `TrySetCaptureTarget` and never takes the session guard: a peek session would evict the same phone's real
+  stream, keep the PC awake for a thumbnail and light the full watching pill. `DesktopPeekServiceTests` pins
+  zero capture calls for every refusal and an empty `Snapshot()` throughout.
+- **Stop pauses peeks too.** `StopViewerAsync` records a 60 s peek pause (`DesktopSessionRegistry.RefusesPeek`,
+  `remex.agent/Services/RemoteDesktop/DesktopSessionRegistry.cs:240`) that an in-band Stop does not lift. Without
+  it, the person who just pressed Stop would see their screen keep appearing on the phone.
+
 ---
 
 ## Linux capture / portal
@@ -466,6 +486,15 @@ exact stale-allowlist gap bricked all of v3 file transfer with *"Peer did not re
 
 Always test the round trip on a real device after adding a client-bound message type. Compiling and
 passing unit tests proves nothing here — the failure is in the delivery path, not the code.
+
+### `desktop_peek_response` has its own route line (RemEx-xxz5f)
+
+`desktop_peek_response` starts with no routed prefix, so `OnNativeMessageReceived` has one line just for it
+(`remex.core/Native/AndroidNativeExports.cs:2253`) forwarding the **payload** to `onDesktopPeek`, looked up at
+registration (`:515`). Delete that line and every peek the host answers is dropped one layer above the socket:
+the phone shows its placeholder forever and both logs look healthy. `MessageAudienceTests` (the type is declared
+`AndroidControl` in `MessageAudience`) and `HostToClientRoutingTests.ThePeekReplyIsForwardedAsItsPayloadToItsOwnCallback`
+go red. `onDesktopPeek` is a required callback: a Kotlin `RemexCallback` without it fails registration whole.
 
 ### `pairing_pin_response` is deliberately NOT routed — do not "fix" it
 

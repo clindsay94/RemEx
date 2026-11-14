@@ -14,6 +14,8 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Base64
 import android.util.Log
+import com.clindsay94.remex.data.DesktopPeekPoller
+import com.clindsay94.remex.data.DesktopPeekState
 import com.clindsay94.remex.data.HomePinsCache
 import com.clindsay94.remex.data.HomePinsRepository
 import com.clindsay94.remex.data.HomePinsState
@@ -54,6 +56,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -294,6 +297,26 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
     private val _mediaArtwork = MutableStateFlow<Bitmap?>(null)
     val mediaArtwork: StateFlow<Bitmap?> = _mediaArtwork.asStateFlow()
 
+    /** The live peek of the PC's screen (RemEx-xxz5f), driven by [startDesktopPeek]. */
+    private val desktopPeekPoller =
+            DesktopPeekPoller<Bitmap>(
+                    send = {
+                        RemexCoreClient.RequestDesktopPeek(DesktopPeekPoller.MAX_WIDTH_PX)
+                                .map { runCatching { JSONObject(it).optBoolean("success") }.getOrDefault(false) }
+                                .getOrDefault(false)
+                    },
+                    nowMs = { SystemClock.elapsedRealtime() },
+            )
+
+    /** Hidden unless this connection's PC advertises the peek; paused, not hidden, without a lease. */
+    val desktopPeek: StateFlow<DesktopPeekState<Bitmap>> = desktopPeekPoller.state
+
+    /** The last peek picture for this connection, even while the peek is hidden; the stream's poster. */
+    val lastDesktopPeekImage: StateFlow<Bitmap?> = desktopPeekPoller.lastImage
+
+    /** Wakes the peek loop when a reply lands, so the next request is 2 s after it, not after the timeout. */
+    private val desktopPeekWake = Channel<Unit>(Channel.CONFLATED)
+
     /**
      * The last snapshot [onMediaState] actually delivered from the host — as opposed to [_mediaState],
      * which [seekMedia] may briefly hold at an OPTIMISTIC value the host has not confirmed. This is
@@ -491,6 +514,8 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
         startSensorAlerts(appContext, settings)
 
         startTelemetryBackgroundPause(appContext)
+
+        startDesktopPeek()
 
         // Sweep P3: the host never says "not paired", so the phone notices the ack not arriving.
         // Only from a PC that sends the ack at all: every PC that advertises the Home pins sync
@@ -803,6 +828,35 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
                         Log.w("RemexManager", "Failed to send ${message.optString("type")}", it)
                         gate.revertFailedSend(connection, action)
                     }
+                }
+            }
+        }
+    }
+
+    /**
+     * Runs [desktopPeekPoller] while Home's PC card or the Desktop tab shows the peek, the app is in
+     * front, the connection is authenticated and ITS `host_info` says `supportsDesktopPeek` (RemEx-xxz5f).
+     * An older PC is never asked. IO, because each request is a JNI send. Called once, from [initialize].
+     */
+    private fun startDesktopPeek() {
+        managerScope.launch(Dispatchers.IO) {
+            combine(
+                    DesktopPeekDemand.leases.wanted,
+                    appForeground,
+                    authenticatedConnection,
+                    hostInfoForConnection,
+            ) { leased, foreground, connection, info ->
+                val eligible =
+                        connection != null && info?.connection == connection &&
+                                DesktopPeekPoller.parseSupported(info.json)
+                eligible to (leased && foreground)
+            }.distinctUntilChanged().collectLatest { (eligible, wanted) ->
+                desktopPeekPoller.setConditions(eligible, wanted)
+                if (!eligible || !wanted) return@collectLatest
+                while (true) {
+                    desktopPeekPoller.tick()
+                    val waitMs = desktopPeekPoller.msUntilNextTick() ?: break
+                    withTimeoutOrNull(waitMs.coerceAtLeast(10L)) { desktopPeekWake.receive() }
                 }
             }
         }
@@ -1662,6 +1716,8 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
         // re-request until its TTL expires. The cached bitmaps themselves are not connection-scoped
         // (see [artworkCache]'s KDoc), so only the in-flight bookkeeping is cleared.
         artworkCache.clearAllInFlight()
+        // A new connection may be another PC, so its picture must not stand in for this one.
+        desktopPeekPoller.reset()
     }
 
     override fun onAuthenticated() {
@@ -1866,6 +1922,20 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
     }
 
     /**
+     * One live-peek answer (RemEx-xxz5f). Parsed and decoded on [Dispatchers.Default], off the JNI
+     * delivery thread, for the same reason as [onMediaArtwork]; anything malformed is dropped, and the
+     * poller's timeout then asks again.
+     */
+    override fun onDesktopPeek(payloadJson: String?) {
+        managerScope.launch(Dispatchers.Default) {
+            val payload = DesktopPeekPoller.parsePayload(payloadJson) ?: return@launch
+            val image = payload.jpegBase64?.let { decodeDownsampledArtwork(it) }
+            desktopPeekPoller.onReply(payload.reply, image)
+            desktopPeekWake.trySend(Unit)
+        }
+    }
+
+    /**
      * Decodes base64 artwork (PNG or JPEG - `BitmapFactory` is format-agnostic, no host transcoding
      * per contract) down to at most [MaxArtworkDimensionPx] on its longest side, so that up to four
      * cached bitmaps ([artworkCache]'s default capacity) stay a bounded amount of memory even against
@@ -2026,6 +2096,7 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
         _isConnected.value = false
         _isConnecting.value = false
         _connectedHost.value = null
+        desktopPeekPoller.reset()
         reason?.let { raw ->
             // The native reason is a .NET exception message: English, and written for developers.
             // It goes to the log; the person gets a localized message (3.0 comb, raw-errors). A

@@ -1554,6 +1554,9 @@
     <string name="desktop_mode_stream">స్ట్రీమ్</string>
     <string name="desktop_trackpad_subtitle">మీ ఫోన్‌ను మీ PC మౌస్‌గా ఉపయోగించండి</string>
     <string name="desktop_stream_hint">స్ట్రీమ్ పూర్తి స్క్రీన్‌లో తెరుచుకుంటుంది. తిరిగి ఇక్కడికి రావడానికి \'బ్యాక్\' నొక్కండి.</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">%1$sని తెరవండి</string>
     <string name="home_open_sensors_body">మీ PC నుండి ప్రతి లైవ్ రీడింగ్</string>
     <string name="home_pc_online">ఆన్‌లైన్</string>

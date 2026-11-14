@@ -1541,6 +1541,9 @@
     <string name="desktop_mode_stream">Phát trực tuyến</string>
     <string name="desktop_trackpad_subtitle">Sử dụng điện thoại của bạn làm chuột cho PC</string>
     <string name="desktop_stream_hint">Luồng phát mở ở chế độ toàn màn hình. Nhấn Quay lại để trở về đây.</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">Mở %1$s</string>
     <string name="home_open_sensors_body">Mọi chỉ số trực tiếp từ PC của bạn</string>
     <string name="home_pc_online">Trực tuyến</string>

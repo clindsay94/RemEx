@@ -4605,6 +4605,9 @@ Aby rutyny nie startowały same, kliknij Wstrzymaj wszystko na stronie Rutyny. N
   <data name="Watching_PillUnnamed" xml:space="preserve">
     <value>Sparowany telefon ogląda ten ekran</value>
   </data>
+  <data name="Watching_TrayPeeking" xml:space="preserve">
+    <value>Sparowany telefon zerka na ten ekran</value>
+  </data>
   <data name="Watching_PillMultiple" xml:space="preserve">
     <value>Liczba telefonów oglądających ten ekran: {0}</value>
   </data>

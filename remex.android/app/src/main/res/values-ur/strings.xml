@@ -1554,6 +1554,9 @@
     <string name="desktop_mode_stream">اسٹریم</string>
     <string name="desktop_trackpad_subtitle">اپنے فون کو اپنے PC کے ماؤس کے طور پر استعمال کریں</string>
     <string name="desktop_stream_hint">اسٹریم فل اسکرین پر کھلتی ہے۔ یہاں واپس آنے کے لیے بیک دبائیں۔</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">%1$s کھولیں</string>
     <string name="home_open_sensors_body">آپ کے پی سی سے ہر لائیو ریڈنگ</string>
     <string name="home_pc_online">آن لائن</string>

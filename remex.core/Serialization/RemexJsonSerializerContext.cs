@@ -162,6 +162,8 @@ namespace Remex.Core.Serialization;
 [JsonSerializable(typeof(MediaArtworkRequest))]
 [JsonSerializable(typeof(MediaArtwork))]
 [JsonSerializable(typeof(MediaSeekRequest))]
+[JsonSerializable(typeof(DesktopPeekRequest))]
+[JsonSerializable(typeof(DesktopPeekResponse))]
 [JsonSerializable(typeof(PhoneThemeSnapshot))]
 // Home pinned sensors (RemEx-wqo7a.5): read through the lenient converter, which resolves them here.
 [JsonSerializable(typeof(HomePinnedSensors))]

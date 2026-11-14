@@ -1554,6 +1554,9 @@
     <string name="desktop_mode_stream">استریم</string>
     <string name="desktop_trackpad_subtitle">از گوشی خود به عنوان ماوس رایانه استفاده کنید</string>
     <string name="desktop_stream_hint">استریم به‌صورت تمام‌صفحه باز می‌شود. برای بازگشت به اینجا، دکمه بازگشت را بزنید.</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">باز کردن %1$s</string>
     <string name="home_open_sensors_body">هر مقدار لحظه‌ای از کامپیوتر شما</string>
     <string name="home_pc_online">آنلاین</string>

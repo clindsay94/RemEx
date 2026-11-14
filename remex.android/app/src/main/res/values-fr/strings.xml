@@ -1555,6 +1555,9 @@
     <string name="desktop_mode_stream">Flux</string>
     <string name="desktop_trackpad_subtitle">Utilisez votre téléphone comme souris du PC</string>
     <string name="desktop_stream_hint">Le flux s\'ouvre en plein écran. Appuyez sur Retour pour revenir ici.</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">Ouvrir %1$s</string>
     <string name="home_open_sensors_body">Toutes les mesures en direct de votre PC</string>
     <string name="home_pc_online">En ligne</string>

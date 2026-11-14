@@ -43,7 +43,16 @@ public sealed partial class DesktopViewerMonitor : ObservableObject
     [ObservableProperty]
     private string _viewingText = string.Empty;
 
+    /// <summary>Whether a phone is glancing at the screen through a live peek (RemEx-xxz5f).</summary>
+    [ObservableProperty]
+    private bool _isAnyonePeeking;
+
+    /// <summary>The localized peeking line; empty when nobody is peeking.</summary>
+    [ObservableProperty]
+    private string _peekingText = string.Empty;
+
     private IDesktopViewerSource? _source;
+    private IDesktopPeekSource? _peekSource;
     private bool _attached;
 
     /// <summary>
@@ -67,6 +76,10 @@ public sealed partial class DesktopViewerMonitor : ObservableObject
         if (_attached) return;
         _attached = true;
 
+        _peekSource = EmbeddedHostServiceLocator.TryResolve<IDesktopPeekSource>();
+        if (_peekSource is not null)
+            _peekSource.Changed += () => Dispatcher.UIThread.Post(Refresh);
+
         _source = EmbeddedHostServiceLocator.TryResolve<IDesktopViewerSource>();
         if (_source is null)
         {
@@ -89,6 +102,9 @@ public sealed partial class DesktopViewerMonitor : ObservableObject
 
         IsAnyoneViewing = snapshot.Count > 0;
         ViewingText = FormatLine(DesktopViewing.Describe(snapshot));
+
+        IsAnyonePeeking = _peekSource?.IsPeeking ?? false;
+        PeekingText = IsAnyonePeeking ? LocalizationService.Instance[DesktopViewing.PeekingKey] : string.Empty;
     }
 
     /// <summary>Stops every phone viewing this screen. Pairings and control sessions are untouched.</summary>
@@ -129,6 +145,9 @@ public sealed partial class DesktopViewerMonitor : ObservableObject
         }
     }
 
-    private void OnLocalizationChanged(object? sender, PropertyChangedEventArgs e) =>
+    private void OnLocalizationChanged(object? sender, PropertyChangedEventArgs e)
+    {
         ViewingText = FormatLine(DesktopViewing.Describe(Viewers));
+        PeekingText = IsAnyonePeeking ? LocalizationService.Instance[DesktopViewing.PeekingKey] : string.Empty;
+    }
 }

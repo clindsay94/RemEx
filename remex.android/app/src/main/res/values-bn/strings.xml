@@ -1554,6 +1554,9 @@
     <string name="desktop_mode_stream">স্ট্রিম</string>
     <string name="desktop_trackpad_subtitle">আপনার ফোনকে পিসির মাউস হিসেবে ব্যবহার করুন</string>
     <string name="desktop_stream_hint">স্ট্রিমটি ফুল স্ক্রিনে খোলে। এখানে ফিরে আসতে ব্যাক বোতাম টিপুন।</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">%1$s খুলুন</string>
     <string name="home_open_sensors_body">আপনার পিসি থেকে প্রতিটি লাইভ রিডিং</string>
     <string name="home_pc_online">অনলাইন</string>

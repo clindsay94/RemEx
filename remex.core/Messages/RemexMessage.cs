@@ -378,6 +378,21 @@ public sealed record RemexMessage
     public Remex.Core.Models.MediaArtwork? MediaArtwork { get; init; }
 
     /// <summary>
+    /// A phone asking for one small still of the PC screen, for
+    /// <see cref="MessageTypes.DesktopPeekRequest"/> (RemEx-xxz5f). Optional addition; no
+    /// protocolVersion bump.
+    /// </summary>
+    [JsonPropertyName("desktopPeekRequest")]
+    public Remex.Core.Models.DesktopPeekRequest? DesktopPeekRequest { get; init; }
+
+    /// <summary>
+    /// The answer to a peek, for <see cref="MessageTypes.DesktopPeekResponse"/> (RemEx-xxz5f).
+    /// Optional addition; no protocolVersion bump.
+    /// </summary>
+    [JsonPropertyName("desktopPeekResponse")]
+    public Remex.Core.Models.DesktopPeekResponse? DesktopPeekResponse { get; init; }
+
+    /// <summary>
     /// A client asking the host to move the playback position, for
     /// <see cref="MessageTypes.MediaSeek"/> (RemEx-vtorl). Optional addition; no protocolVersion
     /// bump.
@@ -727,6 +742,21 @@ public static class MessageTypes
     /// makes that impossible to ship.
     /// </remarks>
     public const string MediaArtwork = "media_artwork";
+
+    /// <summary>
+    /// A phone asking for one small still of the PC screen, CLIENT -> HOST (RemEx-xxz5f).
+    /// Pairing-gated; needs no audience entry.
+    /// </summary>
+    public const string DesktopPeekRequest = "desktop_peek_request";
+
+    /// <summary>
+    /// The answer to a peek, HOST -> CLIENT (RemEx-xxz5f).
+    /// </summary>
+    /// <remarks>
+    /// Unprefixed, so it needs its own line in <c>AndroidNativeExports.OnNativeMessageReceived</c>,
+    /// exactly like <see cref="MediaArtwork"/>.
+    /// </remarks>
+    public const string DesktopPeekResponse = "desktop_peek_response";
 
     /// <summary>
     /// A client asking the host to move the playback position, CLIENT -> HOST (RemEx-vtorl).

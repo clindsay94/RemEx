@@ -1554,6 +1554,9 @@
     <string name="desktop_mode_stream">Voogedastus</string>
     <string name="desktop_trackpad_subtitle">Kasuta oma telefoni arvuti hiirena</string>
     <string name="desktop_stream_hint">Voog avaneb täisekraanil. Siia naasmiseks vajutage nuppu Tagasi.</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">Ava %1$s</string>
     <string name="home_open_sensors_body">Iga reaalajas näit teie arvutist</string>
     <string name="home_pc_online">Võrgus</string>

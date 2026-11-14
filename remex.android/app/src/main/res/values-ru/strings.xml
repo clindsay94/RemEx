@@ -1580,6 +1580,9 @@
     <string name="desktop_mode_stream">Трансляция</string>
     <string name="desktop_trackpad_subtitle">Используйте телефон как мышь для ПК</string>
     <string name="desktop_stream_hint">Трансляция открывается в полноэкранном режиме. Нажмите «Назад», чтобы вернуться сюда.</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">Открыть %1$s</string>
     <string name="home_open_sensors_body">Все текущие показания с вашего ПК</string>
     <string name="home_pc_online">В сети</string>

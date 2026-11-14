@@ -469,6 +469,17 @@ public static class HostBootstrapper
         builder.Services.AddSingleton<Remex.Desktop.Services.IDesktopViewerSource>(
             sp => sp.GetRequiredService<Remex.Agent.Services.RemoteDesktop.DesktopSessionRegistry>());
 
+        // Live peek (RemEx-xxz5f), and the same instance under the interface the tray dot reads.
+        builder.Services.AddSingleton<Remex.Agent.Services.Screenshot.DesktopPeekService>(sp =>
+            new Remex.Agent.Services.Screenshot.DesktopPeekService(
+                sp.GetRequiredService<Remex.Agent.Services.Screenshot.IScreenshotService>(),
+                sp.GetRequiredService<IScreenCaptureService>(),
+                sp.GetRequiredService<Remex.Agent.Services.Routines.ISessionLockProbe>(),
+                sp.GetRequiredService<Remex.Agent.Services.RemoteDesktop.DesktopSessionRegistry>(),
+                sp.GetRequiredService<ILogger<Remex.Agent.Services.Screenshot.DesktopPeekService>>()));
+        builder.Services.AddSingleton<Remex.Desktop.Services.IDesktopPeekSource>(
+            sp => sp.GetRequiredService<Remex.Agent.Services.Screenshot.DesktopPeekService>());
+
         // Headless: suppress browser launch and Kestrel HTTPS dev-cert noise.
         // Clients (Android + desktop) dial the canonical port. If a stale/duplicate Remex.Agent
         // is still holding it, we first reclaim it (terminate the stale instance) so we keep the
@@ -745,7 +756,8 @@ public static class HostBootstrapper
                 context.RequestServices.GetRequiredService<Remex.Core.Services.Home.IHomePinnedSensorsStore>(),
                 context.RequestServices.GetRequiredService<PhoneFileRelay>(),
                 context.RequestServices.GetRequiredService<Remex.Agent.Services.Diagnostics.PhoneDiagnosticsService>(),
-                context.RequestServices.GetRequiredService<Remex.Core.Services.Alerts.IPhoneSensorAlerts>());
+                context.RequestServices.GetRequiredService<Remex.Core.Services.Alerts.IPhoneSensorAlerts>(),
+                context.RequestServices.GetRequiredService<Remex.Agent.Services.Screenshot.DesktopPeekService>());
 
             // Loopback / in-process connections come from the embedded host on the same machine
             // (or in-process test servers). Pairing adds no security here — it would prompt for

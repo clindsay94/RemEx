@@ -1554,6 +1554,9 @@
     <string name="desktop_mode_stream">ஸ்ட்ரீம்</string>
     <string name="desktop_trackpad_subtitle">உங்கள் மொபைலை உங்கள் PC-யின் மவுஸாகப் பயன்படுத்தவும்</string>
     <string name="desktop_stream_hint">ஸ்ட்ரீம் முழுத் திரையில் திறக்கும். மீண்டும் இங்கு வர \'பின்செல்\' (Back) பொத்தானை அழுத்தவும்.</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">%1$s-ஐத் திறக்கவும்</string>
     <string name="home_open_sensors_body">உங்கள் PC-இலிருந்து ஒவ்வொரு நேரடி வாசிப்பும்</string>
     <string name="home_pc_online">ஆன்லைனில் உள்ளது</string>

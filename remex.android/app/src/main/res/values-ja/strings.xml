@@ -1541,6 +1541,9 @@
     <string name="desktop_mode_stream">ストリーム</string>
     <string name="desktop_trackpad_subtitle">スマートフォンをPCのマウスとして使用</string>
     <string name="desktop_stream_hint">ストリームは全画面で開きます。戻るボタンを押すとここに戻ります。</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">%1$s を開く</string>
     <string name="home_open_sensors_body">PCからのすべてのライブ読み取り値</string>
     <string name="home_pc_online">オンライン</string>

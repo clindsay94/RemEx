@@ -4604,6 +4604,9 @@ Para impedir que as rotinas comecem sozinhas, clique em Pausar tudo na página R
   <data name="Watching_PillUnnamed" xml:space="preserve">
     <value>Um telefone pareado está vendo esta tela</value>
   </data>
+  <data name="Watching_TrayPeeking" xml:space="preserve">
+    <value>Um telefone pareado está espiando esta tela</value>
+  </data>
   <data name="Watching_PillMultiple" xml:space="preserve">
     <value>{0} telefones estão vendo esta tela</value>
   </data>

@@ -1567,6 +1567,9 @@
     <string name="desktop_mode_stream">Redare în flux</string>
     <string name="desktop_trackpad_subtitle">Folosește-ți telefonul pe post de mouse pentru PC</string>
     <string name="desktop_stream_hint">Fluxul se deschide pe tot ecranul. Apasă Înapoi pentru a reveni aici.</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">Deschide %1$s</string>
     <string name="home_open_sensors_body">Fiecare citire în timp real de pe PC-ul tău</string>
     <string name="home_pc_online">Online</string>

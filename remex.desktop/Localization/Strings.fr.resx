@@ -4604,6 +4604,9 @@ Pour empêcher les routines de démarrer seules, cliquez sur Tout mettre en paus
   <data name="Watching_PillUnnamed" xml:space="preserve">
     <value>Un téléphone associé regarde cet écran</value>
   </data>
+  <data name="Watching_TrayPeeking" xml:space="preserve">
+    <value>Un téléphone associé jette un coup d'œil à cet écran</value>
+  </data>
   <data name="Watching_PillMultiple" xml:space="preserve">
     <value>{0} téléphones regardent cet écran</value>
   </data>

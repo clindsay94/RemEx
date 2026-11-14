@@ -1554,6 +1554,9 @@
     <string name="desktop_mode_stream">Akış</string>
     <string name="desktop_trackpad_subtitle">Telefonunuzu bilgisayarın faresi olarak kullanın</string>
     <string name="desktop_stream_hint">Akış tam ekran açılır. Buraya dönmek için Geri tuşuna basın.</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">%1$s ekranını aç</string>
     <string name="home_open_sensors_body">Bilgisayarınızdan gelen tüm canlı değerler</string>
     <string name="home_pc_online">Çevrimiçi</string>

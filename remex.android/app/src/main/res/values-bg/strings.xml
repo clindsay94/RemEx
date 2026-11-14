@@ -1554,6 +1554,9 @@
     <string name="desktop_mode_stream">Предаване</string>
     <string name="desktop_trackpad_subtitle">Използвайте телефона си като мишка за компютъра</string>
     <string name="desktop_stream_hint">Потокът се отваря на цял екран. Натиснете „Назад“, за да се върнете тук.</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">Отваряне на %1$s</string>
     <string name="home_open_sensors_body">Всяко отчитане в реално време от вашия компютър</string>
     <string name="home_pc_online">На линия</string>

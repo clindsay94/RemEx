@@ -4607,6 +4607,9 @@ Agar rutinitas tidak mulai sendiri, klik Jeda semua di halaman Rutinitas. Tidak 
   <data name="Watching_PillUnnamed" xml:space="preserve">
     <value>Ponsel yang dipasangkan sedang melihat layar ini</value>
   </data>
+  <data name="Watching_TrayPeeking" xml:space="preserve">
+    <value>Ponsel yang dipasangkan sedang mengintip layar ini</value>
+  </data>
   <data name="Watching_PillMultiple" xml:space="preserve">
     <value>{0} ponsel sedang melihat layar ini</value>
   </data>

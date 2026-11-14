@@ -4616,6 +4616,9 @@ Para que las rutinas no empiecen solas, haz clic en Pausar todo en la página Ru
   <data name="Watching_PillUnnamed" xml:space="preserve">
     <value>Un teléfono vinculado está viendo esta pantalla</value>
   </data>
+  <data name="Watching_TrayPeeking" xml:space="preserve">
+    <value>Un teléfono vinculado está echando un vistazo a esta pantalla</value>
+  </data>
   <data name="Watching_PillMultiple" xml:space="preserve">
     <value>{0} teléfonos están viendo esta pantalla</value>
   </data>

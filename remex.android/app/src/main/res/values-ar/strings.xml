@@ -1606,6 +1606,9 @@
     <string name="desktop_mode_stream">بث</string>
     <string name="desktop_trackpad_subtitle">استخدم هاتفك كفأرة لحاسوبك</string>
     <string name="desktop_stream_hint">يفتح البث بملء الشاشة. اضغط على \"رجوع\" للعودة إلى هنا.</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">فتح %1$s</string>
     <string name="home_open_sensors_body">كل قراءة مباشرة من جهاز الكمبيوتر الخاص بك</string>
     <string name="home_pc_online">متصل</string>

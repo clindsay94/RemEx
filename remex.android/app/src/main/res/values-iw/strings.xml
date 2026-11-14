@@ -1567,6 +1567,9 @@
     <string name="desktop_mode_stream">הזרם</string>
     <string name="desktop_trackpad_subtitle">השתמש בטלפון שלך כעכבר עבור המחשב</string>
     <string name="desktop_stream_hint">הזרם נפתח במסך מלא. לחץ על \'חזור\' כדי לחזור לכאן.</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">פתח את %1$s</string>
     <string name="home_open_sensors_body">כל קריאה חיה מהמחשב שלך</string>
     <string name="home_pc_online">מחובר</string>

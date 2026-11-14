@@ -4604,6 +4604,9 @@ Windows: RemEx को व्यवस्थापक (administrator) अधि�
   <data name="Watching_PillUnnamed" xml:space="preserve">
     <value>एक पेयर किया गया फ़ोन यह स्क्रीन देख रहा है</value>
   </data>
+  <data name="Watching_TrayPeeking" xml:space="preserve">
+    <value>एक पेयर किया गया फ़ोन इस स्क्रीन की झलक देख रहा है</value>
+  </data>
   <data name="Watching_PillMultiple" xml:space="preserve">
     <value>{0} फ़ोन यह स्क्रीन देख रहे हैं</value>
   </data>

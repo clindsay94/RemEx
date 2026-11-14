@@ -1567,6 +1567,9 @@
     <string name="desktop_mode_stream">Strujanje</string>
     <string name="desktop_trackpad_subtitle">Koristite svoj telefon kao miš za računalo</string>
     <string name="desktop_stream_hint">Strujanje se otvara preko cijelog zaslona. Pritisnite Natrag za povratak ovdje.</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">Otvori %1$s</string>
     <string name="home_open_sensors_body">Svako očitanje uživo s vašeg računala</string>
     <string name="home_pc_online">Na mreži</string>

@@ -46,6 +46,9 @@ public sealed class DesktopSessionRegistry : IDesktopViewerSource
     // clientId -> when the Stop hold ends. In memory only: a restart forgets every hold.
     private readonly ConcurrentDictionary<string, DateTimeOffset> _stopHolds = new(StringComparer.Ordinal);
 
+    // clientId -> when the peek pause ends. Never lifted early: an in-band Stop lifts the stream hold, not this.
+    private readonly ConcurrentDictionary<string, DateTimeOffset> _peekPauses = new(StringComparer.Ordinal);
+
     private readonly ConditionalWeakTable<CancellationTokenSource, DesktopStopNotice> _stopNotices = new();
 
     // Clients that have advertised supportsStopNotice this process lifetime, so a later start that
@@ -64,6 +67,9 @@ public sealed class DesktopSessionRegistry : IDesktopViewerSource
     /// phone retries any dropped stream by itself, so without the hold Stop is undone a few seconds later.
     /// </summary>
     public static readonly TimeSpan StopHold = TimeSpan.FromSeconds(60);
+
+    /// <summary>How long a Stop from the PC refuses live peeks from that phone (RemEx-xxz5f).</summary>
+    public static readonly TimeSpan PeekPause = TimeSpan.FromSeconds(60);
 
     /// <inheritdoc />
     public event Action? Changed;
@@ -167,8 +173,10 @@ public sealed class DesktopSessionRegistry : IDesktopViewerSource
     {
         if (string.IsNullOrWhiteSpace(clientId)) return false;
 
-        var until = _time.GetUtcNow() + StopHold;
+        var now = _time.GetUtcNow();
+        var until = now + StopHold;
         _stopHolds[clientId] = until;
+        _peekPauses[clientId] = now + PeekPause;
 
         var stoppedInBand = false;
         if (_activeSessions.TryGetValue(clientId, out var cts)
@@ -222,6 +230,21 @@ public sealed class DesktopSessionRegistry : IDesktopViewerSource
         if (_time.GetUtcNow() < until) return true;
 
         _stopHolds.TryRemove(new KeyValuePair<string, DateTimeOffset>(clientId, until));
+        return false;
+    }
+
+    /// <summary>
+    /// Whether a live peek from this phone must be answered <c>held</c>: its stream is refused, or the
+    /// PC user pressed Stop for it less than <see cref="PeekPause"/> ago (RemEx-xxz5f).
+    /// </summary>
+    public bool RefusesPeek(string clientId)
+    {
+        if (string.IsNullOrWhiteSpace(clientId)) return false;
+        if (RefusesStream(clientId, isLoopback: false)) return true;
+        if (!_peekPauses.TryGetValue(clientId, out var until)) return false;
+        if (_time.GetUtcNow() < until) return true;
+
+        _peekPauses.TryRemove(new KeyValuePair<string, DateTimeOffset>(clientId, until));
         return false;
     }
 

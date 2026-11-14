@@ -83,7 +83,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.clindsay94.remex.R
 import com.clindsay94.remex.RemexClientManager
 import com.clindsay94.remex.TelemetryDemand
+import com.clindsay94.remex.DesktopPeekDemand
+import com.clindsay94.remex.data.DesktopPeekState
 import com.clindsay94.remex.data.HomePinsState
+import com.clindsay94.remex.ui.components.DesktopPeekThumbnail
+import android.graphics.Bitmap
 import com.clindsay94.remex.data.KnownPcEntry
 import com.clindsay94.remex.routines.RoutineReasonText
 import com.clindsay94.remex.ui.components.LinkGlyph
@@ -136,6 +140,8 @@ data class HomeUiState(
         val connectionError: String? = null,
         /** The error is a refusal only the app's settings page can undo; offer it. */
         val errorOpensAppSettings: Boolean = false,
+        /** The live picture of the PC's screen on the PC card (RemEx-xxz5f); Hidden draws nothing. */
+        val desktopPeek: DesktopPeekState<Bitmap> = DesktopPeekState.Hidden,
 )
 
 /** How many paired PCs the connect card lists before "Other PCs" takes over. */
@@ -153,6 +159,10 @@ fun HomeScreen(
         onNavigateToConnection: () -> Unit,
         onOpenDestination: (NavDestination) -> Unit,
         connectionViewModel: ConnectionViewModel,
+        /** Opens the stream route; the PC card's live peek starts it. */
+        onStartStream: () -> Unit = {},
+        /** Home is the settled, visible pager page; the live peek runs only then. */
+        isPageActive: Boolean = true,
         viewModel: HomeViewModel = viewModel(),
 ) {
     // Home is composed only while it is the visible pager page (beyondViewportPageCount = 0), and
@@ -175,6 +185,8 @@ fun HomeScreen(
     // and so does the PC card's uptime line, which froze when the lease depended on having pins.
     // The PC still pauses the stream on every other tab and in the background.
     TelemetryLeaseEffect(TelemetryDemand.HOME_PINNED)
+    DesktopPeekLeaseEffect(DesktopPeekDemand.HOME_PC_CARD, active = isPageActive)
+    val desktopPeek by RemexClientManager.desktopPeek.collectAsStateWithLifecycle()
     val history by viewModel.routineHistory.collectAsStateWithLifecycle()
     val cornerRadius by viewModel.cardCornerRadius.collectAsStateWithLifecycle()
     val knownPcRows by connectionViewModel.knownPcRows.collectAsStateWithLifecycle()
@@ -215,6 +227,7 @@ fun HomeScreen(
                     connectionError =
                             connectionError?.takeUnless { isConnected }?.let { if (isCertMismatch) certChangedMessage else it },
                     errorOpensAppSettings = errorOpensAppSettings,
+                    desktopPeek = desktopPeek,
             )
 
     HomeScreenContent(
@@ -234,6 +247,7 @@ fun HomeScreen(
                 onNavigateToConnection()
             },
             onDisconnect = viewModel::disconnect,
+            onStartStream = onStartStream,
     )
 }
 
@@ -252,6 +266,7 @@ fun HomeScreenContent(
         onPair: () -> Unit = onNavigateToConnection,
         onDismissError: () -> Unit = {},
         onDisconnect: () -> Unit = {},
+        onStartStream: () -> Unit = {},
 ) {
     val haptics = rememberRemexHaptics()
     val scrollBehavior = rememberRemexTopBarScrollBehavior()
@@ -292,6 +307,7 @@ fun HomeScreenContent(
                             else onNavigateToConnection()
                         },
                         onDisconnect = onDisconnect,
+                        onStartStream = onStartStream,
                 )
             } else {
                 ConnectCard(
@@ -501,6 +517,7 @@ private fun PcCard(
         onPair: () -> Unit,
         onSwitchPc: () -> Unit,
         onDisconnect: () -> Unit,
+        onStartStream: () -> Unit,
 ) {
     val haptics = rememberRemexHaptics()
     var confirming by rememberSaveable { mutableStateOf<String?>(null) }
@@ -545,6 +562,9 @@ private fun PcCard(
                         )
                     }
                 }
+            }
+            if (!state.needsPairing) {
+                DesktopPeekThumbnail(state = state.desktopPeek, onClick = onStartStream)
             }
             if (state.needsPairing) {
                 // Lock and Sleep would be refused like everything else, so Pair takes their place.

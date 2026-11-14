@@ -1555,6 +1555,9 @@
     <string name="desktop_mode_stream">Transmitir</string>
     <string name="desktop_trackpad_subtitle">Usa tu teléfono como ratón del PC</string>
     <string name="desktop_stream_hint">La transmisión se abre a pantalla completa. Pulsa Atrás para volver aquí.</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">Abrir %1$s</string>
     <string name="home_open_sensors_body">Todas las lecturas en directo de tu PC</string>
     <string name="home_pc_online">En línea</string>

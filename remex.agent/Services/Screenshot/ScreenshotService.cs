@@ -81,13 +81,75 @@ public static class ScreenshotEncoder
             ?? throw new InvalidOperationException("PNG encoding produced nothing.");
         return data.ToArray();
     }
+
+    /// <summary>JPEG quality for a live peek.</summary>
+    public const int PeekJpegQuality = 70;
+
+    /// <summary>
+    /// Shrinks 32-bit BGRA pixels to at most <paramref name="maxWidth"/> wide and encodes an opaque
+    /// JPEG, for a live peek (RemEx-xxz5f).
+    /// </summary>
+    /// <remarks>
+    /// JPEG here, unlike <see cref="EncodePng"/>: a peek is a glance at a thumbnail refreshed every
+    /// couple of seconds, not a record somebody reads text off later.
+    /// </remarks>
+    public static DesktopPeekImage EncodeJpegThumbnail(
+        ReadOnlySpan<byte> bgra, int width, int height, int maxWidth, int quality = PeekJpegQuality)
+    {
+        if (width <= 0 || height <= 0 || maxWidth <= 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(width), $"A peek needs positive dimensions; got {width}x{height} at most {maxWidth} wide.");
+        }
+
+        var expected = ExpectedByteCount(width, height);
+        if (bgra.Length != expected)
+        {
+            throw new ArgumentException(
+                $"The captured buffer is {bgra.Length} bytes but {width}x{height} BGRA needs {expected}.",
+                nameof(bgra));
+        }
+
+        var info = new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Opaque);
+        using var image = SKImage.FromPixelCopy(info, bgra)
+            ?? throw new InvalidOperationException($"Skia refused a {width}x{height} BGRA buffer for the peek.");
+
+        var targetWidth = Math.Min(width, maxWidth);
+        var targetHeight = targetWidth == width
+            ? height
+            : Math.Max(1, (int)Math.Round((double)height * targetWidth / width));
+
+        using var target = new SKBitmap(
+            new SKImageInfo(targetWidth, targetHeight, SKColorType.Bgra8888, SKAlphaType.Opaque));
+        using (var pixmap = target.PeekPixels())
+        {
+            if (!image.ScalePixels(pixmap, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear)))
+            {
+                throw new InvalidOperationException(
+                    $"Skia could not scale the peek from {width}x{height} to {targetWidth}x{targetHeight}.");
+            }
+        }
+
+        using var data = target.Encode(SKEncodedImageFormat.Jpeg, quality)
+            ?? throw new InvalidOperationException("JPEG encoding produced nothing.");
+        return new DesktopPeekImage(data.ToArray(), targetWidth, targetHeight);
+    }
 }
+
+/// <summary>One encoded live-peek still (RemEx-xxz5f).</summary>
+public sealed record DesktopPeekImage(byte[] Jpeg, int Width, int Height);
 
 /// <summary>Captures the screen to a PNG on this PC.</summary>
 public interface IScreenshotService
 {
     /// <summary>Captures the screen and returns the full path of the PNG that was written.</summary>
     Task<string> CaptureAsync(string? displayLabel = null, CancellationToken ct = default);
+
+    /// <summary>
+    /// Captures one small JPEG of the screen for a live peek, at most <paramref name="maxWidth"/> wide
+    /// (RemEx-xxz5f). Null when the frame was stale, empty, or the display changed mid-capture.
+    /// </summary>
+    Task<DesktopPeekImage?> CapturePeekAsync(int maxWidth, CancellationToken ct = default);
 }
 
 /// <summary>
@@ -183,6 +245,38 @@ public sealed class ScreenshotService(
 
         Directory.CreateDirectory(folder);
         return await WriteWithoutOverwritingAsync(folder, displayLabel, png, ct);
+    }
+
+    /// <inheritdoc/>
+    public async Task<DesktopPeekImage?> CapturePeekAsync(int maxWidth, CancellationToken ct = default)
+    {
+        var (rawWidth, rawHeight, _, _) = capture.GetScreenSize();
+        if (rawWidth <= 0 || rawHeight <= 0 || maxWidth <= 0)
+        {
+            return null;
+        }
+
+        // The backend downscales for free; Skia finishes the job when the 0.25 floor leaves it too wide.
+        var scale = Math.Clamp((double)maxWidth / rawWidth, 0.25, 1.0);
+        var width = CaptureScaling.ScaledEven(rawWidth, scale);
+        var height = CaptureScaling.ScaledEven(rawHeight, scale);
+
+        var result = await capture.CaptureRawScreenLiveAsync(scale, drawCursor: false, ct);
+        if (!result.IsLive || result.Pixels.IsEmpty)
+        {
+            return null;
+        }
+
+        // Same rotation hole as CaptureAsync: a byte count alone cannot tell 1920x1080 from 1080x1920.
+        var after = capture.GetScreenSize();
+        if (after.Width != rawWidth
+            || after.Height != rawHeight
+            || result.Pixels.Length != ScreenshotEncoder.ExpectedByteCount(width, height))
+        {
+            return null;
+        }
+
+        return ScreenshotEncoder.EncodeJpegThumbnail(result.Pixels.Span, width, height, maxWidth);
     }
 
     /// <summary>

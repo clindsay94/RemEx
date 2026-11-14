@@ -1554,6 +1554,9 @@
     <string name="desktop_mode_stream">Streamelés</string>
     <string name="desktop_trackpad_subtitle">Használd a telefonodat a számítógéped egerének</string>
     <string name="desktop_stream_hint">Az adatfolyam teljes képernyőn nyílik meg. Nyomd meg a Vissza gombot a visszatéréshez.</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">%1$s megnyitása</string>
     <string name="home_open_sensors_body">Minden élő adat a számítógépéről</string>
     <string name="home_pc_online">Online</string>

@@ -1554,6 +1554,9 @@
     <string name="desktop_mode_stream">ಸ್ಟ್ರೀಮ್</string>
     <string name="desktop_trackpad_subtitle">ನಿಮ್ಮ ಫೋನ್ ಅನ್ನು ನಿಮ್ಮ PCಯ ಮೌಸ್ ಆಗಿ ಬಳಸಿ</string>
     <string name="desktop_stream_hint">ಸ್ಟ್ರೀಮ್ ಪೂರ್ಣ ಪರದೆಯಲ್ಲಿ ತೆರೆಯುತ್ತದೆ. ಇಲ್ಲಿಗೆ ಹಿಂತಿರುಗಲು \'ಹಿಂದಕ್ಕೆ\' (Back) ಒತ್ತಿರಿ.</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">%1$s ತೆರೆಯಿರಿ</string>
     <string name="home_open_sensors_body">ನಿಮ್ಮ PC ಯಿಂದ ಪ್ರತಿ ಲೈವ್ ರೀಡಿಂಗ್</string>
     <string name="home_pc_online">ಆನ್‌ಲೈನ್</string>

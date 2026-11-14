@@ -1554,6 +1554,9 @@
     <string name="desktop_mode_stream">Suoratoista</string>
     <string name="desktop_trackpad_subtitle">Käytä puhelintasi tietokoneen hiirenä</string>
     <string name="desktop_stream_hint">Suoratoisto avautuu koko näytön tilaan. Palaa takaisin painamalla Takaisin-painiketta.</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">Avaa %1$s</string>
     <string name="home_open_sensors_body">Jokainen reaaliaikainen lukema tietokoneeltasi</string>
     <string name="home_pc_online">Online</string>

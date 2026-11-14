@@ -1580,6 +1580,9 @@
     <string name="desktop_mode_stream">Streamovat</string>
     <string name="desktop_trackpad_subtitle">Používejte svůj telefon jako myš k PC</string>
     <string name="desktop_stream_hint">Stream se otevře na celou obrazovku. Stisknutím tlačítka Zpět se vrátíte sem.</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">Otevřít %1$s</string>
     <string name="home_open_sensors_body">Všechny živé údaje z vašeho PC</string>
     <string name="home_pc_online">Online</string>

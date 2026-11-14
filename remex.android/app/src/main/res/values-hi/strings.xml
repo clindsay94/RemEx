@@ -1554,6 +1554,9 @@
     <string name="desktop_mode_stream">स्ट्रीम</string>
     <string name="desktop_trackpad_subtitle">अपने फ़ोन को पीसी के माउस की तरह इस्तेमाल करें</string>
     <string name="desktop_stream_hint">स्ट्रीम पूरी स्क्रीन पर खुलती है। यहाँ लौटने के लिए वापस दबाएँ।</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">%1$s खोलें</string>
     <string name="home_open_sensors_body">आपके PC की हर लाइव रीडिंग</string>
     <string name="home_pc_online">ऑनलाइन</string>

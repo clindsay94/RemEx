@@ -152,6 +152,18 @@ object RemexCoreClient {
          * to say so.
          */
         fun onMediaArtwork(mediaArtworkJson: String?) {}
+
+        /**
+         * One live-peek answer, as a `DesktopPeekResponse` payload (RemEx-xxz5f):
+         * `{"state":"ok","jpegBase64":"…","width":480,"height":270}`. `state` is `ok`, `locked`,
+         * `held`, `busy` or `unavailable`, and only `ok` carries `jpegBase64`. Parse with
+         * [com.clindsay94.remex.data.DesktopPeekPoller.parsePayload].
+         *
+         * Delivered only in reply to [RequestDesktopPeek], and not at all for a request the PC
+         * rate-limits. The native registration looks this method up, so it has to exist; the default
+         * body is enough for that.
+         */
+        fun onDesktopPeek(payloadJson: String?) {}
     }
 
     init {
@@ -387,6 +399,34 @@ object RemexCoreClient {
     @JvmStatic
     @JvmName("RequestMediaArtworkNative")
     private external fun RequestMediaArtworkNative(artworkId: String): String
+
+    /**
+     * Asks the PC for one small picture of its screen (RemEx-xxz5f). [maxWidth] must be 160-480; the
+     * native side refuses anything else with a failure response rather than sending it.
+     *
+     * The `Result` describes the QUEUEING only. The answer arrives on [RemexCallback.onDesktopPeek],
+     * or never, when the PC rate-limits the request; `DesktopPeekPoller` paces and times these out.
+     */
+    @JvmStatic
+    fun RequestDesktopPeek(maxWidth: Int): Result<String> {
+        return if (isLibraryLoaded) {
+            try {
+                Result.success(RequestDesktopPeekNative(maxWidth))
+            } catch (e: UnsatisfiedLinkError) {
+                Log.e(TAG, "RequestDesktopPeekNative not linked", e)
+                Result.failure(e)
+            } catch (e: RuntimeException) {
+                Log.e(TAG, "RequestDesktopPeekNative crashed", e)
+                Result.failure(e)
+            }
+        } else {
+            Result.failure(IllegalStateException("Library not loaded."))
+        }
+    }
+
+    @JvmStatic
+    @JvmName("RequestDesktopPeekNative")
+    private external fun RequestDesktopPeekNative(maxWidth: Int): String
 
     /**
      * Asks the PC to move the current track's playback position (RemEx-vtorl).

@@ -64,7 +64,10 @@ public sealed class PingPongHandler(
     // The PC's sensor alerts on the phone (RemEx-pp4cm.12): sensor_alerts_get / sensor_alert_set /
     // sensor_alert_remove in. Optional and last for the same reason as the five above; null means
     // those requests are logged and ignored.
-    Remex.Core.Services.Alerts.IPhoneSensorAlerts? phoneSensorAlerts = null) : IDisposable
+    Remex.Core.Services.Alerts.IPhoneSensorAlerts? phoneSensorAlerts = null,
+    // Live peek (RemEx-xxz5f): desktop_peek_request in. Optional and last for the same reason; null
+    // means peeks are logged and ignored.
+    Remex.Agent.Services.Screenshot.DesktopPeekService? desktopPeek = null) : IDisposable
 {
     /// <summary>
     /// Keys this client pressed and did not release, so disconnecting can release them (RemEx-73dc).
@@ -605,6 +608,33 @@ public sealed class PingPongHandler(
                             logger.LogDebug(
                                 "Media seek to {PositionMs}ms was not accepted by the current session.",
                                 message.MediaSeek.PositionMs);
+                        }
+
+                        break;
+
+                    // Live peek (RemEx-xxz5f). Detached so a capture never stalls this reader; the
+                    // service rate-limits per phone and answers from the screenshot path only.
+                    case MessageTypes.DesktopPeekRequest:
+                        if (desktopPeek is null || isLoopback || !identityProven || string.IsNullOrEmpty(connectionClientId))
+                        {
+                            logger.LogWarning(
+                                "Ignored desktop_peek_request: live peek is not available on this connection.");
+                        }
+                        else if (!DesktopPeekValidation.IsValidRequest(message.DesktopPeekRequest))
+                        {
+                            logger.LogWarning(
+                                "Ignored malformed desktop_peek_request from {ClientId}.", connectionClientId);
+                        }
+                        else
+                        {
+                            var peekOwner = connectionClientId;
+                            var peekRequest = message.DesktopPeekRequest!;
+                            var peekCorrelation = message.CorrelationId;
+                            _ = RunDetachedAsync(
+                                () => desktopPeek.HandleAsync(
+                                    peekOwner, peekRequest, peekCorrelation,
+                                    reply => MessageSerializer.SendAsync(webSocket, reply, ct), ct),
+                                "desktop_peek_request");
                         }
 
                         break;

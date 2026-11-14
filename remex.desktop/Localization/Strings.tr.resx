@@ -4608,6 +4608,9 @@ Rutinlerin kendiliğinden başlamasını durdurmak için Rutinler sayfasında T�
   <data name="Watching_PillUnnamed" xml:space="preserve">
     <value>Eşleştirilmiş bir telefon bu ekranı görüntülüyor</value>
   </data>
+  <data name="Watching_TrayPeeking" xml:space="preserve">
+    <value>Eşleştirilmiş bir telefon bu ekrana göz atıyor</value>
+  </data>
   <data name="Watching_PillMultiple" xml:space="preserve">
     <value>{0} telefon bu ekranı görüntülüyor</value>
   </data>

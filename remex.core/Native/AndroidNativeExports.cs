@@ -242,6 +242,9 @@ public static class AndroidNativeExports
     /// <summary>Carries one <c>media_artwork</c> reply to Kotlin, so a cover can be drawn.</summary>
     private static IntPtr _onMediaArtworkMethodId;
 
+    /// <summary>Carries one <c>desktop_peek_response</c> to Kotlin, so the live peek can be drawn.</summary>
+    private static IntPtr _onDesktopPeekMethodId;
+
     /// <summary>Reports which phase of pairing is running, so a long wait can say what it is doing.</summary>
     private static IntPtr _onPairingProgressMethodId;
     // RD-E: byte[] callback carrying the raw 32-byte "RDXC" cursor-position packet (parsed in Kotlin).
@@ -390,6 +393,7 @@ public static class AndroidNativeExports
         _onPairingProgressMethodId = IntPtr.Zero;
         _onMediaStateMethodId = IntPtr.Zero;
         _onMediaArtworkMethodId = IntPtr.Zero;
+        _onDesktopPeekMethodId = IntPtr.Zero;
     }
 
     private static IntPtr GetRequiredCallbackMethodId(IntPtr env, IntPtr clazz, string name, string signature)
@@ -508,6 +512,7 @@ public static class AndroidNativeExports
                 var onPairingProgressMethodId = GetRequiredCallbackMethodId(env, clazz, "onPairingProgress", "(Ljava/lang/String;)V");
                 var onMediaStateMethodId = GetRequiredCallbackMethodId(env, clazz, "onMediaState", "(Ljava/lang/String;)V");
                 var onMediaArtworkMethodId = GetRequiredCallbackMethodId(env, clazz, "onMediaArtwork", "(Ljava/lang/String;)V");
+                var onDesktopPeekMethodId = GetRequiredCallbackMethodId(env, clazz, "onDesktopPeek", "(Ljava/lang/String;)V");
 
                 if (onTelemetryUpdateMethodId == IntPtr.Zero
                     || onConnectionStateChangedMethodId == IntPtr.Zero
@@ -534,7 +539,8 @@ public static class AndroidNativeExports
                     || onDesktopCursorShapeMethodId == IntPtr.Zero
                     || onPairingProgressMethodId == IntPtr.Zero
                     || onMediaStateMethodId == IntPtr.Zero
-                    || onMediaArtworkMethodId == IntPtr.Zero)
+                    || onMediaArtworkMethodId == IntPtr.Zero
+                    || onDesktopPeekMethodId == IntPtr.Zero)
                 {
                     return;
                 }
@@ -567,6 +573,7 @@ public static class AndroidNativeExports
                 _onPairingProgressMethodId = onPairingProgressMethodId;
                 _onMediaStateMethodId = onMediaStateMethodId;
                 _onMediaArtworkMethodId = onMediaArtworkMethodId;
+                _onDesktopPeekMethodId = onDesktopPeekMethodId;
                 registrationSucceeded = true;
 
                 if (oldCallbackGlobalRef != IntPtr.Zero)
@@ -709,6 +716,19 @@ public static class AndroidNativeExports
     [UnmanagedCallersOnly(EntryPoint = "Java_com_clindsay94_remex_RemexCoreClient_RequestMediaArtworkNative")]
     public static IntPtr RequestMediaArtwork(IntPtr env, IntPtr thiz, IntPtr artworkIdUtf8)
         => Export(env, () => HandleRequestMediaArtwork(JniHelper.ReadJString(env, artworkIdUtf8)));
+
+    /// <summary>
+    /// Asks the host for one small still of its screen (RemEx-xxz5f).
+    /// </summary>
+    /// <param name="maxWidth">Widest image wanted, in pixels; see <c>DesktopPeekValidation</c>.</param>
+    /// <returns>JSON <see cref="AndroidNativeOperationResponse"/> describing the QUEUEING, not the image.</returns>
+    /// <remarks>
+    /// The answer arrives asynchronously on the <c>onDesktopPeek</c> callback as the
+    /// <see cref="DesktopPeekResponse"/> payload, or not at all when the host rate-limits the request.
+    /// </remarks>
+    [UnmanagedCallersOnly(EntryPoint = "Java_com_clindsay94_remex_RemexCoreClient_RequestDesktopPeekNative")]
+    public static IntPtr RequestDesktopPeek(IntPtr env, IntPtr thiz, int maxWidth)
+        => Export(env, () => HandleRequestDesktopPeek(maxWidth));
 
     /// <summary>
     /// Asks the host to move the current track's playback position (RemEx-vtorl).
@@ -1622,6 +1642,33 @@ public static class AndroidNativeExports
     }
 
     /// <summary>
+    /// Puts one <c>desktop_peek_request</c> on the control socket (RemEx-xxz5f).
+    /// </summary>
+    /// <remarks>
+    /// The width is checked here with the same rule the host applies, so a bad value fails loudly on
+    /// the phone instead of being dropped in silence by the host.
+    /// </remarks>
+    internal static string HandleRequestDesktopPeek(int maxWidth)
+    {
+        var request = new DesktopPeekRequest { MaxWidth = maxWidth };
+        if (!DesktopPeekValidation.IsValidRequest(request))
+        {
+            return SerializeOperationFailure("Peek width is out of range.");
+        }
+
+        if (!EnqueueOutbound(new RemexMessage
+        {
+            Type = MessageTypes.DesktopPeekRequest,
+            DesktopPeekRequest = request,
+        }))
+        {
+            return SerializeOperationFailure("Failed to queue peek request.");
+        }
+
+        return SerializeOperationSuccess("Peek request dispatched.");
+    }
+
+    /// <summary>
     /// Puts one <c>media_seek</c> on the control socket (RemEx-vtorl).
     /// </summary>
     /// <remarks>
@@ -2200,6 +2247,14 @@ public static class AndroidNativeExports
             NotifyJavaData(
                 _onMediaArtworkMethodId,
                 RemexJson.Serialize(msg.MediaArtwork, RemexJsonSerializerContext.Relaxed.MediaArtwork));
+        }
+
+        // Unprefixed like media_artwork, so this line alone carries the peek to Kotlin (RemEx-xxz5f).
+        if (msg.Type == MessageTypes.DesktopPeekResponse && msg.DesktopPeekResponse != null)
+        {
+            NotifyJavaData(
+                _onDesktopPeekMethodId,
+                RemexJson.Serialize(msg.DesktopPeekResponse, RemexJsonSerializerContext.Relaxed.DesktopPeekResponse));
         }
     }
 

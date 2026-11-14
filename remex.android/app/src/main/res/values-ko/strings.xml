@@ -1541,6 +1541,9 @@
     <string name="desktop_mode_stream">스트리밍</string>
     <string name="desktop_trackpad_subtitle">휴대전화를 PC 마우스로 사용하세요</string>
     <string name="desktop_stream_hint">스트림이 전체 화면으로 열립니다. 뒤로 가기를 눌러 여기로 돌아오세요.</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">%1$s 열기</string>
     <string name="home_open_sensors_body">PC의 모든 실시간 측정값</string>
     <string name="home_pc_online">온라인</string>

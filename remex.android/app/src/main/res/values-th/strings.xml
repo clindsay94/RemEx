@@ -1541,6 +1541,9 @@
     <string name="desktop_mode_stream">สตรีม</string>
     <string name="desktop_trackpad_subtitle">ใช้โทรศัพท์ของคุณเป็นเมาส์สำหรับพีซี</string>
     <string name="desktop_stream_hint">สตรีมจะเปิดแบบเต็มหน้าจอ กดปุ่มย้อนกลับเพื่อกลับมาที่นี่</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">เปิด %1$s</string>
     <string name="home_open_sensors_body">ทุกค่าที่อ่านได้แบบสดๆ จากพีซีของคุณ</string>
     <string name="home_pc_online">ออนไลน์</string>

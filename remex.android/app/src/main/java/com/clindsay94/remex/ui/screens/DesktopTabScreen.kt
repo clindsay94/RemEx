@@ -56,7 +56,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.clindsay94.remex.R
+import android.graphics.Bitmap
+import com.clindsay94.remex.DesktopPeekDemand
 import com.clindsay94.remex.RemexClientManager
+import com.clindsay94.remex.data.DesktopPeekState
+import com.clindsay94.remex.ui.components.DesktopPeekThumbnail
 import com.clindsay94.remex.ui.components.RemexFlexibleTopBar
 import com.clindsay94.remex.ui.components.RemexSegmentedSwitch
 import com.clindsay94.remex.ui.navigation.DesktopMode
@@ -84,14 +88,19 @@ fun DesktopTabScreen(
         onModeChange: (DesktopMode) -> Unit,
         onStartStream: () -> Unit,
         onNavigateToConnection: () -> Unit,
+        /** This tab is the settled, visible pager page; the live peek runs only then, in Stream mode. */
+        isPageActive: Boolean = true,
 ) {
     val isConnected by RemexClientManager.isConnected.collectAsStateWithLifecycle()
     val needsPairing by RemexClientManager.needsPairing.collectAsStateWithLifecycle()
     var showStreamSettings by rememberSaveable { mutableStateOf(false) }
+    DesktopPeekLeaseEffect(DesktopPeekDemand.DESKTOP_TAB, active = isPageActive && mode == DesktopMode.Stream)
+    val desktopPeek by RemexClientManager.desktopPeek.collectAsStateWithLifecycle()
     DesktopTabScreenContent(
             mode = mode,
             isConnected = isConnected,
             needsPairing = isConnected && needsPairing,
+            desktopPeek = desktopPeek,
             onModeChange = onModeChange,
             onStartStream = onStartStream,
             onNavigateToConnection = onNavigateToConnection,
@@ -194,6 +203,8 @@ fun DesktopTabScreenContent(
         needsPairing: Boolean = false,
         onPair: () -> Unit = onNavigateToConnection,
         onOpenStreamSettings: () -> Unit = {},
+        /** The live picture of the PC's screen (RemEx-xxz5f); Hidden keeps the placeholder. */
+        desktopPeek: DesktopPeekState<Bitmap> = DesktopPeekState.Hidden,
 ) {
     Scaffold(
             topBar = {
@@ -230,6 +241,7 @@ fun DesktopTabScreenContent(
                                 onStartStream = onStartStream,
                                 onNavigateToConnection = onNavigateToConnection,
                                 onOpenStreamSettings = onOpenStreamSettings,
+                                desktopPeek = desktopPeek,
                         )
                 DesktopMode.Trackpad -> trackpadContent()
             }
@@ -243,6 +255,7 @@ private fun DesktopStreamPane(
         onStartStream: () -> Unit,
         onNavigateToConnection: () -> Unit,
         onOpenStreamSettings: () -> Unit,
+        desktopPeek: DesktopPeekState<Bitmap>,
 ) {
     val haptics = rememberRemexHaptics()
     val scrollState = rememberScrollState()
@@ -259,8 +272,11 @@ private fun DesktopStreamPane(
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // The stream preview area: where the PC's screen will be, at the PC's usual shape.
-            Surface(
+            // The stream preview area: the live peek when the PC answers one, else where the PC's
+            // screen will be, at the PC's usual shape.
+            if (isConnected && desktopPeek !is DesktopPeekState.Hidden) {
+                DesktopPeekThumbnail(state = desktopPeek, onClick = onStartStream)
+            } else Surface(
                     modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
                     shape = MaterialTheme.shapes.large,
                     color = MaterialTheme.colorScheme.surfaceContainer

@@ -1554,6 +1554,9 @@
     <string name="desktop_mode_stream">സ്ട്രീം ചെയ്യുക</string>
     <string name="desktop_trackpad_subtitle">നിങ്ങളുടെ ഫോൺ നിങ്ങളുടെ പിസിയുടെ മൗസ് ആയി ഉപയോഗിക്കുക</string>
     <string name="desktop_stream_hint">സ്ട്രീം ഫുൾ സ്ക്രീനിൽ തുറക്കുന്നു. തിരികെ വരാൻ ബാക്ക് ബട്ടൺ അമർത്തുക.</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">%1$s തുറക്കുക</string>
     <string name="home_open_sensors_body">നിങ്ങളുടെ പിസിയിൽ നിന്നുള്ള എല്ലാ ലൈവ് റീഡിംഗുകളും</string>
     <string name="home_pc_online">ഓൺലൈൻ</string>

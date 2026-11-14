@@ -684,3 +684,39 @@ dropped without a trace. All four slots are lenient: a wrong-typed field nulls t
   is not a finite number within ±1e12; the direction or severity is unknown; the PC does not know a sensor
   by that name (unless it already has a rule for it, which can always be edited or removed); or adding the
   rule would make more than 100.
+
+---
+
+## 12. Live peek
+
+A paired phone can ask for one small still of the PC screen, to show on its Home PC card and Desktop tab
+(RemEx-xxz5f). Payload records: `remex.core/Models/DesktopPeekRequest.cs`, `DesktopPeekResponse.cs`; validation:
+`remex.core/Validation/DesktopPeekValidation.cs`; host: `remex.agent/Services/Screenshot/DesktopPeekService.cs`.
+
+**Transport and gating.** `RemexMessage` on the authenticated `/ws` channel, `protocolVersion` stays `2`. The
+request needs a paired session (`RequiresPairing`), and the host ignores it from a loopback session or one that
+has not proven its identity. Pull-only: the host never sends a peek nobody asked for, so a phone that does not
+know the type never receives it.
+
+| Record | Field | Type | Meaning |
+| :--- | :--- | :--- | :--- |
+| `HostCapabilities` | `supportsDesktopPeek` | `bool` | The PC answers `desktop_peek_request`. Windows only for now. Absent: the phone keeps its placeholder and never asks |
+
+| `type` | Direction | Envelope property | Payload record |
+| :--- | :--- | :--- | :--- |
+| `desktop_peek_request` | phone → host | `desktopPeekRequest` | `DesktopPeekRequest { maxWidth }` |
+| `desktop_peek_response` | host → phone | `desktopPeekResponse` | `DesktopPeekResponse { state, jpegBase64, width, height }` |
+
+The response echoes the request's `correlationId`. `desktop_peek_response` has no family prefix, so the Android
+native router has its own line for it and forwards the payload (not the envelope) to `RemexCallback.onDesktopPeek`.
+
+- **Request.** `maxWidth` is 160 to 480. A request out of range, or a second one from the same phone within
+  1 second of the last, gets no reply at all; the phone's own timeout covers it.
+- **States.** `ok` carries an opaque JPEG (base64) at most `maxWidth` wide, aspect kept, at most 256 KB before
+  base64. Every other state carries no image and means nothing was captured: `held` (the person at the PC pressed
+  Stop for this phone in the last 60 seconds, or its stream is on hold), `locked` (the PC is locked), `busy` (any
+  remote-desktop stream is live), `unavailable` (the display is off, the frame was stale, or the capture failed).
+  The host checks them in that order.
+- **What it is not.** A peek is answered from the screenshot path. It never joins the `/ws/desktop` viewers, never
+  takes a stream over, never moves the capture target (it shows whatever display the capture is on) and never
+  keeps the PC awake. The PC shows a quiet dot on its tray icon from an `ok` reply until 5 seconds after the last.

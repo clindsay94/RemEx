@@ -1541,6 +1541,9 @@
     <string name="desktop_mode_stream">流式传输</string>
     <string name="desktop_trackpad_subtitle">将您的手机用作电脑鼠标</string>
     <string name="desktop_stream_hint">流媒体将全屏打开。按“返回”键回到此处。</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">打开 %1$s</string>
     <string name="home_open_sensors_body">来自您电脑的每一项实时读数</string>
     <string name="home_pc_online">在线</string>

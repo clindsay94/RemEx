@@ -1554,6 +1554,9 @@
     <string name="desktop_mode_stream">Μετάδοση</string>
     <string name="desktop_trackpad_subtitle">Χρησιμοποιήστε το τηλέφωνό σας ως ποντίκι του υπολογιστή σας</string>
     <string name="desktop_stream_hint">Η ροή ανοίγει σε πλήρη οθόνη. Πατήστε Πίσω για να επιστρέψετε εδώ.</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">Άνοιγμα %1$s</string>
     <string name="home_open_sensors_body">Κάθε ζωντανή ένδειξη από τον υπολογιστή σας</string>
     <string name="home_pc_online">Σε σύνδεση</string>

@@ -169,6 +169,7 @@ public class HostToClientRoutingTests
     [InlineData("onHomePinsMessage", "_onHomePinsMessageMethodId")]
     [InlineData("onDiagnosticMessage", "_onDiagnosticMessageMethodId")]
     [InlineData("onSensorAlertMessage", "_onSensorAlertMessageMethodId")]
+    [InlineData("onDesktopPeek", "_onDesktopPeekMethodId")]
     public void TheCallbackIsLookedUpAndAssignedDuringRegistration(string javaMethod, string field)
     {
         // **THE HOLE THE ROUTER SCAN CANNOT SEE, AND IT IS THE BIGGER ONE.** The forward can be
@@ -181,6 +182,18 @@ public class HostToClientRoutingTests
 
         Assert.Contains($"GetRequiredCallbackMethodId(env, clazz, \"{javaMethod}\"", source, StringComparison.Ordinal);
         Assert.Contains($"{field} = {javaMethod}MethodId;", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ThePeekReplyIsForwardedAsItsPayloadToItsOwnCallback()
+    {
+        // desktop_peek_response is unprefixed (RemEx-xxz5f), so no family forward carries it.
+        var router = RouterBody();
+        var line = Regex.Match(
+            router,
+            @"msg\.Type\s*==\s*MessageTypes\.DesktopPeekResponse\s*&&\s*msg\.DesktopPeekResponse\s*!=\s*null\s*\)\s*\{\s*NotifyJavaData\(\s*_onDesktopPeekMethodId,\s*RemexJson\.Serialize\(msg\.DesktopPeekResponse,");
+
+        Assert.True(line.Success, "desktop_peek_response is no longer forwarded to onDesktopPeek as its payload");
     }
 
     [Fact]

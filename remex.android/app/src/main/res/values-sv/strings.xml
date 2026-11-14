@@ -1554,6 +1554,9 @@
     <string name="desktop_mode_stream">Strömma</string>
     <string name="desktop_trackpad_subtitle">Använd din telefon som din datormus</string>
     <string name="desktop_stream_hint">Strömmen öppnas i helskärmsläge. Tryck på Tillbaka för att komma tillbaka hit.</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">Öppna %1$s</string>
     <string name="home_open_sensors_body">Varje live-avläsning från din dator</string>
     <string name="home_pc_online">Online</string>

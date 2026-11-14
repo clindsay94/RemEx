@@ -16,6 +16,25 @@ features and fixes, plus first-visit tips for the screens people tend to miss. (
 
 It also reorganises where things live on both apps, so each page is grouped by what you are doing. (RemEx-172ba)
 
+### Added (RemEx-xxz5f)
+
+**PC**
+- The PC can answer a paired phone's request for a small live picture of its screen (a "peek"), refreshed every
+  couple of seconds while the phone shows it. Nothing is captured while the PC is locked, while the display is off,
+  while any phone is streaming the screen, or for a minute after you press Stop for that phone.
+- While a phone is peeking, the tray icon shows a small grey dot in its top-right corner and the tooltip says so.
+  A real stream still shows the red dot, which wins over the grey one.
+
+**Phone**
+- Home's PC card and the Desktop tab now show a small live picture of your PC's screen, refreshed every couple of
+  seconds while you are looking at it and the app is open. Tap it to start streaming; the picture grows into the
+  stream screen and stays until the stream shows. A locked PC shows a lock instead. A PC too old to answer keeps
+  the old placeholder, and nothing is asked of it.
+
+**Protocol**
+- New `desktop_peek_request` / `desktop_peek_response` pair on `/ws`, and `HostCapabilities.supportsDesktopPeek`
+  (Windows only for now). No `protocolVersion` change. See `docs/API_CONTRACTS.md` §12.
+
 ### Fixed (RemEx-zd0cu)
 
 **PC**

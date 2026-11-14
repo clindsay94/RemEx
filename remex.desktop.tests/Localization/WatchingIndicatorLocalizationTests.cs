@@ -20,6 +20,7 @@ public class WatchingIndicatorLocalizationTests
         "Watching_PillSingle",
         "Watching_PillUnnamed",
         "Watching_PillMultiple",
+        DesktopViewing.PeekingKey,
         "Watching_Stop",
         "Watching_StopTooltip",
         "A11y_WatchingPill",

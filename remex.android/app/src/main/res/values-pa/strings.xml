@@ -1554,6 +1554,9 @@
     <string name="desktop_mode_stream">ਸਟ੍ਰੀਮ</string>
     <string name="desktop_trackpad_subtitle">ਆਪਣੇ ਫ਼ੋਨ ਨੂੰ ਆਪਣੇ PC ਦੇ ਮਾਊਸ ਵਜੋਂ ਵਰਤੋ</string>
     <string name="desktop_stream_hint">ਸਟ੍ਰੀਮ ਪੂਰੀ ਸਕ੍ਰੀਨ ਖੁੱਲ੍ਹਦੀ ਹੈ। ਇੱਥੇ ਵਾਪਸ ਆਉਣ ਲਈ \'ਬੈਕ\' ਦਬਾਓ।</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">%1$s ਖੋਲ੍ਹੋ</string>
     <string name="home_open_sensors_body">ਤੁਹਾਡੇ PC ਤੋਂ ਹਰ ਲਾਈਵ ਰੀਡਿੰਗ</string>
     <string name="home_pc_online">ਔਨਲਾਈਨ</string>

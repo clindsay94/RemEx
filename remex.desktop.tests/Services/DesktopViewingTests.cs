@@ -30,6 +30,42 @@ public class DesktopViewingTests
         Assert.Equal(argument, line!.Value.Argument);
     }
 
+    // ── Tray indicator (RemEx-xxz5f) ────────────────────────────────────────
+
+    [Theory]
+    [InlineData(false, false, TrayIndicator.Idle)]
+    [InlineData(false, true, TrayIndicator.Peeking)]
+    [InlineData(true, false, TrayIndicator.Viewing)]
+    [InlineData(true, true, TrayIndicator.Viewing)]
+    public void TheTrayShowsViewingOverPeekingOverIdle(bool viewing, bool peeking, TrayIndicator expected) =>
+        Assert.Equal(expected, DesktopViewing.ChooseTrayIndicator(viewing, peeking));
+
+    [Fact]
+    public void EachIndicatorHasItsOwnIcon()
+    {
+        var uris = Enum.GetValues<TrayIndicator>().Select(DesktopViewing.TrayIconUri).ToList();
+
+        Assert.Equal(uris.Count, uris.Distinct(StringComparer.Ordinal).Count());
+        Assert.Equal("avares://Remex.Desktop/Assets/icon-peeking.png", DesktopViewing.TrayIconUri(TrayIndicator.Peeking));
+        Assert.Equal("avares://Remex.Desktop/Assets/icon-viewing.png", DesktopViewing.TrayIconUri(TrayIndicator.Viewing));
+        Assert.Equal("avares://Remex.Desktop/Assets/icon.png", DesktopViewing.TrayIconUri(TrayIndicator.Idle));
+    }
+
+    [Fact]
+    public void ThePeekingIconShipsAsAnAsset() =>
+        Assert.True(System.IO.File.Exists(System.IO.Path.Combine(RepoRoot(), "remex.desktop", "Assets", "icon-peeking.png")));
+
+    private static string RepoRoot([System.Runtime.CompilerServices.CallerFilePath] string thisFile = "") =>
+        System.IO.Path.GetFullPath(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(thisFile)!, "..", ".."));
+
+    [Fact]
+    public void TheTooltipCarriesOneStatusLine_ViewingFirst()
+    {
+        Assert.Equal("Viewing\nRemEx", TrayTooltip.WithViewing("RemEx", "Viewing", "Peeking"));
+        Assert.Equal("Peeking\nRemEx", TrayTooltip.WithViewing("RemEx", "", "Peeking"));
+        Assert.Equal("RemEx", TrayTooltip.WithViewing("RemEx", "", ""));
+    }
+
     // ── Describe ────────────────────────────────────────────────────────────
 
     [Fact]

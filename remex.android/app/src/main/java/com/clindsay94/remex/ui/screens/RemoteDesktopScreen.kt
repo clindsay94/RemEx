@@ -83,6 +83,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.clindsay94.remex.ui.components.RemexFlexibleTopBar
 import com.clindsay94.remex.ui.components.RemexTooltip
 import com.clindsay94.remex.ui.theme.RemExTheme
+import com.clindsay94.remex.ui.theme.DESKTOP_PEEK_CONTAINER_KEY
+import com.clindsay94.remex.ui.theme.rememberContainerTransformModifier
+import com.clindsay94.remex.RemexClientManager
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -236,6 +240,18 @@ internal fun showsStreamContent(
     isStreaming: Boolean,
     hasError: Boolean
 ): Boolean = (isH264 || hasFrame) && (isStreaming || !hasError)
+
+/**
+ * Whether the live peek's poster still stands in for the stream (RemEx-xxz5f): until the stream
+ * content shows, an error arrives, or the open-start gave up without asking for a stream (a PC that
+ * cannot stream), which would otherwise leave the poster over the idle panel and its Start.
+ */
+internal fun keepsPeekPoster(
+    showsStream: Boolean,
+    hasError: Boolean,
+    openStartConsumed: Boolean,
+    streamRequested: Boolean
+): Boolean = !showsStream && !hasError && (!openStartConsumed || streamRequested)
 
 /** How long an open-and-start waits for the host to say it can stream (RemEx-wqo7a.2). */
 private const val OPEN_START_CAPABILITY_WAIT_MS = 3_000L
@@ -443,6 +459,26 @@ fun RemoteDesktopScreen(
                 }
         }
 
+        // The live peek's last picture stands in, and is the far end of the peek's container
+        // transform, until the stream itself shows; it never comes back once gone (RemEx-xxz5f).
+        val peekPosterSource = remember { RemexClientManager.lastDesktopPeekImage.value }
+        val posterWanted =
+                keepsPeekPoster(
+                        showsStream =
+                                showsStreamContent(
+                                        isH264 = activeCodec == "H264",
+                                        hasFrame = currentBitmap?.isRecycled == false,
+                                        isStreaming = isStreaming,
+                                        hasError = desktopError != null
+                                ),
+                        hasError = desktopError != null,
+                        openStartConsumed = openStartConsumed,
+                        streamRequested = streamRequested
+                )
+        var peekPosterDropped by remember { mutableStateOf(false) }
+        LaunchedEffect(posterWanted) { if (!posterWanted) peekPosterDropped = true }
+        val peekPoster = peekPosterSource?.takeIf { posterWanted && !peekPosterDropped }
+
         val uiState =
                 RemoteDesktopUiState(
                         isStreaming = isStreaming,
@@ -533,7 +569,8 @@ fun RemoteDesktopScreen(
                 onActiveH264DecoderChange = { decoder -> viewModel.activeH264Decoder = decoder },
                 onH264DecoderReleased = { decoder -> viewModel.onH264DecoderReleased(decoder) },
                 onH264DecoderInitFailed = { viewModel.onH264DecoderInitFailed() },
-                onH264KeyframeNeeded = { viewModel.requestKeyframe() }
+                onH264KeyframeNeeded = { viewModel.requestKeyframe() },
+                peekPoster = peekPoster
         )
 }
 
@@ -609,7 +646,9 @@ fun RemoteDesktopScreenContent(
         onActiveH264DecoderChange: (H264StreamDecoder?) -> Unit = {},
         onH264DecoderReleased: (H264StreamDecoder) -> Unit = {},
         onH264DecoderInitFailed: () -> Unit = {},
-        onH264KeyframeNeeded: () -> Unit = {}
+        onH264KeyframeNeeded: () -> Unit = {},
+        /** The live peek's picture, drawn beside (never around) the video until it shows (RemEx-xxz5f). */
+        peekPoster: android.graphics.Bitmap? = null
 ) {
         val activity = LocalActivity.current
         val scope = rememberCoroutineScope()
@@ -2680,6 +2719,27 @@ fun RemoteDesktopScreenContent(
                                                         }
                                                 }
                                         }
+                                }
+
+                                // A SIBLING of the AndroidView, never its ancestor, and the only
+                                // thing the peek's container transform moves: the SurfaceView is
+                                // never scaled (docs/REGRESSION-GUARDS.md).
+                                if (peekPoster != null) {
+                                        val posterImage = remember(peekPoster) { peekPoster.asImageBitmap() }
+                                        Image(
+                                                bitmap = posterImage,
+                                                contentDescription = null,
+                                                contentScale = ContentScale.Fit,
+                                                modifier =
+                                                        Modifier.fillMaxSize()
+                                                                .then(
+                                                                        rememberContainerTransformModifier(
+                                                                                DESKTOP_PEEK_CONTAINER_KEY,
+                                                                                RectangleShape
+                                                                        )
+                                                                )
+                                                                .background(Color.Black)
+                                        )
                                 }
 
                                 // M3: AssistChip with AnimatedVisibility replaces raw Surface+Text

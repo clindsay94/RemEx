@@ -1554,6 +1554,9 @@
     <string name="desktop_mode_stream">स्ट्रीम</string>
     <string name="desktop_trackpad_subtitle">तुमच्या फोनचा वापर तुमच्या PC च्या माऊसप्रमाणे करा</string>
     <string name="desktop_stream_hint">स्ट्रीम पूर्ण स्क्रीनवर उघडते. येथे परत येण्यासाठी बॅक दाबा.</string>
+    <string name="desktop_peek_cd">Live picture of your PC\'s screen. Tap to start streaming.</string>
+    <string name="desktop_peek_locked">Your PC is locked</string>
+    <string name="desktop_peek_unavailable">No picture from your PC right now</string>
     <string name="home_open_sensors_title">%1$s उघडा</string>
     <string name="home_open_sensors_body">तुमच्या PC कडून प्रत्येक थेट वाचन</string>
     <string name="home_pc_online">ऑनलाइन</string>

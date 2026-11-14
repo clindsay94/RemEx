@@ -144,6 +144,9 @@ public static class MessageAudience
         // that is sent and never delivered looks, from the phone, exactly like a host that has no
         // cover for the track.
         [MessageTypes.MediaArtwork] = ClientSurface.AndroidControl,
+        // The phone only (RemEx-xxz5f): the host refuses a peek from loopback. Unprefixed, so its
+        // own route line in OnNativeMessageReceived is what this entry protects.
+        [MessageTypes.DesktopPeekResponse] = ClientSurface.AndroidControl,
         // The phone only (RemEx-xx6xf). The PC's own UI is in the same process as the sampler and
         // would read it by reference if it ever wanted it, so sending it over loopback would be the
         // round trip RemEx-ite8 removed for telemetry — and PingPongHandler does not start this

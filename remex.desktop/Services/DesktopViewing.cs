@@ -6,6 +6,19 @@ using Remex.Core.Models;
 
 namespace Remex.Desktop.Services;
 
+/// <summary>What the tray icon shows about this screen (RemEx-xxz5f).</summary>
+public enum TrayIndicator
+{
+    /// <summary>Nobody is looking.</summary>
+    Idle,
+
+    /// <summary>A phone is glancing at the screen through a live peek: a quiet dot.</summary>
+    Peeking,
+
+    /// <summary>A phone is streaming the screen: the full viewing icon.</summary>
+    Viewing,
+}
+
 /// <summary>
 /// The rules behind the PC's "a phone is viewing this screen" indicator, kept pure so they can be
 /// tested without a window (RemEx-vvzv5). <c>DesktopViewerMonitor</c> and <c>WatchingPillPresenter</c>
@@ -13,6 +26,23 @@ namespace Remex.Desktop.Services;
 /// </summary>
 public static class DesktopViewing
 {
+    /// <summary>The localization key for the tray's peeking line (RemEx-xxz5f).</summary>
+    public const string PeekingKey = "Watching_TrayPeeking";
+
+    /// <summary>A real stream always wins over a peek; the dot is only for a peek on its own.</summary>
+    public static TrayIndicator ChooseTrayIndicator(bool anyoneViewing, bool anyonePeeking) =>
+        anyoneViewing ? TrayIndicator.Viewing
+        : anyonePeeking ? TrayIndicator.Peeking
+        : TrayIndicator.Idle;
+
+    /// <summary>The tray icon asset for <paramref name="indicator"/>.</summary>
+    public static string TrayIconUri(TrayIndicator indicator) => indicator switch
+    {
+        TrayIndicator.Viewing => "avares://Remex.Desktop/Assets/icon-viewing.png",
+        TrayIndicator.Peeking => "avares://Remex.Desktop/Assets/icon-peeking.png",
+        _ => "avares://Remex.Desktop/Assets/icon.png",
+    };
+
     /// <summary>
     /// The localization key and its argument for the line every surface shows, or null when nobody is
     /// viewing.

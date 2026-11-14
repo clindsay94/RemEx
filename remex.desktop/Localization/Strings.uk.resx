@@ -4605,6 +4605,9 @@ Windows: RemEx потрібні права адміністратора, бо ц
   <data name="Watching_PillUnnamed" xml:space="preserve">
     <value>Спарений телефон переглядає цей екран</value>
   </data>
+  <data name="Watching_TrayPeeking" xml:space="preserve">
+    <value>Спарений телефон поглядає на цей екран</value>
+  </data>
   <data name="Watching_PillMultiple" xml:space="preserve">
     <value>Кількість телефонів, що переглядають цей екран: {0}</value>
   </data>

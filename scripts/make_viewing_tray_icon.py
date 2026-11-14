@@ -1,8 +1,9 @@
-"""Builds remex.desktop/Assets/icon-viewing.png, the tray icon shown while a phone views the screen.
+"""Builds remex.desktop/Assets/icon-viewing.png, the tray icon shown while a phone views the screen,
+and icon-peeking.png, the quieter one shown while a phone only peeks at it.
 
 RemEx-vvzv5. It is icon.png with a filled red dot in the bottom-right corner inside a white ring,
 so it reads at 16 px on both light and dark taskbars. The bottom-right corner is this badge's; the
-other corners stay free for later, quieter badges.
+other corners stay free for later, quieter badges. RemEx-xxz5f took the top-right for the peek dot.
 
 Standard library only (zlib + struct), so it runs the same on Windows and CachyOS:
     uv run python scripts/make_viewing_tray_icon.py
@@ -24,6 +25,12 @@ RING_RGB = (0xFF, 0xFF, 0xFF)
 DOT_DIAMETER = 0.46   # of the icon's width, ring included
 RING_WIDTH = 0.07     # of the icon's width
 SUPERSAMPLE = 4
+
+# A live peek (RemEx-xxz5f) is a glance, not a stream: smaller, muted, top-right.
+PEEK_TARGET = REPO / "remex.desktop" / "Assets" / "icon-peeking.png"
+PEEK_DOT_RGB = (0x8A, 0x94, 0xA6)
+PEEK_DOT_DIAMETER = 0.34
+PEEK_RING_WIDTH = 0.06
 
 
 def read_png(path: Path) -> tuple[int, int, list[bytearray]]:
@@ -113,12 +120,12 @@ def blend(dst: bytearray, x: int, rgb: tuple[int, int, int], alpha: float) -> No
     dst[i + 3] = round(out_a * 255)
 
 
-def main() -> int:
-    width, height, rows = read_png(SOURCE)
+def badge(width: int, height: int, rows: list[bytearray], *, top: bool, diameter: float,
+          ring_width: float, dot_rgb: tuple[int, int, int]) -> None:
     size = min(width, height)
-    outer = size * DOT_DIAMETER / 2
-    inner = outer - size * RING_WIDTH
-    cx, cy = width - outer, height - outer
+    outer = size * diameter / 2
+    inner = outer - size * ring_width
+    cx, cy = width - outer, (outer if top else height - outer)
     for y in range(height):
         for x in range(width):
             ring = dot = 0
@@ -133,9 +140,20 @@ def main() -> int:
                         ring += 1
             samples = SUPERSAMPLE * SUPERSAMPLE
             blend(rows[y], x, RING_RGB, (ring + dot) / samples)
-            blend(rows[y], x, DOT_RGB, dot / samples)
+            blend(rows[y], x, dot_rgb, dot / samples)
+
+
+def main() -> int:
+    width, height, rows = read_png(SOURCE)
+    badge(width, height, rows, top=False, diameter=DOT_DIAMETER, ring_width=RING_WIDTH, dot_rgb=DOT_RGB)
     write_png(TARGET, width, height, rows)
-    print(f"Wrote {TARGET.relative_to(REPO)} ({width}x{height}). Commit it alongside icon.png.")
+    print(f"Wrote {TARGET.relative_to(REPO)} ({width}x{height}).")
+
+    width, height, rows = read_png(SOURCE)
+    badge(width, height, rows, top=True, diameter=PEEK_DOT_DIAMETER, ring_width=PEEK_RING_WIDTH,
+          dot_rgb=PEEK_DOT_RGB)
+    write_png(PEEK_TARGET, width, height, rows)
+    print(f"Wrote {PEEK_TARGET.relative_to(REPO)} ({width}x{height}). Commit both alongside icon.png.")
     return 0
 
 

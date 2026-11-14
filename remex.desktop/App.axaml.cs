@@ -34,7 +34,7 @@ public partial class App : Application
     /// <summary>The tooltip before the viewing line is put in front of it; both writers set this.</summary>
     private string _trayTooltipBase = string.Empty;
     private WatchingPillPresenter? _watchingPillPresenter;
-    private bool? _trayIconShowsViewing;
+    private TrayIndicator? _trayIconIndicator;
     public static IServiceProvider Services { get; private set; } = null!;
     public static bool IsShuttingDown { get; set; }
 
@@ -745,7 +745,8 @@ public partial class App : Application
     private void ApplyTrayTooltip()
     {
         if (TrayIcon.GetIcons(this)?.FirstOrDefault() is { } icon)
-            icon.ToolTipText = TrayTooltip.WithViewing(_trayTooltipBase, DesktopViewerMonitor.Instance.ViewingText);
+            icon.ToolTipText = TrayTooltip.WithViewing(
+                _trayTooltipBase, DesktopViewerMonitor.Instance.ViewingText, DesktopViewerMonitor.Instance.PeekingText);
     }
 
     // ═══════════════ Screen viewing (RemEx-vvzv5) ═══════════════
@@ -763,7 +764,8 @@ public partial class App : Application
         var monitor = DesktopViewerMonitor.Instance;
         monitor.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(DesktopViewerMonitor.ViewingText) or nameof(DesktopViewerMonitor.IsAnyoneViewing))
+            if (e.PropertyName is nameof(DesktopViewerMonitor.ViewingText) or nameof(DesktopViewerMonitor.IsAnyoneViewing)
+                or nameof(DesktopViewerMonitor.PeekingText) or nameof(DesktopViewerMonitor.IsAnyonePeeking))
                 SyncDesktopViewingTray();
         };
         monitor.Attach();
@@ -793,18 +795,16 @@ public partial class App : Application
         ApplyTrayTooltip();
         SyncStopViewingItem();
 
-        var viewing = DesktopViewerMonitor.Instance.IsAnyoneViewing;
-        if (_trayIconShowsViewing == viewing) return;
+        var monitor = DesktopViewerMonitor.Instance;
+        var indicator = DesktopViewing.ChooseTrayIndicator(monitor.IsAnyoneViewing, monitor.IsAnyonePeeking);
+        if (_trayIconIndicator == indicator) return;
         if (TrayIcon.GetIcons(this)?.FirstOrDefault() is not { } icon) return;
 
         try
         {
-            var uri = new Uri(viewing
-                ? "avares://Remex.Desktop/Assets/icon-viewing.png"
-                : "avares://Remex.Desktop/Assets/icon.png");
-            using var stream = Avalonia.Platform.AssetLoader.Open(uri);
+            using var stream = Avalonia.Platform.AssetLoader.Open(new Uri(DesktopViewing.TrayIconUri(indicator)));
             icon.Icon = new WindowIcon(stream);
-            _trayIconShowsViewing = viewing;
+            _trayIconIndicator = indicator;
         }
         catch (Exception ex)
         {
