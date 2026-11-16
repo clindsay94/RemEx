@@ -38,7 +38,7 @@ public class WatchingBorderPearlTests
         foreach (var colour in pearl)
         {
             var hct = Hct.FromInt((uint)colour);
-            hct.Tone.Should().BeInRange(76, 92, "pearl is light");
+            hct.Tone.Should().BeInRange(70, 86, "pearl is light");
             hct.Chroma.Should().BeLessThanOrEqualTo(WatchingBorderPearl.AccentChromaMax + 1, "pearl is soft, not neon");
         }
 

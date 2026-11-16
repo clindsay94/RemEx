@@ -35,9 +35,28 @@ public sealed class WatchingBorderRenderer
     /// <summary>How far the Aura bloom reaches at its peak, as a fraction of the monitor's shorter side.</summary>
     public const float PeakBloomFraction = 0.11f;
 
-    /// <summary>The widest a resting frame can paint, in logical units from the monitor edge.</summary>
+    /// <summary>The widest the line and its glow can paint, in logical units from the monitor edge.</summary>
     public static float BandLogical(WatchingBorderStyle style) =>
         InsetLogical + RadiusLogical + (style == WatchingBorderStyle.Glow ? GlowGlowLogical : AuraGlowLogical) + 2f;
+
+    /// <summary>
+    /// The furthest the Aura's bloom can paint in from the edge of a monitor whose shorter side is
+    /// <paramref name="shorterSide"/>, at <paramref name="bloom"/> (0..1 of its peak). The largest blob sets it:
+    /// its centre sits a fifth of its radius inside the edge.
+    /// </summary>
+    public static float BloomReach(float shorterSide, float bloom) =>
+        PeakBloomFraction * shorterSide * bloom * WatchingBorderScene.BlobMaxRadius * 1.2f;
+
+    // Aura's holographic layers. The two gradients go round a different number of times so their bands
+    // drift in and out of step.
+    private const int SweepTurns = 2;
+    private const int SheenTurns = 3;
+    private const float SheenMix = 0.8f;
+    private const float HaloLeadDegrees = 20f;
+    private const float FoilPeriod = 0.7f;
+    private const float FoilAngleDegrees = 35f;
+    private const float FoilGlow = 0.25f;
+    private const float FoilCore = 0.4f;
 
     private const int SweepSteps = 720;
     private const int FalloffLength = 128;
@@ -48,6 +67,7 @@ public sealed class WatchingBorderRenderer
     private readonly SKSamplingOptions _sampling = new(SKFilterMode.Linear, SKMipmapMode.None);
     private readonly SKShader?[] _sweep = new SKShader?[SweepSteps];
     private readonly SKShader?[] _sheen = new SKShader?[SweepSteps];
+    private readonly SKShader?[] _foil = new SKShader?[SweepSteps];
     private SKColor[] _pearl = [];
 
     private int _width;
@@ -103,18 +123,32 @@ public sealed class WatchingBorderRenderer
         }
 
         var aura = _style == WatchingBorderStyle.Aura;
-        _paint.Shader = aura ? Sweep(frame.GradientDegrees) : _linear;
-        if (glow > 0) NinePatch(canvas, _glowTile!, glow);
-        if (core > 0) NinePatch(canvas, _coreTile!, core);
-
-        // Pearl's shimmer: a faint second gradient turning the other way, screened over the first.
         if (aura)
         {
+            // The halo runs a little ahead of the line, so the line has a fringe of its neighbour's colour.
+            _paint.Shader = Sweep(frame.GradientDegrees + HaloLeadDegrees);
+            if (glow > 0) NinePatch(canvas, _glowTile!, glow);
+            _paint.Shader = Sweep(frame.GradientDegrees);
+            if (core > 0) NinePatch(canvas, _coreTile!, core);
+
+            // Holographic: a second gradient with a different number of bands turns the other way over the
+            // first, so the colours run into each other and never repeat the same pairing in one place.
             _paint.Shader = Sheen(frame.GradientDegrees);
+            if (glow > 0) NinePatch(canvas, _glowTile!, glow * SheenMix);
+            if (core > 0) NinePatch(canvas, _coreTile!, core * SheenMix);
+
+            // Then pale streaks of light slide diagonally across both.
+            _paint.Shader = Foil(frame.GradientDegrees);
             _paint.BlendMode = SKBlendMode.Screen;
-            if (glow > 0) NinePatch(canvas, _glowTile!, glow * 0.35f);
-            if (core > 0) NinePatch(canvas, _coreTile!, core * 0.3f);
+            if (glow > 0) NinePatch(canvas, _glowTile!, glow * FoilGlow);
+            if (core > 0) NinePatch(canvas, _coreTile!, core * FoilCore);
             _paint.BlendMode = SKBlendMode.SrcOver;
+        }
+        else
+        {
+            _paint.Shader = _linear;
+            if (glow > 0) NinePatch(canvas, _glowTile!, glow);
+            if (core > 0) NinePatch(canvas, _coreTile!, core);
         }
 
         _paint.Shader = null;
@@ -184,11 +218,13 @@ public sealed class WatchingBorderRenderer
         var alpha = frame.BloomAlpha * frame.Presence;
 
         _paint.Shader = Sweep(frame.GradientDegrees);
-        _paint.Color = SKColors.White.WithAlpha(ToByte(alpha * 0.55f));
-        canvas.DrawImage(_falloffTop!, new SKRect(0, 0, w, reach), _sampling, _paint);
-        canvas.DrawImage(_falloffBottom!, new SKRect(0, h - reach, w, h), _sampling, _paint);
-        canvas.DrawImage(_falloffLeft!, new SKRect(0, 0, reach, h), _sampling, _paint);
-        canvas.DrawImage(_falloffRight!, new SKRect(w - reach, 0, w, h), _sampling, _paint);
+        Falloffs(canvas, reach, alpha * 0.55f);
+        _paint.Shader = Sheen(frame.GradientDegrees);
+        Falloffs(canvas, reach, alpha * 0.55f * SheenMix);
+        _paint.Shader = Foil(frame.GradientDegrees);
+        _paint.BlendMode = SKBlendMode.Screen;
+        Falloffs(canvas, reach, alpha * FoilGlow);
+        _paint.BlendMode = SKBlendMode.SrcOver;
         _paint.Shader = null;
 
         foreach (ref readonly var blob in scene.Blobs.AsSpan())
@@ -204,6 +240,16 @@ public sealed class WatchingBorderRenderer
             _paint.Color = colour.WithAlpha(ToByte(alpha * blob.Alpha * pulse));
             canvas.DrawImage(_blob!, new SKRect(cx - radius, cy - radius, cx + radius, cy + radius), _sampling, _paint);
         }
+    }
+
+    private void Falloffs(SKCanvas canvas, float reach, float alpha)
+    {
+        float w = _width, h = _height;
+        _paint.Color = SKColors.White.WithAlpha(ToByte(alpha));
+        canvas.DrawImage(_falloffTop!, new SKRect(0, 0, w, reach), _sampling, _paint);
+        canvas.DrawImage(_falloffBottom!, new SKRect(0, h - reach, w, h), _sampling, _paint);
+        canvas.DrawImage(_falloffLeft!, new SKRect(0, 0, reach, h), _sampling, _paint);
+        canvas.DrawImage(_falloffRight!, new SKRect(w - reach, 0, w, h), _sampling, _paint);
     }
 
     private void DrawIntroMotes(SKCanvas canvas, in WatchingBorderFrame frame, float t, WatchingBorderScene scene)
@@ -278,14 +324,21 @@ public sealed class WatchingBorderRenderer
     private SKShader Sweep(float degrees)
     {
         var index = StepOf(degrees);
-        return _sweep[index] ??= CreateSweep(index * (360f / SweepSteps), reversed: false);
+        return _sweep[index] ??= CreateSweep(index * (360f / SweepSteps), reversed: false, SweepTurns);
     }
 
-    // Turns the other way, a little faster, so the two layers slide against each other.
+    // Turns the other way at twice the speed. The multipliers here and in Foil are whole numbers because
+    // the timeline's angle wraps at 360: a fractional one would jump on every wrap.
     private SKShader Sheen(float degrees)
     {
-        var index = StepOf(360f - (degrees * 1.6f % 360f));
-        return _sheen[index] ??= CreateSweep(index * (360f / SweepSteps), reversed: true);
+        var index = StepOf(-degrees * 2f);
+        return _sheen[index] ??= CreateSweep(index * (360f / SweepSteps), reversed: true, SheenTurns);
+    }
+
+    private SKShader Foil(float degrees)
+    {
+        var index = StepOf(degrees * 2f);
+        return _foil[index] ??= CreateFoil(index / (float)SweepSteps);
     }
 
     private static int StepOf(float degrees)
@@ -294,21 +347,48 @@ public sealed class WatchingBorderRenderer
         return index < 0 ? index + SweepSteps : index;
     }
 
-    private SKShader CreateSweep(float degrees, bool reversed)
+    // The palette goes round `turns` times, so a stretch of edge shows several colours running into each other.
+    // The reversed one (the sheen) fades to clear between its colours: laid over the first it swaps colours
+    // in and out. Averaging two full gradients instead turns opposite hues grey.
+    private SKShader CreateSweep(float degrees, bool reversed, int turns)
     {
         var cx = _width / 2f;
         var cy = _height / 2f;
-        var colours = new SKColor[_pearl.Length + 1];
-        var stops = new float[_pearl.Length + 1];
-        for (var i = 0; i <= _pearl.Length; i++)
+        var bands = _pearl.Length * turns;
+        var count = reversed ? bands * 2 : bands;
+        var colours = new SKColor[count + 1];
+        var stops = new float[count + 1];
+        for (var i = 0; i <= count; i++)
         {
-            var at = i % _pearl.Length;
-            colours[i] = _pearl[reversed ? (_pearl.Length - at) % _pearl.Length : at];
-            stops[i] = i / (float)_pearl.Length;
+            var at = (reversed ? i / 2 : i) % _pearl.Length;
+            var colour = _pearl[reversed ? (_pearl.Length - at) % _pearl.Length : at];
+            colours[i] = reversed && i % 2 == 0 ? colour.WithAlpha(0) : colour;
+            stops[i] = i / (float)count;
         }
 
         return SKShader.CreateSweepGradient(
             new SKPoint(cx, cy), colours, stops, SKMatrix.CreateRotationDegrees(degrees, cx, cy));
+    }
+
+    // Diagonal streaks of pale light with clear gaps between them, repeating every FoilPeriod of the shorter
+    // side. Neighbouring streaks take colours far apart on the wheel (every third), like foil tilting.
+    private SKShader CreateFoil(float phase)
+    {
+        var period = FoilPeriod * MathF.Min(_width, _height);
+        var (sin, cos) = MathF.SinCos(FoilAngleDegrees * MathF.PI / 180f);
+        var colours = new SKColor[(_pearl.Length * 2) + 1];
+        var stops = new float[colours.Length];
+        for (var i = 0; i < colours.Length; i++)
+        {
+            var glint = WatchingBorderPearl.Glint(_pearl[i / 2 * 3 % _pearl.Length]);
+            colours[i] = i % 2 == 1 ? glint : glint.WithAlpha(0);
+            stops[i] = i / (float)(colours.Length - 1);
+        }
+
+        var shift = phase * period;
+        return SKShader.CreateLinearGradient(
+            new SKPoint(0, 0), new SKPoint(cos * period, sin * period), colours, stops, SKShaderTileMode.Repeat,
+            SKMatrix.CreateTranslation(cos * shift, sin * shift));
     }
 
     private void EnsureAssets(int width, int height, float scale, WatchingBorderStyle style, WatchingBorderPalette palette)
@@ -359,6 +439,8 @@ public sealed class WatchingBorderRenderer
             _sweep[i] = null;
             _sheen[i]?.Dispose();
             _sheen[i] = null;
+            _foil[i]?.Dispose();
+            _foil[i] = null;
         }
 
         _coreTile?.Dispose();

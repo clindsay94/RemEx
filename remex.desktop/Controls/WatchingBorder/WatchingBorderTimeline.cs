@@ -59,6 +59,13 @@ public static class WatchingBorderTimeline
     public const double OutroSeconds = 0.3;
     public const double ReducedFadeSeconds = 0.2;
 
+    /// <summary>
+    /// How far the resting Aura swells on each breath, as a fraction of the intro's peak (Connor, 2026-11-15:
+    /// it should keep growing and shrinking while you are watched, but not as big as when it first appears).
+    /// </summary>
+    public const float AuraRestBloom = 0.65f;
+    public const float AuraRestBloomAlpha = 1f;
+
     public const float AuraBreathLow = 0.55f;
     public const float GlowBreathLow = 0.60f;
     public const float ReducedLineAlpha = 0.8f;
@@ -142,9 +149,14 @@ public static class WatchingBorderTimeline
                 degrees, Presence: 1);
         }
 
+        // The aura breathes out into the monitor as the line dims and gathers back as it brightens. It starts
+        // from nothing, where the settle left it.
+        var swell = (float)((1 - Math.Cos(2 * Math.PI * (t - settle) / BreathPeriodSeconds)) / 2);
         return new WatchingBorderFrame(
             WatchingBorderPhase.Resting,
-            Bloom: 0, BloomAlpha: 0, DotAlpha: 0,
+            Bloom: AuraRestBloom * swell,
+            BloomAlpha: AuraRestBloomAlpha * Smooth(0, 0.35, swell),
+            DotAlpha: 0,
             DrawOn: 1, LineAlpha: 1, GlowAlpha: 1,
             Breath: Breathe(t - settle, AuraBreathLow),
             MoteAlpha: 1,

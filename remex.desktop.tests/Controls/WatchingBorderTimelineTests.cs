@@ -31,16 +31,27 @@ public class WatchingBorderTimelineTests
     }
 
     [Fact]
-    public void Aura_BloomsIntoTheMonitorDuringTheIntro_AndKeepsOutOfItAtRest()
+    public void Aura_BloomsIntoTheMonitorDuringTheIntro_ThenBreathesSmallerAtRest()
     {
         At(1.6, WatchingBorderStyle.Aura).Bloom.Should().BeApproximately(1f, 0.001f, "the bloom peaks before the settle");
         At(1.6, WatchingBorderStyle.Aura).DotAlpha.Should().BeGreaterThan(0.9f);
 
-        foreach (var frame in Sample(3.2, 60, WatchingBorderStyle.Aura))
+        var rest = WatchingBorderTimeline.RestingStart(WatchingBorderStyle.Aura);
+        var resting = Sample(rest, 60, WatchingBorderStyle.Aura).ToList();
+        resting.Should().NotBeEmpty();
+        resting.Should().OnlyContain(f => f.DotAlpha == 0 && f.LineAlpha == 1);
+
+        var blooms = resting.Select(f => f.Bloom).ToList();
+        blooms.Min().Should().BeApproximately(0f, 0.001f, "it gathers all the way back to the line");
+        blooms.Max().Should().BeApproximately(WatchingBorderTimeline.AuraRestBloom, 0.001f);
+        WatchingBorderTimeline.AuraRestBloom.Should().BeInRange(0.3f, 0.8f, "smaller than when it first appears, but plainly growing");
+        resting.Should().OnlyContain(f => f.Bloom == 0 || f.BloomAlpha > 0, "a swell that is not painted is no swell");
+
+        At(rest, WatchingBorderStyle.Aura).Bloom.Should().BeApproximately(0f, 1e-4f, "the settle hands over at nothing");
+        for (var t = rest; t < rest + 20; t += 0.37)
         {
-            frame.Bloom.Should().Be(0);
-            frame.DotAlpha.Should().Be(0);
-            frame.LineAlpha.Should().Be(1);
+            At(t + WatchingBorderTimeline.BreathPeriodSeconds, WatchingBorderStyle.Aura).Bloom
+                .Should().BeApproximately(At(t, WatchingBorderStyle.Aura).Bloom, 1e-4f, "it swells once per breath");
         }
     }
 

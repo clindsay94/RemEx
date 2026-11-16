@@ -48,6 +48,9 @@ public sealed class WatchingBorderScene
     public const int FlareCount = 5;
     public const int LineMoteCount = 30;
 
+    /// <summary>The largest blob's radius, as a multiple of the bloom's reach.</summary>
+    public const float BlobMaxRadius = 1.8f;
+
     public const float MoteMinSize = 4f;
     public const float MoteMaxSize = 14f;
     public const float MinTwinklePeriod = 0.8f;
@@ -99,7 +102,7 @@ public sealed class WatchingBorderScene
             blobs[i] = new AuraBlob(
                 Perimeter: (i + rng.Next(-0.3f, 0.3f)) / BlobCount,
                 Speed: rng.Next(0.003f, 0.02f) * (rng.Next(0f, 1f) < 0.5f ? -1 : 1),
-                Radius: rng.Next(0.6f, 1.8f),
+                Radius: rng.Next(0.6f, BlobMaxRadius),
                 Colour: blobColours[i],
                 NextColour: blobColours[(i + 1) % BlobCount],
                 Alpha: rng.Next(0.4f, 0.65f),

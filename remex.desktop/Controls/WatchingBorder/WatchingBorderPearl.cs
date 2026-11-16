@@ -13,14 +13,18 @@ public static class WatchingBorderPearl
 {
     public const int Count = 7;
 
-    /// <summary>Tone (HCT lightness) of the pearl colours; the accent sits a little lower so it reads stronger.</summary>
-    public const double PearlTone = 88;
-    public const double AccentTone = 80;
+    /// <summary>
+    /// Tone (HCT lightness) of the pearl colours. Neighbours sit <see cref="PearlToneSwing"/> either side of it,
+    /// so the bands read as light and shade the way foil does. The accent sits lower so it reads stronger.
+    /// </summary>
+    public const double PearlTone = 80;
+    public const double PearlToneSwing = 4;
+    public const double AccentTone = 72;
 
     /// <summary>Chroma of the pearl colours, and the accent's floor and ceiling.</summary>
-    public const double PearlChroma = 24;
-    public const double AccentChromaMin = 34;
-    public const double AccentChromaMax = 48;
+    public const double PearlChroma = 48;
+    public const double AccentChromaMin = 54;
+    public const double AccentChromaMax = 66;
 
     /// <summary>Seven colours, the accent's hue first, then steps of 360 / 7 (about 51) degrees.</summary>
     public static SKColor[] FromAccent(SKColor accent)
@@ -29,13 +33,21 @@ public static class WatchingBorderPearl
         var colours = new SKColor[Count];
         var accentChroma = Math.Clamp(seed.Chroma, AccentChromaMin, AccentChromaMax);
         colours[0] = ToColour(Hct.From(seed.Hue, accentChroma, AccentTone));
+
+        // Some hues (rose, for one) cannot reach the asked-for chroma this light, so the rest step down
+        // to stay under what the accent actually got.
+        var pearlChroma = Math.Min(PearlChroma, Hct.FromInt((uint)colours[0]).Chroma - 4);
         for (var i = 1; i < Count; i++)
         {
             var hue = (seed.Hue + (i * 360.0 / Count)) % 360.0;
-            colours[i] = ToColour(Hct.From(hue, PearlChroma, PearlTone));
+            var tone = PearlTone + (i % 2 == 0 ? -PearlToneSwing : PearlToneSwing);
+            colours[i] = ToColour(Hct.From(hue, pearlChroma, tone));
         }
         return colours;
     }
+
+    /// <summary>The pale highlight a colour throws when the light catches it.</summary>
+    public static SKColor Glint(SKColor colour) => Mix(SKColors.White, colour, 0.6f);
 
     /// <summary>A straight mix of two colours, alpha left opaque.</summary>
     public static SKColor Mix(SKColor a, SKColor b, float amount)

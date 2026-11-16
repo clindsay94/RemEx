@@ -81,8 +81,16 @@ public sealed class WatchingBorderWindowRenderTests
         p.ColorAt(w - 1 - line, h / 2).A.Should().BeGreaterThan(60, "right edge");
 
         p.ColorAt(w / 2, h / 2).A.Should().Be(0, "the centre of the monitor is never drawn at rest");
-        MaxAlphaDeeperThan(p, WatchingBorderRenderer.BandLogical(style)).Should().Be(0,
-            "a resting frame touches only the perimeter band");
+
+        // Glow stays in its band. Aura breathes a little way in, but never as far as its intro.
+        var deepest = WatchingBorderRenderer.BandLogical(style);
+        if (style == WatchingBorderStyle.Aura)
+        {
+            deepest = Math.Max(deepest, WatchingBorderRenderer.BloomReach(Math.Min(w, h), WatchingBorderTimeline.AuraRestBloom));
+            deepest.Should().BeLessThan(Math.Min(w, h) / 2f, "or the check below could not fail");
+        }
+
+        MaxAlphaDeeperThan(p, deepest).Should().Be(0, "a resting frame touches only the perimeter");
 
         window.Dismiss(immediate: true);
     }
