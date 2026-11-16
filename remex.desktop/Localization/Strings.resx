@@ -4667,4 +4667,37 @@ To stop routines from starting on their own, click Pause all on the Routines pag
   <data name="Watching_BorderNoticeBody" xml:space="preserve">
     <value>RemEx now shows a glowing border while a phone is viewing this screen. For a lighter version, open Personalize, then Layout, and pick Glow.</value>
   </data>
+  <data name="PresenceMoment_ArrivalTitle" xml:space="preserve">
+    <value>Welcome back</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessage" xml:space="preserve">
+    <value>{0} is connected to this PC again.</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessageGeneric" xml:space="preserve">
+    <value>Your phone is connected to this PC again.</value>
+  </data>
+  <data name="PresenceMoment_DepartureTitle" xml:space="preserve">
+    <value>Your phone has left</value>
+  </data>
+  <data name="PresenceMoment_DepartureMessage" xml:space="preserve">
+    <value>No phone has been connected for a minute. Do you want to lock this PC?</value>
+  </data>
+  <data name="PresenceMoment_LockAction" xml:space="preserve">
+    <value>Lock PC</value>
+  </data>
+  <data name="PresenceMoment_RoutineAction" xml:space="preserve">
+    <value>Open routines</value>
+  </data>
+  <data name="Settings_ArrivalMoments" xml:space="preserve">
+    <value>Say hello when my phone comes back</value>
+  </data>
+  <data name="Settings_ArrivalMomentsHint" xml:space="preserve">
+    <value>Shows a short note when your phone reconnects after being away for 10 minutes or more.</value>
+  </data>
+  <data name="Settings_DepartureLockToast" xml:space="preserve">
+    <value>Offer to lock the PC when my phone leaves</value>
+  </data>
+  <data name="Settings_DepartureLockToastHint" xml:space="preserve">
+    <value>A minute after your last phone disconnects, shows a note with a Lock button. It never locks the PC on its own.</value>
+  </data>
 </root>

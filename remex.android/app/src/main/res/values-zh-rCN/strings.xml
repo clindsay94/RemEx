@@ -1647,6 +1647,8 @@
     <string name="settings_tab_notifications">通知</string>
     <string name="settings_pc_alerts_title">来自电脑的警报</string>
     <string name="settings_pc_alerts_desc">将您电脑的传感器警报作为通知显示在此手机上。警报仅在此手机连接到您的电脑时才会送达。</string>
+    <string name="settings_arrival_moments_title">Say hello when your PC is back</string>
+    <string name="settings_arrival_moments_desc">When your PC connects again after 10 minutes or more away, the PC card on Home gives a short glow and this phone gives a small buzz.</string>
     <string name="sensor_alert_me">提醒我……</string>
     <string name="sensor_alert_sheet_title">通知我有关 %1$s 的信息</string>
     <string name="sensor_alert_now">现在：%1$s</string>

@@ -4661,4 +4661,37 @@ Pour empêcher les routines de démarrer seules, cliquez sur Tout mettre en paus
   <data name="Watching_BorderNoticeBody" xml:space="preserve">
     <value>RemEx affiche désormais une bordure lumineuse pendant qu’un téléphone regarde cet écran. Pour une version plus légère, ouvrez Personnaliser, puis Mise en page, et choisissez Lueur.</value>
   </data>
+  <data name="PresenceMoment_ArrivalTitle" xml:space="preserve">
+    <value>Bon retour</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessage" xml:space="preserve">
+    <value>{0} est de nouveau connecté à ce PC.</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessageGeneric" xml:space="preserve">
+    <value>Votre téléphone est de nouveau connecté à ce PC.</value>
+  </data>
+  <data name="PresenceMoment_DepartureTitle" xml:space="preserve">
+    <value>Votre téléphone est parti</value>
+  </data>
+  <data name="PresenceMoment_DepartureMessage" xml:space="preserve">
+    <value>Aucun téléphone n’est connecté depuis une minute. Voulez-vous verrouiller ce PC ?</value>
+  </data>
+  <data name="PresenceMoment_LockAction" xml:space="preserve">
+    <value>Verrouiller le PC</value>
+  </data>
+  <data name="PresenceMoment_RoutineAction" xml:space="preserve">
+    <value>Ouvrir les routines</value>
+  </data>
+  <data name="Settings_ArrivalMoments" xml:space="preserve">
+    <value>Dire bonjour quand mon téléphone revient</value>
+  </data>
+  <data name="Settings_ArrivalMomentsHint" xml:space="preserve">
+    <value>Affiche un court message quand votre téléphone se reconnecte après au moins 10 minutes d’absence.</value>
+  </data>
+  <data name="Settings_DepartureLockToast" xml:space="preserve">
+    <value>Proposer de verrouiller le PC quand mon téléphone part</value>
+  </data>
+  <data name="Settings_DepartureLockToastHint" xml:space="preserve">
+    <value>Une minute après la déconnexion de votre dernier téléphone, affiche un message avec un bouton Verrouiller. Le PC ne se verrouille jamais tout seul.</value>
+  </data>
 </root>

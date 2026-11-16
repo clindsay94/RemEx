@@ -60,6 +60,9 @@ enum class RemexHapticEvent {
 
     /** Pull-to-refresh passed its threshold. */
     Refresh,
+
+    /** The PC came back after a long time away; Home's PC card plays it once (RemEx-d1od5). */
+    PcArrived,
 }
 
 /** The haptic map, and the pure decisions about when an event fires. Plain JVM, so it is unit-tested. */
@@ -84,6 +87,7 @@ object RemexHaptics {
             RemexHapticEvent.Reject -> HapticFeedbackType.Reject
             RemexHapticEvent.LongPress -> HapticFeedbackType.LongPress
             RemexHapticEvent.Refresh -> HapticFeedbackType.GestureThresholdActivate
+            RemexHapticEvent.PcArrived -> HapticFeedbackType.Confirm
         }
 
     /** The event for a toggle that is now [on]. */

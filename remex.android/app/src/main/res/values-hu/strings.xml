@@ -1660,6 +1660,8 @@
     <string name="settings_tab_notifications">Értesítések</string>
     <string name="settings_pc_alerts_title">Riasztások a számítógépről</string>
     <string name="settings_pc_alerts_desc">A számítógép érzékelőinek riasztásait értesítésként jelenítse meg ezen a telefonon. A riasztások csak akkor érkeznek meg, ha a telefon csatlakoztatva van a számítógéphez.</string>
+    <string name="settings_arrival_moments_title">Say hello when your PC is back</string>
+    <string name="settings_arrival_moments_desc">When your PC connects again after 10 minutes or more away, the PC card on Home gives a short glow and this phone gives a small buzz.</string>
     <string name="sensor_alert_me">Értesítsen…</string>
     <string name="sensor_alert_sheet_title">Értesítsen a következőkről: %1$s</string>
     <string name="sensor_alert_now">Most: %1$s</string>

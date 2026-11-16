@@ -198,6 +198,8 @@ class SettingsManager(val context: Context) {
                 // "Alerts from your PC" (RemEx-pp4cm.12): whether the PC's sensor alerts show as notifications.
                 // On unless switched off. Not exported: it is how this phone behaves, not a layout to carry over.
                 val PC_ALERTS_ENABLED_KEY = booleanPreferencesKey("pc_alerts_enabled")
+                // Home's "your PC is back" pulse and buzz (RemEx-d1od5). On unless switched off; this phone only, not synced.
+                val ARRIVAL_MOMENTS_ENABLED_KEY = booleanPreferencesKey("arrival_moments_enabled")
 
                 /** Sensors grid column count: 0 = Auto, else 2, 3 or 4 (RemEx-pp4cm.16). */
                 val SENSOR_GRID_COLUMNS_KEY = intPreferencesKey("sensor_grid_columns")
@@ -396,6 +398,16 @@ class SettingsManager(val context: Context) {
 
         suspend fun setPcAlertsEnabled(enabled: Boolean) {
                 context.dataStore.edit { it[PC_ALERTS_ENABLED_KEY] = enabled }
+        }
+
+        /** Whether Home pulses the PC card and buzzes when the PC comes back after a while; true until switched off. */
+        val arrivalMomentsEnabledFlow: Flow<Boolean> =
+                context.dataStore.data.map { preferences ->
+                        preferences[ARRIVAL_MOMENTS_ENABLED_KEY] ?: true
+                }
+
+        suspend fun setArrivalMomentsEnabled(enabled: Boolean) {
+                context.dataStore.edit { it[ARRIVAL_MOMENTS_ENABLED_KEY] = enabled }
         }
 
         // First-run Home Base coach marks; false (unseen) until markDashboardCoachSeen (RemEx-km0i.10).

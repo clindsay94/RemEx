@@ -4661,4 +4661,37 @@ Para impedir que as rotinas comecem sozinhas, clique em Pausar tudo na página R
   <data name="Watching_BorderNoticeBody" xml:space="preserve">
     <value>Agora o RemEx mostra uma borda brilhante enquanto um celular está vendo esta tela. Para uma versão mais leve, abra Personalizar, depois Disposição, e escolha Brilho.</value>
   </data>
+  <data name="PresenceMoment_ArrivalTitle" xml:space="preserve">
+    <value>Bem-vindo de volta</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessage" xml:space="preserve">
+    <value>{0} está conectado a este PC de novo.</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessageGeneric" xml:space="preserve">
+    <value>Seu celular está conectado a este PC de novo.</value>
+  </data>
+  <data name="PresenceMoment_DepartureTitle" xml:space="preserve">
+    <value>Seu celular foi embora</value>
+  </data>
+  <data name="PresenceMoment_DepartureMessage" xml:space="preserve">
+    <value>Faz um minuto que nenhum celular está conectado. Quer bloquear este PC?</value>
+  </data>
+  <data name="PresenceMoment_LockAction" xml:space="preserve">
+    <value>Bloquear PC</value>
+  </data>
+  <data name="PresenceMoment_RoutineAction" xml:space="preserve">
+    <value>Abrir rotinas</value>
+  </data>
+  <data name="Settings_ArrivalMoments" xml:space="preserve">
+    <value>Dizer olá quando meu celular voltar</value>
+  </data>
+  <data name="Settings_ArrivalMomentsHint" xml:space="preserve">
+    <value>Mostra um aviso curto quando seu celular se reconecta depois de ficar fora por 10 minutos ou mais.</value>
+  </data>
+  <data name="Settings_DepartureLockToast" xml:space="preserve">
+    <value>Oferecer bloquear o PC quando meu celular sair</value>
+  </data>
+  <data name="Settings_DepartureLockToastHint" xml:space="preserve">
+    <value>Um minuto depois que seu último celular se desconecta, mostra um aviso com um botão Bloquear. O PC nunca é bloqueado sozinho.</value>
+  </data>
 </root>

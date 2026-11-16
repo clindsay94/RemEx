@@ -712,6 +712,7 @@ public partial class ShellViewModel : ObservableObject, IDisposable
         Remex.Desktop.Styles.Motion.SetReducedMotion(value);
         OnPropertyChanged(nameof(SuppressPaletteTransitions));
         OnPropertyChanged(nameof(ShowPresencePulse));
+        OnPropertyChanged(nameof(ShowAuroraSwell));
     }
 
     /// <summary>
@@ -741,6 +742,7 @@ public partial class ShellViewModel : ObservableObject, IDisposable
     partial void OnIsWindowVisibleChanged(bool value)
     {
         OnPropertyChanged(nameof(ShowPresencePulse));
+        OnPropertyChanged(nameof(ShowAuroraSwell));
         UpdateRemoteDesktopStreamForeground();
     }
 
@@ -1246,6 +1248,51 @@ public partial class ShellViewModel : ObservableObject, IDisposable
     /// never while the window is hidden to the tray or minimized (<see cref="IsWindowVisible"/>).
     /// </summary>
     public bool ShowPresencePulse => Presence.IsPhoneAttached && !IsReducedMotion && IsWindowVisible;
+
+    /// <summary>How long the arrival swell plays; matches the AuroraSwell animation in DashboardBackgroundControl.</summary>
+    internal static readonly TimeSpan AuroraSwellDuration = TimeSpan.FromSeconds(3);
+
+    private bool _auroraSwellRequested;
+    private IDisposable? _auroraSwellClear;
+
+    /// <summary>
+    /// True while the one-shot Aurora swell for a phone arrival should play (RemEx-d1od5). Gated like
+    /// <see cref="ShowPresencePulse"/>: never under reduced motion, never while the window is hidden, and
+    /// only on the Aurora background.
+    /// </summary>
+    public bool ShowAuroraSwell =>
+        _auroraSwellRequested && !IsReducedMotion && IsWindowVisible
+        && string.Equals(EffectiveBackgroundType, "Aurora", StringComparison.Ordinal);
+
+    /// <summary>
+    /// Plays the arrival swell once, if the gates in <see cref="ShowAuroraSwell"/> allow it right now. A
+    /// request that cannot play is dropped rather than queued for when the window is next shown.
+    /// </summary>
+    public void TriggerAuroraSwell()
+    {
+        if (IsReducedMotion || !IsWindowVisible
+            || !string.Equals(EffectiveBackgroundType, "Aurora", StringComparison.Ordinal))
+            return;
+
+        _auroraSwellClear?.Dispose();
+        _auroraSwellRequested = true;
+        OnPropertyChanged(nameof(ShowAuroraSwell));
+        _auroraSwellClear = ScheduleAuroraSwellClear(ClearAuroraSwell, AuroraSwellDuration);
+    }
+
+    /// <summary>How the swell's clear is scheduled; replaceable so a test without a dispatcher can run it.</summary>
+    internal Func<Action, TimeSpan, IDisposable> ScheduleAuroraSwellClear { get; set; } =
+        static (run, after) => DispatcherTimer.RunOnce(run, after);
+
+    partial void OnEffectiveBackgroundTypeChanged(string value) => OnPropertyChanged(nameof(ShowAuroraSwell));
+
+    private void ClearAuroraSwell()
+    {
+        _auroraSwellClear = null;
+        if (!_auroraSwellRequested) return;
+        _auroraSwellRequested = false;
+        OnPropertyChanged(nameof(ShowAuroraSwell));
+    }
 
     /// <summary>
     /// This PC's host name, for the drawer header identity block (RemEx-dnqws). The same value

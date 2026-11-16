@@ -1647,6 +1647,8 @@
     <string name="settings_tab_notifications">Thông báo</string>
     <string name="settings_pc_alerts_title">Cảnh báo từ PC của bạn</string>
     <string name="settings_pc_alerts_desc">Hiển thị cảnh báo cảm biến trên PC của bạn dưới dạng thông báo trên điện thoại này. Cảnh báo chỉ đến khi điện thoại này được kết nối với PC của bạn.</string>
+    <string name="settings_arrival_moments_title">Say hello when your PC is back</string>
+    <string name="settings_arrival_moments_desc">When your PC connects again after 10 minutes or more away, the PC card on Home gives a short glow and this phone gives a small buzz.</string>
     <string name="sensor_alert_me">Thông báo cho tôi…</string>
     <string name="sensor_alert_sheet_title">Thông báo cho tôi về %1$s</string>
     <string name="sensor_alert_now">Hiện tại: %1$s</string>

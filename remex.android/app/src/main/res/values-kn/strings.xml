@@ -1660,6 +1660,8 @@
     <string name="settings_tab_notifications">ಅಧಿಸೂಚನೆಗಳು</string>
     <string name="settings_pc_alerts_title">ನಿಮ್ಮ PC ಯಿಂದ ಎಚ್ಚರಿಕೆಗಳು</string>
     <string name="settings_pc_alerts_desc">ನಿಮ್ಮ ಪಿಸಿಯ ಸೆನ್ಸಾರ್ ಎಚ್ಚರಿಕೆಗಳನ್ನು ಈ ಫೋನ್‌ನಲ್ಲಿ ಅಧಿಸೂಚನೆಗಳಾಗಿ ತೋರಿಸಿ. ಈ ಫೋನ್ ನಿಮ್ಮ ಪಿಸಿಗೆ ಸಂಪರ್ಕಗೊಂಡಿರುವಾಗ ಮಾತ್ರ ಎಚ್ಚರಿಕೆಗಳು ಬರುತ್ತವೆ.</string>
+    <string name="settings_arrival_moments_title">Say hello when your PC is back</string>
+    <string name="settings_arrival_moments_desc">When your PC connects again after 10 minutes or more away, the PC card on Home gives a short glow and this phone gives a small buzz.</string>
     <string name="sensor_alert_me">ನನಗೆ ಎಚ್ಚರಿಸಿ…</string>
     <string name="sensor_alert_sheet_title">%1$s ಬಗ್ಗೆ ನನಗೆ ಎಚ್ಚರಿಕೆ ನೀಡಿ</string>
     <string name="sensor_alert_now">ಈಗ: %1$s</string>

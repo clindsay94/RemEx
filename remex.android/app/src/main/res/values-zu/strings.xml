@@ -1660,6 +1660,8 @@
     <string name="settings_tab_notifications">Izaziso</string>
     <string name="settings_pc_alerts_title">Izaziso ezivela kwi-PC yakho</string>
     <string name="settings_pc_alerts_desc">Bonisa izexwayiso zenzwa ze-PC yakho njengezaziso kule foni. Izexwayiso zifika kuphela ngenkathi le foni ixhunywe ku-PC yakho.</string>
+    <string name="settings_arrival_moments_title">Say hello when your PC is back</string>
+    <string name="settings_arrival_moments_desc">When your PC connects again after 10 minutes or more away, the PC card on Home gives a short glow and this phone gives a small buzz.</string>
     <string name="sensor_alert_me">Ngazise…</string>
     <string name="sensor_alert_sheet_title">Ngazise mayelana ne-%1$s</string>
     <string name="sensor_alert_now">Manje: %1$s</string>

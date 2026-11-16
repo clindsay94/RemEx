@@ -1660,6 +1660,8 @@
     <string name="settings_tab_notifications">નોટિફિકેશન</string>
     <string name="settings_pc_alerts_title">તમારા PC તરફથી ચેતવણીઓ</string>
     <string name="settings_pc_alerts_desc">તમારા PC ના સેન્સર એલર્ટ્સને આ ફોન પર સૂચનાઓ તરીકે બતાવો. એલર્ટ્સ ફક્ત ત્યારે જ આવે છે જ્યારે આ ફોન તમારા PC સાથે જોડાયેલ હોય.</string>
+    <string name="settings_arrival_moments_title">Say hello when your PC is back</string>
+    <string name="settings_arrival_moments_desc">When your PC connects again after 10 minutes or more away, the PC card on Home gives a short glow and this phone gives a small buzz.</string>
     <string name="sensor_alert_me">મને ચેતવણી આપો…</string>
     <string name="sensor_alert_sheet_title">%1$s વિશે મને એલર્ટ કરો</string>
     <string name="sensor_alert_now">હમણાં: %1$s</string>

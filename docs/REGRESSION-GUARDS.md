@@ -220,8 +220,10 @@ which the handler calls through `NotifyViewingTarget` after the stream bootstrap
 - **It animates, and the cost is contained** (Connor, 2026-11-13: he wants an animated aura; this reverses the
   "four strips, no looping animation" rule written the same morning). Aura may run at up to 60 fps; Glow is capped
   at 10 fps at rest; reduced motion stops the timer after its fade (`WatchingBorderTimeline.FrameInterval`). Once
-  the intro has settled, nothing is drawn outside the perimeter band (`WatchingBorderRenderer.BandLogical`), and
-  Glow never draws inside it at all. Nothing soft is blurred per frame: tiles and sprites are baked once per size,
+  the intro has settled, the line and glow stay in the perimeter band (`WatchingBorderRenderer.BandLogical`). Aura
+  also breathes a smaller bloom in and out once per breath (Connor, 2026-11-15, RemEx-vkqxu), never further than
+  `BloomReach` at `WatchingBorderTimeline.AuraRestBloom`, and never the centre. Glow never draws inside the band
+  at all. Nothing soft is blurred per frame: tiles and sprites are baked once per size,
   and a frame varies only alpha and a cached gradient. The pill's own no-looping-animation rule is unchanged.
 - **The timer stops whenever the border is not on screen**: `WatchingBorderControl` stops on close and detach,
   and the presenter closes the window over a full-screen app. Re-shown afterwards, a display already introduced
@@ -1116,6 +1118,7 @@ animating with the setting supposedly off — silently, exactly like the chrome-
 above. `AuroraMeshTests.ReducedMotionFreezesTheMeshAtItsFirstKeyframeInsteadOfHidingIt`
 (`remex.desktop.tests/Controls/AuroraMeshTests.cs:137`) pins both halves; a layer added later must
 satisfy the same pairing.
+The arrival swell (`AuroraSwell`, `DashboardBackgroundControl.axaml:209`, RemEx-d1od5) keeps the same pairing at 0, animates `Opacity` only behind `.swell-playing`, and must never take the `AuroraLayer` prefix (`AuroraMeshTests.cs:204`).
 
 ### Theme switch removes only the tracked base-theme dictionary, never the whole `Themes/` folder
 

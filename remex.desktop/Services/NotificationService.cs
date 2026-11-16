@@ -23,15 +23,22 @@ public enum NotificationDelivery
     Suppressed,
 
     /// <summary>The chosen surface was unavailable or refused. Announced nowhere; see the remarks on
-    /// <see cref="NotificationService.Present"/> for why that is not the same as lost.</summary>
+    /// <see cref="NotificationService.Present(NotificationImportance, string, string, bool)"/> for why that is not the same as lost.</summary>
     Failed
 }
+
+/// <summary>A button on a toast or balloon (RemEx-d1od5). <paramref name="Invoke"/> runs on the UI thread.</summary>
+public sealed record NotificationAction(string Label, Action Invoke);
 
 /// <summary>The in-app toast surface, installed by the shell once it has a window to draw in.</summary>
 public interface IInAppNotificationSink
 {
     /// <summary>Shows a toast over the main window. Called on the UI thread.</summary>
     void Show(NotificationImportance importance, string title, string message);
+
+    /// <summary>Shows a toast with buttons. A sink that cannot draw them shows the plain toast.</summary>
+    void Show(NotificationImportance importance, string title, string message, IReadOnlyList<NotificationAction> actions) =>
+        Show(importance, title, message);
 }
 
 /// <summary>The tray balloon surface — the only channel that reaches a user whose window is hidden.</summary>
@@ -42,6 +49,10 @@ public interface ITrayBalloonSink
     /// the balloon could not be shown, so the caller can record that rather than assume it landed.
     /// </summary>
     bool TryShow(NotificationImportance importance, string title, string message);
+
+    /// <summary>Shows a balloon with buttons. A sink that cannot draw them shows the plain balloon.</summary>
+    bool TryShow(NotificationImportance importance, string title, string message, IReadOnlyList<NotificationAction> actions) =>
+        TryShow(importance, title, message);
 }
 
 /// <summary>
@@ -54,7 +65,7 @@ public interface ITrayBalloonSink
 /// The surfaces are set from the outside — the shell installs the toast host once it has a window,
 /// and <c>App</c> installs the balloon presenter and the visibility probe. That keeps the routing
 /// and the fallback decisions testable without an Avalonia window, which is the whole reason
-/// <see cref="Present"/> takes <c>windowVisible</c> rather than reading it.
+/// <see cref="Present(NotificationImportance, string, string, bool)"/> takes <c>windowVisible</c> rather than reading it.
 /// </para>
 /// <para>
 /// <b>NEITHER SURFACE IS THE RECORD.</b> Every call site already leaves a durable trace of its own
@@ -107,12 +118,22 @@ public sealed class NotificationService
     /// export reads.
     /// </remarks>
     public NotificationDelivery Present(
-        NotificationImportance importance, string title, string message, bool windowVisible)
+        NotificationImportance importance, string title, string message, bool windowVisible) =>
+        Present(importance, title, message, windowVisible, Array.Empty<NotificationAction>());
+
+    /// <summary>
+    /// Routes and shows one event with buttons (RemEx-d1od5). Routing is the same as without them;
+    /// a sink that cannot draw buttons still shows the title and message.
+    /// </summary>
+    public NotificationDelivery Present(
+        NotificationImportance importance, string title, string message, bool windowVisible,
+        IReadOnlyList<NotificationAction> actions)
     {
+        ArgumentNullException.ThrowIfNull(actions);
         switch (NotificationRouter.Route(importance, windowVisible))
         {
             case NotificationChannel.InApp:
-                if (TryShowToast(importance, title, message))
+                if (TryShowToast(importance, title, message, actions))
                     return NotificationDelivery.InApp;
 
                 // FALLING BACK TO THE BALLOON HERE DOES NOT BREAK THE ROUTER'S RULE. Balloons are
@@ -120,14 +141,14 @@ public sealed class NotificationService
                 // something already on screen — and there is no first one here, since the toast
                 // host is installed by the shell and two of the events wired to this fire while the
                 // shell is still loading. App initialization failing is one of them.
-                return TryShowBalloon(importance, title, message)
+                return TryShowBalloon(importance, title, message, actions)
                     ? NotificationDelivery.TrayBalloon
                     : Unannounced(importance, title, "neither the toast host nor the tray balloon would take it");
 
             case NotificationChannel.TrayBalloon:
                 // No fallback the other way: this branch runs only while the window is hidden, so
                 // an in-app toast would be shown to a surface nobody is looking at.
-                return TryShowBalloon(importance, title, message)
+                return TryShowBalloon(importance, title, message, actions)
                     ? NotificationDelivery.TrayBalloon
                     : Unannounced(importance, title, "the tray balloon could not be shown");
 
@@ -172,14 +193,21 @@ public sealed class NotificationService
     /// not installed" and has to reach the same place. An exception escaping here would surface on
     /// the dispatcher instead, where the one thing it could not do is announce itself.
     /// </remarks>
-    private bool TryShowToast(NotificationImportance importance, string title, string message)
+    private bool TryShowToast(
+        NotificationImportance importance, string title, string message,
+        IReadOnlyList<NotificationAction>? actions = null)
     {
         if (InApp is null)
             return false;
 
         try
         {
-            InApp.Show(importance, title, message);
+            // Without buttons the three-argument form is called, so a sink that only implements that
+            // one is reached exactly as before.
+            if (actions is { Count: > 0 })
+                InApp.Show(importance, title, message, actions);
+            else
+                InApp.Show(importance, title, message);
             return true;
         }
         catch (Exception ex)
@@ -190,14 +218,18 @@ public sealed class NotificationService
     }
 
     /// <inheritdoc cref="TryShowToast" />
-    private bool TryShowBalloon(NotificationImportance importance, string title, string message)
+    private bool TryShowBalloon(
+        NotificationImportance importance, string title, string message,
+        IReadOnlyList<NotificationAction>? actions = null)
     {
         if (TrayBalloon is null)
             return false;
 
         try
         {
-            return TrayBalloon.TryShow(importance, title, message);
+            return actions is { Count: > 0 }
+                ? TrayBalloon.TryShow(importance, title, message, actions)
+                : TrayBalloon.TryShow(importance, title, message);
         }
         catch (Exception ex)
         {

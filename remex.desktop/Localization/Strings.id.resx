@@ -4664,4 +4664,37 @@ Agar rutinitas tidak mulai sendiri, klik Jeda semua di halaman Rutinitas. Tidak 
   <data name="Watching_BorderNoticeBody" xml:space="preserve">
     <value>RemEx kini menampilkan bingkai bercahaya saat ponsel sedang melihat layar ini. Untuk versi yang lebih ringan, buka Personalisasi, lalu Tata Letak, dan pilih Pendar.</value>
   </data>
+  <data name="PresenceMoment_ArrivalTitle" xml:space="preserve">
+    <value>Selamat datang kembali</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessage" xml:space="preserve">
+    <value>{0} terhubung lagi ke PC ini.</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessageGeneric" xml:space="preserve">
+    <value>Ponsel Anda terhubung lagi ke PC ini.</value>
+  </data>
+  <data name="PresenceMoment_DepartureTitle" xml:space="preserve">
+    <value>Ponsel Anda sudah pergi</value>
+  </data>
+  <data name="PresenceMoment_DepartureMessage" xml:space="preserve">
+    <value>Sudah satu menit tidak ada ponsel yang terhubung. Ingin mengunci PC ini?</value>
+  </data>
+  <data name="PresenceMoment_LockAction" xml:space="preserve">
+    <value>Kunci PC</value>
+  </data>
+  <data name="PresenceMoment_RoutineAction" xml:space="preserve">
+    <value>Buka rutinitas</value>
+  </data>
+  <data name="Settings_ArrivalMoments" xml:space="preserve">
+    <value>Sapa saat ponsel saya kembali</value>
+  </data>
+  <data name="Settings_ArrivalMomentsHint" xml:space="preserve">
+    <value>Menampilkan catatan singkat saat ponsel Anda terhubung lagi setelah pergi 10 menit atau lebih.</value>
+  </data>
+  <data name="Settings_DepartureLockToast" xml:space="preserve">
+    <value>Tawarkan untuk mengunci PC saat ponsel saya pergi</value>
+  </data>
+  <data name="Settings_DepartureLockToastHint" xml:space="preserve">
+    <value>Satu menit setelah ponsel terakhir Anda terputus, menampilkan catatan dengan tombol Kunci. PC tidak pernah terkunci dengan sendirinya.</value>
+  </data>
 </root>

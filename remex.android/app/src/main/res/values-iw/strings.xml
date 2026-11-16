@@ -1673,6 +1673,8 @@
     <string name="settings_tab_notifications">התראות</string>
     <string name="settings_pc_alerts_title">התראות מהמחשב שלך</string>
     <string name="settings_pc_alerts_desc">הצג התראות חיישנים מהמחשב שלך כהודעות בטלפון זה. התראות יגיעו רק כאשר הטלפון מחובר למחשב.</string>
+    <string name="settings_arrival_moments_title">Say hello when your PC is back</string>
+    <string name="settings_arrival_moments_desc">When your PC connects again after 10 minutes or more away, the PC card on Home gives a short glow and this phone gives a small buzz.</string>
     <string name="sensor_alert_me">התראה לי...</string>
     <string name="sensor_alert_sheet_title">התראה על %1$s</string>
     <string name="sensor_alert_now">כעת: %1$s</string>

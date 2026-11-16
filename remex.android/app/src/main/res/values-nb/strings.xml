@@ -1660,6 +1660,8 @@
     <string name="settings_tab_notifications">Varsler</string>
     <string name="settings_pc_alerts_title">Varsler fra PC-en din</string>
     <string name="settings_pc_alerts_desc">Vis PC-ens sensorvarsler som varsler på denne telefonen. Varsler kommer bare frem mens denne telefonen er koblet til PC-en.</string>
+    <string name="settings_arrival_moments_title">Say hello when your PC is back</string>
+    <string name="settings_arrival_moments_desc">When your PC connects again after 10 minutes or more away, the PC card on Home gives a short glow and this phone gives a small buzz.</string>
     <string name="sensor_alert_me">Varsle meg…</string>
     <string name="sensor_alert_sheet_title">Varsle meg om %1$s</string>
     <string name="sensor_alert_now">Nå: %1$s</string>

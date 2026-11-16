@@ -1660,6 +1660,8 @@
     <string name="settings_tab_notifications">Meldingen</string>
     <string name="settings_pc_alerts_title">Waarschuwingen van je pc</string>
     <string name="settings_pc_alerts_desc">Toon de sensormeldingen van je pc als meldingen op deze telefoon. Meldingen komen alleen aan terwijl deze telefoon met je pc is verbonden.</string>
+    <string name="settings_arrival_moments_title">Say hello when your PC is back</string>
+    <string name="settings_arrival_moments_desc">When your PC connects again after 10 minutes or more away, the PC card on Home gives a short glow and this phone gives a small buzz.</string>
     <string name="sensor_alert_me">Meld mij…</string>
     <string name="sensor_alert_sheet_title">Waarschuw mij over %1$s</string>
     <string name="sensor_alert_now">Nu: %1$s</string>

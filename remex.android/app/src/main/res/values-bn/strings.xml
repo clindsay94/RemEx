@@ -1660,6 +1660,8 @@
     <string name="settings_tab_notifications">বিজ্ঞপ্তি</string>
     <string name="settings_pc_alerts_title">আপনার পিসি থেকে সতর্কবার্তা</string>
     <string name="settings_pc_alerts_desc">আপনার পিসির সেন্সর সতর্কতাগুলো এই ফোনে নোটিফিকেশন হিসেবে দেখান। শুধুমাত্র এই ফোনটি আপনার পিসির সাথে সংযুক্ত থাকলেই সতর্কতাগুলো পাওয়া যাবে।</string>
+    <string name="settings_arrival_moments_title">Say hello when your PC is back</string>
+    <string name="settings_arrival_moments_desc">When your PC connects again after 10 minutes or more away, the PC card on Home gives a short glow and this phone gives a small buzz.</string>
     <string name="sensor_alert_me">আমাকে সতর্ক করুন…</string>
     <string name="sensor_alert_sheet_title">%1$s সম্পর্কে আমাকে সতর্ক করুন</string>
     <string name="sensor_alert_now">এখন: %1$s</string>

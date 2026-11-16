@@ -16,6 +16,23 @@ features and fixes, plus first-visit tips for the screens people tend to miss. (
 
 It also reorganises where things live on both apps, so each page is grouped by what you are doing. (RemEx-172ba)
 
+### Added (RemEx-d1od5)
+
+**Phone**
+- When your PC connects again after 10 minutes or more away, Home's PC card gives one short glow and the phone gives
+  a small buzz. It waits until Home is on screen, never plays when you first open the app, and the glow is skipped when
+  animations are turned down. Turn it off in Settings > Notifications ("Say hello when your PC is back").
+
+**PC**
+- When your phone connects again after 10 minutes or more away, the PC shows a short "Welcome back" note (in the app,
+  or near the tray when the window is hidden) and the Aurora background gives one soft swell. The swell is skipped when
+  animations are turned down, the window is hidden, or another background is in use. Nothing is announced in the first
+  two minutes after RemEx starts or the PC wakes. Turn it off in Settings ("Say hello when my phone comes back").
+- New, off by default: a minute after your last phone disconnects, the PC can offer to lock itself, with a Lock PC
+  button and a shortcut to Routines. It only offers; it never locks on its own. Turn it on in Settings ("Offer to lock
+  the PC when my phone leaves").
+- Toasts and tray notes can now carry buttons. A note with buttons stays up for 15 seconds.
+
 ### Added (RemEx-xxz5f)
 
 **PC**
@@ -34,6 +51,14 @@ It also reorganises where things live on both apps, so each page is grouped by w
 **Protocol**
 - New `desktop_peek_request` / `desktop_peek_response` pair on `/ws`, and `HostCapabilities.supportsDesktopPeek`
   (Windows only for now). No `protocolVersion` change. See `docs/API_CONTRACTS.md` §12.
+
+### Changed (RemEx-vkqxu)
+
+**PC**
+- The Aura border around a monitor a phone is viewing is more holographic. Its colours are stronger, more of them
+  show along each edge and run into each other as they turn, and pale streaks of light slide across the line.
+- The Aura now breathes for as long as the phone is watching: it swells a little way into the screen and gathers
+  back to the line every five seconds, smaller than when it first appears. With reduced motion on it stays still.
 
 ### Fixed (RemEx-zd0cu)
 

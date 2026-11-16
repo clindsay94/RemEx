@@ -1660,6 +1660,8 @@
     <string name="settings_tab_notifications">اعلان‌ها</string>
     <string name="settings_pc_alerts_title">هشدارها از رایانه شما</string>
     <string name="settings_pc_alerts_desc">هشدارهای حسگر رایانه خود را به صورت اعلان در این گوشی نمایش دهید. هشدارها فقط زمانی دریافت می‌شوند که این گوشی به رایانه شما متصل باشد.</string>
+    <string name="settings_arrival_moments_title">Say hello when your PC is back</string>
+    <string name="settings_arrival_moments_desc">When your PC connects again after 10 minutes or more away, the PC card on Home gives a short glow and this phone gives a small buzz.</string>
     <string name="sensor_alert_me">به من هشدار بده…</string>
     <string name="sensor_alert_sheet_title">درباره %1$s به من هشدار بده</string>
     <string name="sensor_alert_now">اکنون: %1$s</string>

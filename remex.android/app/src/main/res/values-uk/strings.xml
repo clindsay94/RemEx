@@ -1686,6 +1686,8 @@
     <string name="settings_tab_notifications">Сповіщення</string>
     <string name="settings_pc_alerts_title">Оповіщення від вашого ПК</string>
     <string name="settings_pc_alerts_desc">Показувати оповіщення датчиків вашого ПК як сповіщення на цьому телефоні. Оповіщення надходять лише тоді, коли телефон підключено до ПК.</string>
+    <string name="settings_arrival_moments_title">Say hello when your PC is back</string>
+    <string name="settings_arrival_moments_desc">When your PC connects again after 10 minutes or more away, the PC card on Home gives a short glow and this phone gives a small buzz.</string>
     <string name="sensor_alert_me">Повідомити мене…</string>
     <string name="sensor_alert_sheet_title">Повідомити мене про %1$s</string>
     <string name="sensor_alert_now">Зараз: %1$s</string>

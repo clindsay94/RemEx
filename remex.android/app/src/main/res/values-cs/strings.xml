@@ -1686,6 +1686,8 @@
     <string name="settings_tab_notifications">Oznámení</string>
     <string name="settings_pc_alerts_title">Upozornění z vašeho počítače</string>
     <string name="settings_pc_alerts_desc">Zobrazovat upozornění ze senzorů vašeho počítače jako oznámení v tomto telefonu. Upozornění přicházejí pouze tehdy, když je tento telefon připojen k vašemu počítači.</string>
+    <string name="settings_arrival_moments_title">Say hello when your PC is back</string>
+    <string name="settings_arrival_moments_desc">When your PC connects again after 10 minutes or more away, the PC card on Home gives a short glow and this phone gives a small buzz.</string>
     <string name="sensor_alert_me">Upozornit mě…</string>
     <string name="sensor_alert_sheet_title">Upozornit mě na %1$s</string>
     <string name="sensor_alert_now">Nyní: %1$s</string>

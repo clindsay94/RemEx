@@ -1647,6 +1647,8 @@
     <string name="settings_tab_notifications">通知</string>
     <string name="settings_pc_alerts_title">PCからのアラート</string>
     <string name="settings_pc_alerts_desc">PCのセンサーアラートをこのスマホに通知として表示します。アラートは、このスマホがPCに接続されている間のみ届きます。</string>
+    <string name="settings_arrival_moments_title">Say hello when your PC is back</string>
+    <string name="settings_arrival_moments_desc">When your PC connects again after 10 minutes or more away, the PC card on Home gives a short glow and this phone gives a small buzz.</string>
     <string name="sensor_alert_me">通知する…</string>
     <string name="sensor_alert_sheet_title">%1$s について通知する</string>
     <string name="sensor_alert_now">現在: %1$s</string>

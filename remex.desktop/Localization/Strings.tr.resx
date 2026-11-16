@@ -4665,4 +4665,37 @@ Rutinlerin kendiliğinden başlamasını durdurmak için Rutinler sayfasında T�
   <data name="Watching_BorderNoticeBody" xml:space="preserve">
     <value>RemEx artık bir telefon bu ekranı görüntülerken parlayan bir çerçeve gösteriyor. Daha hafif bir sürüm için Kişiselleştir'i, ardından Düzen'i açın ve Parıltı'yı seçin.</value>
   </data>
+  <data name="PresenceMoment_ArrivalTitle" xml:space="preserve">
+    <value>Tekrar hoş geldiniz</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessage" xml:space="preserve">
+    <value>{0} bu bilgisayara yeniden bağlandı.</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessageGeneric" xml:space="preserve">
+    <value>Telefonunuz bu bilgisayara yeniden bağlandı.</value>
+  </data>
+  <data name="PresenceMoment_DepartureTitle" xml:space="preserve">
+    <value>Telefonunuz ayrıldı</value>
+  </data>
+  <data name="PresenceMoment_DepartureMessage" xml:space="preserve">
+    <value>Bir dakikadır bağlı telefon yok. Bu bilgisayarı kilitlemek ister misiniz?</value>
+  </data>
+  <data name="PresenceMoment_LockAction" xml:space="preserve">
+    <value>Bilgisayarı Kilitle</value>
+  </data>
+  <data name="PresenceMoment_RoutineAction" xml:space="preserve">
+    <value>Rutinleri aç</value>
+  </data>
+  <data name="Settings_ArrivalMoments" xml:space="preserve">
+    <value>Telefonum döndüğünde merhaba de</value>
+  </data>
+  <data name="Settings_ArrivalMomentsHint" xml:space="preserve">
+    <value>Telefonunuz 10 dakika veya daha uzun süre uzakta kaldıktan sonra yeniden bağlandığında kısa bir not gösterir.</value>
+  </data>
+  <data name="Settings_DepartureLockToast" xml:space="preserve">
+    <value>Telefonum ayrıldığında bilgisayarı kilitlemeyi öner</value>
+  </data>
+  <data name="Settings_DepartureLockToastHint" xml:space="preserve">
+    <value>Son telefonunuzun bağlantısı kesildikten bir dakika sonra Kilitle düğmesi olan bir not gösterir. Bilgisayarı asla kendiliğinden kilitlemez.</value>
+  </data>
 </root>

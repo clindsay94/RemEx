@@ -1673,6 +1673,8 @@
     <string name="settings_tab_notifications">Notifiche</string>
     <string name="settings_pc_alerts_title">Avvisi dal tuo PC</string>
     <string name="settings_pc_alerts_desc">Mostra gli avvisi dei sensori del PC come notifiche su questo telefono. Gli avvisi arrivano solo quando il telefono è connesso al PC.</string>
+    <string name="settings_arrival_moments_title">Say hello when your PC is back</string>
+    <string name="settings_arrival_moments_desc">When your PC connects again after 10 minutes or more away, the PC card on Home gives a short glow and this phone gives a small buzz.</string>
     <string name="sensor_alert_me">Avvisami…</string>
     <string name="sensor_alert_sheet_title">Avvisami riguardo a %1$s</string>
     <string name="sensor_alert_now">Ora: %1$s</string>

@@ -1661,6 +1661,8 @@
     <string name="settings_tab_notifications">Notifications</string>
     <string name="settings_pc_alerts_title">Alertes de votre PC</string>
     <string name="settings_pc_alerts_desc">Affiche les alertes des capteurs de votre PC sous forme de notifications sur ce téléphone. Les alertes n\'arrivent que lorsque ce téléphone est connecté à votre PC.</string>
+    <string name="settings_arrival_moments_title">Say hello when your PC is back</string>
+    <string name="settings_arrival_moments_desc">When your PC connects again after 10 minutes or more away, the PC card on Home gives a short glow and this phone gives a small buzz.</string>
     <string name="sensor_alert_me">Me prévenir…</string>
     <string name="sensor_alert_sheet_title">Me prévenir pour %1$s</string>
     <string name="sensor_alert_now">Maintenant : %1$s</string>

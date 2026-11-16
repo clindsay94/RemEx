@@ -1660,6 +1660,8 @@
     <string name="settings_tab_notifications">నోటిఫికేషన్‌లు</string>
     <string name="settings_pc_alerts_title">మీ PC నుండి హెచ్చరికలు</string>
     <string name="settings_pc_alerts_desc">మీ PC సెన్సార్ హెచ్చరికలను ఈ ఫోన్‌లో నోటిఫికేషన్‌లుగా చూపండి. ఈ ఫోన్ మీ PCకి కనెక్ట్ అయినప్పుడు మాత్రమే హెచ్చరికలు అందుతాయి.</string>
+    <string name="settings_arrival_moments_title">Say hello when your PC is back</string>
+    <string name="settings_arrival_moments_desc">When your PC connects again after 10 minutes or more away, the PC card on Home gives a short glow and this phone gives a small buzz.</string>
     <string name="sensor_alert_me">నన్ను హెచ్చరించు…</string>
     <string name="sensor_alert_sheet_title">%1$s గురించి నన్ను హెచ్చరించు</string>
     <string name="sensor_alert_now">ఇప్పుడు: %1$s</string>

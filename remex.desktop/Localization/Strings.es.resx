@@ -4673,4 +4673,37 @@ Para que las rutinas no empiecen solas, haz clic en Pausar todo en la página Ru
   <data name="Watching_BorderNoticeBody" xml:space="preserve">
     <value>RemEx ahora muestra un borde luminoso mientras un teléfono está viendo esta pantalla. Para una versión más ligera, abre Personalizar, luego Diseño, y elige Brillo.</value>
   </data>
+  <data name="PresenceMoment_ArrivalTitle" xml:space="preserve">
+    <value>Bienvenido de nuevo</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessage" xml:space="preserve">
+    <value>{0} vuelve a estar conectado a este PC.</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessageGeneric" xml:space="preserve">
+    <value>Tu teléfono vuelve a estar conectado a este PC.</value>
+  </data>
+  <data name="PresenceMoment_DepartureTitle" xml:space="preserve">
+    <value>Tu teléfono se ha ido</value>
+  </data>
+  <data name="PresenceMoment_DepartureMessage" xml:space="preserve">
+    <value>Hace un minuto que no hay ningún teléfono conectado. ¿Quieres bloquear este PC?</value>
+  </data>
+  <data name="PresenceMoment_LockAction" xml:space="preserve">
+    <value>Bloquear PC</value>
+  </data>
+  <data name="PresenceMoment_RoutineAction" xml:space="preserve">
+    <value>Abrir rutinas</value>
+  </data>
+  <data name="Settings_ArrivalMoments" xml:space="preserve">
+    <value>Saludar cuando vuelva mi teléfono</value>
+  </data>
+  <data name="Settings_ArrivalMomentsHint" xml:space="preserve">
+    <value>Muestra un aviso breve cuando tu teléfono se vuelve a conectar tras 10 minutos o más fuera.</value>
+  </data>
+  <data name="Settings_DepartureLockToast" xml:space="preserve">
+    <value>Ofrecer bloquear el PC cuando se vaya mi teléfono</value>
+  </data>
+  <data name="Settings_DepartureLockToastHint" xml:space="preserve">
+    <value>Un minuto después de que se desconecte tu último teléfono, muestra un aviso con un botón Bloquear. Nunca bloquea el PC por sí solo.</value>
+  </data>
 </root>

@@ -802,9 +802,10 @@ private fun FileTransferAccessCard(settingsManager: SettingsManager) {
 }
 
 /**
- * Notification settings (RemEx-pp4cm.12): today just "Alerts from your PC", on until switched off. It
- * says plainly that alerts only arrive while the phone is connected to the PC, because the PC sends
- * each one down the live connection and keeps none for a phone that is not there.
+ * Notification settings (RemEx-pp4cm.12): "Alerts from your PC", on until switched off, and the PC
+ * card's "your PC is back" moment (RemEx-d1od5). It says plainly that alerts only arrive while the
+ * phone is connected to the PC, because the PC sends each one down the live connection and keeps
+ * none for a phone that is not there.
  */
 @Composable
 private fun NotificationsTab() {
@@ -813,6 +814,7 @@ private fun NotificationsTab() {
     val scope = rememberCoroutineScope()
     val haptics = rememberRemexHaptics()
     val enabled by settingsManager.pcAlertsEnabledFlow.collectAsStateWithLifecycle(initialValue = true)
+    val arrivalEnabled by settingsManager.arrivalMomentsEnabledFlow.collectAsStateWithLifecycle(initialValue = true)
 
     // Re-checked on every resume, because both are changed in system settings. Starts optimistic so
     // a blocked notice never flashes before the first check.
@@ -918,6 +920,40 @@ private fun NotificationsTab() {
                                 contentPadding = ButtonDefaults.TextButtonContentPadding
                         ) { Text(stringResource(R.string.routines_messages_blocked_fix)) }
                     }
+                }
+            }
+
+            Card(
+                    colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    )
+            ) {
+                Row(
+                        modifier = Modifier.fillMaxWidth()
+                                .toggleable(
+                                        value = arrivalEnabled,
+                                        role = Role.Switch,
+                                        onValueChange = { on ->
+                                            haptics.perform(RemexHaptics.toggle(on))
+                                            scope.launch { settingsManager.setArrivalMomentsEnabled(on) }
+                                        }
+                                )
+                                .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                                text = stringResource(R.string.settings_arrival_moments_title),
+                                style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text(
+                                text = stringResource(R.string.settings_arrival_moments_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(checked = arrivalEnabled, onCheckedChange = null)
                 }
             }
 

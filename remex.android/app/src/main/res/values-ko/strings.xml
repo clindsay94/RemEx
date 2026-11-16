@@ -1647,6 +1647,8 @@
     <string name="settings_tab_notifications">알림</string>
     <string name="settings_pc_alerts_title">PC 알림</string>
     <string name="settings_pc_alerts_desc">PC의 센서 알림을 이 휴대폰에서 알림으로 표시합니다. 알림은 이 휴대폰이 PC에 연결되어 있을 때만 도착합니다.</string>
+    <string name="settings_arrival_moments_title">Say hello when your PC is back</string>
+    <string name="settings_arrival_moments_desc">When your PC connects again after 10 minutes or more away, the PC card on Home gives a short glow and this phone gives a small buzz.</string>
     <string name="sensor_alert_me">알림 받기...</string>
     <string name="sensor_alert_sheet_title">%1$s에 대한 알림 설정</string>
     <string name="sensor_alert_now">현재: %1$s</string>

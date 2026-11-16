@@ -1673,6 +1673,8 @@
     <string name="settings_tab_notifications">Obavijesti</string>
     <string name="settings_pc_alerts_title">Upozorenja s vašeg računala</string>
     <string name="settings_pc_alerts_desc">Prikažite upozorenja senzora svog računala kao obavijesti na ovom telefonu. Upozorenja stižu samo dok je ovaj telefon povezan s vašim računalom.</string>
+    <string name="settings_arrival_moments_title">Say hello when your PC is back</string>
+    <string name="settings_arrival_moments_desc">When your PC connects again after 10 minutes or more away, the PC card on Home gives a short glow and this phone gives a small buzz.</string>
     <string name="sensor_alert_me">Upozori me…</string>
     <string name="sensor_alert_sheet_title">Upozori me o %1$s</string>
     <string name="sensor_alert_now">Sada: %1$s</string>

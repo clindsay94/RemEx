@@ -1660,6 +1660,8 @@
     <string name="settings_tab_notifications">அறிவிப்புகள்</string>
     <string name="settings_pc_alerts_title">உங்கள் கணினியிலிருந்து வரும் விழிப்பூட்டல்கள்</string>
     <string name="settings_pc_alerts_desc">உங்கள் PC-இன் சென்சார் விழிப்பூட்டல்களை இந்தத் தொலைபேசியில் அறிவிப்புகளாகக் காட்டுங்கள். இந்தத் தொலைபேசி உங்கள் PC-உடன் இணைக்கப்பட்டிருக்கும் போது மட்டுமே விழிப்பூட்டல்கள் வரும்.</string>
+    <string name="settings_arrival_moments_title">Say hello when your PC is back</string>
+    <string name="settings_arrival_moments_desc">When your PC connects again after 10 minutes or more away, the PC card on Home gives a short glow and this phone gives a small buzz.</string>
     <string name="sensor_alert_me">என்னை எச்சரிக்கவும்…</string>
     <string name="sensor_alert_sheet_title">%1$s பற்றி எனக்கு எச்சரிக்கை அனுப்பவும்</string>
     <string name="sensor_alert_now">இப்போது: %1$s</string>

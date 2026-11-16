@@ -1686,6 +1686,8 @@
     <string name="settings_tab_notifications">Pranešimai</string>
     <string name="settings_pc_alerts_title">Įspėjimai iš jūsų kompiuterio</string>
     <string name="settings_pc_alerts_desc">Rodyti kompiuterio jutiklių įspėjimus kaip pranešimus šiame telefone. Įspėjimai gaunami tik tada, kai šis telefonas prijungtas prie kompiuterio.</string>
+    <string name="settings_arrival_moments_title">Say hello when your PC is back</string>
+    <string name="settings_arrival_moments_desc">When your PC connects again after 10 minutes or more away, the PC card on Home gives a short glow and this phone gives a small buzz.</string>
     <string name="sensor_alert_me">Įspėti mane…</string>
     <string name="sensor_alert_sheet_title">Įspėti mane apie %1$s</string>
     <string name="sensor_alert_now">Dabar: %1$s</string>

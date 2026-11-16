@@ -167,6 +167,18 @@ public record DashboardProfile
     public bool WatchingBorderNoticeShown { get; init; }
 
     /// <summary>
+    /// Whether the PC says hello when a phone comes back after a long absence (live link, RemEx-d1od5).
+    /// Absent in older profiles, which reads as true.
+    /// </summary>
+    public bool ArrivalMomentsEnabled { get; init; } = true;
+
+    /// <summary>
+    /// Whether the PC offers a Lock button a minute after the last phone leaves (RemEx-d1od5). Off by
+    /// default; the toast only offers, it never locks on its own.
+    /// </summary>
+    public bool DepartureLockToastEnabled { get; init; }
+
+    /// <summary>
     /// When true, the desktop app checks the public GitHub Releases API for a newer RemEx build
     /// on startup and shows a notice in About. PC-only; the Android client ignores it. Defaults to
     /// true — the check is a single anonymous request to api.github.com with no telemetry.

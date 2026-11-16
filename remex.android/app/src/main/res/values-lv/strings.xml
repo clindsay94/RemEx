@@ -1673,6 +1673,8 @@
     <string name="settings_tab_notifications">Paziņojumi</string>
     <string name="settings_pc_alerts_title">Brīdinājumi no jūsu datora</string>
     <string name="settings_pc_alerts_desc">Rādīt datora sensoru brīdinājumus kā paziņojumus šajā tālrunī. Brīdinājumi tiek saņemti tikai tad, kad tālrunis ir savienots ar datoru.</string>
+    <string name="settings_arrival_moments_title">Say hello when your PC is back</string>
+    <string name="settings_arrival_moments_desc">When your PC connects again after 10 minutes or more away, the PC card on Home gives a short glow and this phone gives a small buzz.</string>
     <string name="sensor_alert_me">Brīdināt mani…</string>
     <string name="sensor_alert_sheet_title">Brīdināt par %1$s</string>
     <string name="sensor_alert_now">Tagad: %1$s</string>

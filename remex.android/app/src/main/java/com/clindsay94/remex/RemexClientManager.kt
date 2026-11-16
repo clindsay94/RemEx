@@ -45,6 +45,7 @@ import com.clindsay94.remex.service.LosslessEventRelay
 import com.clindsay94.remex.service.RemexConnectionService
 import com.clindsay94.remex.ui.screens.PairingErrors
 import com.clindsay94.remex.ui.screens.PairingSurface
+import com.clindsay94.remex.ui.screens.PcArrivalTracker
 import com.clindsay94.remex.widget.HardwareInfoWidgetReceiver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -69,6 +70,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -108,6 +110,24 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
 
     private val _isConnected = MutableStateFlow(false)
     val isConnected = _isConnected.asStateFlow()
+
+    private val pcArrivalTracker = PcArrivalTracker(nowMs = { SystemClock.elapsedRealtime() })
+
+    /**
+     * The PC came back after a long absence ([PcArrivalTracker]) and Home has not played it yet.
+     * Set before [isConnected] goes true, so a Home that wakes on the connect already sees it, and
+     * cleared on every disconnect: an arrival belongs to the connection it came with (RemEx-d1od5).
+     */
+    private val _pcArrivalPending = MutableStateFlow(false)
+    val pcArrivalPending: StateFlow<Boolean> = _pcArrivalPending.asStateFlow()
+
+    /** Takes the pending arrival so it plays once; true when there was one to take. */
+    fun consumePcArrival(): Boolean = _pcArrivalPending.getAndUpdate { false }
+
+    private fun trackPcArrival(connected: Boolean) {
+        val arrived = pcArrivalTracker.onConnectionChanged(connected)
+        if (!connected) _pcArrivalPending.value = false else if (arrived) _pcArrivalPending.value = true
+    }
 
     /**
      * The PC currently connected, or null while disconnected.
@@ -1675,6 +1695,7 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
         // cleared BEFORE [_isConnected] moves, so a Home that wakes on connected=true can only be
         // handed this connection's first home_pins_sync, never a replay of the last PC's.
         _homePinsMessages.resetReplayCache()
+        trackPcArrival(isConnected)
         _isConnected.value = isConnected
         _isConnecting.value = false
         // Which PC this is, not merely that there is one. A host switch drives this callback false
@@ -2093,6 +2114,7 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
         _needsPairing.value = false
         _launcherSyncedConnection.value = null
         _hostInfoForConnection.value = null
+        trackPcArrival(false)
         _isConnected.value = false
         _isConnecting.value = false
         _connectedHost.value = null

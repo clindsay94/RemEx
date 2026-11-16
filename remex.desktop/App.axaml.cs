@@ -34,6 +34,7 @@ public partial class App : Application
     /// <summary>The tooltip before the viewing line is put in front of it; both writers set this.</summary>
     private string _trayTooltipBase = string.Empty;
     private WatchingPillPresenter? _watchingPillPresenter;
+    private PresenceMomentsPresenter? _presenceMomentsPresenter;
     private TrayIndicator? _trayIconIndicator;
     public static IServiceProvider Services { get; private set; } = null!;
     public static bool IsShuttingDown { get; set; }
@@ -753,7 +754,8 @@ public partial class App : Application
 
     /// <summary>
     /// Wires every "a phone is viewing this screen" surface, once for the app's life: the monitor's
-    /// host subscription, the pill presenter, and the tray icon, tooltip and menu item.
+    /// host subscription, the pill presenter, and the tray icon, tooltip and menu item. The live link
+    /// arrival and departure moments (RemEx-d1od5) start here too, for the same minimized-start reason.
     /// </summary>
     /// <remarks>
     /// Runs at app init, before and independent of MainWindow, so a <c>--minimized</c> start with no
@@ -784,6 +786,20 @@ public partial class App : Application
         {
             // The tray still shows the state and still offers Stop.
             InMemoryLogSink.Append(LogLevel.Warning, "Watching", "The screen viewing banner could not start", ex);
+        }
+
+        try
+        {
+            _presenceMomentsPresenter = new PresenceMomentsPresenter(
+                PhonePresenceMonitor.Instance,
+                Services.GetRequiredService<DashboardLayoutService>(),
+                () => Services.GetRequiredService<ShellViewModel>(),
+                TimeProvider.System);
+            _presenceMomentsPresenter.Start();
+        }
+        catch (Exception ex)
+        {
+            InMemoryLogSink.Append(LogLevel.Warning, "Presence", "Phone arrival and departure moments could not start", ex);
         }
 
         SyncDesktopViewingTray();

@@ -256,4 +256,108 @@ public class NotificationServiceTests
         Assert.Equal("First", Assert.Single(toasts.Shown).Title);
         Assert.Equal("Second", Assert.Single(balloons.Shown).Title);
     }
+
+    // Live link moments (RemEx-d1od5): a toast or balloon can carry buttons.
+
+    private sealed class ActionToastSink : IInAppNotificationSink
+    {
+        public List<(string Title, string Message, IReadOnlyList<NotificationAction> Actions)> Shown { get; } = new();
+
+        public void Show(NotificationImportance importance, string title, string message) =>
+            Shown.Add((title, message, Array.Empty<NotificationAction>()));
+
+        public void Show(NotificationImportance importance, string title, string message, IReadOnlyList<NotificationAction> actions) =>
+            Shown.Add((title, message, actions));
+    }
+
+    private sealed class ActionBalloonSink : ITrayBalloonSink
+    {
+        public List<(string Title, string Message, IReadOnlyList<NotificationAction> Actions)> Shown { get; } = new();
+
+        public bool TryShow(NotificationImportance importance, string title, string message)
+        {
+            Shown.Add((title, message, Array.Empty<NotificationAction>()));
+            return true;
+        }
+
+        public bool TryShow(NotificationImportance importance, string title, string message, IReadOnlyList<NotificationAction> actions)
+        {
+            Shown.Add((title, message, actions));
+            return true;
+        }
+    }
+
+    private static NotificationAction[] LockAndRoutine(List<string> pressed) =>
+    [
+        new NotificationAction("Lock", () => pressed.Add("Lock")),
+        new NotificationAction("Run a routine", () => pressed.Add("Routine")),
+    ];
+
+    [Fact]
+    public void ActionsReachTheToast_AndPressingOneRunsIt()
+    {
+        var toasts = new ActionToastSink();
+        var service = new NotificationService { InApp = toasts, TrayBalloon = new ActionBalloonSink() };
+        var pressed = new List<string>();
+
+        var delivery = service.Present(
+            NotificationImportance.Outcome, "Pixel 9 left", "Lock this PC?", actions: LockAndRoutine(pressed), windowVisible: true);
+
+        Assert.Equal(NotificationDelivery.InApp, delivery);
+        var shown = Assert.Single(toasts.Shown);
+        Assert.Equal(("Pixel 9 left", "Lock this PC?"), (shown.Title, shown.Message));
+        shown.Actions.Select(a => a.Label).Should().Equal("Lock", "Run a routine");
+
+        shown.Actions[0].Invoke();
+        pressed.Should().Equal("Lock");
+    }
+
+    [Fact]
+    public void ActionsReachTheBalloon_AndPressingOneRunsIt()
+    {
+        var balloons = new ActionBalloonSink();
+        var service = new NotificationService { InApp = new ActionToastSink(), TrayBalloon = balloons };
+        var pressed = new List<string>();
+
+        var delivery = service.Present(
+            NotificationImportance.Outcome, "Pixel 9 left", "Lock this PC?", actions: LockAndRoutine(pressed), windowVisible: false);
+
+        Assert.Equal(NotificationDelivery.TrayBalloon, delivery);
+        var shown = Assert.Single(balloons.Shown);
+        Assert.Equal(("Pixel 9 left", "Lock this PC?"), (shown.Title, shown.Message));
+        shown.Actions.Select(a => a.Label).Should().Equal("Lock", "Run a routine");
+
+        shown.Actions[1].Invoke();
+        pressed.Should().Equal("Routine");
+    }
+
+    [Fact]
+    public void ASinkWithoutTheActionsOverload_StillGetsTheTitleAndMessage()
+    {
+        // The default-interface fallback is what keeps every existing sink and test double working.
+        var service = WithBothSurfaces(out var toasts, out var balloons);
+        var pressed = new List<string>();
+
+        service.Present(NotificationImportance.Outcome, "Pixel 9 left", "Lock this PC?", actions: LockAndRoutine(pressed), windowVisible: true);
+        service.Present(NotificationImportance.Outcome, "Pixel 9 is back", "Welcome back.", actions: LockAndRoutine(pressed), windowVisible: false);
+
+        Assert.Equal((NotificationImportance.Outcome, "Pixel 9 left", "Lock this PC?"), Assert.Single(toasts.Shown));
+        Assert.Equal((NotificationImportance.Outcome, "Pixel 9 is back", "Welcome back."), Assert.Single(balloons.Shown));
+        pressed.Should().BeEmpty("delivering a notification never presses its buttons");
+    }
+
+    [Fact]
+    public void ActionsDoNotChangeTheRouting()
+    {
+        var toasts = new ActionToastSink();
+        var balloons = new ActionBalloonSink();
+        var service = new NotificationService { InApp = toasts, TrayBalloon = balloons };
+
+        var delivery = service.Present(
+            NotificationImportance.Informational, "Syncing", "42%", actions: LockAndRoutine(new List<string>()), windowVisible: false);
+
+        Assert.Equal(NotificationDelivery.Suppressed, delivery);
+        Assert.Empty(toasts.Shown);
+        Assert.Empty(balloons.Shown);
+    }
 }

@@ -1660,6 +1660,8 @@
     <string name="settings_tab_notifications">Bildirimler</string>
     <string name="settings_pc_alerts_title">PC\'nizden gelen uyarılar</string>
     <string name="settings_pc_alerts_desc">PC\'nizin sensör uyarılarını bu telefonda bildirim olarak gösterir. Uyarılar yalnızca bu telefon PC\'nize bağlıyken gelir.</string>
+    <string name="settings_arrival_moments_title">Say hello when your PC is back</string>
+    <string name="settings_arrival_moments_desc">When your PC connects again after 10 minutes or more away, the PC card on Home gives a short glow and this phone gives a small buzz.</string>
     <string name="sensor_alert_me">Beni uyar…</string>
     <string name="sensor_alert_sheet_title">%1$s için beni uyar</string>
     <string name="sensor_alert_now">Şimdi: %1$s</string>

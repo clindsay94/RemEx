@@ -4662,4 +4662,37 @@ Windows: RemEx потрібні права адміністратора, бо ц
   <data name="Watching_BorderNoticeBody" xml:space="preserve">
     <value>Тепер RemEx показує сяйну рамку, поки телефон переглядає цей екран. Щоб вибрати легшу версію, відкрийте «Персоналізувати», потім «Макет» і виберіть «Світіння».</value>
   </data>
+  <data name="PresenceMoment_ArrivalTitle" xml:space="preserve">
+    <value>З поверненням</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessage" xml:space="preserve">
+    <value>{0} знову підключено до цього ПК.</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessageGeneric" xml:space="preserve">
+    <value>Ваш телефон знову підключено до цього ПК.</value>
+  </data>
+  <data name="PresenceMoment_DepartureTitle" xml:space="preserve">
+    <value>Ваш телефон відключився</value>
+  </data>
+  <data name="PresenceMoment_DepartureMessage" xml:space="preserve">
+    <value>Уже хвилину не підключено жодного телефона. Заблокувати цей ПК?</value>
+  </data>
+  <data name="PresenceMoment_LockAction" xml:space="preserve">
+    <value>Блокувати ПК</value>
+  </data>
+  <data name="PresenceMoment_RoutineAction" xml:space="preserve">
+    <value>Відкрити рутини</value>
+  </data>
+  <data name="Settings_ArrivalMoments" xml:space="preserve">
+    <value>Вітатися, коли мій телефон повертається</value>
+  </data>
+  <data name="Settings_ArrivalMomentsHint" xml:space="preserve">
+    <value>Показує коротке повідомлення, коли телефон знову підключається після відсутності 10 хвилин або довше.</value>
+  </data>
+  <data name="Settings_DepartureLockToast" xml:space="preserve">
+    <value>Пропонувати блокування ПК, коли мій телефон відключається</value>
+  </data>
+  <data name="Settings_DepartureLockToastHint" xml:space="preserve">
+    <value>Через хвилину після відключення останнього телефона показує повідомлення з кнопкою «Блокувати». ПК ніколи не блокується сам.</value>
+  </data>
 </root>

@@ -4662,4 +4662,37 @@ Aby rutyny nie startowały same, kliknij Wstrzymaj wszystko na stronie Rutyny. N
   <data name="Watching_BorderNoticeBody" xml:space="preserve">
     <value>RemEx pokazuje teraz świecącą ramkę, gdy telefon ogląda ten ekran. Aby użyć lżejszej wersji, otwórz Personalizuj, potem Układ, i wybierz Blask.</value>
   </data>
+  <data name="PresenceMoment_ArrivalTitle" xml:space="preserve">
+    <value>Witaj z powrotem</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessage" xml:space="preserve">
+    <value>{0} jest znowu połączony z tym komputerem.</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessageGeneric" xml:space="preserve">
+    <value>Twój telefon jest znowu połączony z tym komputerem.</value>
+  </data>
+  <data name="PresenceMoment_DepartureTitle" xml:space="preserve">
+    <value>Twój telefon się odłączył</value>
+  </data>
+  <data name="PresenceMoment_DepartureMessage" xml:space="preserve">
+    <value>Od minuty żaden telefon nie jest połączony. Czy chcesz zablokować ten komputer?</value>
+  </data>
+  <data name="PresenceMoment_LockAction" xml:space="preserve">
+    <value>Zablokuj komputer</value>
+  </data>
+  <data name="PresenceMoment_RoutineAction" xml:space="preserve">
+    <value>Otwórz rutyny</value>
+  </data>
+  <data name="Settings_ArrivalMoments" xml:space="preserve">
+    <value>Przywitaj się, gdy mój telefon wróci</value>
+  </data>
+  <data name="Settings_ArrivalMomentsHint" xml:space="preserve">
+    <value>Pokazuje krótką informację, gdy telefon połączy się ponownie po co najmniej 10 minutach nieobecności.</value>
+  </data>
+  <data name="Settings_DepartureLockToast" xml:space="preserve">
+    <value>Proponuj zablokowanie komputera, gdy mój telefon się odłączy</value>
+  </data>
+  <data name="Settings_DepartureLockToastHint" xml:space="preserve">
+    <value>Minutę po odłączeniu ostatniego telefonu pokazuje informację z przyciskiem Zablokuj. Komputer nigdy nie blokuje się sam.</value>
+  </data>
 </root>

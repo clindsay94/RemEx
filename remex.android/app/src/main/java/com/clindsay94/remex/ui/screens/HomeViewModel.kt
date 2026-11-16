@@ -68,6 +68,15 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     val homePins: StateFlow<HomePinsState> = RemexClientManager.homePins
 
+    val pcArrivalPending: StateFlow<Boolean> = RemexClientManager.pcArrivalPending
+
+    /**
+     * Takes this connection's arrival so it plays once; true when the PC card should play it. Taken
+     * even with the setting off, so switching it back on later does not replay a stale arrival.
+     */
+    suspend fun takePcArrival(): Boolean =
+            RemexClientManager.consumePcArrival() && settingsManager.arrivalMomentsEnabledFlow.first()
+
     val cardCornerRadius: StateFlow<Int> =
             settingsManager.cardCornerRadiusFlow.stateIn(
                     viewModelScope,

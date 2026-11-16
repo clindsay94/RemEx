@@ -4661,4 +4661,37 @@ Windows: RemEx को व्यवस्थापक (administrator) अधि�
   <data name="Watching_BorderNoticeBody" xml:space="preserve">
     <value>जब कोई फ़ोन यह स्क्रीन देख रहा होता है, तब RemEx अब एक चमकती बॉर्डर दिखाता है। हल्के संस्करण के लिए वैयक्तिकृत करें खोलें, फिर लेआउट, और ग्लो चुनें।</value>
   </data>
+  <data name="PresenceMoment_ArrivalTitle" xml:space="preserve">
+    <value>फिर से स्वागत है</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessage" xml:space="preserve">
+    <value>{0} इस पीसी से फिर से जुड़ गया है।</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessageGeneric" xml:space="preserve">
+    <value>आपका फ़ोन इस पीसी से फिर से जुड़ गया है।</value>
+  </data>
+  <data name="PresenceMoment_DepartureTitle" xml:space="preserve">
+    <value>आपका फ़ोन चला गया</value>
+  </data>
+  <data name="PresenceMoment_DepartureMessage" xml:space="preserve">
+    <value>एक मिनट से कोई फ़ोन जुड़ा नहीं है। क्या आप इस पीसी को लॉक करना चाहते हैं?</value>
+  </data>
+  <data name="PresenceMoment_LockAction" xml:space="preserve">
+    <value>पीसी लॉक करें</value>
+  </data>
+  <data name="PresenceMoment_RoutineAction" xml:space="preserve">
+    <value>रूटीन खोलें</value>
+  </data>
+  <data name="Settings_ArrivalMoments" xml:space="preserve">
+    <value>फ़ोन लौटने पर नमस्ते कहें</value>
+  </data>
+  <data name="Settings_ArrivalMomentsHint" xml:space="preserve">
+    <value>जब आपका फ़ोन 10 मिनट या उससे ज़्यादा दूर रहने के बाद फिर से जुड़ता है, तो एक छोटा संदेश दिखाता है।</value>
+  </data>
+  <data name="Settings_DepartureLockToast" xml:space="preserve">
+    <value>फ़ोन जाने पर पीसी लॉक करने का सुझाव दें</value>
+  </data>
+  <data name="Settings_DepartureLockToastHint" xml:space="preserve">
+    <value>आपका आख़िरी फ़ोन डिस्कनेक्ट होने के एक मिनट बाद, लॉक बटन के साथ एक संदेश दिखाता है। यह पीसी को अपने आप कभी लॉक नहीं करता।</value>
+  </data>
 </root>

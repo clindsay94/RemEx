@@ -1712,6 +1712,8 @@
     <string name="settings_tab_notifications">الإشعارات</string>
     <string name="settings_pc_alerts_title">تنبيهات من جهاز الكمبيوتر الخاص بك</string>
     <string name="settings_pc_alerts_desc">عرض تنبيهات مستشعر جهاز الكمبيوتر الخاص بك كإشعارات على هذا الهاتف. لا تصل التنبيهات إلا أثناء اتصال هذا الهاتف بجهاز الكمبيوتر الخاص بك.</string>
+    <string name="settings_arrival_moments_title">Say hello when your PC is back</string>
+    <string name="settings_arrival_moments_desc">When your PC connects again after 10 minutes or more away, the PC card on Home gives a short glow and this phone gives a small buzz.</string>
     <string name="sensor_alert_me">نبهني...</string>
     <string name="sensor_alert_sheet_title">نبهني بشأن %1$s</string>
     <string name="sensor_alert_now">الآن: %1$s</string>

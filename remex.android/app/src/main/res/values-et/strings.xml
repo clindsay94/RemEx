@@ -1660,6 +1660,8 @@
     <string name="settings_tab_notifications">Teavitused</string>
     <string name="settings_pc_alerts_title">Märguanded teie arvutist</string>
     <string name="settings_pc_alerts_desc">Kuva oma arvuti andurite hoiatused selle telefoni märguannetena. Hoiatused saabuvad ainult siis, kui see telefon on arvutiga ühendatud.</string>
+    <string name="settings_arrival_moments_title">Say hello when your PC is back</string>
+    <string name="settings_arrival_moments_desc">When your PC connects again after 10 minutes or more away, the PC card on Home gives a short glow and this phone gives a small buzz.</string>
     <string name="sensor_alert_me">Teavita mind…</string>
     <string name="sensor_alert_sheet_title">Teavita mind seoses %1$s</string>
     <string name="sensor_alert_now">Praegu: %1$s</string>

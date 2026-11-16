@@ -1660,6 +1660,8 @@
     <string name="settings_tab_notifications">Ειδοποιήσεις</string>
     <string name="settings_pc_alerts_title">Ειδοποιήσεις από τον υπολογιστή σας</string>
     <string name="settings_pc_alerts_desc">Εμφανίστε τις ειδοποιήσεις αισθητήρων του υπολογιστή σας ως ειδοποιήσεις σε αυτό το τηλέφωνο. Οι ειδοποιήσεις φτάνουν μόνο όταν αυτό το τηλέφωνο είναι συνδεδεμένο στον υπολογιστή σας.</string>
+    <string name="settings_arrival_moments_title">Say hello when your PC is back</string>
+    <string name="settings_arrival_moments_desc">When your PC connects again after 10 minutes or more away, the PC card on Home gives a short glow and this phone gives a small buzz.</string>
     <string name="sensor_alert_me">Ειδοποίησέ με…</string>
     <string name="sensor_alert_sheet_title">Ειδοποίησέ με για %1$s</string>
     <string name="sensor_alert_now">Τώρα: %1$s</string>

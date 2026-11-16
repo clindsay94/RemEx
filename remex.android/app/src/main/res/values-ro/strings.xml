@@ -1673,6 +1673,8 @@
     <string name="settings_tab_notifications">Notificări</string>
     <string name="settings_pc_alerts_title">Alerte de la PC-ul tău</string>
     <string name="settings_pc_alerts_desc">Afișați alertele senzorilor PC-ului dvs. ca notificări pe acest telefon. Alertele sosesc doar în timp ce acest telefon este conectat la PC-ul dvs.</string>
+    <string name="settings_arrival_moments_title">Say hello when your PC is back</string>
+    <string name="settings_arrival_moments_desc">When your PC connects again after 10 minutes or more away, the PC card on Home gives a short glow and this phone gives a small buzz.</string>
     <string name="sensor_alert_me">Alertă-mă…</string>
     <string name="sensor_alert_sheet_title">Alertează-mă despre %1$s</string>
     <string name="sensor_alert_now">Acum: %1$s</string>
