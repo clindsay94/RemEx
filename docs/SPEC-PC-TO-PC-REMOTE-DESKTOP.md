@@ -4,8 +4,9 @@
 - **Architecture flip approved as specced.** A PC pairs with another PC the same way a phone does: the PIN shows on
   the target and the target's SPKI is pinned. Pairing is **one-way**. Trust is kept per user and encrypted. Phase 0
   replaces the CLAUDE.md Architecture section with the text in §12.
-- **"Another PC" goes on the Remote desktop page.** That page becomes a hub with three segments: This PC (preview) ·
-  Another PC · Phone (RemEx-lycq5). Don't add a drawer entry.
+- **"Another PC" goes on the Remote desktop page.** That page becomes a hub with two segments: This PC (preview) ·
+  Another PC. Don't add a drawer entry. (The phone moved to its own window on 2026-12-09, RemEx-lycq5; the page only
+  carries a card that opens it.)
 - **FFmpeg ships in the Windows installer** as an LGPL build. Linux uses the distro package. The decoder is shared
   with RemEx-lycq5. MJPEG stays as the fallback here.
 
