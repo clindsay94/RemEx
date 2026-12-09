@@ -16,9 +16,12 @@ Connor, 2026-12-09:
   A phone setting brings the single-app picker back for view-only sessions. Control always needs the whole screen.
   Supersedes old D9.
 
+- **One Android build, control included on Play.** The accessibility service ships in every build and is declared
+  to Google Play properly (Play Console declaration, in-app disclosure with consent, the review video). Supersedes
+  the 2026-10-20 "Play view-only, sideload control" split. Google's review is discretionary, so §8.1 keeps a build
+  switch that drops the service if Play refuses it.
+
 Connor, 2026-10-20, still binding:
-- **Two Android builds.** The Play build is view-only and has no AccessibilityService in its manifest. The
-  sideload/GitHub build can view and control. The Play accessibility declaration is its own bead, later.
 - **FFmpeg ships in the Windows installer** as an LGPL build. Linux uses the distro package.
 - A second phone-opened socket carries the stream. Stop on keyguard, not configurable. One stream per PC at a time.
 
@@ -29,8 +32,8 @@ Defaults chosen in this revision (say so if any is wrong):
 
 ## 1. Summary
 
-A paired phone's screen shows live in a floating "phone window" on the PC. In the sideload build the PC's mouse and
-keyboard drive the phone: taps, swipes, Back/Home/Recents and real key-by-key typing. Files dropped on the window go
+A paired phone's screen shows live in a floating "phone window" on the PC. Once the phone's owner turns control on,
+the PC's mouse and keyboard drive the phone: taps, swipes, Back/Home/Recents and real key-by-key typing. Files dropped on the window go
 to the phone, text copies both ways, and a button grabs a screenshot.
 
 The direction rule is unchanged: the phone opens every socket. The PC only sends requests down a phone's existing,
@@ -49,7 +52,8 @@ normal users) and WebRTC (a heavy native dependency on both sides that nothing e
 - **The phone's screen stays on** while it is mirrored.
 - **Hidden content.** Android 15+ hides notification text and password fields from the stream, and hides apps that
   post a one-time-code notification. `FLAG_SECURE` windows (banking, password managers) are black. Taps still land.
-- **Control needs an accessibility service**, which Play may refuse. Hence the two builds.
+- **Control needs an accessibility service.** Play allows that for apps that are not accessibility tools, but only
+  with a declaration, an in-app disclosure and a review Google can refuse (§8.1).
 
 ## 3. Transport: a second phone-opened socket, `/ws/phone-screen`
 
@@ -216,7 +220,7 @@ The PC only encodes today (`remex.agent/Services/RemoteDesktop/FFmpegH264Encoder
 - Rejected: FFmpeg.AutoGen (ships libav binaries), Media Foundation (Windows-only), OpenH264 (native lib plus Cisco
   binary terms). Hardware decode (`-hwaccel d3d11va` / `vaapi`) is later.
 
-## 8. Control (phase 2, sideload build only)
+## 8. Control (phase 2)
 
 ### 8.1 Route
 `AccessibilityService` is the route: `dispatchGesture` for taps, long press, swipes and pinch; `performGlobalAction`
@@ -225,10 +229,33 @@ service sets `FLAG_INPUT_METHOD_EDITOR` and types through `InputMethod.Accessibi
 (`commitText`, `deleteSurroundingText`, `sendKeyEvent`, `performEditorAction`, `setSelection`). This replaces the
 old "set the whole text or paste" plan, which stays only as the fallback when no input connection is active.
 
-Builds: product flavours `play` (no AccessibilityService in the merged manifest, `capabilities.control = false`) and
-`sideload`. No flavours exist today (`app/build.gradle.kts:171-196` has only build types), so the split touches
-signing, `build-remex.ps1` and the `instrumented` build type. On Android 13+ a sideloaded app's accessibility
-service is blocked until the owner taps "Allow restricted settings" in App info; the enable flow says so.
+One build, declared to Play (policy: "Use of the AccessibilityService API", Play Console Help answer 10964491, read
+2026-12-09). RemEx is not an accessibility tool, so `isAccessibilityTool` stays false and Play requires:
+- the Play Console accessibility declaration, purpose "App functionality";
+- a prominent in-app disclosure, shown in normal use before the system settings deep link, separate from every
+  other disclosure, saying what the service does and requiring a tap to accept; declining must leave the app usable
+  and offer the screen again later;
+- a video of opening the app, the full disclosure, the accept path, the decline path, and the feature in use.
+The policy bans services that "autonomously initiate, plan, and execute actions"; RemEx only replays what the
+person at the PC does, one input at a time, and the declaration says so.
+
+Keep the service as small as the policy story needs:
+- The service config asks for gestures and the input-method flag only. It does **not** set
+  `canRetrieveWindowContent`, so it cannot read the screen, and the declaration's "do you collect or share personal
+  or sensitive data using the accessibility capabilities" answer is No, which matches the app's "No data collected"
+  data safety form. A test parses the service config and goes red if window content is requested.
+- Nothing the service does leaves the phone except replies the person at the PC asked for (§9.1 copy).
+- **Unverified** until phase 2's first device check: that gestures and input-connection typing both work with
+  window content off. If typing needs it, stop and ask Connor before turning it on, because it changes the
+  declaration.
+
+If Play refuses: a Gradle property `remex.control=false` removes the service from the merged manifest and reports
+`capabilities.control = false`, so a Play update can still ship while the GitHub APK keeps control. No product
+flavours. A test parses the merged manifest for both values.
+
+Order: control lands and runs on Connor's phone from the GitHub APK first; the Play declaration is submitted with
+the first Play release that carries the service. A Play-installed app is not subject to Android 13's "restricted
+settings" block; a sideloaded one is, and the enable flow explains the extra "Allow restricted settings" step.
 
 Opt-in, copying "Let your PC change files" (`data/SettingsManager.kt:950`, read per request in
 `service/AndroidFileTransferHost.kt:176`, switch in `ui/screens/SettingsScreen.kt:774`): a DataStore key
@@ -260,15 +287,17 @@ control in the PC app; there is no precedent to copy.
   page's drop (`remex.desktop/Views/FileTransferView.axaml.cs:127`, `EnqueueUploads`) and the tray's
   `SendFilesToPhoneAsync` (`TrayFlyoutViewModel.cs:615`). The plan confirms the per-phone service entry point.
 - **Paste into the phone.** Ctrl+V, from phase 2.
-- **Copy from the phone.** Ctrl+C sends `phone_screen_input` with `kind: copy` (a kind added in this phase); the service reads the selected text of the focused node and
+- **Copy from the phone.** Ctrl+C sends `phone_screen_input` with `kind: copy` (a kind added in this phase); the service
+  reads the selection through the input connection (`getSurroundingText`; no window content, see §8.1) and
   replies `phone_screen_clip {text}`; the PC puts it on the clipboard through `IHostClipboard`
-  (`remex.core/Services/Clipboard/IHostClipboard.cs`). Best effort: apps that do not expose their selection return
-  nothing and the window says so. The existing phone-started clipboard sync (`ClipboardPush`, `ClipboardRequest`)
+  (`remex.core/Services/Clipboard/IHostClipboard.cs`). It therefore works in text fields only; anywhere else it
+  returns nothing and the window says so. The existing phone-started clipboard sync (`ClipboardPush`, `ClipboardRequest`)
   is unchanged.
 - **Screenshot.** The button copies the current decoded frame to the PC clipboard; Shift+click saves a PNG to
   Pictures/RemEx. No other path writes a frame. The phone's consent step says the PC can take screenshots.
 - **App palette.** Ctrl+K lists the phone's launchable apps (label and icon, from a `<queries>` MAIN/LAUNCHER
-  filter, no `QUERY_ALL_PACKAGES`), filters as you type, Enter opens the app on the phone. Sideload build only.
+  filter, no `QUERY_ALL_PACKAGES`), filters as you type, Enter opens the app on the phone. The list comes
+  from the package manager, not from the accessibility service.
   **Unverified:** that Android lets the app start another app's activity from the background while its
   accessibility service is enabled. Phase 3 opens with a device spike; if it fails, the palette falls back to
   opening the app drawer.
@@ -296,7 +325,7 @@ Mitigations:
 - The uplink refuses loopback and unproven sessions with no bypass, and the token is per clientId and single use,
   so a local PC process cannot plant a fake phone screen and a second phone cannot answer for the first.
 - Stop on keyguard: a phone in a pocket never streams.
-- Control is a separate off-by-default switch, re-read per input, absent from Play builds, refused on the lock
+- Control is a separate off-by-default switch, re-read per input, behind its own disclosure and consent screen, unable to read the screen, refused on the lock
   screen, and unable to unlock the phone. App launch and copy ride the same switch.
 - Visible indicators: the system projection chip, RemEx's notification with Stop, the Home card, and different
   notification text in control mode.
@@ -340,13 +369,16 @@ first half").
   as it goes, with a bead for what could not be checked.
 
 ### Phase 2: control
-Flavours and build script; `RemexControlService` (`isAccessibilityTool=false`, purpose stated in its description);
-gesture, global-action and typing dispatch; the "Let your PC control this phone" switch, its disclosure screen and
-the restricted-settings help; pointer and keyboard forwarding in `PhoneWindow`; control toolbar buttons.
-Acceptance, defect-injected: PC input before the phone said `control: true` goes red; the `play` merged manifest
-has no accessibility service (a test parses it); input while locked is dropped; an `app`-scoped session refuses
-control. On device: tap, swipe, long press, Back/Home/Recents, typing with Backspace and Enter in a chat field,
-Ctrl+V paste.
+`RemexControlService` (`isAccessibilityTool=false`, purpose stated in its description, no window content); the
+`remex.control` build switch; gesture, global-action and typing dispatch; the "Let your PC control this phone"
+switch with its disclosure and consent screen (accept and decline paths) and the restricted-settings help; pointer
+and keyboard forwarding in `PhoneWindow`; control toolbar buttons; the Play Console declaration text and the review
+video script in `docs/`.
+Acceptance, defect-injected: PC input before the phone said `control: true` goes red; the service config requesting
+window content goes red; with `remex.control=false` the merged manifest has no accessibility service (a test parses
+both values); input while locked is dropped; an `app`-scoped session refuses control; declining the disclosure
+leaves the switch off. On device: tap, swipe, long press, Back/Home/Recents, typing with Backspace and Enter in a
+chat field, Ctrl+V paste. Submitting the declaration to Play is Connor's step and needs his go-ahead.
 
 ### Phase 3: move things
 App-launch spike first, then file drop, copy from the phone, screenshot, app palette.
@@ -354,5 +386,4 @@ Acceptance: a dropped file arrives on the phone it was dropped on and no other; 
 nothing rather than stale text; screenshot writes only on click; the palette lists and launches on device.
 
 ### Later, each its own bead
-Audio (needs a PC audio output dependency that does not exist), hardware decode, the Play accessibility
-declaration, the Linux hotkey, dimming the phone while it is mirrored, phone notifications on the PC.
+Audio (needs a PC audio output dependency that does not exist), hardware decode, the Linux hotkey, dimming the phone while it is mirrored, phone notifications on the PC.
