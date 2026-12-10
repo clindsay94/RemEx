@@ -82,6 +82,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.clindsay94.remex.R
 import com.clindsay94.remex.RemexClientManager
+import com.clindsay94.remex.service.ScreenMirror
 import com.clindsay94.remex.TelemetryDemand
 import com.clindsay94.remex.DesktopPeekDemand
 import com.clindsay94.remex.data.DesktopPeekState
@@ -151,6 +152,8 @@ data class HomeUiState(
         val desktopPeek: DesktopPeekState<Bitmap> = DesktopPeekState.Hidden,
         /** The PC came back after a while and the PC card has not played it yet (RemEx-d1od5). */
         val pcArrivalPending: Boolean = false,
+        /** "Show this phone on PC", or "Sharing screen" with Stop (RemEx-lycq5). */
+        val screenShare: HomeScreenShare = HomeScreenShare.Hidden,
 )
 
 /** How many paired PCs the connect card lists before "Other PCs" takes over. */
@@ -203,6 +206,8 @@ fun HomeScreen(
     // pending until Home is started again, so it plays when it can be seen.
     val pcArrivalPending by viewModel.pcArrivalPending.collectAsStateWithLifecycle()
     val history by viewModel.routineHistory.collectAsStateWithLifecycle()
+    val mirrorState by ScreenMirror.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val cornerRadius by viewModel.cardCornerRadius.collectAsStateWithLifecycle()
     val knownPcRows by connectionViewModel.knownPcRows.collectAsStateWithLifecycle()
     val connectionError by connectionViewModel.connectionError.collectAsStateWithLifecycle()
@@ -244,6 +249,7 @@ fun HomeScreen(
                     errorOpensAppSettings = errorOpensAppSettings,
                     desktopPeek = desktopPeek,
                     pcArrivalPending = isConnected && pcArrivalPending,
+                    screenShare = HomeScreenShareLogic.of(isConnected, isConnected && needsPairing, mirrorState),
             )
 
     HomeScreenContent(
@@ -265,6 +271,8 @@ fun HomeScreen(
             onDisconnect = viewModel::disconnect,
             onStartStream = onStartStream,
             onTakePcArrival = viewModel::takePcArrival,
+            onShareScreen = { ScreenMirror.offerFromPhone(context) },
+            onStopSharing = ScreenMirror::stopFromPhone,
     )
 }
 
@@ -286,6 +294,8 @@ fun HomeScreenContent(
         onStartStream: () -> Unit = {},
         /** Takes the pending arrival; true when the PC card should play it. */
         onTakePcArrival: suspend () -> Boolean = { false },
+        onShareScreen: () -> Unit = {},
+        onStopSharing: () -> Unit = {},
 ) {
     val haptics = rememberRemexHaptics()
     val scrollBehavior = rememberRemexTopBarScrollBehavior()
@@ -328,6 +338,8 @@ fun HomeScreenContent(
                         onDisconnect = onDisconnect,
                         onStartStream = onStartStream,
                         onTakePcArrival = onTakePcArrival,
+                        onShareScreen = onShareScreen,
+                        onStopSharing = onStopSharing,
                 )
             } else {
                 ConnectCard(
@@ -540,6 +552,8 @@ private fun PcCard(
         onDisconnect: () -> Unit,
         onStartStream: () -> Unit,
         onTakePcArrival: suspend () -> Boolean,
+        onShareScreen: () -> Unit,
+        onStopSharing: () -> Unit,
 ) {
     val haptics = rememberRemexHaptics()
     var confirming by rememberSaveable { mutableStateOf<String?>(null) }
@@ -614,6 +628,7 @@ private fun PcCard(
             if (!state.needsPairing) {
                 DesktopPeekThumbnail(state = state.desktopPeek, onClick = onStartStream)
             }
+            HomeScreenShareSection(share = state.screenShare, onShare = onShareScreen, onStop = onStopSharing)
             if (state.needsPairing) {
                 // Lock and Sleep would be refused like everything else, so Pair takes their place.
                 Text(

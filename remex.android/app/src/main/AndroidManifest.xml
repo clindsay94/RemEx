@@ -168,6 +168,17 @@
             </intent-filter>
         </service>
 
+        <service
+            android:name=".tile.RemexShowOnPcTileService"
+            android:exported="true"
+            android:label="@string/tile_show_on_pc_label"
+            android:icon="@drawable/ic_show_on_pc"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
+
         <!-- Confirmation gate for a Quick Settings tile's destructive PC command (RemEx-sxfp);
              launched via TileService.startActivityAndCollapse(PendingIntent), never externally. -->
         <activity

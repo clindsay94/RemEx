@@ -2,8 +2,6 @@ package com.clindsay94.remex.service
 
 import android.annotation.SuppressLint
 import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
@@ -76,7 +74,7 @@ internal interface ScreenMirrorHost {
 class ScreenMirrorService : Service() {
     companion object {
         private const val TAG = "ScreenMirrorService"
-        private const val CHANNEL_ID = "remex_screen_share"
+        private const val CHANNEL_ID = ScreenMirrorNotifications.CHANNEL_ID
         private const val NOTIFICATION_ID = 1201
 
         const val ACTION_START = "com.clindsay94.remex.screenmirror.START"
@@ -431,18 +429,7 @@ class ScreenMirrorService : Service() {
         }
     }
 
-    private fun createNotificationChannel() {
-        val channel =
-            NotificationChannel(
-                CHANNEL_ID,
-                getString(R.string.screen_share_channel_name),
-                NotificationManager.IMPORTANCE_LOW,
-            ).apply {
-                description = getString(R.string.screen_share_channel_description)
-                setShowBadge(false)
-            }
-        getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
-    }
+    private fun createNotificationChannel() = ScreenMirrorNotifications.ensureChannel(this)
 
     private fun buildNotification(pcName: String): Notification {
         val open =

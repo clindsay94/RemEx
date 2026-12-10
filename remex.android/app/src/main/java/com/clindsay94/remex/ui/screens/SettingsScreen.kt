@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Input
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
@@ -103,6 +104,7 @@ enum class SettingsCategory : Parcelable {
     PERSONALIZATION,
     INPUT,
     FILE_TRANSFER,
+    SCREEN_SHARING,
     NOTIFICATIONS;
 
     val titleRes: Int
@@ -110,6 +112,7 @@ enum class SettingsCategory : Parcelable {
             PERSONALIZATION -> R.string.settings_tab_personalization
             INPUT -> R.string.settings_tab_input
             FILE_TRANSFER -> R.string.settings_tab_file_transfer
+            SCREEN_SHARING -> R.string.settings_tab_screen_sharing
             NOTIFICATIONS -> R.string.settings_tab_notifications
         }
 
@@ -118,6 +121,7 @@ enum class SettingsCategory : Parcelable {
             PERSONALIZATION -> Icons.Default.Palette
             INPUT -> Icons.AutoMirrored.Filled.Input
             FILE_TRANSFER -> Icons.Default.FolderOpen
+            SCREEN_SHARING -> Icons.Default.Cast
             NOTIFICATIONS -> Icons.Default.Notifications
         }
 }
@@ -334,6 +338,7 @@ private fun SettingsDetailContent(category: SettingsCategory) {
         SettingsCategory.PERSONALIZATION -> PersonalizationScreen(showHeader = true)
         SettingsCategory.INPUT -> InputTab()
         SettingsCategory.FILE_TRANSFER -> FileTransferSettingsTab()
+        SettingsCategory.SCREEN_SHARING -> ScreenSharingSettingsTab()
         SettingsCategory.NOTIFICATIONS -> NotificationsTab()
     }
 }

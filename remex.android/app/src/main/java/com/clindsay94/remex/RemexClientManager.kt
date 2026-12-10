@@ -529,6 +529,10 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
         // (routines_sync is pairing-gated host-side). IO: its sends are blocking JNI calls.
         managerScope.launch(Dispatchers.IO) { Routines.syncClient(appContext).run() }
 
+        // Phone screen sharing (RemEx-lycq5): subscribes to phoneScreenMessages before any
+        // connection exists, for the same no-replay reason as routineMessages above.
+        com.clindsay94.remex.service.ScreenMirror.initialize(appContext, phoneScreenMessages, isConnected)
+
         startHomePinsSync(appContext, settings)
 
         startSensorAlerts(appContext, settings)

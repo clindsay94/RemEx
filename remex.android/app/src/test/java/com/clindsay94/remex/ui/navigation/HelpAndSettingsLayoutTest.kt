@@ -34,12 +34,13 @@ class HelpAndSettingsLayoutTest {
     }
 
     @Test
-    fun `Settings is Personalize, Input, Files and Notifications, in that order`() {
+    fun `Settings is Personalize, Input, Files, Screen sharing and Notifications, in that order`() {
         assertEquals(
                 listOf(
                         SettingsCategory.PERSONALIZATION,
                         SettingsCategory.INPUT,
                         SettingsCategory.FILE_TRANSFER,
+                        SettingsCategory.SCREEN_SHARING,
                         SettingsCategory.NOTIFICATIONS,
                 ),
                 SettingsCategory.entries,
