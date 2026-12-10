@@ -75,7 +75,7 @@ internal sealed class ShellRenderFixture : IDisposable
         var services = new ServiceCollection()
             .AddLogging()
             .AddSingleton<SensorAlertStore>()
-            .AddSingleton<SensorAlertTracker>()
+            .AddSingleton<SensorAlertTracker>().AddTestPhoneWindow()
             .BuildServiceProvider();
 
         // App.SkipProductionStartup (armed by RenderTestApp's module initializer) means

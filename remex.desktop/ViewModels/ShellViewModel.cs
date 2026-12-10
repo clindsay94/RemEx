@@ -1882,7 +1882,10 @@ public partial class ShellViewModel : ObservableObject, IDisposable
             Connection,
             this,
             _immersiveMode,
-            _services.GetRequiredService<ILogger<RemoteDesktopViewModel>>());
+            _services.GetRequiredService<ILogger<RemoteDesktopViewModel>>())
+        {
+            PhoneWindowCard = _services.GetRequiredService<PhoneWindowCardViewModel>(),
+        };
         SetTransitionAndNavigate(5, _remoteDesktopViewModel);
     }
 

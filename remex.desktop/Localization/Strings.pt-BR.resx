@@ -4799,4 +4799,7 @@ Para impedir que as rotinas comecem sozinhas, clique em Pausar tudo na página R
   <data name="PhoneWindow_EndOther" xml:space="preserve">
     <value>O telefone parou de compartilhar a tela.</value>
   </data>
+  <data name="PhoneWindow_ChoosePhone" xml:space="preserve">
+    <value>Celular a mostrar</value>
+  </data>
 </root>

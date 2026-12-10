@@ -48,6 +48,16 @@ public static class StartupViewArgument
             ["Personalize"] = vm => vm.NavigateToCustomization(),
         };
 
+    /// <summary>The <c>--view</c> name that opens the phone window (RemEx-lycq5).</summary>
+    public const string PhoneWindowViewName = "PhoneWindow";
+
+    /// <summary>
+    /// True for <c>--view PhoneWindow</c>. Not one of <see cref="Navigators"/>: the phone window is its own
+    /// top-level window, so the shell stays on Home underneath it.
+    /// </summary>
+    public static bool IsPhoneWindowRequested(string[]? args) =>
+        string.Equals(ExtractRequestedViewName(args), PhoneWindowViewName, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>
     /// Reads the value following a <c>--view</c> token in the process args, or <c>null</c> when
     /// the flag is absent — including when it is the last token with no value following it. Does

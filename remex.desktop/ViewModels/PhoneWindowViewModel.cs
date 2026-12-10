@@ -172,6 +172,29 @@ public sealed partial class PhoneWindowViewModel : ObservableObject, IDisposable
             ApplySession(service.State);
     }
 
+    /// <summary>The settings as last loaded or changed. The card writes its shortcut through <see cref="UpdateSettings"/>.</summary>
+    public PhoneWindowSettings Settings => _settings;
+
+    /// <summary>Changes the settings and queues a save; one writer, so no change is lost to another's.</summary>
+    public void UpdateSettings(Func<PhoneWindowSettings, PhoneWindowSettings> change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        _settings = change(_settings);
+        QueueSave();
+    }
+
+    /// <summary>The hotkey's request: the last-used phone, if it is here and nothing is running.</summary>
+    public void RequestLastUsedPhoneIfIdle()
+    {
+        RefreshPhones();
+        if (State is not (PhoneWindowState.Ready or PhoneWindowState.Ended)
+            || Find(_settings.LastPhoneClientId) is not { } phone)
+            return;
+
+        SelectedPhone = phone;
+        RequestPhoneAsync(phone, inReplyToOfferId: null).FireAndForget("PhoneWindow.Hotkey");
+    }
+
     /// <summary>Re-reads the phones that can be shown; the app calls this when phones come and go.</summary>
     public void RefreshPhones()
     {

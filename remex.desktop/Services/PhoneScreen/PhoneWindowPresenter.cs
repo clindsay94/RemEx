@@ -29,6 +29,17 @@ public sealed class PhoneWindowPresenter
 
     internal PhoneWindow? Window => _window;
 
+    /// <summary>Loads the saved settings once; every caller shares the one load.</summary>
+    public Task EnsureLoadedAsync() => _load ??= _viewModel.LoadAsync();
+
+    /// <summary>The global shortcut: show the window and, when nothing is running, ask the last-used phone.</summary>
+    public async Task ShowFromHotkeyAsync()
+    {
+        await EnsureLoadedAsync();
+        ShowOrFocus();
+        _viewModel.RequestLastUsedPhoneIfIdle();
+    }
+
     /// <summary>Opens the window, or brings the open one forward.</summary>
     public void ShowOrFocus()
     {
@@ -42,11 +53,11 @@ public sealed class PhoneWindowPresenter
             return;
         }
 
-        _load ??= _viewModel.LoadAsync();
-        if (_load.IsCompleted)
+        var load = EnsureLoadedAsync();
+        if (load.IsCompleted)
             Open();
         else
-            OpenAfterLoadAsync(_load).FireAndForget("PhoneWindow.Open");
+            OpenAfterLoadAsync(load).FireAndForget("PhoneWindow.Open");
     }
 
     /// <summary>Closes the window; its own close handler stops the session.</summary>

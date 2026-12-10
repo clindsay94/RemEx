@@ -4800,4 +4800,7 @@ Windows: RemEx потрібні права адміністратора, бо ц
   <data name="PhoneWindow_EndOther" xml:space="preserve">
     <value>Телефон припинив трансляцію екрана.</value>
   </data>
+  <data name="PhoneWindow_ChoosePhone" xml:space="preserve">
+    <value>Телефон для показу</value>
+  </data>
 </root>

@@ -15,8 +15,11 @@ using Remex.Desktop.Views;
 using Remex.Desktop.Services.Security;
 using Remex.Desktop.Services.Backup;
 using Remex.Desktop.Services.FileTransfer;
+using Remex.Desktop.Services.Hotkeys;
+using Remex.Desktop.Services.PhoneScreen;
 using Remex.Core.Services;
 using Remex.Core.Services.Network;
+using Remex.Core.Services.PhoneScreen;
 
 namespace Remex.Desktop;
 
@@ -35,6 +38,7 @@ public partial class App : Application
     private string _trayTooltipBase = string.Empty;
     private WatchingPillPresenter? _watchingPillPresenter;
     private PresenceMomentsPresenter? _presenceMomentsPresenter;
+    private IPhoneScreenService? _phoneOfferSource;
     private TrayIndicator? _trayIconIndicator;
     public static IServiceProvider Services { get; private set; } = null!;
     public static bool IsShuttingDown { get; set; }
@@ -116,6 +120,8 @@ public partial class App : Application
         collection.AddSingleton<TrayFlyoutViewModel>();
         collection.AddTransient<DiagnosticLogsViewModel>();
 
+        collection.AddPhoneWindow(EmbeddedHostServiceLocator.TryResolve<IPhoneScreenService>, new PhoneWindowStore());
+
         RegisterPlatformServices?.Invoke(collection);
 
         var configBuilder = new Microsoft.Extensions.Configuration.ConfigurationBuilder();
@@ -152,6 +158,7 @@ public partial class App : Application
         WireRoutineCancelItem();
         WireTrayTooltipToPhonePresence();
         WireDesktopViewing();
+        WirePhoneWindow();
 
         _ = InitializeAppAsync();
 
@@ -263,7 +270,13 @@ public partial class App : Application
             // Home with a log line; it is not a reason to fail startup.
             var launchArgs = (ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Args;
             var requestedView = StartupViewArgument.ExtractRequestedViewName(launchArgs);
-            if (requestedView != null && !StartupViewArgument.TryApply(launchArgs, viewModel))
+            if (StartupViewArgument.IsPhoneWindowRequested(launchArgs))
+            {
+                // Its own top-level window over Home, which is also the sweep's lever for it.
+                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                    Services.GetRequiredService<PhoneWindowPresenter>().ShowOrFocus());
+            }
+            else if (requestedView != null && !StartupViewArgument.TryApply(launchArgs, viewModel))
             {
                 InMemoryLogSink.Append(LogLevel.Warning, "App",
                     $"--view '{requestedView}' is not a recognised view name; staying on Home", null);
@@ -805,6 +818,75 @@ public partial class App : Application
         SyncDesktopViewingTray();
     }
 
+    /// <summary>
+    /// The phone window's ways in (RemEx-lycq5, spec §6.3): the phone's offer, the global shortcut, and the
+    /// phones and viewers it has to know about. Runs at app init, independent of MainWindow.
+    /// </summary>
+    private void WirePhoneWindow()
+    {
+        try
+        {
+            var presenter = Services.GetRequiredService<PhoneWindowPresenter>();
+            var card = Services.GetRequiredService<PhoneWindowCardViewModel>();
+            var hotkeys = Services.GetRequiredService<IGlobalHotkeyService>();
+            var viewModel = presenter.ViewModel;
+
+            // Raised on the hotkey's pump thread.
+            hotkeys.Pressed += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                presenter.ShowFromHotkeyAsync().FireAndForget("open the phone window from the shortcut"));
+
+            var viewers = DesktopViewerMonitor.Instance;
+            viewers.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName is nameof(DesktopViewerMonitor.Viewers))
+                    viewModel.OnDesktopViewersChanged(viewers.Viewers);
+            };
+            viewModel.OnDesktopViewersChanged(viewers.Viewers);
+
+            // A phone coming or going is also the moment a late-registered host service becomes reachable.
+            PhonePresenceMonitor.Instance.PropertyChanged += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                viewModel.RefreshPhones();
+                AttachPhoneOffers(presenter);
+            });
+            AttachPhoneOffers(presenter);
+
+            LoadPhoneWindowSettingsAsync(presenter, card).FireAndForget("load the phone window settings");
+        }
+        catch (Exception ex)
+        {
+            InMemoryLogSink.Append(LogLevel.Warning, "PhoneWindow", "The phone window could not be wired up", ex);
+        }
+    }
+
+    private static async Task LoadPhoneWindowSettingsAsync(PhoneWindowPresenter presenter, PhoneWindowCardViewModel card)
+    {
+        await presenter.EnsureLoadedAsync();
+        card.ApplySavedShortcut();
+    }
+
+    /// <summary>Subscribes to the host's phone offers once it exists; an offer opens the window and asks back.</summary>
+    private void AttachPhoneOffers(PhoneWindowPresenter presenter)
+    {
+        if (_phoneOfferSource is not null)
+            return;
+
+        _phoneOfferSource = EmbeddedHostServiceLocator.TryResolve<IPhoneScreenService>();
+        if (_phoneOfferSource is null)
+            return;
+
+        // Raised on a background thread.
+        _phoneOfferSource.OfferReceived += (_, offer) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            AcceptPhoneOfferAsync(presenter, offer).FireAndForget("open the phone window for a phone's offer"));
+    }
+
+    private static async Task AcceptPhoneOfferAsync(PhoneWindowPresenter presenter, PhoneScreenOffer offer)
+    {
+        await presenter.EnsureLoadedAsync();
+        presenter.ShowOrFocus();
+        presenter.ViewModel.AcceptOffer(offer);
+    }
+
     /// <summary>Brings the tray icon, tooltip and Stop item in line with who is viewing.</summary>
     private void SyncDesktopViewingTray()
     {
@@ -874,6 +956,10 @@ public partial class App : Application
             Services.GetRequiredService<ShellViewModel>().NavigateToRemoteDesktop();
         };
 
+        // Opens over whatever is showing, and needs no MainWindow (the window is ownerless).
+        var phoneWindowItem = new NativeMenuItem { Header = strings["PhoneWindow_Title"] };
+        phoneWindowItem.Click += (_, _) => Services.GetRequiredService<PhoneWindowPresenter>().ShowOrFocus();
+
         var lockItem = new NativeMenuItem { Header = strings["Palette_LockPc"] };
 
         // NOT `async (_, _) => await ...`. An exception escaping an async void handler is raised on
@@ -921,6 +1007,7 @@ public partial class App : Application
         menu.Items.Add(new NativeMenuItemSeparator());
         menu.Items.Add(lockItem);
         menu.Items.Add(_remoteDesktopItem);
+        menu.Items.Add(phoneWindowItem);
         menu.Items.Add(transfersItem);
         menu.Items.Add(pairItem);
         menu.Items.Add(logsFolderItem);

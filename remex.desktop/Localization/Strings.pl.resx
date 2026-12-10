@@ -4800,4 +4800,7 @@ Aby rutyny nie startowały same, kliknij Wstrzymaj wszystko na stronie Rutyny. N
   <data name="PhoneWindow_EndOther" xml:space="preserve">
     <value>Telefon przestał udostępniać ekran.</value>
   </data>
+  <data name="PhoneWindow_ChoosePhone" xml:space="preserve">
+    <value>Telefon do pokazania</value>
+  </data>
 </root>

@@ -5,6 +5,7 @@
         xmlns:local="clr-namespace:Remex.Desktop.Converters"
         xmlns:controls="using:Remex.Desktop.Controls"
         xmlns:mi="using:Material.Icons.Avalonia"
+        xmlns:assists="clr-namespace:Material.Styles.Assists;assembly=Material.Styles"
         x:Class="Remex.Desktop.Views.PhoneWindow"
         x:DataType="vm:PhoneWindowViewModel"
         Title="{local:Localize PhoneWindow_Title}"
@@ -81,6 +82,8 @@
                            Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" TextAlignment="Center"/>
                 <ComboBox x:Name="PhonePicker" HorizontalAlignment="Center" MinWidth="200"
                           IsVisible="{Binding ShowPhonePickerNow}"
+                          assists:ComboBoxAssist.Label="{local:Localize PhoneWindow_ChoosePhone}"
+                          AutomationProperties.Name="{local:Localize PhoneWindow_ChoosePhone}"
                           ItemsSource="{Binding Phones}" SelectedItem="{Binding SelectedPhone}">
                     <ComboBox.ItemTemplate>
                         <DataTemplate x:DataType="ps:PhoneScreenPhone">
