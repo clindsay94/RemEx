@@ -35,6 +35,7 @@ public sealed partial class PhoneWindowViewModel : ObservableObject, IDisposable
     private const string NoPhoneKey = "PhoneWindow_NoPhone";
     private const string WaitingKey = "PhoneWindow_Waiting";
     private const string LiveKey = "PhoneWindow_LiveName";
+    private const string MirrorLoopKey = "PhoneWindow_MirrorLoop";
     private const string ClosedReason = "closed";
     private const string IdleReason = "idle";
     private const string DecoderMissingReason = "decoder_missing";
@@ -87,17 +88,34 @@ public sealed partial class PhoneWindowViewModel : ObservableObject, IDisposable
     [NotifyCanExecuteChangedFor(nameof(ShowMyPhoneCommand))]
     [NotifyCanExecuteChangedFor(nameof(TryAgainCommand))]
     [NotifyCanExecuteChangedFor(nameof(StopCommand))]
+    [NotifyPropertyChangedFor(nameof(ShowVideo), nameof(ShowMessage), nameof(ShowShowMyPhoneButton),
+        nameof(ShowTryAgainButton), nameof(ShowPhonePickerNow), nameof(ShowStopButton))]
     private PhoneWindowState _state = PhoneWindowState.NoPhone;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StateText))]
+    [NotifyPropertyChangedFor(nameof(StateText), nameof(MessageText))]
     private string _stateKey = NoPhoneKey;
 
     /// <summary>The state's one line, in the current language.</summary>
     public string StateText => LocalizationService.Instance[StateKey];
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowVideo), nameof(ShowMessage), nameof(MessageText))]
     private bool _isMirrorLoop;
+
+    /// <summary>The video shows only while live, and never as a mirror of itself.</summary>
+    public bool ShowVideo => State == PhoneWindowState.Live && !IsMirrorLoop;
+
+    public bool ShowMessage => !ShowVideo;
+
+    /// <summary>The one line the window shows in place of the video.</summary>
+    public string MessageText => IsMirrorLoop ? LocalizationService.Instance[MirrorLoopKey] : StateText;
+
+    public bool ShowShowMyPhoneButton => State == PhoneWindowState.Ready;
+
+    public bool ShowTryAgainButton => State == PhoneWindowState.Ended;
+
+    public bool ShowStopButton => State is PhoneWindowState.Waiting or PhoneWindowState.Live;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ShowMyPhoneCommand))]
@@ -106,11 +124,26 @@ public sealed partial class PhoneWindowViewModel : ObservableObject, IDisposable
 
     public bool ShowPhonePicker => Phones.Count > 1;
 
+    /// <summary>The picker only matters while a phone can be chosen.</summary>
+    public bool ShowPhonePickerNow => ShowPhonePicker && State is PhoneWindowState.Ready or PhoneWindowState.Ended;
+
     [ObservableProperty]
     private bool _isPinned;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SelectedPresetIndex))]
     private string _selectedPreset = PhoneWindowPresets.Balanced;
+
+    /// <summary><see cref="SelectedPreset"/> as a position in <see cref="Presets"/>, for the quality list.</summary>
+    public int SelectedPresetIndex
+    {
+        get => Math.Max(0, PhoneWindowPresets.All.ToList().IndexOf(SelectedPreset));
+        set
+        {
+            if (value >= 0 && value < PhoneWindowPresets.All.Count)
+                SelectedPreset = PhoneWindowPresets.All[value];
+        }
+    }
 
     /// <summary>Width over height of the stream.</summary>
     [ObservableProperty]
@@ -151,7 +184,7 @@ public sealed partial class PhoneWindowViewModel : ObservableObject, IDisposable
             foreach (var phone in available)
                 Phones.Add(phone);
 
-            OnPropertyChanged(nameof(ShowPhonePicker));
+            OnPhonesChanged();
             SelectedPhone = Find(keep) ?? Find(_settings.LastPhoneClientId) ?? Phones.FirstOrDefault();
         }
         else if (SelectedPhone is null && Phones.Count > 0)
@@ -184,7 +217,7 @@ public sealed partial class PhoneWindowViewModel : ObservableObject, IDisposable
         {
             phone = offer.Phone;
             Phones.Add(phone);
-            OnPropertyChanged(nameof(ShowPhonePicker));
+            OnPhonesChanged();
         }
 
         SelectedPhone = phone;
@@ -548,5 +581,15 @@ public sealed partial class PhoneWindowViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void OnLocaleChanged(object? sender, PropertyChangedEventArgs e) => OnPropertyChanged(nameof(StateText));
+    private void OnLocaleChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        OnPropertyChanged(nameof(StateText));
+        OnPropertyChanged(nameof(MessageText));
+    }
+
+    private void OnPhonesChanged()
+    {
+        OnPropertyChanged(nameof(ShowPhonePicker));
+        OnPropertyChanged(nameof(ShowPhonePickerNow));
+    }
 }

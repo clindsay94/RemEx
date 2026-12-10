@@ -1,0 +1,104 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Remex.Desktop.ViewModels"
+        xmlns:ps="using:Remex.Core.Services.PhoneScreen"
+        xmlns:local="clr-namespace:Remex.Desktop.Converters"
+        xmlns:controls="using:Remex.Desktop.Controls"
+        xmlns:mi="using:Material.Icons.Avalonia"
+        x:Class="Remex.Desktop.Views.PhoneWindow"
+        x:DataType="vm:PhoneWindowViewModel"
+        Title="{local:Localize PhoneWindow_Title}"
+        Icon="avares://Remex.Desktop/Assets/icon.png"
+        FontFamily="{DynamicResource BodyFontFamily}"
+        Width="360"
+        Height="780"
+        MinWidth="240"
+        MinHeight="320"
+        ShowInTaskbar="True"
+        Focusable="True"
+        WindowStartupLocation="Manual"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="32"
+        Background="{DynamicResource GlassBaseDarkBrush}"
+        Topmost="{Binding IsPinned}"
+        AutomationProperties.Name="{local:Localize PhoneWindow_Title}">
+
+    <!-- RemEx-lycq5, spec §6.1. Top-level and ownerless (docs/REGRESSION-GUARDS.md, the countdown's
+         "must not depend on MainWindow"): a phone's offer can arrive after a minimized logon start.
+         The drawn decorations get WindowChrome's backdrop-safe theme in the constructor, as MainWindow does,
+         so Material's opaque paper underlay does not cover this window either. -->
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://Remex.Desktop/Themes/Chrome/WindowChrome.axaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Grid RowDefinitions="Auto,*">
+        <!-- Everything above the video: the drawn caption row and phase 1's toolbar (pin, quality, Stop).
+             Its height is the chrome PhoneWindowSizing keeps out of the aspect lock. -->
+        <StackPanel x:Name="ChromeHost" Grid.Row="0" Background="{DynamicResource CardBackgroundBrush}">
+            <Grid x:Name="TitleBar" Height="32" Background="Transparent" IsHitTestVisible="False">
+                <TextBlock Text="{local:Localize PhoneWindow_Title}" Margin="12,0,0,0"
+                           Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            </Grid>
+            <Border x:Name="Toolbar" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1"
+                    Padding="8,4">
+                <Grid ColumnDefinitions="Auto,*,Auto" >
+                    <ToggleButton x:Name="PinButton" Grid.Column="0" Classes="tertiary icon-button compact"
+                                  IsChecked="{Binding IsPinned}"
+                                  ToolTip.Tip="{local:Localize PhoneWindow_KeepOnTop}"
+                                  AutomationProperties.Name="{local:Localize PhoneWindow_KeepOnTop}">
+                        <mi:MaterialIcon Kind="Pin" Width="16" Height="16" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                    </ToggleButton>
+                    <ComboBox x:Name="QualityBox" Grid.Column="1" Margin="8,0" MinWidth="120" HorizontalAlignment="Left"
+                              SelectedIndex="{Binding SelectedPresetIndex}"
+                              ToolTip.Tip="{local:Localize PhoneWindow_PresetHint}"
+                              AutomationProperties.Name="{local:Localize PhoneWindow_PictureQuality}">
+                        <ComboBoxItem Content="{local:Localize PhoneWindow_PresetSharp}"/>
+                        <ComboBoxItem Content="{local:Localize PhoneWindow_PresetBalanced}"/>
+                        <ComboBoxItem Content="{local:Localize PhoneWindow_PresetBatterySaver}"/>
+                    </ComboBox>
+                    <Button x:Name="StopButton" Grid.Column="2" Classes="secondary compact"
+                            Content="{local:Localize PhoneWindow_Stop}"
+                            AutomationProperties.Name="{local:Localize PhoneWindow_Stop}"
+                            IsVisible="{Binding ShowStopButton}"
+                            Command="{Binding StopCommand}"/>
+                </Grid>
+            </Border>
+        </StackPanel>
+
+        <!-- The body is also the letterbox: the surface draws the frame uniform on top of it. -->
+        <Grid x:Name="Body" Grid.Row="1" Background="{DynamicResource GlassBaseDarkBrush}">
+            <controls:VideoSurface x:Name="Video" Mailbox="{Binding Frames}" IsVisible="{Binding ShowVideo}"
+                                   AutomationProperties.Name="{local:Localize PhoneWindow_LiveName}"/>
+
+            <StackPanel x:Name="MessagePanel" IsVisible="{Binding ShowMessage}" Spacing="16" Margin="24"
+                        HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="320">
+                <TextBlock x:Name="StateLine" Text="{Binding MessageText}" Theme="{StaticResource Body2TextBlock}"
+                           Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" TextAlignment="Center"/>
+                <ComboBox x:Name="PhonePicker" HorizontalAlignment="Center" MinWidth="200"
+                          IsVisible="{Binding ShowPhonePickerNow}"
+                          ItemsSource="{Binding Phones}" SelectedItem="{Binding SelectedPhone}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="ps:PhoneScreenPhone">
+                            <TextBlock Text="{Binding DisplayName}"/>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button x:Name="ShowMyPhoneButton" Classes="primary" HorizontalAlignment="Center"
+                        Content="{local:Localize PhoneWindow_ShowMyPhone}"
+                        AutomationProperties.Name="{local:Localize PhoneWindow_ShowMyPhone}"
+                        IsVisible="{Binding ShowShowMyPhoneButton}"
+                        Command="{Binding ShowMyPhoneCommand}"/>
+                <Button x:Name="TryAgainButton" Classes="primary" HorizontalAlignment="Center"
+                        Content="{local:Localize PhoneWindow_TryAgain}"
+                        AutomationProperties.Name="{local:Localize PhoneWindow_TryAgain}"
+                        IsVisible="{Binding ShowTryAgainButton}"
+                        Command="{Binding TryAgainCommand}"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>
