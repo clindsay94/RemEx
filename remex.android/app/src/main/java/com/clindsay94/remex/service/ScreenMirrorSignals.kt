@@ -1,5 +1,6 @@
 package com.clindsay94.remex.service
 
+import android.app.KeyguardManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -51,6 +52,19 @@ internal class ScreenMirrorSignals(
             controller.state.map { it is MirrorState.Live }.distinctUntilChanged().collectLatest { live ->
                 if (live) pollOverflows()
             }
+        }
+        scope.launch {
+            controller.state.map { it !is MirrorState.Idle }.distinctUntilChanged().collectLatest { active ->
+                if (active) pollKeyguard()
+            }
+        }
+    }
+
+    private suspend fun pollKeyguard() {
+        val keyguard = context.getSystemService(KeyguardManager::class.java) ?: return
+        while (true) {
+            delay(KEYGUARD_POLL_MS)
+            apply(MirrorSignalMapping.keyguard(keyguard.isKeyguardLocked))
         }
     }
 
@@ -114,6 +128,7 @@ internal class ScreenMirrorSignals(
         private const val HOLD_REASON = "screen_share"
         private const val OVERFLOW_POLL_MS = 1_000L
         private const val OVERFLOW_WINDOW_MS = 5_000L
+        private const val KEYGUARD_POLL_MS = 1_000L
 
         fun batteryFrom(intent: Intent): MirrorCall.Battery? =
             MirrorSignalMapping.battery(

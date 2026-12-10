@@ -35,6 +35,9 @@ object MirrorSignalMapping {
 
     fun connection(connected: Boolean): MirrorCall? = if (connected) null else MirrorCall.ControlDisconnected
 
+    /** Polled, because a lock that leaves the screen on (Lockdown, a remote lock) sends no SCREEN_OFF. */
+    fun keyguard(locked: Boolean): MirrorCall? = if (locked) MirrorCall.LockedOrScreenOff else null
+
     fun overflows(count: Int, current: MirrorPreset?): MirrorCall? {
         if (count < OVERFLOWS_TO_STEP_DOWN) return null
         return current?.stepDown()?.let { MirrorCall.StepDown(it) }

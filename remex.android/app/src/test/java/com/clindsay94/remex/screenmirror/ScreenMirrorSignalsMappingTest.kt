@@ -68,6 +68,16 @@ class ScreenMirrorSignalsMappingTest {
     }
 
     @Test
+    fun keyguardLocked_stopsWithLocked_evenWithTheScreenOn() {
+        assertNull(MirrorSignalMapping.keyguard(locked = false))
+        assertEquals(MirrorCall.LockedOrScreenOff, MirrorSignalMapping.keyguard(locked = true))
+
+        goLive()
+        apply(MirrorSignalMapping.keyguard(locked = true))
+        assertEquals(MirrorState.Idle(MirrorStopReason.LOCKED), controller.state.value)
+    }
+
+    @Test
     fun threeOverflows_stepDownOnePreset() {
         assertNull(MirrorSignalMapping.overflows(2, MirrorPreset.SHARP))
         assertEquals(MirrorCall.StepDown(MirrorPreset.BALANCED), MirrorSignalMapping.overflows(3, MirrorPreset.SHARP))
