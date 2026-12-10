@@ -312,5 +312,9 @@ public partial class PhoneWindow : Window
 
         if (_viewModel is not null)
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+
+        // The view model outlives this window. A closed window's surface left on the shared mailbox takes
+        // every frame before the next window's surface can, and that window stays black.
+        Video.Mailbox = null;
     }
 }

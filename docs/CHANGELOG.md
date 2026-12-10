@@ -16,6 +16,11 @@ features and fixes, plus first-visit tips for the screens people tend to miss. (
 
 It also reorganises where things live on both apps, so each page is grouped by what you are doing. (RemEx-172ba)
 
+### Fixed (RemEx-lycq5.11): phone window, found in the first test on a real phone
+
+- The phone window stayed black after it had been closed and opened again, while the phone kept sharing.
+- The phone window could not be dragged by its top row.
+
 ### Added (RemEx-lycq5): phone window, view only
 
 See your phone's screen in a small window on your PC. This first step is view only; controlling the phone

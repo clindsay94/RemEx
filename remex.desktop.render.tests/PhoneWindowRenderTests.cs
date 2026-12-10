@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Chrome;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
@@ -184,6 +185,55 @@ public sealed class PhoneWindowRenderTests : IDisposable
         presenter.Close();
         Dispatcher.UIThread.RunJobs();
         presenter.IsOpen.Should().BeFalse();
+    }
+
+    // Seen on Connor's PC (2026-12-10): after the window had been closed once, every later session was black.
+    // The closed window's surface still listened to the shared mailbox and took each frame first.
+    [AvaloniaFact]
+    public void AWindowOpenedAfterACloseStillShowsThePicture()
+    {
+        var presenter = Presenter();
+        var first = Open(presenter);
+        _host.SetPhase(PhoneScreenPhase.Live);
+        OfferFrame(presenter);
+        first.FindControl<VideoSurface>("Video")!.PresentedSize.Should().NotBeNull();
+
+        presenter.Close();
+        Dispatcher.UIThread.RunJobs();
+        presenter.IsOpen.Should().BeFalse();
+
+        var second = Open(presenter);
+        second.Should().NotBeSameAs(first);
+        _host.SetPhase(PhoneScreenPhase.Live);
+        for (var i = 0; i < 3; i++)
+            OfferFrame(presenter);
+
+        second.FindControl<VideoSurface>("Video")!.PresentedSize.Should().Be(new PixelSize(4, 8));
+        presenter.Close();
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    // Seen on Connor's PC (2026-12-10): the window could not be moved. ChromeHost's background sat over the
+    // decorations' drag region and the caption row above it was not hit-testable.
+    [AvaloniaFact]
+    public void TheCaptionRowDragsTheWindow()
+    {
+        var window = Open(Presenter());
+
+        var titleBar = window.FindControl<Grid>("TitleBar")!;
+        titleBar.IsHitTestVisible.Should().BeTrue();
+        titleBar.Background.Should().NotBeNull("a panel with no background is not hit");
+        titleBar.GetValue(WindowDecorationProperties.ElementRoleProperty).ToString().Should().Be("TitleBar");
+
+        window.Close();
+    }
+
+    private static void OfferFrame(PhoneWindowPresenter presenter)
+    {
+        presenter.ViewModel.Frames.Offer(4, 8, 16, new byte[4 * 8 * 4], sequence: 1).Should().BeTrue();
+        Dispatcher.UIThread.RunJobs();
+        Avalonia.Headless.AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        Dispatcher.UIThread.RunJobs();
     }
 
     private sealed class HostDouble : IPhoneScreenService

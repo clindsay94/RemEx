@@ -40,8 +40,12 @@
         <!-- Everything above the video: the drawn caption row and phase 1's toolbar (pin, quality, Stop).
              Its height is the chrome PhoneWindowSizing keeps out of the aspect lock. -->
         <StackPanel x:Name="ChromeHost" Grid.Row="0" Background="{DynamicResource CardBackgroundBrush}">
-            <Grid x:Name="TitleBar" Height="32" Background="Transparent" IsHitTestVisible="False">
-                <TextBlock Text="{local:Localize PhoneWindow_Title}" Margin="12,0,0,0"
+            <!-- The role is what makes this row drag the window: ChromeHost's background covers the drawn
+                 decorations' own title bar, and Avalonia walks up from the element under the pointer to find
+                 a role (see ShellView.axaml's note on WindowDecorationProperties.ElementRole). -->
+            <Grid x:Name="TitleBar" Height="32" Background="Transparent"
+                  WindowDecorationProperties.ElementRole="TitleBar">
+                <TextBlock Text="{local:Localize PhoneWindow_Title}" Margin="12,0,0,0" IsHitTestVisible="False"
                            Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}"
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
             </Grid>
