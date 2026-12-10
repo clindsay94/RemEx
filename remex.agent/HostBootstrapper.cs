@@ -462,6 +462,11 @@ public static class HostBootstrapper
             sp => sp.GetRequiredService<PhoneFileRelay>());
         builder.Services.AddSingleton<Remex.Desktop.Services.FileTransfer.IPhoneFileTransfers>(
             sp => sp.GetRequiredService<PhoneFileRelay>());
+
+        // The phone's screen on the PC (RemEx-lycq5): the uplink's admission tokens, and the request /
+        // response / state / offer messages on the phone's own /ws session, which PingPongHandler hands in.
+        builder.Services.AddSingleton<Remex.Agent.Services.PhoneScreen.PhoneScreenOfferRegistry>();
+        builder.Services.AddSingleton<Remex.Agent.Services.PhoneScreen.PhoneScreenRelay>();
         builder.Services.AddSingleton<Remex.Agent.Services.RemoteDesktop.DesktopSessionRegistry>();
 
         // The same registry under the interface the desktop's watching indicator reads (RemEx-vvzv5).
@@ -757,7 +762,8 @@ public static class HostBootstrapper
                 context.RequestServices.GetRequiredService<PhoneFileRelay>(),
                 context.RequestServices.GetRequiredService<Remex.Agent.Services.Diagnostics.PhoneDiagnosticsService>(),
                 context.RequestServices.GetRequiredService<Remex.Core.Services.Alerts.IPhoneSensorAlerts>(),
-                context.RequestServices.GetRequiredService<Remex.Agent.Services.Screenshot.DesktopPeekService>());
+                context.RequestServices.GetRequiredService<Remex.Agent.Services.Screenshot.DesktopPeekService>(),
+                context.RequestServices.GetRequiredService<Remex.Agent.Services.PhoneScreen.PhoneScreenRelay>());
 
             // Loopback / in-process connections come from the embedded host on the same machine
             // (or in-process test servers). Pairing adds no security here — it would prompt for

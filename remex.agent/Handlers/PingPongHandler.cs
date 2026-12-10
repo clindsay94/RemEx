@@ -67,7 +67,10 @@ public sealed class PingPongHandler(
     Remex.Core.Services.Alerts.IPhoneSensorAlerts? phoneSensorAlerts = null,
     // Live peek (RemEx-xxz5f): desktop_peek_request in. Optional and last for the same reason; null
     // means peeks are logged and ignored.
-    Remex.Agent.Services.Screenshot.DesktopPeekService? desktopPeek = null) : IDisposable
+    Remex.Agent.Services.Screenshot.DesktopPeekService? desktopPeek = null,
+    // The phone's screen on the PC (RemEx-lycq5): phone_screen_response / _state / _offer in. Optional and
+    // last for the same reason; null drops them, which is also what happens to one nobody asked for.
+    Remex.Agent.Services.PhoneScreen.PhoneScreenRelay? phoneScreenRelay = null) : IDisposable
 {
     /// <summary>
     /// Keys this client pressed and did not release, so disconnecting can release them (RemEx-73dc).
@@ -1275,6 +1278,20 @@ public sealed class PingPongHandler(
                     case MessageTypes.FileReadRangeResponse:
                     case MessageTypes.FileHashResponse:
                         if (phoneFileRelay?.TryDeliverReply(connectionClientId, identityProven, isLoopback, message) != true
+                            && logger.IsEnabled(LogLevel.Debug))
+                        {
+                            logger.LogDebug("Dropped an unrequested {Type} from this connection.", message.Type);
+                        }
+                        break;
+
+                    // ── The phone's screen on the PC (RemEx-lycq5) ──
+                    // Same rule as the file replies above: the connection's REAL loopback and proof flags go to
+                    // the relay, which refuses loopback and unproven senders and matches each response or state
+                    // to a request the PC sent to that same client id.
+                    case MessageTypes.PhoneScreenResponse:
+                    case MessageTypes.PhoneScreenState:
+                    case MessageTypes.PhoneScreenOffer:
+                        if (phoneScreenRelay?.TryDeliverReply(connectionClientId, identityProven, isLoopback, message) != true
                             && logger.IsEnabled(LogLevel.Debug))
                         {
                             logger.LogDebug("Dropped an unrequested {Type} from this connection.", message.Type);

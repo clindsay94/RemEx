@@ -110,17 +110,19 @@ public sealed class FFmpegH264Encoder : IH264Encoder
     // Detection spawns `where`/`which` and can block for up to 1.5s, so it used to cost up to ~3s per
     // connection before the first frame. It now runs once per process and every instance reads the
     // shared verdict. (RemEx-4j8ls, perf P1-7)
-    private static readonly FFmpegDetector SharedDetector = new(FindExecutable);
+    // PATH ONLY, NO BUNDLED COPY (RemEx-lycq5): the installer's LGPL ffmpeg has no libx264, the encoder's
+    // last fallback. Only the decoder looks beside the exe first.
+    internal static readonly FFmpegDetector Shared = new(FindExecutable);
 
     public FFmpegH264Encoder(ILogger logger)
-        : this(logger, SharedDetector)
+        : this(logger, Shared)
     {
     }
 
     /// <summary>
     /// Test-only seam (visible to <c>Remex.Agent.Tests</c> via <c>InternalsVisibleTo</c>): lets a test
     /// supply its own <see cref="FFmpegDetector"/> so it can count detection runs without touching the
-    /// process-wide <see cref="SharedDetector"/>. Production always goes through the public constructor.
+    /// process-wide <see cref="Shared"/>. Production always goes through the public constructor.
     /// </summary>
     internal FFmpegH264Encoder(ILogger logger, FFmpegDetector detector)
     {
@@ -181,11 +183,18 @@ public sealed class FFmpegH264Encoder : IH264Encoder
         private FFmpegDetection? _cached;
         private long _cachedAtMs;
 
-        internal FFmpegDetector(Func<string, string?> findExecutable, Func<long>? nowMs = null)
+        /// <param name="bundledPath">
+        /// A copy shipped with RemEx, tried before PATH; returns null when there is none.
+        /// </param>
+        internal FFmpegDetector(
+            Func<string, string?> findExecutable, Func<long>? nowMs = null, Func<string?>? bundledPath = null)
         {
             _findExecutable = Guard.NotNull(findExecutable);
             _nowMs = nowMs ?? (static () => Environment.TickCount64);
+            BundledPath = bundledPath;
         }
+
+        internal Func<string?>? BundledPath { get; }
 
         internal FFmpegDetection GetResult()
         {
@@ -211,8 +220,8 @@ public sealed class FFmpegH264Encoder : IH264Encoder
         {
             try
             {
-                // 1. Check system path
-                var ffmpegPath = _findExecutable(RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "ffmpeg.exe" : "ffmpeg");
+                // 1. The copy beside the exe, when this detector has one, then the system path.
+                var ffmpegPath = BundledPath?.Invoke() ?? _findExecutable(RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "ffmpeg.exe" : "ffmpeg");
 
                 // 2. Check standard Windows installations if not in path
                 if (ffmpegPath == null && RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
@@ -1025,7 +1034,7 @@ public sealed class FFmpegH264Encoder : IH264Encoder
         return false;
     }
 
-    private static string? FindExecutable(string name)
+    internal static string? FindExecutable(string name)
     {
         try
         {
