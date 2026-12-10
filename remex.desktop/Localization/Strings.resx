@@ -4700,4 +4700,112 @@ To stop routines from starting on their own, click Pause all on the Routines pag
   <data name="Settings_DepartureLockToastHint" xml:space="preserve">
     <value>A minute after your last phone disconnects, shows a note with a Lock button. It never locks the PC on its own.</value>
   </data>
+  <data name="PhoneWindow_Title" xml:space="preserve">
+    <value>Phone window</value>
+  </data>
+  <data name="PhoneWindow_NoPhone" xml:space="preserve">
+    <value>No phone is connected. Open RemEx on your phone.</value>
+  </data>
+  <data name="PhoneWindow_Ready" xml:space="preserve">
+    <value>Your phone's screen can show here.</value>
+  </data>
+  <data name="PhoneWindow_ShowMyPhone" xml:space="preserve">
+    <value>Show my phone</value>
+  </data>
+  <data name="PhoneWindow_TryAgain" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="PhoneWindow_Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="PhoneWindow_Waiting" xml:space="preserve">
+    <value>Waiting for your phone. Tap Start on the phone.</value>
+  </data>
+  <data name="PhoneWindow_LiveName" xml:space="preserve">
+    <value>Your phone's screen</value>
+  </data>
+  <data name="PhoneWindow_FfmpegMissingWindows" xml:space="preserve">
+    <value>RemEx can't show video because FFmpeg is missing. Reinstall RemEx to fix this.</value>
+  </data>
+  <data name="PhoneWindow_FfmpegMissingLinux" xml:space="preserve">
+    <value>RemEx can't show video because FFmpeg is missing. Install the ffmpeg package, then restart RemEx.</value>
+  </data>
+  <data name="PhoneWindow_MirrorLoop" xml:space="preserve">
+    <value>Your phone is viewing this PC right now, so its screen isn't shown here.</value>
+  </data>
+  <data name="PhoneWindow_KeepOnTop" xml:space="preserve">
+    <value>Keep on top</value>
+  </data>
+  <data name="PhoneWindow_PictureQuality" xml:space="preserve">
+    <value>Picture quality</value>
+  </data>
+  <data name="PhoneWindow_PresetSharp" xml:space="preserve">
+    <value>Sharp</value>
+  </data>
+  <data name="PhoneWindow_PresetBalanced" xml:space="preserve">
+    <value>Balanced</value>
+  </data>
+  <data name="PhoneWindow_PresetBatterySaver" xml:space="preserve">
+    <value>Battery saver</value>
+  </data>
+  <data name="PhoneWindow_CardDescription" xml:space="preserve">
+    <value>See your phone's screen in a window on this PC.</value>
+  </data>
+  <data name="PhoneWindow_Open" xml:space="preserve">
+    <value>Open phone window</value>
+  </data>
+  <data name="PhoneWindow_Shortcut" xml:space="preserve">
+    <value>Keyboard shortcut</value>
+  </data>
+  <data name="PhoneWindow_ChangeShortcut" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="PhoneWindow_ShortcutCapture" xml:space="preserve">
+    <value>Press the new shortcut. Use Ctrl, Alt or the Windows key with a letter, number or F key.</value>
+  </data>
+  <data name="PhoneWindow_ShortcutInUse" xml:space="preserve">
+    <value>Another app already uses that shortcut. Pick a different one.</value>
+  </data>
+  <data name="PhoneWindow_ShortcutLinux" xml:space="preserve">
+    <value>Keyboard shortcuts aren't available on Linux yet.</value>
+  </data>
+  <data name="PhoneWindow_PresetHint" xml:space="preserve">
+    <value>Sharpness changes apply the next time you show the phone.</value>
+  </data>
+  <data name="PhoneWindow_EndDeclined" xml:space="preserve">
+    <value>The request was turned down on the phone.</value>
+  </data>
+  <data name="PhoneWindow_EndBusy" xml:space="preserve">
+    <value>Your phone is already sharing its screen.</value>
+  </data>
+  <data name="PhoneWindow_EndUnsupported" xml:space="preserve">
+    <value>This phone can't share its screen. Update RemEx on the phone.</value>
+  </data>
+  <data name="PhoneWindow_EndLocked" xml:space="preserve">
+    <value>Stopped because the phone is locked. Unlock it and try again.</value>
+  </data>
+  <data name="PhoneWindow_EndBattery" xml:space="preserve">
+    <value>The phone's battery is too low to share its screen.</value>
+  </data>
+  <data name="PhoneWindow_EndThermal" xml:space="preserve">
+    <value>The phone got too hot and stopped. Let it cool down, then try again.</value>
+  </data>
+  <data name="PhoneWindow_EndTimeout" xml:space="preserve">
+    <value>The phone didn't answer in time.</value>
+  </data>
+  <data name="PhoneWindow_EndDisconnected" xml:space="preserve">
+    <value>The phone disconnected.</value>
+  </data>
+  <data name="PhoneWindow_EndStoppedOnPhone" xml:space="preserve">
+    <value>Sharing was stopped on the phone.</value>
+  </data>
+  <data name="PhoneWindow_EndIdle" xml:space="preserve">
+    <value>Stopped because this window was hidden for 5 minutes.</value>
+  </data>
+  <data name="PhoneWindow_EndOther" xml:space="preserve">
+    <value>The phone stopped sharing its screen.</value>
+  </data>
+  <data name="PhoneWindow_ChoosePhone" xml:space="preserve">
+    <value>Phone to show</value>
+  </data>
 </root>

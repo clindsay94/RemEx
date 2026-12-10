@@ -4694,4 +4694,112 @@ Pour empêcher les routines de démarrer seules, cliquez sur Tout mettre en paus
   <data name="Settings_DepartureLockToastHint" xml:space="preserve">
     <value>Une minute après la déconnexion de votre dernier téléphone, affiche un message avec un bouton Verrouiller. Le PC ne se verrouille jamais tout seul.</value>
   </data>
+  <data name="PhoneWindow_Title" xml:space="preserve">
+    <value>Fenêtre du téléphone</value>
+  </data>
+  <data name="PhoneWindow_NoPhone" xml:space="preserve">
+    <value>Aucun téléphone n’est connecté. Ouvrez RemEx sur votre téléphone.</value>
+  </data>
+  <data name="PhoneWindow_Ready" xml:space="preserve">
+    <value>L’écran de votre téléphone peut s’afficher ici.</value>
+  </data>
+  <data name="PhoneWindow_ShowMyPhone" xml:space="preserve">
+    <value>Afficher mon téléphone</value>
+  </data>
+  <data name="PhoneWindow_TryAgain" xml:space="preserve">
+    <value>Réessayer</value>
+  </data>
+  <data name="PhoneWindow_Stop" xml:space="preserve">
+    <value>Arrêter</value>
+  </data>
+  <data name="PhoneWindow_Waiting" xml:space="preserve">
+    <value>En attente de votre téléphone. Appuyez sur Démarrer sur le téléphone.</value>
+  </data>
+  <data name="PhoneWindow_LiveName" xml:space="preserve">
+    <value>L’écran de votre téléphone</value>
+  </data>
+  <data name="PhoneWindow_FfmpegMissingWindows" xml:space="preserve">
+    <value>RemEx ne peut pas afficher la vidéo, car FFmpeg est manquant. Réinstallez RemEx pour corriger le problème.</value>
+  </data>
+  <data name="PhoneWindow_FfmpegMissingLinux" xml:space="preserve">
+    <value>RemEx ne peut pas afficher la vidéo, car FFmpeg est manquant. Installez le paquet ffmpeg, puis redémarrez RemEx.</value>
+  </data>
+  <data name="PhoneWindow_MirrorLoop" xml:space="preserve">
+    <value>Votre téléphone regarde ce PC en ce moment, son écran n’est donc pas affiché ici.</value>
+  </data>
+  <data name="PhoneWindow_KeepOnTop" xml:space="preserve">
+    <value>Garder au premier plan</value>
+  </data>
+  <data name="PhoneWindow_PictureQuality" xml:space="preserve">
+    <value>Qualité d’image</value>
+  </data>
+  <data name="PhoneWindow_PresetSharp" xml:space="preserve">
+    <value>Nette</value>
+  </data>
+  <data name="PhoneWindow_PresetBalanced" xml:space="preserve">
+    <value>Équilibrée</value>
+  </data>
+  <data name="PhoneWindow_PresetBatterySaver" xml:space="preserve">
+    <value>Économie de batterie</value>
+  </data>
+  <data name="PhoneWindow_CardDescription" xml:space="preserve">
+    <value>Affichez l’écran de votre téléphone dans une fenêtre sur ce PC.</value>
+  </data>
+  <data name="PhoneWindow_Open" xml:space="preserve">
+    <value>Ouvrir la fenêtre du téléphone</value>
+  </data>
+  <data name="PhoneWindow_Shortcut" xml:space="preserve">
+    <value>Raccourci clavier</value>
+  </data>
+  <data name="PhoneWindow_ChangeShortcut" xml:space="preserve">
+    <value>Modifier</value>
+  </data>
+  <data name="PhoneWindow_ShortcutCapture" xml:space="preserve">
+    <value>Appuyez sur le nouveau raccourci. Utilisez Ctrl, Alt ou la touche Windows avec une lettre, un chiffre ou une touche F.</value>
+  </data>
+  <data name="PhoneWindow_ShortcutInUse" xml:space="preserve">
+    <value>Une autre application utilise déjà ce raccourci. Choisissez-en un autre.</value>
+  </data>
+  <data name="PhoneWindow_ShortcutLinux" xml:space="preserve">
+    <value>Les raccourcis clavier ne sont pas encore disponibles sous Linux.</value>
+  </data>
+  <data name="PhoneWindow_PresetHint" xml:space="preserve">
+    <value>Les changements de netteté s’appliquent la prochaine fois que vous affichez le téléphone.</value>
+  </data>
+  <data name="PhoneWindow_EndDeclined" xml:space="preserve">
+    <value>La demande a été refusée sur le téléphone.</value>
+  </data>
+  <data name="PhoneWindow_EndBusy" xml:space="preserve">
+    <value>Votre téléphone partage déjà son écran.</value>
+  </data>
+  <data name="PhoneWindow_EndUnsupported" xml:space="preserve">
+    <value>Ce téléphone ne peut pas partager son écran. Mettez à jour RemEx sur le téléphone.</value>
+  </data>
+  <data name="PhoneWindow_EndLocked" xml:space="preserve">
+    <value>Arrêté, car le téléphone est verrouillé. Déverrouillez-le et réessayez.</value>
+  </data>
+  <data name="PhoneWindow_EndBattery" xml:space="preserve">
+    <value>La batterie du téléphone est trop faible pour partager son écran.</value>
+  </data>
+  <data name="PhoneWindow_EndThermal" xml:space="preserve">
+    <value>Le téléphone a trop chauffé et s’est arrêté. Laissez-le refroidir, puis réessayez.</value>
+  </data>
+  <data name="PhoneWindow_EndTimeout" xml:space="preserve">
+    <value>Le téléphone n’a pas répondu à temps.</value>
+  </data>
+  <data name="PhoneWindow_EndDisconnected" xml:space="preserve">
+    <value>Le téléphone s’est déconnecté.</value>
+  </data>
+  <data name="PhoneWindow_EndStoppedOnPhone" xml:space="preserve">
+    <value>Le partage a été arrêté sur le téléphone.</value>
+  </data>
+  <data name="PhoneWindow_EndIdle" xml:space="preserve">
+    <value>Arrêté, car cette fenêtre était masquée depuis 5 minutes.</value>
+  </data>
+  <data name="PhoneWindow_EndOther" xml:space="preserve">
+    <value>Le téléphone a cessé de partager son écran.</value>
+  </data>
+  <data name="PhoneWindow_ChoosePhone" xml:space="preserve">
+    <value>Téléphone à afficher</value>
+  </data>
 </root>

@@ -131,7 +131,7 @@ public sealed class HomeQuickLaunchTests
             layout, theme, connection,
             new ServiceCollection().AddLogging()
                 .AddSingleton<SensorAlertStore>()
-                .AddSingleton<SensorAlertTracker>()
+                .AddSingleton<SensorAlertTracker>().AddTestPhoneWindow()
                 .BuildServiceProvider(),
             transferQueuePost: action => action());
         shell.ProfileReplacedDispatch = run => run();

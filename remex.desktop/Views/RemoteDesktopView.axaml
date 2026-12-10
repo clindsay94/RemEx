@@ -4,6 +4,7 @@
     xmlns:material="clr-namespace:Material.Styles.Controls;assembly=Material.Styles"
     xmlns:vm="using:Remex.Desktop.ViewModels"
     xmlns:controls="using:Remex.Desktop.Controls"
+    xmlns:views="using:Remex.Desktop.Views"
     xmlns:models="using:Remex.Core.Models"
     xmlns:local="clr-namespace:Remex.Desktop.Converters" xmlns:svc="using:Remex.Desktop.Services"
     xmlns:assists="clr-namespace:Material.Styles.Assists;assembly=Material.Styles" x:Class="Remex.Desktop.Views.RemoteDesktopView" x:DataType="vm:RemoteDesktopViewModel" Focusable="True">
@@ -62,7 +63,7 @@
         </Style>
     </UserControl.Styles>
 
-    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+    <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto">
 
         <!-- ═══ TOOLBAR ═══ -->
         <material:Card Grid.Row="0" Classes="surface" CornerRadius="0" Padding="16 8" IsVisible="{Binding !IsFullScreen}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1">
@@ -222,8 +223,15 @@
             </StackPanel>
         </material:Card>
 
+        <!-- ═══ PHONE WINDOW (RemEx-lycq5, spec §6.3) ═══ -->
+        <Panel Grid.Row="3" IsVisible="{Binding !IsFullScreen}">
+            <Panel IsVisible="{Binding PhoneWindowCard, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <views:PhoneWindowCard DataContext="{Binding PhoneWindowCard}"/>
+            </Panel>
+        </Panel>
+
         <!-- ═══ VIEWPORT ═══ -->
-        <Border x:Name="ViewportBorder" Grid.Row="3" Background="{DynamicResource GlassBaseDarkBrush}" ClipToBounds="True" InputElement.IsHoldingEnabled="True" Holding="OnViewportHolding">
+        <Border x:Name="ViewportBorder" Grid.Row="4" Background="{DynamicResource GlassBaseDarkBrush}" ClipToBounds="True" InputElement.IsHoldingEnabled="True" Holding="OnViewportHolding">
             <Panel>
                 <!-- Placeholder shown when not streaming -->
                 <StackPanel IsVisible="{Binding !IsStreaming}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
@@ -318,7 +326,7 @@
         </Border>
 
         <!-- ═══ STATUS BAR ═══ -->
-        <material:Card Grid.Row="4" Classes="surface" CornerRadius="0" Padding="16 6" IsVisible="{Binding !IsFullScreen}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0">
+        <material:Card Grid.Row="5" Classes="surface" CornerRadius="0" Padding="16 6" IsVisible="{Binding !IsFullScreen}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0">
             <!-- Columns 1-5 are Auto, so they claim their full desired width and column 0 absorbs only
                  what is left. Until RemEx-suc9.1 localized them the metrics were hardcoded English and
                  always narrow; uk "Роздільна здатність: {0}" and pl "Rozdzielczość: {0}" are roughly twice

@@ -289,6 +289,8 @@ public class ButtonVocabularyTests
 
             ["Routines_Coach_Next"] = "RoutinesView - the coach overlay is its own surface (the page itself has no primary), and its two cards are mutually exclusive by CoachStep",
             ["Routines_Coach_GotIt"] = "RoutinesView - see the Routines_Coach_Next entry",
+
+            ["PhoneWindow_TryAgain"] = "PhoneWindow - Show my phone (Ready) and Try again (Ended) are mutually exclusive by State (RemEx-lycq5)",
         };
 
         var byFile = new Dictionary<string, List<string>>();

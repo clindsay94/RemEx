@@ -60,6 +60,8 @@ public class TextInputTests
         ["Binding AvailableDisplayTargets"] = "RemoteDesktopView - toolbar row (display picker)",
         ["Binding SelectedScaleIndex"] = "RemoteDesktopView - toolbar row (scale picker)",
         ["Binding Connection.HostAddress"] = "RemoteDesktopView - toolbar row (connection panel host field)",
+        ["SelectedPresetIndex}"] = "PhoneWindow toolbar row (picture quality; its preset names and tooltip say what "
+            + "it is) and PhoneWindowCard, where a PhoneWindow_PictureQuality caption sits beside it (RemEx-lycq5)",
 
         // Read-only display, not data entry: a floating label asks "what do I type here", which is
         // the wrong question for a terminal-style output pane the user never types into.

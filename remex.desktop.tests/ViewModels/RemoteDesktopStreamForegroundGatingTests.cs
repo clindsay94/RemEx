@@ -46,7 +46,7 @@ public sealed class RemoteDesktopStreamForegroundGatingTests : IAsyncLifetime
             new ConnectionViewModel(),
             new ServiceCollection().AddLogging()
                 .AddSingleton<SensorAlertStore>()
-                .AddSingleton<SensorAlertTracker>()
+                .AddSingleton<SensorAlertTracker>().AddTestPhoneWindow()
                 .BuildServiceProvider());
         _shell.ProfileReplacedDispatch = run => run();
     }

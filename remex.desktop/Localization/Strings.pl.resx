@@ -4695,4 +4695,112 @@ Aby rutyny nie startowały same, kliknij Wstrzymaj wszystko na stronie Rutyny. N
   <data name="Settings_DepartureLockToastHint" xml:space="preserve">
     <value>Minutę po odłączeniu ostatniego telefonu pokazuje informację z przyciskiem Zablokuj. Komputer nigdy nie blokuje się sam.</value>
   </data>
+  <data name="PhoneWindow_Title" xml:space="preserve">
+    <value>Okno telefonu</value>
+  </data>
+  <data name="PhoneWindow_NoPhone" xml:space="preserve">
+    <value>Żaden telefon nie jest połączony. Otwórz RemEx na telefonie.</value>
+  </data>
+  <data name="PhoneWindow_Ready" xml:space="preserve">
+    <value>Tutaj może się wyświetlać ekran Twojego telefonu.</value>
+  </data>
+  <data name="PhoneWindow_ShowMyPhone" xml:space="preserve">
+    <value>Pokaż mój telefon</value>
+  </data>
+  <data name="PhoneWindow_TryAgain" xml:space="preserve">
+    <value>Spróbuj ponownie</value>
+  </data>
+  <data name="PhoneWindow_Stop" xml:space="preserve">
+    <value>Zatrzymaj</value>
+  </data>
+  <data name="PhoneWindow_Waiting" xml:space="preserve">
+    <value>Czekam na telefon. Dotknij Rozpocznij na telefonie.</value>
+  </data>
+  <data name="PhoneWindow_LiveName" xml:space="preserve">
+    <value>Ekran Twojego telefonu</value>
+  </data>
+  <data name="PhoneWindow_FfmpegMissingWindows" xml:space="preserve">
+    <value>RemEx nie może wyświetlić obrazu, ponieważ brakuje FFmpeg. Zainstaluj RemEx ponownie, aby to naprawić.</value>
+  </data>
+  <data name="PhoneWindow_FfmpegMissingLinux" xml:space="preserve">
+    <value>RemEx nie może wyświetlić obrazu, ponieważ brakuje FFmpeg. Zainstaluj pakiet ffmpeg, a następnie uruchom RemEx ponownie.</value>
+  </data>
+  <data name="PhoneWindow_MirrorLoop" xml:space="preserve">
+    <value>Twój telefon ogląda teraz ten komputer, więc jego ekran nie jest tu wyświetlany.</value>
+  </data>
+  <data name="PhoneWindow_KeepOnTop" xml:space="preserve">
+    <value>Zawsze na wierzchu</value>
+  </data>
+  <data name="PhoneWindow_PictureQuality" xml:space="preserve">
+    <value>Jakość obrazu</value>
+  </data>
+  <data name="PhoneWindow_PresetSharp" xml:space="preserve">
+    <value>Ostra</value>
+  </data>
+  <data name="PhoneWindow_PresetBalanced" xml:space="preserve">
+    <value>Zrównoważona</value>
+  </data>
+  <data name="PhoneWindow_PresetBatterySaver" xml:space="preserve">
+    <value>Oszczędzanie baterii</value>
+  </data>
+  <data name="PhoneWindow_CardDescription" xml:space="preserve">
+    <value>Oglądaj ekran telefonu w oknie na tym komputerze.</value>
+  </data>
+  <data name="PhoneWindow_Open" xml:space="preserve">
+    <value>Otwórz okno telefonu</value>
+  </data>
+  <data name="PhoneWindow_Shortcut" xml:space="preserve">
+    <value>Skrót klawiaturowy</value>
+  </data>
+  <data name="PhoneWindow_ChangeShortcut" xml:space="preserve">
+    <value>Zmień</value>
+  </data>
+  <data name="PhoneWindow_ShortcutCapture" xml:space="preserve">
+    <value>Naciśnij nowy skrót. Użyj Ctrl, Alt lub klawisza Windows z literą, cyfrą albo klawiszem F.</value>
+  </data>
+  <data name="PhoneWindow_ShortcutInUse" xml:space="preserve">
+    <value>Inna aplikacja już używa tego skrótu. Wybierz inny.</value>
+  </data>
+  <data name="PhoneWindow_ShortcutLinux" xml:space="preserve">
+    <value>Skróty klawiaturowe nie są jeszcze dostępne w systemie Linux.</value>
+  </data>
+  <data name="PhoneWindow_PresetHint" xml:space="preserve">
+    <value>Zmiany ostrości zostaną zastosowane przy następnym wyświetleniu telefonu.</value>
+  </data>
+  <data name="PhoneWindow_EndDeclined" xml:space="preserve">
+    <value>Prośba została odrzucona na telefonie.</value>
+  </data>
+  <data name="PhoneWindow_EndBusy" xml:space="preserve">
+    <value>Twój telefon już udostępnia swój ekran.</value>
+  </data>
+  <data name="PhoneWindow_EndUnsupported" xml:space="preserve">
+    <value>Ten telefon nie może udostępniać ekranu. Zaktualizuj RemEx na telefonie.</value>
+  </data>
+  <data name="PhoneWindow_EndLocked" xml:space="preserve">
+    <value>Zatrzymano, ponieważ telefon jest zablokowany. Odblokuj go i spróbuj ponownie.</value>
+  </data>
+  <data name="PhoneWindow_EndBattery" xml:space="preserve">
+    <value>Bateria telefonu jest zbyt słaba, aby udostępniać ekran.</value>
+  </data>
+  <data name="PhoneWindow_EndThermal" xml:space="preserve">
+    <value>Telefon za bardzo się nagrzał i przestał. Poczekaj, aż ostygnie, a potem spróbuj ponownie.</value>
+  </data>
+  <data name="PhoneWindow_EndTimeout" xml:space="preserve">
+    <value>Telefon nie odpowiedział na czas.</value>
+  </data>
+  <data name="PhoneWindow_EndDisconnected" xml:space="preserve">
+    <value>Telefon się rozłączył.</value>
+  </data>
+  <data name="PhoneWindow_EndStoppedOnPhone" xml:space="preserve">
+    <value>Udostępnianie zostało zatrzymane na telefonie.</value>
+  </data>
+  <data name="PhoneWindow_EndIdle" xml:space="preserve">
+    <value>Zatrzymano, ponieważ to okno było ukryte przez 5 minut.</value>
+  </data>
+  <data name="PhoneWindow_EndOther" xml:space="preserve">
+    <value>Telefon przestał udostępniać ekran.</value>
+  </data>
+  <data name="PhoneWindow_ChoosePhone" xml:space="preserve">
+    <value>Telefon do pokazania</value>
+  </data>
 </root>
