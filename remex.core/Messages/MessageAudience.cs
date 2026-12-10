@@ -178,6 +178,12 @@ public static class MessageAudience
         // declaring them here is what makes that forward impossible to delete in silence.
         [MessageTypes.SensorAlertFired] = ClientSurface.AndroidControl,
         [MessageTypes.SensorAlertRules] = ClientSurface.AndroidControl,
+        // The PC asking a phone to share its screen, and stopping it (RemEx-lycq5). The phone only: the PC
+        // is the asker. Both reach Kotlin through the phone_screen_ prefix forward; declaring them here is
+        // what makes that forward impossible to delete in silence. Keyframe and tune travel the uplink
+        // socket, not /ws, and get their own surface when the phone's uplink client exists.
+        [MessageTypes.PhoneScreenRequest] = ClientSurface.AndroidControl,
+        [MessageTypes.PhoneScreenStop] = ClientSurface.AndroidControl,
         [MessageTypes.Telemetry] = ClientSurface.AndroidControl | ClientSurface.PcUi,
     };
 }

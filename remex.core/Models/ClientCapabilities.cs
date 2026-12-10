@@ -47,4 +47,11 @@ public sealed record ClientCapabilities
     /// <summary>The routine schema this client writes (<c>RoutineSchema.CurrentVersion</c>); 0 = none.</summary>
     [JsonPropertyName("routineSchemaVersion")]
     public int RoutineSchemaVersion { get; init; }
+
+    /// <summary>
+    /// Whether this client can share its screen with the PC (RemEx-lycq5). Absent or false: the PC never
+    /// lists the phone in its phone window and never sends it a <c>phone_screen_*</c> message.
+    /// </summary>
+    [JsonPropertyName("supportsPhoneScreen")]
+    public bool SupportsPhoneScreen { get; init; }
 }
