@@ -1172,6 +1172,14 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
     val clipboardMessages = _clipboardMessages.asSharedFlow()
 
     /**
+     * Every `phone_screen_*` envelope from the PC, raw (RemEx-lycq5); the screen mirror controller
+     * parses it. No replay: a request or stop is only meaningful to the session it was sent for.
+     */
+    private val _phoneScreenMessages =
+            MutableSharedFlow<String>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    val phoneScreenMessages: SharedFlow<String> = _phoneScreenMessages.asSharedFlow()
+
+    /**
      * Every `routine_*` message from the PC EXCEPT `routine_step_result`, decoded once on arrival
      * (RemEx-pp0rt.3, routines spec §7.7). Emitted from the JNI callback thread, so tryEmit; the
      * buffer covers a burst of run-report pages plus live updates, and the oldest is dropped rather
@@ -2092,6 +2100,11 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
         // Raw, parsed by the consumer: nothing above a JNI callback can catch an exception, so the
         // parse belongs where a malformed message can be ignored without that risk.
         json?.let { _homePinsMessages.tryEmit(HomePinsInbound(_connectedHost.value?.epoch, it)) }
+    }
+
+    override fun onPhoneScreenMessage(json: String?) {
+        // Raw, parsed by the controller: nothing above a JNI callback can catch an exception.
+        json?.let { _phoneScreenMessages.tryEmit(it) }
     }
 
     override fun onLinkQuality(json: String?) {

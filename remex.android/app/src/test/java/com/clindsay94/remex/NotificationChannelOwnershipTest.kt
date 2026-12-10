@@ -50,14 +50,15 @@ class NotificationChannelOwnershipTest {
             constructor.containsMatchIn(it.readText())
         }.map { it.name }.sorted()
 
-        // Nine channels, nine constructions: connection, file transfer, file consent, the four
+        // Ten channels, ten constructions: connection, file transfer, file consent, the four
         // routine channels (progress, results, messages; RemEx-pp0rt.5; countdown, RemEx-pp0rt.17),
         // which RoutineNotifications.kt constructs one call each so this count keeps meaning "one
         // construction per channel", and the two PC alert channels (critical and warning, because
-        // importance belongs to a channel; RemEx-pp4cm.12), constructed one call each in PcAlertNotifications.kt.
+        // importance belongs to a channel; RemEx-pp4cm.12), constructed one call each in PcAlertNotifications.kt,
+        // and screen sharing (ScreenMirrorService, RemEx-lycq5).
         assertEquals(
             "each channel should be constructed once; found constructions in $declaringFiles",
-            9,
+            10,
             constructions
         )
     }

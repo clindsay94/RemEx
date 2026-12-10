@@ -1772,4 +1772,8 @@
     <string name="share_to_pc_not_paired">Ili kutuma faili, oanisha simu hii na Kompyuta kwanza. Unaweza kufanya hivyo kwenye ukurasa wa Kompyuta.</string>
     <string name="share_to_pc_open_pcs">Fungua PC</string>
     <string name="desktop_stream_settings_pre_stream_hint">Hivi hutumika kila wakati unapoanza kutiririsha. Kuchagua skrini ya kuonyesha na vidhibiti vya dirisha huonekana mara tu mtiririko unapoanza.</string>
+    <string name="screen_share_stop">Stop</string>
+    <string name="screen_share_active_notification_title">Sharing your screen with %1$s</string>
+    <string name="screen_share_channel_name">Screen sharing</string>
+    <string name="screen_share_channel_description">Shows while your PC can see this phone\'s screen</string>
 </resources>

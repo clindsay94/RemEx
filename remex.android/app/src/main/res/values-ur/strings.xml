@@ -1772,4 +1772,8 @@
     <string name="share_to_pc_not_paired">فائلیں بھیجنے کے لیے، پہلے اس فون کو پی سی کے ساتھ جوڑیں۔ آپ یہ پی سی کے صفحے پر کر سکتے ہیں۔</string>
     <string name="share_to_pc_open_pcs">PC کھولیں</string>
     <string name="desktop_stream_settings_pre_stream_hint">یہ ہر بار جب آپ اسٹریمنگ شروع کرتے ہیں استعمال ہوتے ہیں۔ اسٹریمنگ شروع ہونے کے بعد یہ انتخاب کیا جا سکتا ہے کہ کون سی اسکرین دکھانی ہے اور ونڈو کنٹرولز ظاہر ہو جاتے ہیں۔</string>
+    <string name="screen_share_stop">Stop</string>
+    <string name="screen_share_active_notification_title">Sharing your screen with %1$s</string>
+    <string name="screen_share_channel_name">Screen sharing</string>
+    <string name="screen_share_channel_description">Shows while your PC can see this phone\'s screen</string>
 </resources>

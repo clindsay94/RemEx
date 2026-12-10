@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.clindsay94.remex.screenmirror.MirrorPreset
 import com.clindsay94.remex.ui.screens.DashboardShapes
 import com.clindsay94.remex.ui.screens.sensors.GridWidth
 import com.clindsay94.remex.ui.theme.AppFonts
@@ -954,6 +955,35 @@ class SettingsManager(val context: Context) {
 
         suspend fun setPcMayChangeFiles(enabled: Boolean) {
                 context.dataStore.edit { prefs -> prefs[pcMayChangeFilesKey] = enabled }
+        }
+
+        // Screen sharing to the PC (RemEx-lycq5). The preset is stored by MirrorPreset name; an unknown
+        // or missing one reads as Balanced, the spec's default.
+        private val screenDefaultPresetKey = stringPreferencesKey("screen_default_preset")
+        private val screenPickOneAppKey = booleanPreferencesKey("screen_pick_one_app")
+        private val screenKeepOnKey = booleanPreferencesKey("screen_keep_on")
+
+        val screenDefaultPresetFlow: Flow<MirrorPreset> =
+                context.dataStore.data.map { prefs ->
+                        MirrorPreset.entries.firstOrNull { it.name == prefs[screenDefaultPresetKey] } ?: MirrorPreset.BALANCED
+                }
+
+        suspend fun setScreenDefaultPreset(preset: MirrorPreset) {
+                context.dataStore.edit { prefs -> prefs[screenDefaultPresetKey] = preset.name }
+        }
+
+        val screenPickOneAppFlow: Flow<Boolean> =
+                context.dataStore.data.map { prefs -> prefs[screenPickOneAppKey] ?: false }
+
+        suspend fun setScreenPickOneApp(enabled: Boolean) {
+                context.dataStore.edit { prefs -> prefs[screenPickOneAppKey] = enabled }
+        }
+
+        val screenKeepOnFlow: Flow<Boolean> =
+                context.dataStore.data.map { prefs -> prefs[screenKeepOnKey] ?: true }
+
+        suspend fun setScreenKeepOn(enabled: Boolean) {
+                context.dataStore.edit { prefs -> prefs[screenKeepOnKey] = enabled }
         }
 
         // Home's Disconnect, kept across process death (RemEx-172ba). Not exported: it is this phone's

@@ -1786,4 +1786,8 @@
     <string name="share_to_pc_not_paired">Lai sūtītu failus, vispirms savienojiet šo tālruni ar datoru. To varat izdarīt datoru lapā.</string>
     <string name="share_to_pc_open_pcs">Atvērtie datori</string>
     <string name="desktop_stream_settings_pre_stream_hint">Tie tiek izmantoti katru reizi, kad sākat straumēšanu. Ekrāna izvēle un loga vadīklas parādās, tiklīdz straumēšana ir aktīva.</string>
+    <string name="screen_share_stop">Stop</string>
+    <string name="screen_share_active_notification_title">Sharing your screen with %1$s</string>
+    <string name="screen_share_channel_name">Screen sharing</string>
+    <string name="screen_share_channel_description">Shows while your PC can see this phone\'s screen</string>
 </resources>

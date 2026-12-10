@@ -1772,4 +1772,8 @@
     <string name="share_to_pc_not_paired">För att skicka filer måste du först parkoppla den här telefonen med en dator. Det kan du göra på datorsidan.</string>
     <string name="share_to_pc_open_pcs">Öppna PC-datorer</string>
     <string name="desktop_stream_settings_pre_stream_hint">Dessa används varje gång du startar en strömning. Val av skärm och fönsterkontroller visas när strömningen är igång.</string>
+    <string name="screen_share_stop">Stop</string>
+    <string name="screen_share_active_notification_title">Sharing your screen with %1$s</string>
+    <string name="screen_share_channel_name">Screen sharing</string>
+    <string name="screen_share_channel_description">Shows while your PC can see this phone\'s screen</string>
 </resources>

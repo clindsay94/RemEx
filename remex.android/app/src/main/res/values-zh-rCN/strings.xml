@@ -1758,4 +1758,8 @@
     <string name="share_to_pc_not_paired">要发送文件，请先将此手机与电脑配对。您可以在电脑页面上进行操作。</string>
     <string name="share_to_pc_open_pcs">打开电脑</string>
     <string name="desktop_stream_settings_pre_stream_hint">这些设置将在每次开始串流时使用。选择要显示的屏幕以及窗口控件将在串流运行时出现。</string>
+    <string name="screen_share_stop">Stop</string>
+    <string name="screen_share_active_notification_title">Sharing your screen with %1$s</string>
+    <string name="screen_share_channel_name">Screen sharing</string>
+    <string name="screen_share_channel_description">Shows while your PC can see this phone\'s screen</string>
 </resources>

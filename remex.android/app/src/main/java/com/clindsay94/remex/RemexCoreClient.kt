@@ -103,6 +103,16 @@ object RemexCoreClient {
          * never arriving.
          */
         fun onSensorAlertMessage(json: String?)
+
+        /**
+         * Any `phone_screen_*` message from the PC, as a whole RemexMessage envelope (RemEx-lycq5):
+         * `phone_screen_request` and `phone_screen_stop` in phase 1.
+         *
+         * Forwarded by PREFIX in the native router, like `sensor_alert_*`. Parse with
+         * [com.clindsay94.remex.screenmirror.parsePhoneScreen], which never throws. REQUIRED, not
+         * defaulted: the native callback registration is all-or-nothing.
+         */
+        fun onPhoneScreenMessage(json: String?)
         /**
          * Link quality measured by the native layer (RemEx-93n2).
          *

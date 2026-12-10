@@ -1772,4 +1772,8 @@
     <string name="share_to_pc_not_paired">Jos haluat lähettää tiedostoja, yhdistä tämä puhelin ensin tietokoneeseen. Voit tehdä sen tietokoneen sivulla.</string>
     <string name="share_to_pc_open_pcs">Avaa tietokoneet</string>
     <string name="desktop_stream_settings_pre_stream_hint">Näitä käytetään aina, kun aloitat suoratoiston. Valinta siitä, mitä näyttöä näytetään, ja ikkunan hallintatyökalut tulevat näkyviin, kun suoratoisto on käynnissä.</string>
+    <string name="screen_share_stop">Stop</string>
+    <string name="screen_share_active_notification_title">Sharing your screen with %1$s</string>
+    <string name="screen_share_channel_name">Screen sharing</string>
+    <string name="screen_share_channel_description">Shows while your PC can see this phone\'s screen</string>
 </resources>

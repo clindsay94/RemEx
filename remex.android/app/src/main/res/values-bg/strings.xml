@@ -1772,4 +1772,8 @@
     <string name="share_to_pc_not_paired">За да изпращате файлове, първо сдвоете този телефон с компютър. Можете да направите това на страницата за компютри.</string>
     <string name="share_to_pc_open_pcs">Отворени компютри</string>
     <string name="desktop_stream_settings_pre_stream_hint">Те се използват всеки път, когато започнете стрийминг. Изборът на екран за показване и контролите на прозореца се появяват, след като стриймингът започне.</string>
+    <string name="screen_share_stop">Stop</string>
+    <string name="screen_share_active_notification_title">Sharing your screen with %1$s</string>
+    <string name="screen_share_channel_name">Screen sharing</string>
+    <string name="screen_share_channel_description">Shows while your PC can see this phone\'s screen</string>
 </resources>

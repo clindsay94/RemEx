@@ -1758,4 +1758,8 @@
     <string name="share_to_pc_not_paired">หากต้องการส่งไฟล์ ให้จับคู่โทรศัพท์นี้กับพีซีก่อน คุณสามารถทำได้ในหน้าพีซี</string>
     <string name="share_to_pc_open_pcs">เปิดพีซี</string>
     <string name="desktop_stream_settings_pre_stream_hint">การตั้งค่าเหล่านี้จะถูกใช้ทุกครั้งที่คุณเริ่มสตรีม การเลือกหน้าจอที่จะแสดงและการควบคุมหน้าต่างจะปรากฏขึ้นเมื่อสตรีมทำงานแล้ว</string>
+    <string name="screen_share_stop">Stop</string>
+    <string name="screen_share_active_notification_title">Sharing your screen with %1$s</string>
+    <string name="screen_share_channel_name">Screen sharing</string>
+    <string name="screen_share_channel_description">Shows while your PC can see this phone\'s screen</string>
 </resources>

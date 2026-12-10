@@ -1800,4 +1800,8 @@
     <string name="share_to_pc_not_paired">Norėdami siųsti failus, pirmiausia susiekite šį telefoną su kompiuteriu. Tai galite padaryti kompiuterių puslapyje.</string>
     <string name="share_to_pc_open_pcs">Atidaryti kompiuteriai</string>
     <string name="desktop_stream_settings_pre_stream_hint">Jie naudojami kiekvieną kartą pradedant transliaciją. Ekrano pasirinkimas ir langų valdikliai pasirodys, kai transliacija bus paleista.</string>
+    <string name="screen_share_stop">Stop</string>
+    <string name="screen_share_active_notification_title">Sharing your screen with %1$s</string>
+    <string name="screen_share_channel_name">Screen sharing</string>
+    <string name="screen_share_channel_description">Shows while your PC can see this phone\'s screen</string>
 </resources>

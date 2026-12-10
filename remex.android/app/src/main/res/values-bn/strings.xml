@@ -1772,4 +1772,8 @@
     <string name="share_to_pc_not_paired">ফাইল পাঠানোর জন্য, প্রথমে এই ফোনটি একটি পিসির সাথে পেয়ার করুন। আপনি পিসির পেজে গিয়ে এটি করতে পারেন।</string>
     <string name="share_to_pc_open_pcs">পিসি খুলুন</string>
     <string name="desktop_stream_settings_pre_stream_hint">আপনি প্রতিবার স্ট্রিমিং শুরু করার সময় এগুলি ব্যবহৃত হয়। স্ট্রিম চলার সময় কোন স্ক্রিনটি দেখাতে হবে এবং উইন্ডো কন্ট্রোলগুলি নির্বাচন করার অপশনটি প্রদর্শিত হয়।</string>
+    <string name="screen_share_stop">Stop</string>
+    <string name="screen_share_active_notification_title">Sharing your screen with %1$s</string>
+    <string name="screen_share_channel_name">Screen sharing</string>
+    <string name="screen_share_channel_description">Shows while your PC can see this phone\'s screen</string>
 </resources>
