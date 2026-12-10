@@ -403,11 +403,17 @@ public sealed class RemexNativeClient : IDisposable, IAsyncDisposable
     /// and the Kotlin build it ships with implements <c>RemexCallback.onRoutineMessage</c> (the
     /// callback registration is all-or-nothing, so the two cannot be half present).
     /// </para>
+    /// <para>
+    /// <c>SupportsPhoneScreen</c> (RemEx-lycq5) is true for the same same-APK reason: this <c>.so</c> carries the
+    /// <c>phone_screen_</c> prefix forward, and the Kotlin build it ships with implements
+    /// <c>RemexCallback.onPhoneScreenMessage</c> and the <c>/ws/phone-screen</c> uplink.
+    /// </para>
     /// </remarks>
     public static ClientCapabilities BuildCapabilities { get; } = new()
     {
         SupportsConsentPrompt = true,
         SupportsRoutines = true,
+        SupportsPhoneScreen = true,
         RoutineSchemaVersion = Remex.Core.Routines.RoutineSchema.CurrentVersion,
     };
 

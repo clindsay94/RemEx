@@ -1,0 +1,832 @@
+using System.Net.WebSockets;
+using Microsoft.Extensions.Logging;
+using Remex.Agent.Services.FileTransfer;
+using Remex.Agent.Services.Security;
+using Remex.Agent.Services.Video;
+using Remex.Core.Guards;
+using Remex.Core.Messages;
+using Remex.Core.Messages.PhoneScreen;
+using Remex.Core.Models;
+using Remex.Core.Services.PhoneScreen;
+using Remex.Core.Validation;
+using Remex.Desktop.Services;
+
+namespace Remex.Agent.Services.PhoneScreen;
+
+/// <summary>
+/// The PC side of a phone screen session (RemEx-lycq5, spec §3 and the cross-unit contract in
+/// docs/PLAN-PHONE-WINDOW-PHASE-1.md): asks down the phone's <c>/ws</c>, reads its <c>/ws/phone-screen</c>
+/// uplink, and decodes what arrives.
+/// </summary>
+/// <remarks>
+/// <para>
+/// ONE SESSION PER PC. A second <see cref="RequestAsync"/> ends the first with <c>replaced</c>, and an offer that
+/// arrives while one is running is dropped.
+/// </para>
+/// <para>
+/// THE UPLINK IS ADMITTED BEFORE IT GETS HERE (<c>HostBootstrapper.AdmitUplinkAsync</c>: no loopback, a paired
+/// id, proof of possession, then the token), and <see cref="RunUplinkAsync"/> still refuses one that is not for
+/// the session in progress. Everything read from it goes through <see cref="PhoneScreenValidation"/> and
+/// <see cref="PhoneFrameEnvelope.TryRead"/>.
+/// </para>
+/// </remarks>
+public sealed class PhoneScreenSessionService : IPhoneScreenService, IDisposable
+{
+    internal const int MaxTextBytes = 16 * 1024;
+    internal const int MaxBinaryBytes = PhoneFrameEnvelope.HeaderSize + PhoneFrameEnvelope.MaxPayloadBytes;
+    internal const long KeyframeIntervalMs = 1_000;
+    private const int InitialReceiveBytes = 64 * 1024;
+
+    /// <summary>A close or stop must not hold the UI's "close window" for long (plan J2: sharing ends within 2 s).</summary>
+    private static readonly TimeSpan GoodbyeTimeout = TimeSpan.FromSeconds(2);
+
+    /// <summary>The host's own end codes (contract table, <c>EndReason</c>).</summary>
+    internal static class EndReasons
+    {
+        public const string Timeout = "timeout";
+        public const string Disconnected = "disconnected";
+        public const string NotConnected = "not_connected";
+        public const string DecoderMissing = "decoder_missing";
+        public const string DecoderFailed = "decoder_failed";
+        public const string Protocol = "protocol";
+        public const string Replaced = "replaced";
+
+        /// <summary>The phone has no <c>supportsPhoneScreen</c>; the same words as the phone's own reason.</summary>
+        public const string Unsupported = PhoneScreenResponseReasons.Unsupported;
+
+        /// <summary>The caller cancelled <see cref="RequestAsync"/>.</summary>
+        public const string Closed = "closed";
+    }
+
+    private readonly ILogger<PhoneScreenSessionService> _logger;
+    private readonly PhoneScreenRelay _relay;
+    private readonly PhoneScreenOfferRegistry _tokens;
+    private readonly ClientSessionRegistry _sessions;
+    private readonly IPairedDeviceSource _devices;
+    private readonly Func<IH264Decoder> _decoderFactory;
+    private readonly Func<long> _nowMs;
+    private readonly Lazy<bool> _decoderProbe;
+    private readonly Lock _gate = new();
+    private readonly Lock _raiseGate = new();
+
+    private Session? _current;
+    private PhoneScreenSessionState? _state;
+    private long _stateVersion;
+    private long _raisedVersion;
+
+    public PhoneScreenSessionService(
+        ILogger<PhoneScreenSessionService> logger,
+        PhoneScreenRelay relay,
+        PhoneScreenOfferRegistry tokens,
+        ClientSessionRegistry sessions,
+        IPairedDeviceSource devices,
+        Func<IH264Decoder> decoderFactory)
+        : this(logger, relay, tokens, sessions, devices, decoderFactory, static () => Environment.TickCount64)
+    {
+    }
+
+    /// <summary>Test seam for the clock the keyframe limit reads.</summary>
+    internal PhoneScreenSessionService(
+        ILogger<PhoneScreenSessionService> logger,
+        PhoneScreenRelay relay,
+        PhoneScreenOfferRegistry tokens,
+        ClientSessionRegistry sessions,
+        IPairedDeviceSource devices,
+        Func<IH264Decoder> decoderFactory,
+        Func<long> nowMs)
+    {
+        _logger = Guard.NotNull(logger);
+        _relay = Guard.NotNull(relay);
+        _tokens = Guard.NotNull(tokens);
+        _sessions = Guard.NotNull(sessions);
+        _devices = Guard.NotNull(devices);
+        _decoderFactory = Guard.NotNull(decoderFactory);
+        _nowMs = Guard.NotNull(nowMs);
+        _decoderProbe = new Lazy<bool>(ProbeDecoder);
+
+        _relay.ResponseReceived += OnResponse;
+        _relay.StateReceived += OnState;
+        _relay.OfferReceived += OnOffer;
+        _sessions.ProvenSessionChanged += OnProvenSessionChanged;
+    }
+
+    /// <summary>How long the phone has to bring the uplink live after the request: the token's own lifetime.</summary>
+    internal TimeSpan UplinkTimeout { get; init; } = TimeSpan.FromMilliseconds(PhoneScreenOfferRegistry.TokenLifetimeMs);
+
+    public event EventHandler<PhoneScreenSessionState>? StateChanged;
+
+    public event EventHandler<PhoneScreenFrame>? FrameReady;
+
+    public event EventHandler<PhoneScreenOffer>? OfferReceived;
+
+    public PhoneScreenSessionState State
+    {
+        get
+        {
+            lock (_gate)
+            {
+                if (_state is not null)
+                    return _state;
+            }
+
+            var idle = new PhoneScreenSessionState(
+                PhoneScreenPhase.Idle, null, null, null, null, 0, 0, 0, string.Empty, _decoderProbe.Value);
+            lock (_gate)
+            {
+                return _state ??= idle;
+            }
+        }
+    }
+
+    public IReadOnlyList<PhoneScreenPhone> AvailablePhones() =>
+        [.. _devices.PairedDevices()
+            .Where(row => row.IsOnline && _relay.IsReachable(row.ClientId) && _sessions.SupportsPhoneScreen(row.ClientId))
+            .Select(row => new PhoneScreenPhone(row.ClientId, DisplayName(row)))];
+
+    public async Task RequestAsync(string clientId, PhoneScreenPreset preset, string? inReplyToOfferId, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(clientId);
+        Guard.NotNull(preset);
+        ArgumentOutOfRangeException.ThrowIfLessThan(preset.MaxLongEdge, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(preset.MaxLongEdge, PhoneScreenValidation.MaxDimension);
+        ValidateRate(preset.Fps, preset.BitrateKbps);
+        if (inReplyToOfferId is not null && !PhoneScreenValidation.IsWellFormedId(inReplyToOfferId))
+            throw new ArgumentException("The offer id is not a well-formed id.", nameof(inReplyToOfferId));
+
+        Session? previous;
+        lock (_gate)
+            previous = _current is { Ended: false } running ? running : null;
+        if (previous is not null)
+            await EndAsync(previous, EndReasons.Replaced, sendStop: true);
+
+        var session = new Session(clientId, PhoneName(clientId), Guid.NewGuid().ToString("N"), preset, _decoderFactory());
+        session.Decoder.FrameDecoded += (_, frame) => OnFrameDecoded(session, frame);
+        session.Decoder.KeyframeNeeded += (_, _) => SendKeyframe(session);
+        session.Decoder.Failed += (_, _) => Observe(EndAsync(session, EndReasons.DecoderFailed, sendStop: true));
+
+        lock (_gate)
+            _current = session;
+
+        if (!session.Decoder.IsAvailable)
+        {
+            await EndAsync(session, EndReasons.DecoderMissing, sendStop: false);
+            return;
+        }
+
+        if (!_relay.IsReachable(clientId))
+        {
+            await EndAsync(session, EndReasons.NotConnected, sendStop: false);
+            return;
+        }
+
+        // An older phone's router has no phone_screen_ forward: asking it would be dropped in silence.
+        if (!_sessions.SupportsPhoneScreen(clientId))
+        {
+            await EndAsync(session, EndReasons.Unsupported, sendStop: false);
+            return;
+        }
+
+        Publish(session, PhoneScreenPhase.Requesting);
+
+        var request = new PhoneScreenRequestPayload
+        {
+            RequestId = session.RequestId,
+            InReplyTo = inReplyToOfferId,
+            StreamToken = _tokens.Mint(clientId, session.RequestId),
+            PcName = Environment.MachineName,
+            WantsControl = false,
+            MaxFps = preset.Fps,
+            MaxLongEdge = preset.MaxLongEdge,
+            BitrateKbps = preset.BitrateKbps,
+        };
+
+        bool sent;
+        try
+        {
+            sent = await _relay.SendRequestAsync(clientId, request, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            await EndAsync(session, EndReasons.Closed, sendStop: true);
+            throw;
+        }
+
+        if (!sent)
+        {
+            await EndAsync(session, EndReasons.NotConnected, sendStop: false);
+            return;
+        }
+
+        // A decline can land before the send returns; then the session has already ended and stays ended.
+        if (Advance(session, PhoneScreenPhase.Requesting, PhoneScreenPhase.WaitingForPhone))
+            Observe(EndIfNotLiveAsync(session));
+    }
+
+    public async Task StopAsync(string reason)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        var code = PhoneScreenValidation.NormalizeReason(reason);
+
+        Session? running;
+        lock (_gate)
+            running = _current is { Ended: false } current ? current : null;
+
+        if (running is not null)
+        {
+            await EndAsync(running, code, sendStop: true);
+            return;
+        }
+
+        PhoneScreenSessionState ended;
+        long version;
+        var basis = State;
+        lock (_gate)
+        {
+            ended = (_state ?? basis) with { Phase = PhoneScreenPhase.Ended, EndReason = code };
+            _state = ended;
+            version = ++_stateVersion;
+        }
+
+        Raise(ended, version);
+    }
+
+    public void Tune(int fps, int bitrateKbps)
+    {
+        ValidateRate(fps, bitrateKbps);
+
+        Session? session;
+        lock (_gate)
+            session = _current is { Ended: false, Uplink: not null } current ? current : null;
+        if (session is null)
+            return;
+
+        SendOnUplink(session, new RemexMessage
+        {
+            Type = MessageTypes.PhoneScreenTune,
+            PhoneScreenTune = new PhoneScreenTunePayload { SessionId = session.RequestId, Fps = fps, BitrateKbps = bitrateKbps },
+        });
+    }
+
+    public void RequestKeyframe()
+    {
+        Session? session;
+        lock (_gate)
+            session = _current;
+        if (session is not null)
+            SendKeyframe(session);
+    }
+
+    /// <summary>
+    /// Reads an admitted uplink until the session ends. Refuses, and closes, an uplink that is not for the
+    /// session in progress or arrives after one is already attached.
+    /// </summary>
+    public async Task RunUplinkAsync(string clientId, string requestId, WebSocket ws, CancellationToken ct)
+    {
+        Guard.NotNull(ws);
+
+        Session? session;
+        lock (_gate)
+        {
+            session = _current;
+            if (session is null || session.Ended || session.Uplink is not null
+                || !string.Equals(session.ClientId, clientId, StringComparison.Ordinal)
+                || !string.Equals(session.RequestId, requestId, StringComparison.Ordinal))
+            {
+                session = null;
+            }
+            else
+            {
+                session.Uplink = ws;
+            }
+        }
+
+        if (session is null)
+        {
+            _logger.LogWarning(
+                "Closed a phone screen uplink from {ClientId}: it is not for the session in progress.",
+                LogRedaction.RedactClientId(clientId));
+            await CloseQuietlyAsync(ws, WebSocketCloseStatus.PolicyViolation, "No such session.");
+            return;
+        }
+
+        var reason = EndReasons.Disconnected;
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, session.Cts.Token);
+        try
+        {
+            reason = await ReadUplinkAsync(session, ws, linked.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // Ended elsewhere, or the host is stopping.
+        }
+        catch (Exception ex) when (ex is WebSocketException or IOException or ObjectDisposedException)
+        {
+            _logger.LogInformation(ex, "The phone screen uplink dropped.");
+        }
+
+        await EndAsync(session, reason, sendStop: true);
+    }
+
+    public void Dispose()
+    {
+        _relay.ResponseReceived -= OnResponse;
+        _relay.StateReceived -= OnState;
+        _relay.OfferReceived -= OnOffer;
+        _sessions.ProvenSessionChanged -= OnProvenSessionChanged;
+
+        Session? session;
+        lock (_gate)
+            session = _current;
+        session?.Cts.Cancel();
+    }
+
+    // ─── The uplink ───────────────────────────────────────────────────────────────
+
+    /// <returns>The end reason, once the uplink has said something that ends the session.</returns>
+    private async Task<string> ReadUplinkAsync(Session session, WebSocket ws, CancellationToken ct)
+    {
+        var inbound = new InboundBuffer();
+        while (true)
+        {
+            var (type, count) = await ReceiveMessageAsync(ws, inbound, ct);
+            if (type == WebSocketMessageType.Close)
+                return EndReasons.Disconnected;
+
+            if (count < 0)
+            {
+                _logger.LogWarning("Closed the phone screen uplink: a {Type} message over its size limit.", type);
+                return EndReasons.Protocol;
+            }
+
+            var refusal = type == WebSocketMessageType.Text
+                ? OnText(session, inbound.Data.AsSpan(0, count))
+                : OnFrame(session, inbound.Data.AsSpan(0, count));
+            if (refusal is not null)
+                return refusal;
+        }
+    }
+
+    /// <summary>One whole message; a count of -1 when it ran past its type's limit.</summary>
+    private static async Task<(WebSocketMessageType Type, int Count)> ReceiveMessageAsync(
+        WebSocket ws, InboundBuffer inbound, CancellationToken ct)
+    {
+        var count = 0;
+        while (true)
+        {
+            if (count == inbound.Data.Length)
+                Array.Resize(ref inbound.Data, Math.Min(inbound.Data.Length * 2, MaxBinaryBytes + 1));
+
+            var result = await ws.ReceiveAsync(inbound.Data.AsMemory(count), ct);
+            if (result.MessageType == WebSocketMessageType.Close)
+                return (WebSocketMessageType.Close, 0);
+
+            count += result.Count;
+            var limit = result.MessageType == WebSocketMessageType.Text ? MaxTextBytes : MaxBinaryBytes;
+            if (count > limit)
+                return (result.MessageType, -1);
+            if (result.EndOfMessage)
+                return (result.MessageType, count);
+        }
+    }
+
+    private string? OnText(Session session, ReadOnlySpan<byte> json)
+    {
+        var message = MessageSerializer.Deserialize(json);
+        if (message?.Type != MessageTypes.PhoneScreenMeta)
+        {
+            _logger.LogDebug("Ignored a {Type} on the phone screen uplink.", message?.Type ?? "unreadable message");
+            return null;
+        }
+
+        var meta = message.PhoneScreenMeta;
+        if (!PhoneScreenValidation.TryValidateMeta(meta, out var error) || meta is null)
+        {
+            _logger.LogWarning("Closed the phone screen uplink: its meta was refused ({Error}).", error);
+            return EndReasons.Protocol;
+        }
+
+        if (!string.Equals(meta.SessionId, session.RequestId, StringComparison.Ordinal))
+        {
+            _logger.LogWarning("Closed the phone screen uplink: its meta names another session.");
+            return EndReasons.Protocol;
+        }
+
+        // Never larger than asked: the PC sized its window and its decoder for the request.
+        var allowed = (session.Preset.MaxLongEdge + 15) / 16 * 16;
+        if (Math.Max(meta.Width, meta.Height) > allowed)
+        {
+            _logger.LogWarning(
+                "Closed the phone screen uplink: {Width}x{Height} is larger than the {Allowed} long edge asked for.",
+                meta.Width, meta.Height, allowed);
+            return EndReasons.Protocol;
+        }
+
+        bool restart;
+        lock (_gate)
+        {
+            if (session.Ended)
+                return null;
+
+            if (session.Serial is { } current && meta.StreamSerial < current)
+                return null;
+
+            restart = session.Serial is not { } known || meta.StreamSerial > known;
+            if (!restart && (meta.Width != session.Width || meta.Height != session.Height))
+            {
+                // A size change must come with a new serial, or frames already queued would be read at the wrong size.
+                _logger.LogDebug("Ignored a phone screen meta that changed size without a new serial.");
+                return null;
+            }
+
+            session.Serial = meta.StreamSerial;
+            session.Width = meta.Width;
+            session.Height = meta.Height;
+            session.Rotation = meta.Rotation;
+            session.CapturedScope = meta.CapturedScope;
+        }
+
+        if (restart && !session.Decoder.Start(meta.Width, meta.Height))
+            return EndReasons.DecoderFailed;
+
+        Publish(session, PhoneScreenPhase.Live);
+        return null;
+    }
+
+    private string? OnFrame(Session session, ReadOnlySpan<byte> frame)
+    {
+        if (!PhoneFrameEnvelope.TryRead(frame, out var header, out var payload))
+        {
+            _logger.LogWarning("Closed the phone screen uplink: a binary message is not a phone frame.");
+            return EndReasons.Protocol;
+        }
+
+        long? serial;
+        lock (_gate)
+            serial = session.Ended ? null : session.Serial;
+
+        // Before meta, from an older stream, or from one meta has not announced yet: nothing to decode it at.
+        if (serial != header.StreamSerial)
+            return null;
+
+        // Copied: the receive buffer is reused for the next message while the decoder may still hold this one.
+        session.Decoder.TrySubmit(payload.ToArray(), (header.Flags & PhoneFrameFlags.KeyFrame) != 0);
+        return null;
+    }
+
+    private void OnFrameDecoded(Session session, H264DecodedFrame frame)
+    {
+        lock (_gate)
+        {
+            if (session.Ended || !ReferenceEquals(_current, session))
+                return;
+        }
+
+        try
+        {
+            FrameReady?.Invoke(this, new PhoneScreenFrame(frame.Width, frame.Height, frame.Stride, frame.Bgra, frame.Sequence));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "A phone screen frame subscriber threw.");
+        }
+    }
+
+    private void SendKeyframe(Session session)
+    {
+        lock (_gate)
+        {
+            if (session.Ended || session.Uplink is null)
+                return;
+
+            var now = _nowMs();
+            if (session.LastKeyframeMs is { } last && now - last < KeyframeIntervalMs)
+                return;
+            session.LastKeyframeMs = now;
+        }
+
+        SendOnUplink(session, new RemexMessage
+        {
+            Type = MessageTypes.PhoneScreenKeyframe,
+            PhoneScreenKeyframe = new PhoneScreenKeyframePayload { SessionId = session.RequestId },
+        });
+    }
+
+    private void SendOnUplink(Session session, RemexMessage message) => Observe(SendOnUplinkAsync(session, message));
+
+    private async Task SendOnUplinkAsync(Session session, RemexMessage message)
+    {
+        var ws = session.Uplink;
+        if (ws is null)
+            return;
+
+        try
+        {
+            await MessageSerializer.SendAsync(ws, message, session.Cts.Token);
+        }
+        catch (Exception ex) when (ex is WebSocketException or IOException or ObjectDisposedException
+                                       or InvalidOperationException or OperationCanceledException)
+        {
+            _logger.LogDebug(ex, "Could not send {Type} up the phone screen uplink.", message.Type);
+        }
+    }
+
+    // ─── The phone's answers on /ws ──────────────────────────────────────────────
+
+    private void OnResponse(string clientId, PhoneScreenResponsePayload response)
+    {
+        if (response.Accepted || Running(clientId, response.RequestId) is not { } session)
+            return;
+
+        Observe(EndAsync(session, PhoneScreenValidation.NormalizeReason(response.Reason), sendStop: false));
+    }
+
+    private void OnState(string clientId, PhoneScreenStatePayload state)
+    {
+        if (state.State != PhoneScreenStates.Stopped || Running(clientId, state.SessionId) is not { } session)
+            return;
+
+        Observe(EndAsync(session, PhoneScreenValidation.NormalizeReason(state.Reason), sendStop: false));
+    }
+
+    private void OnOffer(string clientId, PhoneScreenOfferPayload offer)
+    {
+        lock (_gate)
+        {
+            if (_current is { Ended: false })
+            {
+                _logger.LogInformation(
+                    "Dropped a screen offer from {ClientId}: a phone screen session is already running.",
+                    LogRedaction.RedactClientId(clientId));
+                return;
+            }
+        }
+
+        try
+        {
+            OfferReceived?.Invoke(this, new PhoneScreenOffer(new PhoneScreenPhone(clientId, PhoneName(clientId)), offer.OfferId));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "A phone screen offer subscriber threw.");
+        }
+    }
+
+    private void OnProvenSessionChanged(string clientId)
+    {
+        Session? session;
+        lock (_gate)
+        {
+            session = _current is { Ended: false } current
+                && string.Equals(current.ClientId, clientId, StringComparison.Ordinal) ? current : null;
+        }
+
+        // Ask, do not assume: a phone that redialled raises this on the way out of its old session.
+        if (session is not null && !_relay.IsReachable(clientId))
+            Observe(EndAsync(session, EndReasons.Disconnected, sendStop: false));
+    }
+
+    private Session? Running(string clientId, string requestId)
+    {
+        lock (_gate)
+        {
+            return _current is { Ended: false } current
+                && string.Equals(current.ClientId, clientId, StringComparison.Ordinal)
+                && string.Equals(current.RequestId, requestId, StringComparison.Ordinal)
+                ? current
+                : null;
+        }
+    }
+
+    // ─── Ending ──────────────────────────────────────────────────────────────────
+
+    private async Task EndIfNotLiveAsync(Session session)
+    {
+        try
+        {
+            await Task.Delay(UplinkTimeout, session.Cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        bool live;
+        lock (_gate)
+            live = session.Phase == PhoneScreenPhase.Live;
+        if (!live)
+            await EndAsync(session, EndReasons.Timeout, sendStop: true);
+    }
+
+    /// <summary>
+    /// Ends <paramref name="session"/> once; later calls do nothing. The state, the token and the relay's
+    /// outstanding request are settled before the first await, so a caller sees <see cref="PhoneScreenPhase.Ended"/>
+    /// as soon as this returns its task, and a new session can never lose its token to this one's cleanup.
+    /// </summary>
+    private async Task EndAsync(Session session, string reason, bool sendStop)
+    {
+        WebSocket? uplink;
+        PhoneScreenSessionState state;
+        long version;
+        lock (_gate)
+        {
+            if (session.Ended)
+                return;
+            session.Ended = true;
+            session.Phase = PhoneScreenPhase.Ended;
+            uplink = session.Uplink;
+            state = Snapshot(session, reason);
+            version = -1;
+            if (ReferenceEquals(_current, session))
+            {
+                _state = state;
+                version = ++_stateVersion;
+            }
+        }
+
+        _logger.LogInformation(
+            "Phone screen session with {ClientId} ended: {Reason}.", LogRedaction.RedactClientId(session.ClientId), reason);
+        _tokens.Revoke(session.ClientId);
+        _relay.Forget(session.ClientId);
+        if (version > 0)
+            Raise(state, version);
+
+        if (sendStop)
+        {
+            using var timeout = new CancellationTokenSource(GoodbyeTimeout);
+            try
+            {
+                await _relay.SendStopAsync(session.ClientId, session.RequestId, timeout.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                _logger.LogDebug("The phone did not take phone_screen_stop in time.");
+            }
+        }
+
+        if (uplink is not null)
+        {
+            var status = reason == EndReasons.Protocol ? WebSocketCloseStatus.PolicyViolation : WebSocketCloseStatus.NormalClosure;
+            await CloseQuietlyAsync(uplink, status, reason);
+        }
+
+        session.Cts.Cancel();
+        try
+        {
+            await session.Decoder.DisposeAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogDebug(ex, "The phone screen decoder threw while closing.");
+        }
+    }
+
+    private async Task CloseQuietlyAsync(WebSocket ws, WebSocketCloseStatus status, string description)
+    {
+        if (ws.State is not (WebSocketState.Open or WebSocketState.CloseReceived))
+            return;
+
+        using var timeout = new CancellationTokenSource(GoodbyeTimeout);
+        try
+        {
+            await ws.CloseOutputAsync(status, description, timeout.Token);
+        }
+        catch (Exception ex) when (ex is WebSocketException or IOException or ObjectDisposedException
+                                       or InvalidOperationException or OperationCanceledException)
+        {
+            _logger.LogDebug(ex, "Could not close the phone screen uplink politely.");
+        }
+    }
+
+    // ─── State ───────────────────────────────────────────────────────────────────
+
+    private bool Advance(Session session, PhoneScreenPhase from, PhoneScreenPhase to)
+    {
+        lock (_gate)
+        {
+            if (session.Ended || session.Phase != from)
+                return false;
+        }
+
+        Publish(session, to);
+        return true;
+    }
+
+    private void Publish(Session session, PhoneScreenPhase phase)
+    {
+        PhoneScreenSessionState state;
+        long version;
+        lock (_gate)
+        {
+            if (session.Ended || !ReferenceEquals(_current, session))
+                return;
+            session.Phase = phase;
+            state = Snapshot(session, endReason: null);
+            _state = state;
+            version = ++_stateVersion;
+        }
+
+        Raise(state, version);
+    }
+
+    /// <summary>Raises in version order: a subscriber never sees an older state after a newer one.</summary>
+    private void Raise(PhoneScreenSessionState state, long version)
+    {
+        lock (_raiseGate)
+        {
+            if (version <= _raisedVersion)
+                return;
+            _raisedVersion = version;
+
+            try
+            {
+                StateChanged?.Invoke(this, state);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "A phone screen state subscriber threw.");
+            }
+        }
+    }
+
+    private static PhoneScreenSessionState Snapshot(Session session, string? endReason) => new(
+        session.Phase,
+        session.ClientId,
+        session.PhoneName,
+        session.RequestId,
+        endReason,
+        session.Width,
+        session.Height,
+        session.Rotation,
+        session.CapturedScope,
+        session.Decoder.IsAvailable);
+
+    private string PhoneName(string clientId)
+    {
+        foreach (var row in _devices.PairedDevices())
+        {
+            if (string.Equals(row.ClientId, clientId, StringComparison.Ordinal))
+                return DisplayName(row);
+        }
+
+        return clientId;
+    }
+
+    // The client id is the documented fallback name (PairedDeviceRow); the UI never gets a blank one.
+    private static string DisplayName(PairedDeviceRow row) => PhoneFileRelay.FriendlyName(row) ?? row.ClientId;
+
+    private static void ValidateRate(int fps, int bitrateKbps)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(fps, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(fps, PhoneScreenValidation.MaxFps);
+        ArgumentOutOfRangeException.ThrowIfLessThan(bitrateKbps, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(bitrateKbps, PhoneScreenValidation.MaxBitrateKbps);
+    }
+
+    private bool ProbeDecoder()
+    {
+        var probe = _decoderFactory();
+        var available = probe.IsAvailable;
+        Observe(probe.DisposeAsync().AsTask());
+        return available;
+    }
+
+    private void Observe(Task task) => _ = ObserveAsync(task);
+
+    private async Task ObserveAsync(Task task)
+    {
+        try
+        {
+            await task;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "A phone screen background step failed.");
+        }
+    }
+
+    private sealed class InboundBuffer
+    {
+        public byte[] Data = new byte[InitialReceiveBytes];
+    }
+
+    private sealed class Session(string clientId, string phoneName, string requestId, PhoneScreenPreset preset, IH264Decoder decoder)
+    {
+        public string ClientId { get; } = clientId;
+        public string PhoneName { get; } = phoneName;
+        public string RequestId { get; } = requestId;
+        public PhoneScreenPreset Preset { get; } = preset;
+        public IH264Decoder Decoder { get; } = decoder;
+        public CancellationTokenSource Cts { get; } = new();
+
+        // Guarded by the service's _gate.
+        public PhoneScreenPhase Phase = PhoneScreenPhase.Idle;
+        public bool Ended;
+        public WebSocket? Uplink;
+        public long? Serial;
+        public int Width;
+        public int Height;
+        public int Rotation;
+        public string CapturedScope = string.Empty;
+        public long? LastKeyframeMs;
+    }
+}

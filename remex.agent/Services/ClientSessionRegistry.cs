@@ -61,6 +61,9 @@ public sealed class ClientSessionRegistry : Remex.Desktop.Services.IClientSessio
         /// <summary>Whether this client says it implements Routines (routines spec §7.5).</summary>
         public volatile bool SupportsRoutines;
 
+        /// <summary>Whether this client says it can share its screen (RemEx-lycq5).</summary>
+        public volatile bool SupportsPhoneScreen;
+
         /// <summary>Whether the connection cleared the pairing gate. See <see cref="MarkAuthenticated"/>.</summary>
         public volatile bool Authenticated;
 
@@ -247,6 +250,20 @@ public sealed class ClientSessionRegistry : Remex.Desktop.Services.IClientSessio
 
     /// <summary>Whether that client's live session advertises Routines. Same lookup rule as <see cref="Find"/>.</summary>
     public bool SupportsRoutines(string? clientId) => Find(clientId)?.SupportsRoutines ?? false;
+
+    /// <summary>
+    /// Records whether a client can share its screen (<c>clientCapabilities.supportsPhoneScreen</c>,
+    /// RemEx-lycq5). Absent means false: an older phone's router has no <c>phone_screen_</c> forward, so a
+    /// request sent to it would be dropped in silence and the PC would wait out the whole timeout.
+    /// </summary>
+    public void SetSupportsPhoneScreen(IDisposable registration, bool supported)
+    {
+        if (registration is Registration handle && _sessions.TryGetValue(handle.Id, out var entry))
+            entry.SupportsPhoneScreen = supported;
+    }
+
+    /// <summary>Whether that client's live session can share its screen. Same lookup rule as <see cref="Find"/>.</summary>
+    public bool SupportsPhoneScreen(string? clientId) => Find(clientId)?.SupportsPhoneScreen ?? false;
 
     /// <summary>
     /// Every AUTHENTICATED live session, in the shape <see cref="PhonePresence"/> already consumes.

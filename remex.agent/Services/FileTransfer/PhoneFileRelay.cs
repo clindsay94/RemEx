@@ -360,7 +360,7 @@ public sealed class PhoneFileRelay : IPhoneFileAccess, IPhoneFileTransfers, IDis
             connection.Dispose();
     }
 
-    private static string? FriendlyName(PairedDeviceRow row)
+    internal static string? FriendlyName(PairedDeviceRow row)
     {
         if (!string.IsNullOrWhiteSpace(row.NameOverride)) return row.NameOverride;
         return string.IsNullOrWhiteSpace(row.DeviceName) ? null : row.DeviceName;

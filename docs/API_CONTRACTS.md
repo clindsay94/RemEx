@@ -720,3 +720,94 @@ native router has its own line for it and forwards the payload (not the envelope
 - **What it is not.** A peek is answered from the screenshot path. It never joins the `/ws/desktop` viewers, never
   takes a stream over, never moves the capture target (it shows whatever display the capture is on) and never
   keeps the PC awake. The PC shows a quiet dot on its tray icon from an `ok` reply until 5 seconds after the last.
+
+## 13. Phone screen
+
+The PC can show a paired phone's screen in a window, once the phone's owner agrees on the phone (RemEx-lycq5).
+Phase 1 is view only. Payload records: `remex.core/Messages/PhoneScreen/PhoneScreenMessages.cs`; validation:
+`remex.core/Validation/PhoneScreenValidation.cs`; frame header: `remex.core/Models/PhoneFrameEnvelope.cs`; host:
+`remex.agent/Services/PhoneScreen/PhoneScreenRelay.cs` (on `/ws`) and `PhoneScreenSessionService.cs` (the session
+and the uplink).
+
+**Capability.** `ClientCapabilities.supportsPhoneScreen` (`bool`), sent by the phone in its capabilities. The PC
+lists a phone, and asks it, only when that phone's proven session reported `true`. The Android build sets it in
+`RemexNativeClient.BuildCapabilities`.
+
+**Two sockets.** The control messages travel the phone's authenticated `/ws` channel as `RemexMessage`,
+`protocolVersion` stays `2`. The picture travels a second socket the phone opens, `WSS /ws/phone-screen`, which
+also carries `phone_screen_meta`, `phone_screen_keyframe` and `phone_screen_tune`. The phone opens every socket;
+the PC never dials out.
+
+| `type` | Socket | Direction | Envelope property | Payload record |
+| :--- | :--- | :--- | :--- | :--- |
+| `phone_screen_request` | `/ws` | PC → phone | `phoneScreenRequest` | `{ requestId, inReplyTo?, streamToken, pcName, wantsControl, maxFps, maxLongEdge, bitrateKbps }` |
+| `phone_screen_stop` | `/ws` | PC → phone | `phoneScreenStop` | `{ sessionId }` |
+| `phone_screen_offer` | `/ws` | phone → PC | `phoneScreenOffer` | `{ offerId }` |
+| `phone_screen_response` | `/ws` | phone → PC | `phoneScreenResponse` | `{ requestId, accepted, reason?, capabilities? }` |
+| `phone_screen_state` | `/ws` | phone → PC | `phoneScreenState` | `{ sessionId, state, reason? }` |
+| `phone_screen_meta` | uplink | phone → PC | `phoneScreenMeta` | `{ sessionId, streamSerial, width, height, rotation, fps, bitrateKbps, encoderName?, capturedScope }` |
+| `phone_screen_keyframe` | uplink | PC → phone | `phoneScreenKeyframe` | `{ sessionId }` |
+| `phone_screen_tune` | uplink | PC → phone | `phoneScreenTune` | `{ sessionId, fps, bitrateKbps }` |
+
+- **Ids.** `sessionId` is always the `requestId` the PC minted. Ids are at most 64 characters. `inReplyTo` is set
+  when the request answers a phone's `phone_screen_offer`, and carries its `offerId`.
+- **Request.** `streamToken` is 43 characters of base64url, single use, bound to that phone and that request, and
+  expires after 90 seconds. `wantsControl` is `false` in phase 1. Limits: `maxFps` 1 to 120, `bitrateKbps` 1 to
+  100000, `maxLongEdge` 1 to 8192.
+- **Response.** `accepted: false` ends the session with `reason`: `declined`, `busy`, `unsupported`, `locked`,
+  `battery`, `thermal` or `expired`. `capabilities` is `{ control, typing, apps, copy }`, what the phone will allow; the PC uses none of them in
+  phase 1.
+- **State.** `state` is `started` or `stopped`. `stopped` ends the session with `reason`: `user`, `pc`, `system`,
+  `locked`, `thermal`, `battery`, `disconnected`, `uplink`, `expired` or `error`.
+- **Reasons the PC does not recognise** are read as `unknown`. Free text is never shown as a reason.
+- **Replies count only** from a proven, non-loopback session of the phone that was asked, and only for the
+  request in progress.
+- **One session per PC.** A new request stops the one in progress first. An offer that arrives while one is in
+  progress is dropped.
+
+**`/ws/phone-screen` admission**, in this order. The first failure ends it.
+
+1. The connection is not loopback (IPv4-mapped loopback included), and the remote address is known. There is no
+   loopback bypass of any kind. Refused with HTTP 403 and logged.
+2. The `clientId` query parameter names a paired phone. Refused with HTTP 401.
+3. The socket is accepted and the phone proves possession of its pairing secret: the same `reconnect_challenge`
+   / `reconnect_proof` exchange as `/ws/files`. Refused by closing with `1008` (policy violation).
+4. The `token` query parameter is that phone's pending `streamToken`. It is spent only here, after the proof, so a
+   failed proof leaves it usable. Refused by closing with `1008`.
+
+An admitted uplink that is not for the session in progress, or arrives after one is attached, is closed with
+`1008`.
+
+**Uplink messages.** Text messages are at most 16 KiB; binary messages at most 28 bytes plus 4 MiB. Anything larger
+closes the uplink with `1008` and ends the session with `protocol`. Text other than `phone_screen_meta` is ignored.
+
+- **Meta.** Must name the session, pass validation (`rotation` 0, 90, 180 or 270; `capturedScope` `screen` or
+  `app`; `streamSerial` not negative) and have a long edge no larger than `maxLongEdge` rounded up to a multiple of
+  16. Otherwise the session ends with `protocol`. The first meta makes the session live. A meta with a larger
+  `streamSerial` starts a new stream at its size; a smaller one is ignored.
+- **Keyframe requests** from the PC are sent at most once a second. **Tune** changes the phone's frame rate and
+  bitrate within the request's limits.
+
+**Frames.** Each binary message is one H.264 access unit (Annex B) behind a 28-byte header, little-endian:
+
+| Bytes | Field | Value |
+| :--- | :--- | :--- |
+| 0 to 3 | magic | `RPXF` (ASCII) |
+| 4 | version | `1` |
+| 5 | codec | `1` = H.264 |
+| 6 | flags | bit 0 = keyframe; other bits `0` |
+| 7 | reserved | `0` |
+| 8 to 15 | `streamSerial` | `int64`, the meta it belongs to |
+| 16 to 23 | `sequence` | `int64` |
+| 24 to 27 | `payloadLength` | `int32`, 0 to 4 MiB, equal to the bytes that follow |
+
+A message that does not parse as this header (a `/ws/desktop` `RDXF` frame included) ends the session with
+`protocol`. Frames that arrive before the first meta, or whose `streamSerial` is not the current one, are dropped.
+
+**How a session ends on the PC.** The PC reports one machine code: the phone's reason as above, or its own:
+`timeout` (no live picture before the token expired), `disconnected` (the phone's `/ws` session or its uplink
+closed), `not_connected` (the phone was not reachable when asked), `unsupported` (the phone did not report
+`supportsPhoneScreen`), `decoder_missing` (no ffmpeg on this PC; the phone is not asked), `decoder_failed`,
+`protocol`, `replaced` (a new request took over), or the reason the PC's window gave when it stopped (`closed`,
+`idle`). When the PC ends a session it sends `phone_screen_stop` unless the phone ended it, revokes the token and
+closes the uplink.

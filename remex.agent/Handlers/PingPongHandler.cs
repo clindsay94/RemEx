@@ -330,6 +330,10 @@ public sealed class PingPongHandler(
                     // to this client, and the registry never finds an unauthenticated session at all.
                     // Absent means false, so an older phone is never sent a type its router would drop.
                     sessionRegistry.SetSupportsRoutines(session, capabilities.SupportsRoutines);
+
+                    // Same again: it only decides whether the PC offers this phone's screen, and
+                    // AvailablePhones lists proven sessions only.
+                    sessionRegistry.SetSupportsPhoneScreen(session, capabilities.SupportsPhoneScreen);
                 }
 
                 // PAIR-1: a persisted clientId is NOT a bearer credential. Instead of trusting bare

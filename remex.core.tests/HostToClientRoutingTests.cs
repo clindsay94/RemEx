@@ -137,11 +137,14 @@ public class HostToClientRoutingTests
             .Where(e => e.Key.Contains("phone_screen", StringComparison.Ordinal))
             .ToList();
 
-        Assert.Equal(2, phoneScreenTypes.Count);
+        Assert.Equal(4, phoneScreenTypes.Count);
         foreach (var (wire, audience) in phoneScreenTypes)
         {
             Assert.StartsWith("phone_screen_", wire, StringComparison.Ordinal);
-            Assert.Equal(Remex.Core.Messages.ClientSurface.AndroidControl, audience);
+            var expected = wire is "phone_screen_request" or "phone_screen_stop"
+                ? Remex.Core.Messages.ClientSurface.AndroidControl
+                : Remex.Core.Messages.ClientSurface.PhoneScreenUplink;
+            Assert.Equal(expected, audience);
         }
     }
 
