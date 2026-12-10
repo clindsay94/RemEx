@@ -508,6 +508,32 @@ return value of the `FetchPairingPinNative` native export. It therefore needs no
 **Do not add it to the router.** It looks like an oversight against the rule above; it is not. This
 is recorded because the rule above makes adding it the obvious "fix". (RemEx-1t0b)
 
+### Phone screen: the uplink proves the phone first, then spends the token, and its frames are `RPXF`
+
+`remex.agent/HostBootstrapper.cs:1033` (`/ws/phone-screen`), `EvaluatePhoneScreenAuth` (`:1289`) and
+`AdmitUplinkAsync` (`:1317`); `remex.agent/Services/PhoneScreen/PhoneScreenOfferRegistry.cs`;
+`remex.core/Models/PhoneFrameEnvelope.cs:31`; the Kotlin writer
+`screenmirror/PhoneFrameEnvelopeWriter.kt`. Pinned by `PhoneScreenAuthTests`,
+`PhoneScreenOfferRegistryTests`, `PhoneFrameEnvelopeTests` and the Kotlin `PhoneFrameEnvelopeWriterTest`
+— RemEx-lycq5.
+
+The PC is elevated and hands what arrives on this socket to an ffmpeg child, so admission order is the
+whole defence. It is: refuse loopback, require a paired `clientId`, run the same proof-of-possession
+challenge as `/ws/files`, and only then redeem the single-use token the PC minted for that phone and
+request. Redeem the token before the proof and a caller who only knows a paired `clientId` can burn the
+real phone's token, and the owner sees "Your phone didn't answer" with nothing in the log pointing here
+(`TheTokenIsNotSpentWhenProofFails` goes red). Let loopback through and any local process becomes a
+"phone". Frames carry the magic `RPXF`, never the remote-desktop `RDXF`/`RDXC`: the two streams share a
+header layout on purpose, and a shared magic would let a frame from one be accepted by the other's
+reader. The phone's envelope writer and the PC's parser are separate code in two languages; change the
+header in one and the stream is dropped as malformed with a black window.
+
+**Every phone-screen type starts with `phone_screen_`** (`remex.core/Messages/RemexMessage.cs:937`):
+they reach Kotlin only through that one prefix forward to `RemexCallback.onPhoneScreenMessage`. That
+callback is looked up outside the all-or-nothing registration gate on purpose, so a Kotlin class
+without it loses phone-screen messages only, not every callback. The host never sends a `phone_screen_*`
+type to a phone that did not report `ClientCapabilities.supportsPhoneScreen`.
+
 ### Routines: every host→phone type rides the `routine_` prefix forward
 
 `remex.core/Native/AndroidNativeExports.cs:2084` (`OnNativeMessageReceived`), audience entries at

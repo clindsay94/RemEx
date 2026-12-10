@@ -16,6 +16,35 @@ features and fixes, plus first-visit tips for the screens people tend to miss. (
 
 It also reorganises where things live on both apps, so each page is grouped by what you are doing. (RemEx-172ba)
 
+### Added (RemEx-lycq5): phone window, view only
+
+See your phone's screen in a small window on your PC. This first step is view only; controlling the phone
+from the PC comes next.
+
+**PC**
+- A floating **phone window** shows your phone's screen. Open it from the tray menu, the new card on the
+  Remote desktop page, or the shortcut Ctrl+Alt+P (you can change or turn off the shortcut on the card).
+- The window remembers its size and place for each phone, keeps the phone's shape when you resize it, and
+  drops to a low-power "glance" rate when you are not looking at it. Closing it stops the sharing.
+- It needs FFmpeg on the PC to show the picture. If FFmpeg is missing, the window says so and tells you
+  what to install.
+
+**Phone**
+- Your phone asks before it shares anything: RemEx names the PC that is asking, then Android shows its own
+  "start sharing" screen. Nothing is captured until you agree on both.
+- Start sharing from the phone with the new **Show on PC** Quick Settings tile or the card on Home. Stop it
+  from the same places or from the notification.
+- Sharing stops by itself when you lock the phone, lose the connection, or the phone gets too hot. On low
+  battery it asks before it carries on.
+- New **Screen sharing** settings: picture quality, whether to offer "share one app" instead of the whole
+  screen, and whether to keep the screen on while sharing.
+
+**Under the hood**
+- New `phone_screen_*` messages and a phone-opened `/ws/phone-screen` socket. The phone must prove its
+  pairing key and then present a one-time code from the PC before a single frame is accepted. The PC never
+  connects to the phone. Details are in `docs/API_CONTRACTS.md` §13.
+- Phones that don't report the new `supportsPhoneScreen` capability are not listed in the phone window.
+
 ### Added (RemEx-d1od5)
 
 **Phone**
