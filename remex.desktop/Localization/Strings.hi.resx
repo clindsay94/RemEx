@@ -4694,4 +4694,109 @@ Windows: RemEx को व्यवस्थापक (administrator) अधि�
   <data name="Settings_DepartureLockToastHint" xml:space="preserve">
     <value>आपका आख़िरी फ़ोन डिस्कनेक्ट होने के एक मिनट बाद, लॉक बटन के साथ एक संदेश दिखाता है। यह पीसी को अपने आप कभी लॉक नहीं करता।</value>
   </data>
+  <data name="PhoneWindow_Title" xml:space="preserve">
+    <value>फ़ोन विंडो</value>
+  </data>
+  <data name="PhoneWindow_NoPhone" xml:space="preserve">
+    <value>कोई फ़ोन कनेक्ट नहीं है। अपने फ़ोन पर RemEx खोलें।</value>
+  </data>
+  <data name="PhoneWindow_Ready" xml:space="preserve">
+    <value>आपके फ़ोन की स्क्रीन यहाँ दिख सकती है।</value>
+  </data>
+  <data name="PhoneWindow_ShowMyPhone" xml:space="preserve">
+    <value>मेरा फ़ोन दिखाएँ</value>
+  </data>
+  <data name="PhoneWindow_TryAgain" xml:space="preserve">
+    <value>फिर से कोशिश करें</value>
+  </data>
+  <data name="PhoneWindow_Stop" xml:space="preserve">
+    <value>रोकें</value>
+  </data>
+  <data name="PhoneWindow_Waiting" xml:space="preserve">
+    <value>आपके फ़ोन की प्रतीक्षा की जा रही है। फ़ोन पर ‘शुरू करें’ पर टैप करें।</value>
+  </data>
+  <data name="PhoneWindow_LiveName" xml:space="preserve">
+    <value>आपके फ़ोन की स्क्रीन</value>
+  </data>
+  <data name="PhoneWindow_FfmpegMissingWindows" xml:space="preserve">
+    <value>RemEx वीडियो नहीं दिखा सकता क्योंकि FFmpeg मौजूद नहीं है। इसे ठीक करने के लिए RemEx को फिर से इंस्टॉल करें।</value>
+  </data>
+  <data name="PhoneWindow_FfmpegMissingLinux" xml:space="preserve">
+    <value>RemEx वीडियो नहीं दिखा सकता क्योंकि FFmpeg मौजूद नहीं है। ffmpeg पैकेज इंस्टॉल करें, फिर RemEx को रीस्टार्ट करें।</value>
+  </data>
+  <data name="PhoneWindow_MirrorLoop" xml:space="preserve">
+    <value>आपका फ़ोन अभी इस PC को देख रहा है, इसलिए उसकी स्क्रीन यहाँ नहीं दिखाई जा रही है।</value>
+  </data>
+  <data name="PhoneWindow_KeepOnTop" xml:space="preserve">
+    <value>सबसे ऊपर रखें</value>
+  </data>
+  <data name="PhoneWindow_PictureQuality" xml:space="preserve">
+    <value>तस्वीर की गुणवत्ता</value>
+  </data>
+  <data name="PhoneWindow_PresetSharp" xml:space="preserve">
+    <value>शार्प</value>
+  </data>
+  <data name="PhoneWindow_PresetBalanced" xml:space="preserve">
+    <value>संतुलित</value>
+  </data>
+  <data name="PhoneWindow_PresetBatterySaver" xml:space="preserve">
+    <value>बैटरी सेवर</value>
+  </data>
+  <data name="PhoneWindow_CardDescription" xml:space="preserve">
+    <value>इस PC पर एक विंडो में अपने फ़ोन की स्क्रीन देखें।</value>
+  </data>
+  <data name="PhoneWindow_Open" xml:space="preserve">
+    <value>फ़ोन विंडो खोलें</value>
+  </data>
+  <data name="PhoneWindow_Shortcut" xml:space="preserve">
+    <value>कीबोर्ड शॉर्टकट</value>
+  </data>
+  <data name="PhoneWindow_ChangeShortcut" xml:space="preserve">
+    <value>बदलें</value>
+  </data>
+  <data name="PhoneWindow_ShortcutCapture" xml:space="preserve">
+    <value>नया शॉर्टकट दबाएँ। Ctrl, Alt या Windows कुंजी के साथ कोई अक्षर, संख्या या F कुंजी इस्तेमाल करें।</value>
+  </data>
+  <data name="PhoneWindow_ShortcutInUse" xml:space="preserve">
+    <value>कोई दूसरा ऐप पहले से यह शॉर्टकट इस्तेमाल कर रहा है। कोई दूसरा चुनें।</value>
+  </data>
+  <data name="PhoneWindow_ShortcutLinux" xml:space="preserve">
+    <value>कीबोर्ड शॉर्टकट अभी Linux पर उपलब्ध नहीं हैं।</value>
+  </data>
+  <data name="PhoneWindow_PresetHint" xml:space="preserve">
+    <value>शार्पनेस में बदलाव अगली बार फ़ोन दिखाने पर लागू होंगे।</value>
+  </data>
+  <data name="PhoneWindow_EndDeclined" xml:space="preserve">
+    <value>फ़ोन पर अनुरोध अस्वीकार कर दिया गया।</value>
+  </data>
+  <data name="PhoneWindow_EndBusy" xml:space="preserve">
+    <value>आपका फ़ोन पहले से अपनी स्क्रीन शेयर कर रहा है।</value>
+  </data>
+  <data name="PhoneWindow_EndUnsupported" xml:space="preserve">
+    <value>यह फ़ोन अपनी स्क्रीन शेयर नहीं कर सकता। फ़ोन पर RemEx अपडेट करें।</value>
+  </data>
+  <data name="PhoneWindow_EndLocked" xml:space="preserve">
+    <value>फ़ोन लॉक होने की वजह से रुक गया। उसे अनलॉक करें और फिर से कोशिश करें।</value>
+  </data>
+  <data name="PhoneWindow_EndBattery" xml:space="preserve">
+    <value>फ़ोन की बैटरी स्क्रीन शेयर करने के लिए बहुत कम है।</value>
+  </data>
+  <data name="PhoneWindow_EndThermal" xml:space="preserve">
+    <value>फ़ोन बहुत गर्म हो गया और रुक गया। उसे ठंडा होने दें, फिर दोबारा कोशिश करें।</value>
+  </data>
+  <data name="PhoneWindow_EndTimeout" xml:space="preserve">
+    <value>फ़ोन ने समय पर जवाब नहीं दिया।</value>
+  </data>
+  <data name="PhoneWindow_EndDisconnected" xml:space="preserve">
+    <value>फ़ोन डिस्कनेक्ट हो गया।</value>
+  </data>
+  <data name="PhoneWindow_EndStoppedOnPhone" xml:space="preserve">
+    <value>फ़ोन पर शेयरिंग रोक दी गई।</value>
+  </data>
+  <data name="PhoneWindow_EndIdle" xml:space="preserve">
+    <value>रुक गया क्योंकि यह विंडो 5 मिनट तक छिपी रही।</value>
+  </data>
+  <data name="PhoneWindow_EndOther" xml:space="preserve">
+    <value>फ़ोन ने अपनी स्क्रीन शेयर करना बंद कर दिया।</value>
+  </data>
 </root>

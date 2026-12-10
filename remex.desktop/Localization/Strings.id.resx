@@ -4697,4 +4697,109 @@ Agar rutinitas tidak mulai sendiri, klik Jeda semua di halaman Rutinitas. Tidak 
   <data name="Settings_DepartureLockToastHint" xml:space="preserve">
     <value>Satu menit setelah ponsel terakhir Anda terputus, menampilkan catatan dengan tombol Kunci. PC tidak pernah terkunci dengan sendirinya.</value>
   </data>
+  <data name="PhoneWindow_Title" xml:space="preserve">
+    <value>Jendela ponsel</value>
+  </data>
+  <data name="PhoneWindow_NoPhone" xml:space="preserve">
+    <value>Tidak ada ponsel yang terhubung. Buka RemEx di ponsel Anda.</value>
+  </data>
+  <data name="PhoneWindow_Ready" xml:space="preserve">
+    <value>Layar ponsel Anda dapat ditampilkan di sini.</value>
+  </data>
+  <data name="PhoneWindow_ShowMyPhone" xml:space="preserve">
+    <value>Tampilkan ponsel saya</value>
+  </data>
+  <data name="PhoneWindow_TryAgain" xml:space="preserve">
+    <value>Coba lagi</value>
+  </data>
+  <data name="PhoneWindow_Stop" xml:space="preserve">
+    <value>Hentikan</value>
+  </data>
+  <data name="PhoneWindow_Waiting" xml:space="preserve">
+    <value>Menunggu ponsel Anda. Ketuk Mulai di ponsel.</value>
+  </data>
+  <data name="PhoneWindow_LiveName" xml:space="preserve">
+    <value>Layar ponsel Anda</value>
+  </data>
+  <data name="PhoneWindow_FfmpegMissingWindows" xml:space="preserve">
+    <value>RemEx tidak dapat menampilkan video karena FFmpeg tidak ada. Instal ulang RemEx untuk memperbaikinya.</value>
+  </data>
+  <data name="PhoneWindow_FfmpegMissingLinux" xml:space="preserve">
+    <value>RemEx tidak dapat menampilkan video karena FFmpeg tidak ada. Instal paket ffmpeg, lalu mulai ulang RemEx.</value>
+  </data>
+  <data name="PhoneWindow_MirrorLoop" xml:space="preserve">
+    <value>Ponsel Anda sedang melihat PC ini, jadi layarnya tidak ditampilkan di sini.</value>
+  </data>
+  <data name="PhoneWindow_KeepOnTop" xml:space="preserve">
+    <value>Tetap di atas</value>
+  </data>
+  <data name="PhoneWindow_PictureQuality" xml:space="preserve">
+    <value>Kualitas gambar</value>
+  </data>
+  <data name="PhoneWindow_PresetSharp" xml:space="preserve">
+    <value>Tajam</value>
+  </data>
+  <data name="PhoneWindow_PresetBalanced" xml:space="preserve">
+    <value>Seimbang</value>
+  </data>
+  <data name="PhoneWindow_PresetBatterySaver" xml:space="preserve">
+    <value>Penghemat baterai</value>
+  </data>
+  <data name="PhoneWindow_CardDescription" xml:space="preserve">
+    <value>Lihat layar ponsel Anda di jendela pada PC ini.</value>
+  </data>
+  <data name="PhoneWindow_Open" xml:space="preserve">
+    <value>Buka jendela ponsel</value>
+  </data>
+  <data name="PhoneWindow_Shortcut" xml:space="preserve">
+    <value>Pintasan keyboard</value>
+  </data>
+  <data name="PhoneWindow_ChangeShortcut" xml:space="preserve">
+    <value>Ubah</value>
+  </data>
+  <data name="PhoneWindow_ShortcutCapture" xml:space="preserve">
+    <value>Tekan pintasan baru. Gunakan Ctrl, Alt, atau tombol Windows dengan huruf, angka, atau tombol F.</value>
+  </data>
+  <data name="PhoneWindow_ShortcutInUse" xml:space="preserve">
+    <value>Aplikasi lain sudah menggunakan pintasan itu. Pilih yang lain.</value>
+  </data>
+  <data name="PhoneWindow_ShortcutLinux" xml:space="preserve">
+    <value>Pintasan keyboard belum tersedia di Linux.</value>
+  </data>
+  <data name="PhoneWindow_PresetHint" xml:space="preserve">
+    <value>Perubahan ketajaman berlaku saat berikutnya Anda menampilkan ponsel.</value>
+  </data>
+  <data name="PhoneWindow_EndDeclined" xml:space="preserve">
+    <value>Permintaan ditolak di ponsel.</value>
+  </data>
+  <data name="PhoneWindow_EndBusy" xml:space="preserve">
+    <value>Ponsel Anda sudah membagikan layarnya.</value>
+  </data>
+  <data name="PhoneWindow_EndUnsupported" xml:space="preserve">
+    <value>Ponsel ini tidak dapat membagikan layarnya. Perbarui RemEx di ponsel.</value>
+  </data>
+  <data name="PhoneWindow_EndLocked" xml:space="preserve">
+    <value>Dihentikan karena ponsel terkunci. Buka kuncinya, lalu coba lagi.</value>
+  </data>
+  <data name="PhoneWindow_EndBattery" xml:space="preserve">
+    <value>Baterai ponsel terlalu lemah untuk membagikan layarnya.</value>
+  </data>
+  <data name="PhoneWindow_EndThermal" xml:space="preserve">
+    <value>Ponsel terlalu panas dan berhenti. Biarkan dingin, lalu coba lagi.</value>
+  </data>
+  <data name="PhoneWindow_EndTimeout" xml:space="preserve">
+    <value>Ponsel tidak menjawab tepat waktu.</value>
+  </data>
+  <data name="PhoneWindow_EndDisconnected" xml:space="preserve">
+    <value>Ponsel terputus.</value>
+  </data>
+  <data name="PhoneWindow_EndStoppedOnPhone" xml:space="preserve">
+    <value>Berbagi dihentikan di ponsel.</value>
+  </data>
+  <data name="PhoneWindow_EndIdle" xml:space="preserve">
+    <value>Dihentikan karena jendela ini tersembunyi selama 5 menit.</value>
+  </data>
+  <data name="PhoneWindow_EndOther" xml:space="preserve">
+    <value>Ponsel berhenti membagikan layarnya.</value>
+  </data>
 </root>

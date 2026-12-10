@@ -4698,4 +4698,109 @@ Rutinlerin kendiliğinden başlamasını durdurmak için Rutinler sayfasında T�
   <data name="Settings_DepartureLockToastHint" xml:space="preserve">
     <value>Son telefonunuzun bağlantısı kesildikten bir dakika sonra Kilitle düğmesi olan bir not gösterir. Bilgisayarı asla kendiliğinden kilitlemez.</value>
   </data>
+  <data name="PhoneWindow_Title" xml:space="preserve">
+    <value>Telefon penceresi</value>
+  </data>
+  <data name="PhoneWindow_NoPhone" xml:space="preserve">
+    <value>Bağlı telefon yok. Telefonunuzda RemEx'i açın.</value>
+  </data>
+  <data name="PhoneWindow_Ready" xml:space="preserve">
+    <value>Telefonunuzun ekranı burada gösterilebilir.</value>
+  </data>
+  <data name="PhoneWindow_ShowMyPhone" xml:space="preserve">
+    <value>Telefonumu göster</value>
+  </data>
+  <data name="PhoneWindow_TryAgain" xml:space="preserve">
+    <value>Tekrar dene</value>
+  </data>
+  <data name="PhoneWindow_Stop" xml:space="preserve">
+    <value>Durdur</value>
+  </data>
+  <data name="PhoneWindow_Waiting" xml:space="preserve">
+    <value>Telefonunuz bekleniyor. Telefonda Başlat'a dokunun.</value>
+  </data>
+  <data name="PhoneWindow_LiveName" xml:space="preserve">
+    <value>Telefonunuzun ekranı</value>
+  </data>
+  <data name="PhoneWindow_FfmpegMissingWindows" xml:space="preserve">
+    <value>FFmpeg eksik olduğu için RemEx video gösteremiyor. Bunu düzeltmek için RemEx'i yeniden yükleyin.</value>
+  </data>
+  <data name="PhoneWindow_FfmpegMissingLinux" xml:space="preserve">
+    <value>FFmpeg eksik olduğu için RemEx video gösteremiyor. ffmpeg paketini yükleyin, ardından RemEx'i yeniden başlatın.</value>
+  </data>
+  <data name="PhoneWindow_MirrorLoop" xml:space="preserve">
+    <value>Telefonunuz şu anda bu bilgisayarı görüntülüyor, bu yüzden ekranı burada gösterilmiyor.</value>
+  </data>
+  <data name="PhoneWindow_KeepOnTop" xml:space="preserve">
+    <value>Üstte tut</value>
+  </data>
+  <data name="PhoneWindow_PictureQuality" xml:space="preserve">
+    <value>Görüntü kalitesi</value>
+  </data>
+  <data name="PhoneWindow_PresetSharp" xml:space="preserve">
+    <value>Keskin</value>
+  </data>
+  <data name="PhoneWindow_PresetBalanced" xml:space="preserve">
+    <value>Dengeli</value>
+  </data>
+  <data name="PhoneWindow_PresetBatterySaver" xml:space="preserve">
+    <value>Pil tasarrufu</value>
+  </data>
+  <data name="PhoneWindow_CardDescription" xml:space="preserve">
+    <value>Telefonunuzun ekranını bu bilgisayarda bir pencerede görün.</value>
+  </data>
+  <data name="PhoneWindow_Open" xml:space="preserve">
+    <value>Telefon penceresini aç</value>
+  </data>
+  <data name="PhoneWindow_Shortcut" xml:space="preserve">
+    <value>Klavye kısayolu</value>
+  </data>
+  <data name="PhoneWindow_ChangeShortcut" xml:space="preserve">
+    <value>Değiştir</value>
+  </data>
+  <data name="PhoneWindow_ShortcutCapture" xml:space="preserve">
+    <value>Yeni kısayola basın. Ctrl, Alt veya Windows tuşunu bir harf, rakam ya da F tuşuyla birlikte kullanın.</value>
+  </data>
+  <data name="PhoneWindow_ShortcutInUse" xml:space="preserve">
+    <value>Bu kısayolu başka bir uygulama zaten kullanıyor. Farklı bir kısayol seçin.</value>
+  </data>
+  <data name="PhoneWindow_ShortcutLinux" xml:space="preserve">
+    <value>Klavye kısayolları Linux'ta henüz kullanılamıyor.</value>
+  </data>
+  <data name="PhoneWindow_PresetHint" xml:space="preserve">
+    <value>Keskinlik değişiklikleri telefonu bir sonraki gösterişinizde uygulanır.</value>
+  </data>
+  <data name="PhoneWindow_EndDeclined" xml:space="preserve">
+    <value>İstek telefonda reddedildi.</value>
+  </data>
+  <data name="PhoneWindow_EndBusy" xml:space="preserve">
+    <value>Telefonunuz ekranını zaten paylaşıyor.</value>
+  </data>
+  <data name="PhoneWindow_EndUnsupported" xml:space="preserve">
+    <value>Bu telefon ekranını paylaşamıyor. Telefondaki RemEx'i güncelleyin.</value>
+  </data>
+  <data name="PhoneWindow_EndLocked" xml:space="preserve">
+    <value>Telefon kilitli olduğu için durduruldu. Kilidini açıp tekrar deneyin.</value>
+  </data>
+  <data name="PhoneWindow_EndBattery" xml:space="preserve">
+    <value>Telefonun pili ekranını paylaşmak için çok düşük.</value>
+  </data>
+  <data name="PhoneWindow_EndThermal" xml:space="preserve">
+    <value>Telefon çok ısındı ve durdu. Soğumasını bekleyin, ardından tekrar deneyin.</value>
+  </data>
+  <data name="PhoneWindow_EndTimeout" xml:space="preserve">
+    <value>Telefon zamanında yanıt vermedi.</value>
+  </data>
+  <data name="PhoneWindow_EndDisconnected" xml:space="preserve">
+    <value>Telefonun bağlantısı kesildi.</value>
+  </data>
+  <data name="PhoneWindow_EndStoppedOnPhone" xml:space="preserve">
+    <value>Paylaşım telefonda durduruldu.</value>
+  </data>
+  <data name="PhoneWindow_EndIdle" xml:space="preserve">
+    <value>Bu pencere 5 dakika gizli kaldığı için durduruldu.</value>
+  </data>
+  <data name="PhoneWindow_EndOther" xml:space="preserve">
+    <value>Telefon ekranını paylaşmayı durdurdu.</value>
+  </data>
 </root>

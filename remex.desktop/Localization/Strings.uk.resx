@@ -4695,4 +4695,109 @@ Windows: RemEx потрібні права адміністратора, бо ц
   <data name="Settings_DepartureLockToastHint" xml:space="preserve">
     <value>Через хвилину після відключення останнього телефона показує повідомлення з кнопкою «Блокувати». ПК ніколи не блокується сам.</value>
   </data>
+  <data name="PhoneWindow_Title" xml:space="preserve">
+    <value>Вікно телефона</value>
+  </data>
+  <data name="PhoneWindow_NoPhone" xml:space="preserve">
+    <value>Жоден телефон не під’єднано. Відкрийте RemEx на телефоні.</value>
+  </data>
+  <data name="PhoneWindow_Ready" xml:space="preserve">
+    <value>Тут може показуватися екран вашого телефона.</value>
+  </data>
+  <data name="PhoneWindow_ShowMyPhone" xml:space="preserve">
+    <value>Показати мій телефон</value>
+  </data>
+  <data name="PhoneWindow_TryAgain" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+  </data>
+  <data name="PhoneWindow_Stop" xml:space="preserve">
+    <value>Зупинити</value>
+  </data>
+  <data name="PhoneWindow_Waiting" xml:space="preserve">
+    <value>Очікування телефона. Торкніться «Почати» на телефоні.</value>
+  </data>
+  <data name="PhoneWindow_LiveName" xml:space="preserve">
+    <value>Екран вашого телефона</value>
+  </data>
+  <data name="PhoneWindow_FfmpegMissingWindows" xml:space="preserve">
+    <value>RemEx не може показати відео, бо бракує FFmpeg. Перевстановіть RemEx, щоб це виправити.</value>
+  </data>
+  <data name="PhoneWindow_FfmpegMissingLinux" xml:space="preserve">
+    <value>RemEx не може показати відео, бо бракує FFmpeg. Установіть пакет ffmpeg, а потім перезапустіть RemEx.</value>
+  </data>
+  <data name="PhoneWindow_MirrorLoop" xml:space="preserve">
+    <value>Ваш телефон зараз переглядає цей ПК, тому його екран тут не показано.</value>
+  </data>
+  <data name="PhoneWindow_KeepOnTop" xml:space="preserve">
+    <value>Поверх інших вікон</value>
+  </data>
+  <data name="PhoneWindow_PictureQuality" xml:space="preserve">
+    <value>Якість зображення</value>
+  </data>
+  <data name="PhoneWindow_PresetSharp" xml:space="preserve">
+    <value>Чітка</value>
+  </data>
+  <data name="PhoneWindow_PresetBalanced" xml:space="preserve">
+    <value>Збалансована</value>
+  </data>
+  <data name="PhoneWindow_PresetBatterySaver" xml:space="preserve">
+    <value>Економія заряду</value>
+  </data>
+  <data name="PhoneWindow_CardDescription" xml:space="preserve">
+    <value>Переглядайте екран телефона у вікні на цьому ПК.</value>
+  </data>
+  <data name="PhoneWindow_Open" xml:space="preserve">
+    <value>Відкрити вікно телефона</value>
+  </data>
+  <data name="PhoneWindow_Shortcut" xml:space="preserve">
+    <value>Комбінація клавіш</value>
+  </data>
+  <data name="PhoneWindow_ChangeShortcut" xml:space="preserve">
+    <value>Змінити</value>
+  </data>
+  <data name="PhoneWindow_ShortcutCapture" xml:space="preserve">
+    <value>Натисніть нову комбінацію. Використайте Ctrl, Alt або клавішу Windows разом із літерою, цифрою чи клавішею F.</value>
+  </data>
+  <data name="PhoneWindow_ShortcutInUse" xml:space="preserve">
+    <value>Цю комбінацію вже використовує інший застосунок. Виберіть іншу.</value>
+  </data>
+  <data name="PhoneWindow_ShortcutLinux" xml:space="preserve">
+    <value>Комбінації клавіш у Linux поки недоступні.</value>
+  </data>
+  <data name="PhoneWindow_PresetHint" xml:space="preserve">
+    <value>Зміни чіткості набудуть чинності наступного разу, коли ви покажете телефон.</value>
+  </data>
+  <data name="PhoneWindow_EndDeclined" xml:space="preserve">
+    <value>Запит відхилено на телефоні.</value>
+  </data>
+  <data name="PhoneWindow_EndBusy" xml:space="preserve">
+    <value>Ваш телефон уже транслює свій екран.</value>
+  </data>
+  <data name="PhoneWindow_EndUnsupported" xml:space="preserve">
+    <value>Цей телефон не може транслювати свій екран. Оновіть RemEx на телефоні.</value>
+  </data>
+  <data name="PhoneWindow_EndLocked" xml:space="preserve">
+    <value>Зупинено, бо телефон заблоковано. Розблокуйте його й спробуйте ще раз.</value>
+  </data>
+  <data name="PhoneWindow_EndBattery" xml:space="preserve">
+    <value>Заряд батареї телефона надто низький, щоб транслювати екран.</value>
+  </data>
+  <data name="PhoneWindow_EndThermal" xml:space="preserve">
+    <value>Телефон надто нагрівся й зупинився. Дайте йому охолонути, а потім спробуйте ще раз.</value>
+  </data>
+  <data name="PhoneWindow_EndTimeout" xml:space="preserve">
+    <value>Телефон не відповів вчасно.</value>
+  </data>
+  <data name="PhoneWindow_EndDisconnected" xml:space="preserve">
+    <value>Телефон від’єднався.</value>
+  </data>
+  <data name="PhoneWindow_EndStoppedOnPhone" xml:space="preserve">
+    <value>Трансляцію зупинено на телефоні.</value>
+  </data>
+  <data name="PhoneWindow_EndIdle" xml:space="preserve">
+    <value>Зупинено, бо це вікно було приховано 5 хвилин.</value>
+  </data>
+  <data name="PhoneWindow_EndOther" xml:space="preserve">
+    <value>Телефон припинив трансляцію екрана.</value>
+  </data>
 </root>
