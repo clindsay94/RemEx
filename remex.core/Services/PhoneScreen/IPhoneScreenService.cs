@@ -1,0 +1,34 @@
+namespace Remex.Core.Services.PhoneScreen;
+
+// The PC side of the phone window (RemEx-lycq5, docs/SPEC-PHONE-MIRROR.md and the cross-unit contract in
+// docs/PLAN-PHONE-WINDOW-PHASE-1.md). Unit A implements it in remex.agent; Unit C's window consumes it.
+
+public enum PhoneScreenPhase { Idle, Requesting, WaitingForPhone, Live, Ended }
+
+public sealed record PhoneScreenPhone(string ClientId, string DisplayName);
+
+public sealed record PhoneScreenOffer(PhoneScreenPhone Phone, string OfferId);
+
+/// <param name="EndReason">A machine code, never display text; the PC UI maps it to its own words.</param>
+public sealed record PhoneScreenSessionState(PhoneScreenPhase Phase, string? ClientId, string? PhoneName, string? SessionId, string? EndReason, int Width, int Height, int Rotation, string CapturedScope, bool DecoderAvailable);
+
+public sealed record PhoneScreenPreset(int MaxLongEdge, int Fps, int BitrateKbps);
+
+public readonly record struct PhoneScreenFrame(int Width, int Height, int Stride, ReadOnlyMemory<byte> Bgra, long Sequence);
+
+/// <remarks><see cref="StateChanged"/>, <see cref="FrameReady"/> and <see cref="OfferReceived"/> fire on background threads.</remarks>
+public interface IPhoneScreenService
+{
+    /// <summary>Paired phones that are connected now and report <c>supportsPhoneScreen</c>.</summary>
+    IReadOnlyList<PhoneScreenPhone> AvailablePhones();
+    PhoneScreenSessionState State { get; }
+    event EventHandler<PhoneScreenSessionState>? StateChanged;
+    event EventHandler<PhoneScreenFrame>? FrameReady;   // Bgra is valid only until the handler returns
+    event EventHandler<PhoneScreenOffer>? OfferReceived;
+    Task RequestAsync(string clientId, PhoneScreenPreset preset, string? inReplyToOfferId, CancellationToken cancellationToken);
+
+    /// <summary>Always ends in <see cref="PhoneScreenPhase.Ended"/> with <paramref name="reason"/> as the end reason.</summary>
+    Task StopAsync(string reason);
+    void Tune(int fps, int bitrateKbps);
+    void RequestKeyframe();
+}

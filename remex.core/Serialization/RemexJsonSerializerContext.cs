@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using Remex.Core.Messages;
+using Remex.Core.Messages.PhoneScreen;
 using Remex.Core.Messages.Routines;
 using Remex.Core.Models;
 using Remex.Core.Models.IPC;
@@ -180,6 +181,16 @@ namespace Remex.Core.Serialization;
 [JsonSerializable(typeof(SensorAlertFiredEvent))]
 [JsonSerializable(typeof(SensorAlertChange))]
 [JsonSerializable(typeof(SensorAlertRemoval))]
+// The phone's screen on the PC (RemEx-lycq5): read through the lenient converter, which resolves them here.
+[JsonSerializable(typeof(PhoneScreenRequestPayload))]
+[JsonSerializable(typeof(PhoneScreenStopPayload))]
+[JsonSerializable(typeof(PhoneScreenOfferPayload))]
+[JsonSerializable(typeof(PhoneScreenResponsePayload))]
+[JsonSerializable(typeof(PhoneScreenCapabilities))]
+[JsonSerializable(typeof(PhoneScreenStatePayload))]
+[JsonSerializable(typeof(PhoneScreenMetaPayload))]
+[JsonSerializable(typeof(PhoneScreenKeyframePayload))]
+[JsonSerializable(typeof(PhoneScreenTunePayload))]
 // ── 3.0 Routines (RemEx-pp0rt.3). The lenient converters resolve nested types through this context
 //    (options.GetTypeInfo), so every routine type they read must be listed here too. ──
 [JsonSerializable(typeof(RoutineSet))]

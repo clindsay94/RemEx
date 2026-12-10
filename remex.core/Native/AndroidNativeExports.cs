@@ -229,6 +229,9 @@ public static class AndroidNativeExports
 
     /// <summary>Carries every <c>sensor_alert_*</c> envelope to Kotlin (RemEx-pp4cm.12).</summary>
     private static IntPtr _onSensorAlertMessageMethodId;
+
+    /// <summary>Carries every <c>phone_screen_*</c> envelope to Kotlin (RemEx-lycq5).</summary>
+    private static IntPtr _onPhoneScreenMessageMethodId;
     private static IntPtr _onLinkQualityMethodId;
     private static IntPtr _onConnectionErrorMethodId;
     private static IntPtr _onDesktopStreamDescriptorMethodId;
@@ -383,6 +386,7 @@ public static class AndroidNativeExports
         _onHomePinsMessageMethodId = IntPtr.Zero;
         _onDiagnosticMessageMethodId = IntPtr.Zero;
         _onSensorAlertMessageMethodId = IntPtr.Zero;
+        _onPhoneScreenMessageMethodId = IntPtr.Zero;
         _onLinkQualityMethodId = IntPtr.Zero;
         _onConnectionErrorMethodId = IntPtr.Zero;
         _onDesktopStreamDescriptorMethodId = IntPtr.Zero;
@@ -502,6 +506,10 @@ public static class AndroidNativeExports
                 var onHomePinsMessageMethodId = GetRequiredCallbackMethodId(env, clazz, "onHomePinsMessage", "(Ljava/lang/String;)V");
                 var onDiagnosticMessageMethodId = GetRequiredCallbackMethodId(env, clazz, "onDiagnosticMessage", "(Ljava/lang/String;)V");
                 var onSensorAlertMessageMethodId = GetRequiredCallbackMethodId(env, clazz, "onSensorAlertMessage", "(Ljava/lang/String;)V");
+
+                // Deliberately left out of the all-or-nothing check below: against a Kotlin class that
+                // predates it, only phone-screen requests go unheard instead of every callback.
+                var onPhoneScreenMessageMethodId = GetRequiredCallbackMethodId(env, clazz, "onPhoneScreenMessage", "(Ljava/lang/String;)V");
                 var onLinkQualityMethodId = GetRequiredCallbackMethodId(env, clazz, "onLinkQuality", "(Ljava/lang/String;)V");
                 var onConnectionErrorMethodId = GetRequiredCallbackMethodId(env, clazz, "onConnectionError", "(Ljava/lang/String;)V");
                 var onDesktopStreamDescriptorMethodId = GetRequiredCallbackMethodId(env, clazz, "onDesktopStreamDescriptor", "(Ljava/lang/String;)V");
@@ -563,6 +571,7 @@ public static class AndroidNativeExports
                 _onHomePinsMessageMethodId = onHomePinsMessageMethodId;
                 _onDiagnosticMessageMethodId = onDiagnosticMessageMethodId;
                 _onSensorAlertMessageMethodId = onSensorAlertMessageMethodId;
+                _onPhoneScreenMessageMethodId = onPhoneScreenMessageMethodId;
                 _onLinkQualityMethodId = onLinkQualityMethodId;
                 _onConnectionErrorMethodId = onConnectionErrorMethodId;
                 _onDesktopStreamDescriptorMethodId = onDesktopStreamDescriptorMethodId;
@@ -2215,6 +2224,18 @@ public static class AndroidNativeExports
         {
             NotifyJavaData(
                 _onSensorAlertMessageMethodId,
+                RemexJson.Serialize(msg, RemexJsonSerializerContext.Relaxed.RemexMessage));
+        }
+
+        // THE WHOLE phone_screen_ FAMILY, BY PREFIX (RemEx-lycq5). phone_screen_request is the PC asking to
+        // see this phone's screen and phone_screen_stop ends it; without this line the PC waits out its
+        // timeout and tells the user the phone didn't answer - the RemEx-y6x6 failure mode again. The
+        // phone -> PC types match the prefix too but never arrive on this side. The whole envelope, like
+        // the families above, because Kotlin checks `type`. Do NOT narrow it to an explicit type list.
+        if (msg.Type is { } phoneScreenType && phoneScreenType.StartsWith("phone_screen_", StringComparison.Ordinal))
+        {
+            NotifyJavaData(
+                _onPhoneScreenMessageMethodId,
                 RemexJson.Serialize(msg, RemexJsonSerializerContext.Relaxed.RemexMessage));
         }
 
