@@ -179,6 +179,67 @@ public class PhonePointerMapperTests
     }
 
     [Fact]
+    public void SmallWheelStepsAddUpBeforeAnythingIsSent()
+    {
+        var mapper = new PhonePointerMapper();
+
+        // A touchpad's tenth-of-a-notch steps, each its own burst: a lone tiny scroll lands on the phone as a tap.
+        mapper.Wheel(200, 200, 0.1, ctrl: false, Pillarbox, 1000);
+        mapper.Elapsed(1050).Should().BeNull();
+        mapper.Wheel(200, 200, 0.1, ctrl: false, Pillarbox, 1100);
+        mapper.Elapsed(1150).Should().BeNull();
+        mapper.Wheel(200, 200, 0.1, ctrl: false, Pillarbox, 1200);
+        PhoneInputAssert.Valid(mapper.Elapsed(1250)).Dy.Should().BeApproximately(0.3f, 0.0001f);
+
+        mapper.Wheel(200, 200, 0.1, ctrl: false, Pillarbox, 1300);
+        mapper.Elapsed(1350).Should().BeNull("the count starts again after a send");
+        mapper.DueMs.Should().BeNull();
+    }
+
+    [Fact]
+    public void ASmallWheelRemainderIsDroppedWhenItCannotBelong()
+    {
+        var mapper = new PhonePointerMapper();
+
+        mapper.Wheel(200, 200, 0.2, ctrl: false, Pillarbox, 1000);
+        mapper.Elapsed(1050).Should().BeNull();
+        mapper.Wheel(200, 200, -0.2, ctrl: false, Pillarbox, 1100);
+        mapper.Elapsed(1150).Should().BeNull("a reversal discards what was carried, so -0.2 stands alone");
+        mapper.Wheel(200, 200, -0.1, ctrl: false, Pillarbox, 1200);
+        PhoneInputAssert.Valid(mapper.Elapsed(1250)).Dy.Should().BeApproximately(-0.3f, 0.0001f);
+
+        mapper.Wheel(200, 200, 0.2, ctrl: false, Pillarbox, 2000);
+        mapper.Elapsed(2050).Should().BeNull();
+        mapper.Wheel(200, 200, 0.2, ctrl: false, Pillarbox, 2400);
+        mapper.Elapsed(2450).Should().BeNull("an idle gap discards the remainder");
+
+        mapper.Wheel(200, 200, 0.2, ctrl: false, Pillarbox, 3000);
+        mapper.Elapsed(3050).Should().BeNull();
+        mapper.Wheel(50, 200, 0.2, ctrl: false, Pillarbox, 3060);
+        mapper.Wheel(200, 200, 0.2, ctrl: false, Pillarbox, 3100);
+        mapper.Elapsed(3150).Should().BeNull("leaving the picture discards the remainder");
+
+        mapper.Wheel(200, 200, 0.2, ctrl: false, Pillarbox, 4000);
+        mapper.Elapsed(4050).Should().BeNull();
+        mapper.Cancel();
+        mapper.Wheel(200, 200, 0.2, ctrl: false, Pillarbox, 4100);
+        mapper.Elapsed(4150).Should().BeNull("a reset discards the remainder");
+    }
+
+    [Fact]
+    public void AWholeNotchIsSentAsItIs()
+    {
+        var mapper = new PhonePointerMapper();
+
+        mapper.Wheel(200, 200, 0.2, ctrl: false, Pillarbox, 1000);
+        mapper.Elapsed(1050).Should().BeNull();
+        mapper.Wheel(200, 200, -1, ctrl: false, Pillarbox, 1100);
+        PhoneInputAssert.Valid(mapper.Elapsed(1150)).Dy.Should().Be(-1f);
+        mapper.Wheel(200, 200, 1, ctrl: false, Pillarbox, 1200);
+        PhoneInputAssert.Valid(mapper.Elapsed(1250)).Dy.Should().Be(1f);
+    }
+
+    [Fact]
     public void CtrlWheelIsAPinchAtThePointer()
     {
         var mapper = new PhonePointerMapper();

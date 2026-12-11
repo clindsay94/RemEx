@@ -4824,7 +4824,7 @@ Para impedir que as rotinas comecem sozinhas, clique em Pausar tudo na página R
     <value>O controle está desativado. Ative "Permitir que o PC controle este telefone" no RemEx, no telefone.</value>
   </data>
   <data name="PhoneWindow_ControlSingleApp" xml:space="preserve">
-    <value>O controle precisa da tela inteira. Este compartilhamento mostra só um app.</value>
+    <value>Para controlar o telefone, ative "Permitir que o PC controle este telefone" no RemEx, no telefone (Configurações, Compartilhamento de tela), e compartilhe a tela inteira de novo.</value>
   </data>
   <data name="PhoneWindow_PasteTooLong" xml:space="preserve">
     <value>É texto demais para colar de uma vez.</value>

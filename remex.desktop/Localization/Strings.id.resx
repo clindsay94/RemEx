@@ -4827,7 +4827,7 @@ Agar rutinitas tidak mulai sendiri, klik Jeda semua di halaman Rutinitas. Tidak 
     <value>Kontrol nonaktif. Aktifkan "Izinkan PC Anda mengontrol ponsel ini" di RemEx pada ponsel.</value>
   </data>
   <data name="PhoneWindow_ControlSingleApp" xml:space="preserve">
-    <value>Kontrol memerlukan seluruh layar. Berbagi ini hanya menampilkan satu aplikasi.</value>
+    <value>Untuk mengontrol ponsel, aktifkan "Izinkan PC Anda mengontrol ponsel ini" di RemEx pada ponsel (Setelan, Berbagi layar), lalu bagikan seluruh layar lagi.</value>
   </data>
   <data name="PhoneWindow_PasteTooLong" xml:space="preserve">
     <value>Teks ini terlalu panjang untuk ditempel sekaligus.</value>

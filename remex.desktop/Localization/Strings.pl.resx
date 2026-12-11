@@ -4825,7 +4825,7 @@ Aby rutyny nie startowały same, kliknij Wstrzymaj wszystko na stronie Rutyny. N
     <value>Sterowanie jest wyłączone. Włącz „Pozwól komputerowi sterować tym telefonem” w RemEx na telefonie.</value>
   </data>
   <data name="PhoneWindow_ControlSingleApp" xml:space="preserve">
-    <value>Sterowanie wymaga całego ekranu. To udostępnianie pokazuje tylko jedną aplikację.</value>
+    <value>Aby sterować telefonem, włącz „Pozwól komputerowi sterować tym telefonem” w RemEx na telefonie (Ustawienia, Udostępnianie ekranu), a potem ponownie udostępnij cały ekran.</value>
   </data>
   <data name="PhoneWindow_PasteTooLong" xml:space="preserve">
     <value>To za dużo tekstu, by wkleić go naraz.</value>

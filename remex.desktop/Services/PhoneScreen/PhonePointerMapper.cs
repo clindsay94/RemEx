@@ -20,6 +20,8 @@ public sealed class PhonePointerMapper
     public const double DragThresholdDip = 8;
     public const long LongPressAfterMs = 500;
     public const long WheelCoalesceMs = 50;
+    public const double MinScrollNotches = 0.25;
+    public const long ScrollCarryIdleMs = 250;
     public const long ActivationGuardMs = 200;
     public const double PinchPerNotch = 1.25;
     public const int MinSwipeMs = 50;
@@ -42,6 +44,7 @@ public sealed class PhonePointerMapper
 
     private Burst? _scroll;
     private Burst? _pinch;
+    private Burst? _scrollCarry;
 
     public void WindowActivated(long nowMs) => _activatedMs = nowMs;
 
@@ -114,14 +117,35 @@ public sealed class PhonePointerMapper
 
     public void Wheel(double px, double py, double deltaY, bool ctrl, in PhonePicture p, long nowMs)
     {
-        if (!double.IsFinite(deltaY) || deltaY == 0
-            || !PhonePictureLayout.TryNormalise(p, px, py, clamp: false, out var nx, out var ny))
+        if (!double.IsFinite(deltaY) || deltaY == 0)
             return;
 
-        ref var burst = ref ctrl ? ref _pinch : ref _scroll;
-        burst = burst is { } open
-            ? open with { Nx = nx, Ny = ny, Notches = open.Notches + deltaY }
-            : new Burst(nx, ny, deltaY, nowMs + WheelCoalesceMs);
+        if (!PhonePictureLayout.TryNormalise(p, px, py, clamp: false, out var nx, out var ny))
+        {
+            _scrollCarry = null;
+            return;
+        }
+
+        if (ctrl)
+        {
+            _pinch = _pinch is { } openPinch
+                ? openPinch with { Nx = nx, Ny = ny, Notches = openPinch.Notches + deltaY, LastMs = nowMs }
+                : new Burst(nx, ny, deltaY, nowMs + WheelCoalesceMs, nowMs);
+            return;
+        }
+
+        if (_scroll is { } open)
+        {
+            _scroll = open with { Nx = nx, Ny = ny, Notches = open.Notches + deltaY, LastMs = nowMs };
+            return;
+        }
+
+        var notches = deltaY;
+        if (_scrollCarry is { } carry && Math.Sign(carry.Notches) == Math.Sign(deltaY) && nowMs - carry.LastMs <= ScrollCarryIdleMs)
+            notches += carry.Notches;
+
+        _scrollCarry = null;
+        _scroll = new Burst(nx, ny, notches, nowMs + WheelCoalesceMs, nowMs);
     }
 
     /// <summary>When <see cref="Elapsed"/> next has something to say, or null when nothing is pending.</summary>
@@ -164,12 +188,20 @@ public sealed class PhonePointerMapper
         ResetPress();
         _scroll = null;
         _pinch = null;
+        _scrollCarry = null;
     }
 
-    private static PhoneScreenInput? ToScroll(Burst burst)
+    private PhoneScreenInput? ToScroll(Burst burst)
     {
+        // The phone can only replay a sliver of a notch as a tap, so it waits for the next step in the same direction.
+        if (Math.Abs(burst.Notches) < MinScrollNotches)
+        {
+            _scrollCarry = burst.Notches == 0 ? null : burst;
+            return null;
+        }
+
         var dy = (float)Math.Clamp(burst.Notches, -PhoneScreenInputValidation.MaxScrollDetents, PhoneScreenInputValidation.MaxScrollDetents);
-        return dy == 0f ? null : new PhoneScreenInput(PhoneScreenInputKinds.Scroll, (float)burst.Nx, (float)burst.Ny, Dy: dy);
+        return new PhoneScreenInput(PhoneScreenInputKinds.Scroll, (float)burst.Nx, (float)burst.Ny, Dy: dy);
     }
 
     private static PhoneScreenInput? ToPinch(Burst burst)
@@ -200,5 +232,5 @@ public sealed class PhonePointerMapper
         _longPressSent = false;
     }
 
-    private readonly record struct Burst(double Nx, double Ny, double Notches, long DueMs);
+    private readonly record struct Burst(double Nx, double Ny, double Notches, long DueMs, long LastMs);
 }

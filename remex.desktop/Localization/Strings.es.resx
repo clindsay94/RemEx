@@ -4836,7 +4836,7 @@ Para que las rutinas no empiecen solas, haz clic en Pausar todo en la página Ru
     <value>El control está desactivado. Activa «Permitir que tu PC controle este teléfono» en RemEx en el teléfono.</value>
   </data>
   <data name="PhoneWindow_ControlSingleApp" xml:space="preserve">
-    <value>El control necesita la pantalla completa. Esta vez solo se comparte una app.</value>
+    <value>Para controlar el teléfono, activa «Permitir que tu PC controle este teléfono» en RemEx en el teléfono (Ajustes, Compartir pantalla) y vuelve a compartir la pantalla completa.</value>
   </data>
   <data name="PhoneWindow_PasteTooLong" xml:space="preserve">
     <value>Es demasiado texto para pegarlo de una vez.</value>

@@ -4824,7 +4824,7 @@ Windows: RemEx को व्यवस्थापक (administrator) अधि�
     <value>कंट्रोल बंद है। फ़ोन पर RemEx में "अपने PC को इस फ़ोन को कंट्रोल करने दें" चालू करें।</value>
   </data>
   <data name="PhoneWindow_ControlSingleApp" xml:space="preserve">
-    <value>कंट्रोल के लिए पूरी स्क्रीन चाहिए। यह शेयरिंग सिर्फ़ एक ऐप दिखा रही है।</value>
+    <value>फ़ोन को कंट्रोल करने के लिए, फ़ोन पर RemEx में "अपने PC को इस फ़ोन को कंट्रोल करने दें" चालू करें (सेटिंग्स, स्क्रीन शेयरिंग), फिर पूरी स्क्रीन दोबारा शेयर करें।</value>
   </data>
   <data name="PhoneWindow_PasteTooLong" xml:space="preserve">
     <value>एक बार में पेस्ट करने के लिए यह बहुत ज़्यादा टेक्स्ट है।</value>

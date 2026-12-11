@@ -4830,7 +4830,7 @@ To stop routines from starting on their own, click Pause all on the Routines pag
     <value>Control is off. Turn on "Let your PC control this phone" in RemEx on the phone.</value>
   </data>
   <data name="PhoneWindow_ControlSingleApp" xml:space="preserve">
-    <value>Control needs the whole screen. This share shows one app.</value>
+    <value>To control the phone, turn on "Let your PC control this phone" in RemEx on the phone (Settings, Screen sharing), then share the whole screen again.</value>
   </data>
   <data name="PhoneWindow_PasteTooLong" xml:space="preserve">
     <value>That's too much text to paste at once.</value>

@@ -4828,7 +4828,7 @@ Rutinlerin kendiliğinden başlamasını durdurmak için Rutinler sayfasında T�
     <value>Kontrol kapalı. Telefondaki RemEx'te "Bilgisayarının bu telefonu kontrol etmesine izin ver" seçeneğini açın.</value>
   </data>
   <data name="PhoneWindow_ControlSingleApp" xml:space="preserve">
-    <value>Kontrol için ekranın tamamı gerekir. Bu paylaşım yalnızca bir uygulamayı gösteriyor.</value>
+    <value>Telefonu kontrol etmek için telefondaki RemEx'te "Bilgisayarının bu telefonu kontrol etmesine izin ver" seçeneğini açın (Ayarlar, Ekran paylaşımı), sonra ekranın tamamını yeniden paylaşın.</value>
   </data>
   <data name="PhoneWindow_PasteTooLong" xml:space="preserve">
     <value>Bu, tek seferde yapıştırmak için çok fazla metin.</value>
