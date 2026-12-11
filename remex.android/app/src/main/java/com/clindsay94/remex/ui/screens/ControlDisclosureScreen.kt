@@ -32,12 +32,13 @@ import com.clindsay94.remex.ui.components.rememberRemexHaptics
 import com.clindsay94.remex.ui.theme.rememberRemexButtonShapes
 
 /**
- * Play's prominent disclosure for the accessibility service: its own full screen, shown before Accessibility
- * settings open, and nothing happens until the person taps Agree. Back or No thanks is a decline.
+ * Play's prominent disclosure for the accessibility service: its own full screen, shown on every turn-on before
+ * control is on or Accessibility settings open. Nothing happens until the person taps Agree; Back or No thanks is a
+ * decline, which turns control off.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun ControlDisclosureScreen(onAgree: () -> Unit, onDecline: () -> Unit) {
+internal fun ControlDisclosureScreen(opensSettings: Boolean, onAgree: () -> Unit, onDecline: () -> Unit) {
     val haptics = rememberRemexHaptics()
     Dialog(
         onDismissRequest = onDecline,
@@ -60,6 +61,7 @@ internal fun ControlDisclosureScreen(onAgree: () -> Unit, onDecline: () -> Unit)
                     for (paragraph in DISCLOSURE_PARAGRAPHS) {
                         Text(stringResource(paragraph), style = MaterialTheme.typography.bodyLarge)
                     }
+                    if (opensSettings) Text(stringResource(R.string.screen_control_disclosure_next), style = MaterialTheme.typography.bodyLarge)
                 }
                 Button(
                     onClick = {
@@ -101,5 +103,4 @@ private val DISCLOSURE_PARAGRAPHS =
         R.string.screen_control_disclosure_does,
         R.string.screen_control_disclosure_never,
         R.string.screen_control_disclosure_off,
-        R.string.screen_control_disclosure_next,
     )

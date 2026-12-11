@@ -147,7 +147,6 @@ private fun PcControlCard(settingsManager: SettingsManager) {
 
     fun applyOptIn(step: OptInStep) {
         when (step) {
-            OptInStep.NOTHING -> Unit
             OptInStep.SHOW_DISCLOSURE -> showDisclosure = true
             OptInStep.SET_ON -> scope.launch { settingsManager.setPcMayControl(true) }
             OptInStep.SET_ON_THEN_OPEN_SETTINGS ->
@@ -163,7 +162,7 @@ private fun PcControlCard(settingsManager: SettingsManager) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SwitchRow(R.string.screen_control_title, R.string.screen_control_summary, pcMayControl) { enabled ->
                 haptics.perform(RemexHaptics.toggle(enabled))
-                applyOptIn(ControlOptIn.onSwitch(requestedOn = enabled, serviceEnabled = serviceOn))
+                applyOptIn(ControlOptIn.onSwitch(requestedOn = enabled))
             }
             if (pcMayControl && !serviceOn) {
                 HorizontalDivider()
@@ -176,7 +175,7 @@ private fun PcControlCard(settingsManager: SettingsManager) {
                 FilledTonalButton(
                     onClick = {
                         haptics.perform(RemexHapticEvent.Press)
-                        applyOptIn(ControlOptIn.onSwitch(requestedOn = true, serviceEnabled = false))
+                        applyOptIn(ControlOptIn.onSwitch(requestedOn = true))
                     },
                     shapes = rememberRemexButtonShapes(),
                 ) { Text(stringResource(R.string.screen_control_needs_service_action)) }
@@ -200,13 +199,14 @@ private fun PcControlCard(settingsManager: SettingsManager) {
 
     if (showDisclosure) {
         ControlDisclosureScreen(
+            opensSettings = ControlOptIn.onDisclosure(accepted = true, serviceEnabled = serviceOn) == OptInStep.SET_ON_THEN_OPEN_SETTINGS,
             onAgree = {
                 showDisclosure = false
-                applyOptIn(ControlOptIn.onDisclosure(accepted = true))
+                applyOptIn(ControlOptIn.onDisclosure(accepted = true, serviceEnabled = serviceOn))
             },
             onDecline = {
                 showDisclosure = false
-                applyOptIn(ControlOptIn.onDisclosure(accepted = false))
+                applyOptIn(ControlOptIn.onDisclosure(accepted = false, serviceEnabled = serviceOn))
             },
         )
     }

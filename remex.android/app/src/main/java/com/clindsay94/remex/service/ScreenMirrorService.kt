@@ -412,12 +412,16 @@ class ScreenMirrorService : Service() {
         showControlInNotification(capabilities.control)
     }
 
-    // Encoder thread. Meta is re-sent on every capability change, so the title follows what the PC was last told.
+    // Meta is re-sent on every capability change, so the title follows what the PC was last told. Posted to main,
+    // where teardown runs, so a late post cannot outlive stopForeground as an orphan notification.
     private fun showControlInNotification(control: Boolean) {
-        if (control == notifiedControl || tornDown.get()) return
-        notifiedControl = control
-        getSystemService(NotificationManager::class.java)
-            ?.notify(NOTIFICATION_ID, buildNotification(plan?.pcName.orEmpty(), control))
+        mainHandler.post {
+            if (tornDown.get()) return@post
+            if (control == notifiedControl) return@post
+            notifiedControl = control
+            getSystemService(NotificationManager::class.java)
+                ?.notify(NOTIFICATION_ID, buildNotification(plan?.pcName.orEmpty(), control))
+        }
     }
 
     private fun displaySize(): Pair<Int, Int> {

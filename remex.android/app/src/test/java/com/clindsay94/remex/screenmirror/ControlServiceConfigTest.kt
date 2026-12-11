@@ -68,8 +68,19 @@ class ControlServiceConfigTest {
         assertEquals("@string/remex_control_service_description", configAttributes()["description"])
         assertEquals("@string/remex_control_service_summary", configAttributes()["summary"])
         val description = englishString("remex_control_service_description")
-        for (promise in listOf("paired PC", "whole screen", "does not read", "collects and sends nothing")) {
-            assertTrue("description should say \"$promise\": $description", description.contains(promise))
+        val disclosure = englishString("screen_control_disclosure_does") + " " + englishString("screen_control_disclosure_never")
+        // The subject is named: screen sharing does send the screen, so "RemEx sends nothing" would be false.
+        val promises =
+            listOf(
+                "paired PC",
+                "whole screen",
+                "Back, Home, Recents, notifications and lock",
+                "The accessibility service does not read what is on your screen or in other apps",
+                "It collects nothing and sends nothing.",
+                "only through screen sharing, which you start and stop yourself",
+            )
+        for (text in listOf(description, disclosure)) {
+            for (promise in promises) assertTrue("should say \"$promise\": $text", text.contains(promise))
         }
 
         val nodes = parse(moduleFile("src/main/AndroidManifest.xml")).getElementsByTagName("service")
