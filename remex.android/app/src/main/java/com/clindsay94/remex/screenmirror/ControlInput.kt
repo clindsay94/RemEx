@@ -62,6 +62,9 @@ private const val LONG_PRESS_DEFAULT_MS = 600
 private const val PINCH_DEFAULT_MS = 200
 private const val SCROLL_STEP = 0.12f
 private const val SCROLL_MAX = 0.8f
+
+// Above Android's touch slop (about 21-28 px) on any phone screen height.
+private const val SCROLL_MIN = 0.03f
 private const val PINCH_SPAN = 0.6f
 private const val PINCH_MIN_SPAN = 0.1f
 
@@ -107,12 +110,15 @@ fun mapControlInput(input: PhoneScreenInbound.Input, displayW: Int, displayH: In
             val x = px(input.x) ?: return null
             val y = py(input.y) ?: return null
             val dy = input.dy ?: return null
-            val distance = min(abs(dy) * SCROLL_STEP, SCROLL_MAX) * displayH
-            // Wheel up (positive) reveals content above, which a finger does by dragging down.
-            val toY = (if (dy > 0) y + distance else y - distance).coerceIn(0f, maxY)
-            // A stroke that barely moves is a press, which would tap whatever is under the pointer.
-            if (abs(toY - y) < 1f) return null
-            ControlCommand.Gesture(listOf(ControlStroke(x, y, x, toY, 0, SCROLL_STROKE_MS)))
+            val distance = min(min(abs(dy) * SCROLL_STEP, SCROLL_MAX) * displayH, maxY)
+            // Android delivers a stroke shorter than its touch slop as a tap on whatever is under the pointer.
+            if (distance < SCROLL_MIN * displayH) return null
+            // Wheel up (positive) reveals content above, which a finger does by dragging down. Near an edge the
+            // start moves inward instead of the stroke being cut short, so it still travels the whole distance.
+            val (fromY, toY) =
+                if (dy > 0) min(y, maxY - distance).let { it to it + distance }
+                else max(y, distance).let { it to it - distance }
+            ControlCommand.Gesture(listOf(ControlStroke(x, fromY, x, toY, 0, SCROLL_STROKE_MS)))
         }
         InputKind.PINCH -> {
             val cx = px(input.x) ?: return null

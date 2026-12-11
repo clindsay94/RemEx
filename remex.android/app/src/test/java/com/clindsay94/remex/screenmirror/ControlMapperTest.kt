@@ -1,5 +1,7 @@
 package com.clindsay94.remex.screenmirror
 
+import kotlin.math.abs
+import kotlin.math.min
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -67,12 +69,37 @@ class ControlMapperTest {
     }
 
     @Test
-    fun scrollUnderOnePixel_isUnmappable() {
-        // A stroke that barely moves is a press, so it would tap whatever is under the pointer.
+    fun scrollShorterThanTouchSlop_isUnmappable() {
+        // Android delivers a stroke under its touch slop as a tap on whatever is under the pointer.
         assertNull(mapControlInput(input(InputKind.SCROLL, x = 0.5f, y = 0.5f, dy = 1e-6f), w, h))
-        assertNull(mapControlInput(input(InputKind.SCROLL, x = 0.5f, y = 1f, dy = 1f), w, h))
-        assertNull(mapControlInput(input(InputKind.SCROLL, x = 0.5f, y = 0f, dy = -1f), w, h))
-        assertEquals(1, strokesOf(mapControlInput(input(InputKind.SCROLL, x = 0.5f, y = 0.5f, dy = 0.01f), w, h)).size)
+        assertNull(mapControlInput(input(InputKind.SCROLL, x = 0.5f, y = 0.5f, dy = 0.01f), w, h))
+        // 0.24 detent = 0.0288 of the height, just under the 0.03 minimum; 0.26 = 0.0312, just over.
+        assertNull(mapControlInput(input(InputKind.SCROLL, x = 0.5f, y = 0.5f, dy = 0.24f), w, h))
+        assertNull(mapControlInput(input(InputKind.SCROLL, x = 0.5f, y = 0.5f, dy = -0.24f), w, h))
+        val justOver = strokesOf(mapControlInput(input(InputKind.SCROLL, x = 0.5f, y = 0.5f, dy = 0.26f), w, h)).single()
+        assertEquals(0.0312f * h, justOver.toY - justOver.fromY, 0.01f)
+    }
+
+    @Test
+    fun scrollNearTopEdge_keepsItsFullLength_onScreen() {
+        for ((y, dy) in listOf(0f to -1f, 0.02f to -3f, 0.1f to -10f)) {
+            val s = strokesOf(mapControlInput(input(InputKind.SCROLL, x = 0.5f, y = y, dy = dy), w, h)).single()
+            val expected = min(abs(dy) * 0.12f, 0.8f) * h
+            assertEquals("y=$y dy=$dy", expected, s.fromY - s.toY, 0.01f)
+            assertTrue("y=$y dy=$dy: $s", s.fromY in 0f..1999f && s.toY in 0f..1999f)
+            assertEquals(0f, s.toY, 0.01f)
+        }
+    }
+
+    @Test
+    fun scrollNearBottomEdge_keepsItsFullLength_onScreen() {
+        for ((y, dy) in listOf(1f to 1f, 0.95f to 3f, 0.9f to 10f)) {
+            val s = strokesOf(mapControlInput(input(InputKind.SCROLL, x = 0.5f, y = y, dy = dy), w, h)).single()
+            val expected = min(abs(dy) * 0.12f, 0.8f) * h
+            assertEquals("y=$y dy=$dy", expected, s.toY - s.fromY, 0.01f)
+            assertTrue("y=$y dy=$dy: $s", s.fromY in 0f..1999f && s.toY in 0f..1999f)
+            assertEquals(1999f, s.toY, 0.01f)
+        }
     }
 
     @Test

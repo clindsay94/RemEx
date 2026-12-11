@@ -27,7 +27,9 @@ nothing while the phone is locked. It cannot see what is under a tap, so it reli
 what it touches.
 
 What the service could reach and does not: with `flagInputMethodEditor` the input connection of a focused text
-field could return that field's text. The service never asks for it. `ControlServiceConfigTest.source_readsNoScreenOrFieldText`
+field could return that field's text. The service never asks for it. The one thing it does read is which Enter
+action the focused field asks for (`EditorInfo.imeOptions`, for example Send or Search), so that Enter from the PC
+does what the field expects; it never reads the field's text. `ControlServiceConfigTest.source_readsNoScreenOrFieldText`
 scans the service's source and goes red on any screen or field read (for example `getSurroundingText`,
 `getTextBeforeCursor`, `getExtractedText`, `getRootInActiveWindow`, `findFocus`, `getWindows`,
 `AccessibilityNodeInfo`, `serviceInfo`), and

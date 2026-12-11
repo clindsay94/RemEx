@@ -35,7 +35,7 @@ until you turn it on, on the phone.
   it on shows what it does and does not do, every time, and asks you to agree before Android's Accessibility
   settings open.
 - Control uses a small accessibility service, "RemEx PC control", that can tap, swipe, type and press Back, Home,
-  Recents, notifications and lock. It cannot read your screen or what is in a text field, and it sends nothing.
+  Recents, notifications and lock. It does not read your screen or what is in a text field, and it sends nothing.
 - Control only works while you share your whole screen and the phone is unlocked. The notification says "Your PC
   is controlling this phone" while it does.
 - If you share with control on and also chose "share one app", Android asks to share the whole screen instead,
