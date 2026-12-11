@@ -242,7 +242,13 @@ public sealed partial class PhoneWindowViewModel : ObservableObject, IDisposable
     /// Sends one input to the phone if the phone granted control (and typing, for keys and text), the person has
     /// not paused it, and the picture on screen has the shape of the phone's latest meta. False means nothing went.
     /// </summary>
-    public bool TrySend(PhoneScreenInput input)
+    public bool TrySend(PhoneScreenInput input) => TrySend(input, paintedPicture: null);
+
+    /// <summary>
+    /// <see cref="TrySend(PhoneScreenInput)"/> for an input mapped against the picture actually painted, which can
+    /// lag the newest frame by one; a coordinate input needs both to have the meta's shape.
+    /// </summary>
+    public bool TrySend(PhoneScreenInput input, (int Width, int Height)? paintedPicture)
     {
         ArgumentNullException.ThrowIfNull(input);
         if (ControlState != PhoneControlState.Active || _session is not { } session || ResolveService() is not { } service)
@@ -252,7 +258,8 @@ public sealed partial class PhoneWindowViewModel : ObservableObject, IDisposable
             return false;
 
         // A tap aimed at a portrait picture must not land on a phone that has already turned landscape.
-        if (input.X is not null && !PictureMatchesMeta(session))
+        if (input.X is not null
+            && (!MatchesMeta(Frames.LastSize, session) || (paintedPicture is { } painted && !MatchesMeta(painted, session))))
             return false;
 
         if (service.SendInput(input) != PhoneScreenInputResult.Queued)
@@ -303,9 +310,9 @@ public sealed partial class PhoneWindowViewModel : ObservableObject, IDisposable
 
     private static PhoneScreenInput Global(string keyName) => new(PhoneScreenInputKinds.Global, KeyName: keyName);
 
-    private bool PictureMatchesMeta(PhoneScreenSessionState session)
+    private static bool MatchesMeta((int Width, int Height)? size, PhoneScreenSessionState session)
     {
-        if (Frames.LastSize is not { } picture || session.Width <= 0 || session.Height <= 0)
+        if (size is not { Width: > 0, Height: > 0 } picture || session.Width <= 0 || session.Height <= 0)
             return false;
 
         var meta = (double)session.Width / session.Height;

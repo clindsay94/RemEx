@@ -78,19 +78,14 @@ public partial class PhoneWindow : Window
 
         // Input attaches to the picture only, never the window or the caption row (phase 2 constraint).
         _imeClient = new PictureInputMethodClient(Video);
-        Video.PointerPressed += OnVideoPointerPressed;
-        Video.PointerMoved += OnVideoPointerMoved;
-        Video.PointerReleased += OnVideoPointerReleased;
-        Video.PointerCaptureLost += OnVideoPointerCaptureLost;
-        Video.PointerWheelChanged += OnVideoPointerWheelChanged;
-        Video.KeyDown += OnVideoKeyDown;
-        Video.KeyUp += OnVideoKeyUp;
-        Video.TextInput += OnVideoTextInput;
-        Video.TextInputMethodClientRequested += OnVideoTextInputMethodClientRequested;
+        AttachPictureInput(attach: true);
 
         // Focusable="False" is not enough: a press focuses the nearest focusable ancestor, and that is this window.
         foreach (var navButton in new[] { BackButton, HomeButton, RecentsButton, NotificationsButton })
-            navButton.AddHandler(PointerPressedEvent, OnNavButtonPressed, RoutingStrategies.Bubble, handledEventsToo: true);
+            navButton.AddHandler(PointerPressedEvent, OnControlRowButtonPressed, RoutingStrategies.Bubble, handledEventsToo: true);
+
+        // The switch keeps focus until its click lands (losing it un-presses the button), then hands it back.
+        ControlToggle.Click += OnControlToggleClick;
         PointerEntered += (_, _) => SetHovered(true);
         PointerExited += (_, _) => SetHovered(false);
         Closing += OnClosing;
@@ -211,11 +206,48 @@ public partial class PhoneWindow : Window
         FitToAspect(ClientSize, widthLed: true);
     }
 
-    private void OnNavButtonPressed(object? sender, PointerPressedEventArgs e)
+    private void OnControlRowButtonPressed(object? sender, PointerPressedEventArgs e) => FocusPicture();
+
+    private void OnControlToggleClick(object? sender, RoutedEventArgs e) => FocusPicture();
+
+    private void FocusPicture()
     {
         if (Video.IsEffectivelyVisible)
             Video.Focus();
     }
+
+    private void AttachPictureInput(bool attach)
+    {
+        if (attach)
+        {
+            Video.PointerPressed += OnVideoPointerPressed;
+            Video.PointerMoved += OnVideoPointerMoved;
+            Video.PointerReleased += OnVideoPointerReleased;
+            Video.PointerCaptureLost += OnVideoPointerCaptureLost;
+            Video.PointerWheelChanged += OnVideoPointerWheelChanged;
+            Video.KeyDown += OnVideoKeyDown;
+            Video.KeyUp += OnVideoKeyUp;
+            Video.TextInput += OnVideoTextInput;
+            Video.TextInputMethodClientRequested += OnVideoTextInputMethodClientRequested;
+            Video.LostFocus += OnVideoLostFocus;
+        }
+        else
+        {
+            Video.PointerPressed -= OnVideoPointerPressed;
+            Video.PointerMoved -= OnVideoPointerMoved;
+            Video.PointerReleased -= OnVideoPointerReleased;
+            Video.PointerCaptureLost -= OnVideoPointerCaptureLost;
+            Video.PointerWheelChanged -= OnVideoPointerWheelChanged;
+            Video.KeyDown -= OnVideoKeyDown;
+            Video.KeyUp -= OnVideoKeyUp;
+            Video.TextInput -= OnVideoTextInput;
+            Video.TextInputMethodClientRequested -= OnVideoTextInputMethodClientRequested;
+            Video.LostFocus -= OnVideoLostFocus;
+        }
+    }
+
+    // A key that went down here and comes up elsewhere never reaches KeyUp, so forget what is held.
+    private void OnVideoLostFocus(object? sender, FocusChangedEventArgs e) => _keys.Reset();
 
     private void OnActivated(object? sender, EventArgs e)
     {
@@ -252,8 +284,9 @@ public partial class PhoneWindow : Window
 
     private void Send(PhoneScreenInput? input)
     {
+        // Mapped against the picture painted now, which can trail the newest frame across a rotation.
         if (input is not null)
-            _viewModel?.TrySend(input);
+            _viewModel?.TrySend(input, Video.PresentedSize is { } painted ? (painted.Width, painted.Height) : null);
     }
 
     private void OnVideoPointerPressed(object? sender, PointerPressedEventArgs e)
@@ -368,8 +401,7 @@ public partial class PhoneWindow : Window
         switch (result.Action)
         {
             case PhoneKeyAction.LeavePicture:
-                PinButton.Focus(NavigationMethod.Tab);
-                e.Handled = true;
+                e.Handled = PinButton.Focus(NavigationMethod.Tab);
                 break;
             case PhoneKeyAction.Send:
                 // Unsent (control off or paused), Tab still moves focus and Escape still does nothing.
@@ -562,6 +594,7 @@ public partial class PhoneWindow : Window
     {
         _saveTimer.Stop();
         CancelInput();
+        AttachPictureInput(attach: false);
         if (_watchedScreens is not null)
             _watchedScreens.Changed -= OnScreensChanged;
 

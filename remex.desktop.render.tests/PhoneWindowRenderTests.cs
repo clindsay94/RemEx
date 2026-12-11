@@ -6,6 +6,8 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
 using Avalonia.Input.TextInput;
+using System.Reflection;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FluentAssertions;
@@ -188,8 +190,186 @@ public sealed class PhoneWindowRenderTests : IDisposable
         var window = Open(presenter);
         LiveWithControl(presenter, window);
         var titleBar = window.FindControl<Grid>("TitleBar")!;
+        var pressReachedTheWindow = false;
+        var pressWasHandled = true;
+        window.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
+        {
+            pressReachedTheWindow = true;
+            pressWasHandled = e.Handled;
+        }, RoutingStrategies.Bubble, handledEventsToo: true);
 
         Click(window, titleBar, new Point(titleBar.Bounds.Width / 2, titleBar.Bounds.Height / 2));
+
+        pressReachedTheWindow.Should().BeTrue();
+        pressWasHandled.Should().BeFalse("nothing but the window drag may act on a press in the caption row");
+        _host.Inputs.Should().BeEmpty();
+
+        // Typing reaches the phone only through the picture: with the toolbar focused it goes nowhere.
+        window.FindControl<ToggleButton>("PinButton")!.Focus(NavigationMethod.Tab).Should().BeTrue();
+        window.KeyTextInput("x");
+        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        Dispatcher.UIThread.RunJobs();
+        _host.Inputs.Should().BeEmpty();
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void TheActivatingClickIsSwallowed()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+        long now = 1_000_000;
+        window.NowMs = () => now;
+
+        RaisePlatform(window, "Activated");
+        now += 100;
+        Click(window, video, PictureFraction(video, 0.5, 0.5));
+        _host.Inputs.Should().BeEmpty("the click that brought the window forward is not meant for the phone");
+
+        now += 150;
+        Click(window, video, PictureFraction(video, 0.5, 0.5));
+        _host.Inputs.Should().ContainSingle().Which.Kind.Should().Be(PhoneScreenInputKinds.Tap);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void ReleasingAnotherButtonDoesNotEndThePress()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+        var local = PictureFraction(video, 0.5, 0.5);
+        var point = video.TranslatePoint(local, window)!.Value;
+        PointerPressedEventArgs? press = null;
+        video.AddHandler(InputElement.PointerPressedEvent, (_, e) => press = e, RoutingStrategies.Bubble, handledEventsToo: true);
+
+        window.MouseDown(point, MouseButton.Left, RawInputModifiers.None);
+        press.Should().NotBeNull();
+
+        // Avalonia turns a second button into a chord move, so the stray release is raised by hand.
+        var properties = new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.RightButtonReleased);
+        video.RaiseEvent(new PointerReleasedEventArgs(
+            video, press!.Pointer, window, point, 0, properties, KeyModifiers.None, MouseButton.Right));
+        Dispatcher.UIThread.RunJobs();
+        _host.Inputs.Should().BeEmpty("the left press is still down");
+
+        window.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        _host.Inputs.Should().ContainSingle().Which.Kind.Should().Be(PhoneScreenInputKinds.Tap);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void LosingCaptureCancelsTheDrag()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+        IPointer? pointer = null;
+        video.AddHandler(InputElement.PointerPressedEvent, (_, e) => pointer = e.Pointer, RoutingStrategies.Bubble, handledEventsToo: true);
+        var start = video.TranslatePoint(PictureFraction(video, 0.5, 0.3), window)!.Value;
+        var end = video.TranslatePoint(PictureFraction(video, 0.5, 0.8), window)!.Value;
+
+        window.MouseDown(start, MouseButton.Left, RawInputModifiers.None);
+        window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+        pointer.Should().NotBeNull();
+        pointer!.Captured.Should().BeSameAs(video);
+        pointer.Capture(null);
+        window.MouseUp(end, MouseButton.Left, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+
+        _host.Inputs.Should().BeEmpty();
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void DeactivatingMidDragCancelsIt()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+        var start = video.TranslatePoint(PictureFraction(video, 0.5, 0.3), window)!.Value;
+        var end = video.TranslatePoint(PictureFraction(video, 0.5, 0.8), window)!.Value;
+
+        window.MouseDown(start, MouseButton.Left, RawInputModifiers.None);
+        window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+        RaisePlatform(window, "Deactivated");
+        window.MouseMove(start, RawInputModifiers.LeftMouseButton);
+        window.MouseUp(start, MouseButton.Left, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+
+        _host.Inputs.Should().BeEmpty();
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void ATabWhilePausedDoesNotStickAfterResuming()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+        presenter.ViewModel.IsControlPaused = true;
+        Dispatcher.UIThread.RunJobs();
+        video.Focus();
+
+        window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+        Dispatcher.UIThread.RunJobs();
+        video.IsFocused.Should().BeFalse("a paused picture lets Tab move focus as usual");
+        window.KeyRelease(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+
+        presenter.ViewModel.IsControlOn = true;
+        Dispatcher.UIThread.RunJobs();
+        video.Focus();
+        window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+        Dispatcher.UIThread.RunJobs();
+
+        _host.Inputs.Should().ContainSingle().Which.Should().Be(
+            new PhoneScreenInput(PhoneScreenInputKinds.Key, KeyName: PhoneScreenKeyNames.Tab));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void TheControlSwitchKeepsFocusOnThePicture()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+        video.Focus();
+        var toggle = window.FindControl<ToggleButton>("ControlToggle")!;
+
+        Click(window, toggle, new Point(toggle.Bounds.Width / 2, toggle.Bounds.Height / 2));
+        presenter.ViewModel.IsControlPaused.Should().BeTrue();
+        Click(window, toggle, new Point(toggle.Bounds.Width / 2, toggle.Bounds.Height / 2));
+        presenter.ViewModel.IsControlPaused.Should().BeFalse();
+
+        video.IsFocused.Should().BeTrue();
+        window.KeyTextInput("a");
+        Dispatcher.UIThread.RunJobs();
+        _host.Inputs.Should().ContainSingle().Which.Text.Should().Be("a");
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void ATapAfterARotationWaitsForTheTurnedPicture()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+
+        // The phone turned: the meta and the newest frame are landscape, but no landscape frame is painted yet.
+        // Headless input renders before it dispatches, so the surface is parked on an empty mailbox to hold that gap.
+        video.Mailbox = new FrameMailbox();
+        _host.SetMeta(2160, 1080);
+        presenter.ViewModel.Frames.Offer(8, 4, 32, new byte[8 * 4 * 4], sequence: 2).Should().BeTrue();
+        Dispatcher.UIThread.RunJobs();
+        Avalonia.Headless.AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        Dispatcher.UIThread.RunJobs();
+        video.PresentedSize.Should().Be(new PixelSize(4, 8), "the test is blind unless the old picture is still on screen");
+        presenter.ViewModel.ControlState.Should().Be(PhoneControlState.Active);
+
+        // Taken after the window followed the new shape, so the point is on the portrait picture still shown.
+        Click(window, video, PictureFraction(video, 0.5, 0.5));
 
         _host.Inputs.Should().BeEmpty();
         window.Close();
@@ -242,6 +422,25 @@ public sealed class PhoneWindowRenderTests : IDisposable
         video.IsFocused.Should().BeFalse();
         window.FindControl<ToggleButton>("PinButton")!.IsFocused.Should().BeTrue();
         _host.Inputs.Should().BeEmpty();
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void F6IsLeftAloneWhenTheToolbarCannotTakeFocus()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+        window.FindControl<ToggleButton>("PinButton")!.IsEnabled = false;
+        video.Focus();
+        bool? handled = null;
+        window.AddHandler(InputElement.KeyDownEvent, (_, e) => handled = e.Handled, RoutingStrategies.Bubble, handledEventsToo: true);
+
+        window.KeyPress(Key.F6, RawInputModifiers.None, PhysicalKey.F6, null);
+        Dispatcher.UIThread.RunJobs();
+
+        handled.Should().BeFalse("a key that did nothing must stay free for the rest of the window");
+        video.IsFocused.Should().BeTrue();
         window.Close();
     }
 
@@ -460,6 +659,17 @@ public sealed class PhoneWindowRenderTests : IDisposable
         return video;
     }
 
+    // The platform's own activation callbacks (what Win32 raises); the interface hides them, so reflection finds them.
+    private static void RaisePlatform(PhoneWindow window, string callback)
+    {
+        var impl = window.PlatformImpl!;
+        var property = impl.GetType()
+            .GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            .Single(p => p.Name == callback || p.Name.EndsWith("." + callback, StringComparison.Ordinal));
+        ((Action)property.GetValue(impl)!).Invoke();
+        Dispatcher.UIThread.RunJobs();
+    }
+
     private static PhonePicture Picture(VideoSurface video) =>
         new(video.Bounds.Width, video.Bounds.Height, video.PresentedSize!.Value.Width, video.PresentedSize.Value.Height);
 
@@ -539,6 +749,12 @@ public sealed class PhoneWindowRenderTests : IDisposable
         public void SetPhase(PhoneScreenPhase phase, string? endReason = null)
         {
             State = new PhoneScreenSessionState(phase, Phone.ClientId, Phone.DisplayName, "s-1", endReason, 1080, 2160, 0, "screen", DecoderAvailable);
+            StateChanged?.Invoke(this, State);
+        }
+
+        public void SetMeta(int width, int height)
+        {
+            State = State with { Width = width, Height = height };
             StateChanged?.Invoke(this, State);
         }
 

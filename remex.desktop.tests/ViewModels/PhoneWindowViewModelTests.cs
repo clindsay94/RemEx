@@ -556,6 +556,37 @@ public sealed class PhoneWindowViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task ATapMappedOnAStalePaintedPictureIsDropped()
+    {
+        var vm = await ControlledAsync();
+
+        // The newest frame already has the meta's shape, but the one painted (and mapped against) does not yet.
+        vm.TrySend(Tap, paintedPicture: (240, 108)).Should().BeFalse();
+        vm.TrySend(Tap, paintedPicture: (108, 240)).Should().BeTrue();
+        vm.TrySend(new PhoneScreenInput(PhoneScreenInputKinds.Global, KeyName: PhoneScreenGlobalKeys.Back), paintedPicture: (240, 108))
+            .Should().BeTrue("a global action points at nothing");
+        _service.Inputs.Select(i => i.Kind).Should().Equal(PhoneScreenInputKinds.Tap, PhoneScreenInputKinds.Global);
+    }
+
+    [Fact]
+    public async Task ANewSessionDoesNotInheritTheOldPicture()
+    {
+        var vm = await ControlledAsync();
+        vm.TrySend(Tap).Should().BeTrue();
+
+        // Every new session passes through a phase that is not live, and that drops the old picture.
+        _service.SetPhase(PhoneScreenPhase.Ended, endReason: "stopped");
+        _service.SetPhase(PhoneScreenPhase.Live);
+        _service.SetControl(control: true);
+        vm.ControlState.Should().Be(PhoneControlState.Active);
+        vm.TrySend(Tap).Should().BeFalse("the old session's picture says nothing about the new one");
+
+        _service.RaiseFrame(108, 240);
+        vm.TrySend(Tap).Should().BeTrue();
+        _service.Inputs.Should().HaveCount(2);
+    }
+
+    [Fact]
     public async Task NothingIsSentAfterTheSessionEnded()
     {
         var vm = await ControlledAsync();
