@@ -191,6 +191,7 @@ namespace Remex.Core.Serialization;
 [JsonSerializable(typeof(PhoneScreenMetaPayload))]
 [JsonSerializable(typeof(PhoneScreenKeyframePayload))]
 [JsonSerializable(typeof(PhoneScreenTunePayload))]
+[JsonSerializable(typeof(PhoneScreenInputPayload))]
 // ── 3.0 Routines (RemEx-pp0rt.3). The lenient converters resolve nested types through this context
 //    (options.GetTypeInfo), so every routine type they read must be listed here too. ──
 [JsonSerializable(typeof(RoutineSet))]

@@ -42,7 +42,7 @@ public sealed record PhoneScreenOfferPayload
     public string OfferId { get; init; } = string.Empty;
 }
 
-/// <summary>What the phone could do beyond showing its screen. All false in phase 1.</summary>
+/// <summary>What the phone can do beyond showing its screen. <c>Apps</c> and <c>Copy</c> are always false so far.</summary>
 public sealed record PhoneScreenCapabilities
 {
     public bool Control { get; init; }
@@ -104,6 +104,9 @@ public sealed record PhoneScreenMetaPayload
 
     /// <summary><see cref="PhoneScreenCapturedScopes.Screen"/> or <see cref="PhoneScreenCapturedScopes.App"/>.</summary>
     public string CapturedScope { get; init; } = string.Empty;
+
+    /// <summary>Only <c>control</c> and <c>typing</c> are sent here. Absent means unchanged; the latest report wins.</summary>
+    public PhoneScreenCapabilities? Capabilities { get; init; }
 }
 
 /// <summary><c>phone_screen_keyframe</c>, PC → phone on <c>/ws/phone-screen</c>.</summary>
@@ -120,6 +123,88 @@ public sealed record PhoneScreenTunePayload
     public int Fps { get; init; }
 
     public int BitrateKbps { get; init; }
+}
+
+/// <summary>
+/// <c>phone_screen_input</c>, PC → phone on <c>/ws/phone-screen</c> (phase 2). Only the fields its
+/// <see cref="Kind"/> uses are set; the phone refuses any other. Check it with
+/// <c>PhoneScreenInputValidation.TryNormalize</c> before sending.
+/// </summary>
+public sealed record PhoneScreenInputPayload
+{
+    public string SessionId { get; init; } = string.Empty;
+
+    /// <summary>From 1, +1 per message sent in the session; the phone drops <c>seq &lt;= last</c>.</summary>
+    public long Seq { get; init; }
+
+    /// <summary>The serial of the latest meta the PC received; the phone drops a mismatch.</summary>
+    public long StreamSerial { get; init; }
+
+    /// <summary>One of <see cref="PhoneScreenInputKinds"/>.</summary>
+    public string Kind { get; init; } = string.Empty;
+
+    /// <summary>0..1 of the meta width, origin top-left.</summary>
+    public float? X { get; init; }
+
+    /// <summary>0..1 of the meta height, origin top-left.</summary>
+    public float? Y { get; init; }
+
+    public float? X2 { get; init; }
+
+    public float? Y2 { get; init; }
+
+    public int? DurationMs { get; init; }
+
+    /// <summary>Wheel detents, positive = wheel up.</summary>
+    public float? Dy { get; init; }
+
+    /// <summary>End span / start span.</summary>
+    public float? Scale { get; init; }
+
+    /// <summary>One of <see cref="PhoneScreenGlobalKeys"/> or <see cref="PhoneScreenKeyNames"/>, by kind.</summary>
+    public string? KeyName { get; init; }
+
+    /// <summary>Bitmask: 1 Shift, 2 Ctrl, 4 Alt.</summary>
+    public int? Meta { get; init; }
+
+    public string? Text { get; init; }
+}
+
+/// <summary>Values of <see cref="PhoneScreenInputPayload.Kind"/>.</summary>
+public static class PhoneScreenInputKinds
+{
+    public const string Tap = "tap";
+    public const string LongPress = "longPress";
+    public const string Swipe = "swipe";
+    public const string Scroll = "scroll";
+    public const string Pinch = "pinch";
+    public const string Global = "global";
+    public const string Key = "key";
+    public const string Text = "text";
+}
+
+/// <summary><see cref="PhoneScreenInputPayload.KeyName"/> for <see cref="PhoneScreenInputKinds.Global"/>.</summary>
+public static class PhoneScreenGlobalKeys
+{
+    public const string Back = "back";
+    public const string Home = "home";
+    public const string Recents = "recents";
+    public const string Notifications = "notifications";
+    public const string Lock = "lock";
+}
+
+/// <summary><see cref="PhoneScreenInputPayload.KeyName"/> for <see cref="PhoneScreenInputKinds.Key"/>.</summary>
+public static class PhoneScreenKeyNames
+{
+    public const string Enter = "Enter";
+    public const string Backspace = "Backspace";
+    public const string Delete = "Delete";
+    public const string ArrowLeft = "ArrowLeft";
+    public const string ArrowRight = "ArrowRight";
+    public const string ArrowUp = "ArrowUp";
+    public const string ArrowDown = "ArrowDown";
+    public const string Tab = "Tab";
+    public const string Escape = "Escape";
 }
 
 /// <summary>Values of <see cref="PhoneScreenStatePayload.State"/>.</summary>

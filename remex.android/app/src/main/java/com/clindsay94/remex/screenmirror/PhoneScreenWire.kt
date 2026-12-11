@@ -1,5 +1,6 @@
 package com.clindsay94.remex.screenmirror
 
+import kotlin.math.abs
 import org.json.JSONObject
 
 /** One decoded PC -> phone `phone_screen_*` envelope, from `/ws` or `/ws/phone-screen` (spec §3.3). */
@@ -21,6 +22,27 @@ sealed interface PhoneScreenInbound {
 
     data class Tune(val sessionId: String, val fps: Int, val bitrateKbps: Int) : PhoneScreenInbound
 
+    /**
+     * One validated `phone_screen_input`. Coordinates are 0..1 of the meta size, `keyName` is one the kind
+     * accepts and `text` is already CRLF-normalised; durations are clamped later by [mapControlInput].
+     */
+    data class Input(
+        val sessionId: String,
+        val seq: Long,
+        val streamSerial: Long,
+        val kind: InputKind,
+        val x: Float?,
+        val y: Float?,
+        val x2: Float?,
+        val y2: Float?,
+        val durationMs: Int?,
+        val dy: Float?,
+        val scale: Float?,
+        val keyName: String?,
+        val meta: Int,
+        val text: String?,
+    ) : PhoneScreenInbound
+
     /** Unreadable, unknown, or phone -> PC by mistake. Dropped by the consumer, never thrown. */
     data class Ignored(val type: String?) : PhoneScreenInbound
 }
@@ -33,6 +55,30 @@ enum class CapturedScope(val wire: String) {
 
     companion object {
         fun of(appPickerOffered: Boolean): CapturedScope = if (appPickerOffered) APP else SCREEN
+    }
+}
+
+/** `phone_screen_input` kinds, with the fields each one must and may carry; any other field refuses the input. */
+enum class InputKind(val wire: String, internal val required: Set<String>, internal val optional: Set<String> = emptySet()) {
+    TAP("tap", setOf("x", "y")),
+    LONG_PRESS("longPress", setOf("x", "y"), setOf("durationMs")),
+    SWIPE("swipe", setOf("x", "y", "x2", "y2", "durationMs")),
+    SCROLL("scroll", setOf("x", "y", "dy")),
+    PINCH("pinch", setOf("x", "y", "scale"), setOf("durationMs")),
+    GLOBAL("global", setOf("keyName")),
+    KEY("key", setOf("keyName", "meta")),
+    TEXT("text", setOf("text")),
+    ;
+
+    companion object {
+        fun fromWire(wire: String?): InputKind? = entries.firstOrNull { it.wire == wire }
+    }
+}
+
+/** What the PC may do this session, as reported in `phone_screen_response` and `phone_screen_meta`. */
+data class MirrorCapabilities(val control: Boolean, val typing: Boolean) {
+    companion object {
+        val NONE = MirrorCapabilities(control = false, typing = false)
     }
 }
 
@@ -60,15 +106,22 @@ object PhoneScreenWire {
     const val META = "phone_screen_meta"
     const val KEYFRAME = "phone_screen_keyframe"
     const val TUNE = "phone_screen_tune"
+    const val INPUT = "phone_screen_input"
+    const val TEXT_MAX = 4096
 
     fun offerJson(offerId: String): String = envelope(OFFER, "phoneScreenOffer", JSONObject().put("offerId", offerId))
 
-    /** Phase 1 grants nothing beyond viewing, so every capability is false. */
-    fun responseJson(requestId: String, accepted: Boolean, reason: String?): String {
-        val capabilities =
+    /** `apps` and `copy` are not offered in this phase, so they stay false. */
+    fun responseJson(
+        requestId: String,
+        accepted: Boolean,
+        reason: String?,
+        capabilities: MirrorCapabilities = MirrorCapabilities.NONE,
+    ): String {
+        val caps =
             JSONObject()
-                .put("control", false)
-                .put("typing", false)
+                .put("control", capabilities.control)
+                .put("typing", capabilities.typing)
                 .put("apps", false)
                 .put("copy", false)
         val body =
@@ -76,7 +129,7 @@ object PhoneScreenWire {
                 .put("requestId", requestId)
                 .put("accepted", accepted)
                 .put("reason", reason ?: JSONObject.NULL)
-                .put("capabilities", capabilities)
+                .put("capabilities", caps)
         return envelope(RESPONSE, "phoneScreenResponse", body)
     }
 
@@ -99,6 +152,7 @@ object PhoneScreenWire {
         bitrateKbps: Int,
         encoderName: String,
         capturedScope: CapturedScope,
+        capabilities: MirrorCapabilities = MirrorCapabilities.NONE,
     ): String {
         val body =
             JSONObject()
@@ -111,6 +165,10 @@ object PhoneScreenWire {
                 .put("bitrateKbps", bitrateKbps)
                 .put("encoderName", encoderName)
                 .put("capturedScope", capturedScope.wire)
+                .put(
+                    "capabilities",
+                    JSONObject().put("control", capabilities.control).put("typing", capabilities.typing),
+                )
         return envelope(META, "phoneScreenMeta", body)
     }
 
@@ -150,6 +208,7 @@ fun parsePhoneScreen(json: String?): PhoneScreenInbound {
                         ?.let { PhoneScreenWire.readId(it, "sessionId") }
                         ?.let { PhoneScreenInbound.Keyframe(it) }
                 PhoneScreenWire.TUNE -> readTune(envelope.optJSONObject("phoneScreenTune"))
+                PhoneScreenWire.INPUT -> readInput(envelope.optJSONObject("phoneScreenInput"))
                 else -> null
             }
         }.getOrNull()
@@ -180,6 +239,97 @@ private fun readTune(body: JSONObject?): PhoneScreenInbound.Tune? {
         fps = PhoneScreenWire.readInt(body, "fps"),
         bitrateKbps = PhoneScreenWire.readInt(body, "bitrateKbps"),
     )
+}
+
+private val INPUT_ENVELOPE_FIELDS = setOf("sessionId", "seq", "streamSerial", "kind")
+
+/** The phone is the trust boundary: anything outside the contract's per-kind table refuses the whole input. */
+private fun readInput(body: JSONObject?): PhoneScreenInbound.Input? {
+    if (body == null) return null
+    val kind = InputKind.fromWire(body.opt("kind") as? String) ?: return null
+    // An explicit null counts as omitted.
+    val present = body.keys().asSequence().filterNot { body.isNull(it) }.toSet() - INPUT_ENVELOPE_FIELDS
+    if (!kind.required.all { it in present }) return null
+    if (!present.all { it in kind.required || it in kind.optional }) return null
+
+    val sessionId = PhoneScreenWire.readId(body, "sessionId") ?: return null
+    val seq = readWholeLong(body.opt("seq"))?.takeIf { it >= 1 } ?: return null
+    val streamSerial = readWholeLong(body.opt("streamSerial"))?.takeIf { it >= 0 } ?: return null
+
+    val x = if ("x" in present) readUnit(body.opt("x")) ?: return null else null
+    val y = if ("y" in present) readUnit(body.opt("y")) ?: return null else null
+    val x2 = if ("x2" in present) readUnit(body.opt("x2")) ?: return null else null
+    val y2 = if ("y2" in present) readUnit(body.opt("y2")) ?: return null else null
+    val durationMs =
+        if ("durationMs" in present) readWholeLong(body.opt("durationMs"))?.toIntOrNull() ?: return null else null
+    val dy =
+        if ("dy" in present) readFinite(body.opt("dy"))?.takeIf { it != 0.0 && it in -10.0..10.0 } ?: return null else null
+    val scale =
+        if ("scale" in present) {
+            readFinite(body.opt("scale"))?.takeIf { it in 0.25..4.0 && abs(it - 1.0) >= 0.01 } ?: return null
+        } else {
+            null
+        }
+    val keyName =
+        if ("keyName" in present) {
+            (body.opt("keyName") as? String)?.takeIf {
+                if (kind == InputKind.GLOBAL) GlobalAction.fromWire(it) != null else NamedKey.fromWire(it) != null
+            } ?: return null
+        } else {
+            null
+        }
+    val meta = if ("meta" in present) readWholeLong(body.opt("meta"))?.takeIf { it in 0L..7L } ?: return null else 0L
+    val text = if ("text" in present) normaliseInputText(body.opt("text") as? String) ?: return null else null
+
+    return PhoneScreenInbound.Input(
+        sessionId = sessionId,
+        seq = seq,
+        streamSerial = streamSerial,
+        kind = kind,
+        x = x,
+        y = y,
+        x2 = x2,
+        y2 = y2,
+        durationMs = durationMs,
+        dy = dy?.toFloat(),
+        scale = scale?.toFloat(),
+        keyName = keyName,
+        meta = meta.toInt(),
+        text = text,
+    )
+}
+
+// Whole numbers only: org.json yields Integer/Long for those and Double/BigDecimal once there is a point or exponent.
+private fun readWholeLong(value: Any?): Long? =
+    when (value) {
+        is Int -> value.toLong()
+        is Long -> value
+        else -> null
+    }
+
+private fun Long.toIntOrNull(): Int? = if (this in Int.MIN_VALUE..Int.MAX_VALUE) toInt() else null
+
+private fun readFinite(value: Any?): Double? = (value as? Number)?.toDouble()?.takeIf { it.isFinite() }
+
+private fun readUnit(value: Any?): Float? = readFinite(value)?.takeIf { it in 0.0..1.0 }?.toFloat()
+
+/** 1..4096 UTF-16 units; CRLF becomes LF, and lone surrogates or C0 controls other than LF and Tab refuse it. */
+internal fun normaliseInputText(raw: String?): String? {
+    if (raw.isNullOrEmpty() || raw.length > PhoneScreenWire.TEXT_MAX) return null
+    val text = raw.replace("\r\n", "\n")
+    for (i in text.indices) {
+        val c = text[i]
+        val ok =
+            when {
+                c == '\n' || c == '\t' -> true
+                c < ' ' -> false
+                c.isHighSurrogate() -> i + 1 < text.length && text[i + 1].isLowSurrogate()
+                c.isLowSurrogate() -> i > 0 && text[i - 1].isHighSurrogate()
+                else -> true
+            }
+        if (!ok) return null
+    }
+    return text
 }
 
 /**

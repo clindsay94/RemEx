@@ -62,6 +62,23 @@ public static class CoordinateValidation
     }
 
     /// <summary>
+    /// Clamps a finite fraction of a picture to <c>[0, 1]</c>. Unlike the pixel clamps above, a non-finite
+    /// value is refused (false) rather than mapped to an edge, so the caller drops the input instead of
+    /// tapping a corner.
+    /// </summary>
+    public static bool TryClampUnit(float value, out float unit)
+    {
+        if (!float.IsFinite(value))
+        {
+            unit = 0f;
+            return false;
+        }
+
+        unit = Math.Clamp(value, 0f, 1f);
+        return true;
+    }
+
+    /// <summary>
     /// The largest scroll magnitude a single <c>mouseScroll</c> event may carry: ten wheel detents,
     /// in the protocol's 120-units-per-detent encoding.
     /// </summary>

@@ -85,7 +85,8 @@ class ScreenMirrorController(
                 synchronized(lock) {
                     if (isLive(message.sessionId)) capture.tune(message.fps, message.bitrateKbps)
                 }
-            is PhoneScreenInbound.Ignored -> Unit
+            // Input belongs on the session's own /ws/phone-screen socket, never on /ws.
+            is PhoneScreenInbound.Input, is PhoneScreenInbound.Ignored -> Unit
         }
     }
 

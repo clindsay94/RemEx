@@ -581,6 +581,11 @@ public sealed record RemexMessage
     [JsonPropertyName("phoneScreenTune")]
     [JsonConverter(typeof(Remex.Core.Messages.Routines.LenientRoutinePayloadConverter<Remex.Core.Messages.PhoneScreen.PhoneScreenTunePayload>))]
     public Remex.Core.Messages.PhoneScreen.PhoneScreenTunePayload? PhoneScreenTune { get; init; }
+
+    /// <summary>For <see cref="MessageTypes.PhoneScreenInput"/> (host → phone, on <c>/ws/phone-screen</c>).</summary>
+    [JsonPropertyName("phoneScreenInput")]
+    [JsonConverter(typeof(Remex.Core.Messages.Routines.LenientRoutinePayloadConverter<Remex.Core.Messages.PhoneScreen.PhoneScreenInputPayload>))]
+    public Remex.Core.Messages.PhoneScreen.PhoneScreenInputPayload? PhoneScreenInput { get; init; }
 }
 
 /// <summary>
@@ -961,4 +966,7 @@ public static class MessageTypes
 
     /// <summary>Host -> phone on /ws/phone-screen: change frame rate and bitrate (glance mode).</summary>
     public const string PhoneScreenTune = "phone_screen_tune";
+
+    /// <summary>Host -> phone on /ws/phone-screen: one tap, gesture, key or piece of text. Sent only while the phone reports control.</summary>
+    public const string PhoneScreenInput = "phone_screen_input";
 }

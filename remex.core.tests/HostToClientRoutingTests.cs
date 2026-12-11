@@ -137,7 +137,7 @@ public class HostToClientRoutingTests
             .Where(e => e.Key.Contains("phone_screen", StringComparison.Ordinal))
             .ToList();
 
-        Assert.Equal(4, phoneScreenTypes.Count);
+        Assert.Equal(5, phoneScreenTypes.Count);
         foreach (var (wire, audience) in phoneScreenTypes)
         {
             Assert.StartsWith("phone_screen_", wire, StringComparison.Ordinal);

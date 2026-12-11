@@ -189,6 +189,7 @@ public static class MessageAudience
         [MessageTypes.PhoneScreenStop] = ClientSurface.AndroidControl,
         [MessageTypes.PhoneScreenKeyframe] = ClientSurface.PhoneScreenUplink,
         [MessageTypes.PhoneScreenTune] = ClientSurface.PhoneScreenUplink,
+        [MessageTypes.PhoneScreenInput] = ClientSurface.PhoneScreenUplink,
         [MessageTypes.Telemetry] = ClientSurface.AndroidControl | ClientSurface.PcUi,
     };
 }

@@ -14,6 +14,15 @@ public sealed record PhoneScreenSessionState(PhoneScreenPhase Phase, string? Cli
 
 public sealed record PhoneScreenPreset(int MaxLongEdge, int Fps, int BitrateKbps);
 
+/// <summary>
+/// One input from the phone window, in the wire's units (<c>docs/PLAN-PHONE-WINDOW-PHASE-2.md</c>, cross-unit
+/// contract). Kind and key names come from <c>Remex.Core.Messages.PhoneScreen</c>; the service stamps the
+/// session, sequence and stream serial.
+/// </summary>
+public sealed record PhoneScreenInput(string Kind, float? X = null, float? Y = null, float? X2 = null, float? Y2 = null, int? DurationMs = null, float? Dy = null, float? Scale = null, string? KeyName = null, int Meta = 0, string? Text = null);
+
+public enum PhoneScreenInputResult { Queued, NotLive, ControlOff, AppScoped, TypingOff, Invalid, Busy, Throttled }
+
 public readonly record struct PhoneScreenFrame(int Width, int Height, int Stride, ReadOnlyMemory<byte> Bgra, long Sequence);
 
 /// <remarks><see cref="StateChanged"/>, <see cref="FrameReady"/> and <see cref="OfferReceived"/> fire on background threads.</remarks>

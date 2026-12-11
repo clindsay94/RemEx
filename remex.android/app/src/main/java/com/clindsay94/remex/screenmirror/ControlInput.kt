@@ -1,0 +1,133 @@
+package com.clindsay94.remex.screenmirror
+
+import kotlin.math.abs
+import kotlin.math.min
+
+/** `global` key names; the service turns each into its `AccessibilityService.GLOBAL_ACTION_*`. */
+enum class GlobalAction(val wire: String) {
+    BACK("back"),
+    HOME("home"),
+    RECENTS("recents"),
+    NOTIFICATIONS("notifications"),
+    LOCK("lock"),
+    ;
+
+    companion object {
+        fun fromWire(wire: String?): GlobalAction? = entries.firstOrNull { it.wire == wire }
+    }
+}
+
+/** `key` key names, as the PC writes them. */
+enum class NamedKey(val wire: String) {
+    ENTER("Enter"),
+    BACKSPACE("Backspace"),
+    DELETE("Delete"),
+    ARROW_LEFT("ArrowLeft"),
+    ARROW_RIGHT("ArrowRight"),
+    ARROW_UP("ArrowUp"),
+    ARROW_DOWN("ArrowDown"),
+    TAB("Tab"),
+    ESCAPE("Escape"),
+    ;
+
+    companion object {
+        fun fromWire(wire: String?): NamedKey? = entries.firstOrNull { it.wire == wire }
+    }
+}
+
+/** One straight finger movement in display pixels; a stroke whose ends match is a press. */
+data class ControlStroke(
+    val fromX: Float,
+    val fromY: Float,
+    val toX: Float,
+    val toY: Float,
+    val startMs: Long,
+    val durationMs: Long,
+)
+
+sealed interface ControlCommand {
+    data class Gesture(val strokes: List<ControlStroke>) : ControlCommand
+
+    data class Global(val action: GlobalAction) : ControlCommand
+
+    data class Key(val key: NamedKey, val meta: Int) : ControlCommand
+
+    data class Text(val text: String) : ControlCommand
+}
+
+internal const val TAP_STROKE_MS = 50L
+internal const val SCROLL_STROKE_MS = 250L
+private const val LONG_PRESS_DEFAULT_MS = 600
+private const val PINCH_DEFAULT_MS = 200
+private const val SCROLL_STEP = 0.12f
+private const val SCROLL_MAX = 0.8f
+private const val PINCH_SPAN = 0.6f
+
+/**
+ * Turns a parsed input into what the accessibility service performs on a [displayW] x [displayH] screen.
+ * Null when the display size is unusable or a field the kind needs is missing.
+ */
+fun mapControlInput(input: PhoneScreenInbound.Input, displayW: Int, displayH: Int): ControlCommand? {
+    if (displayW <= 0 || displayH <= 0) return null
+    val maxX = (displayW - 1).toFloat()
+    val maxY = (displayH - 1).toFloat()
+    fun px(unit: Float?) = unit?.let { (it * displayW).coerceIn(0f, maxX) }
+    fun py(unit: Float?) = unit?.let { (it * displayH).coerceIn(0f, maxY) }
+
+    return when (input.kind) {
+        InputKind.TAP -> {
+            val x = px(input.x) ?: return null
+            val y = py(input.y) ?: return null
+            ControlCommand.Gesture(listOf(ControlStroke(x, y, x, y, 0, TAP_STROKE_MS)))
+        }
+        InputKind.LONG_PRESS -> {
+            val x = px(input.x) ?: return null
+            val y = py(input.y) ?: return null
+            val ms = (input.durationMs ?: LONG_PRESS_DEFAULT_MS).coerceIn(300, 3000)
+            ControlCommand.Gesture(listOf(ControlStroke(x, y, x, y, 0, ms.toLong())))
+        }
+        InputKind.SWIPE -> {
+            val ms = input.durationMs?.coerceIn(30, 3000) ?: return null
+            ControlCommand.Gesture(
+                listOf(
+                    ControlStroke(
+                        px(input.x) ?: return null,
+                        py(input.y) ?: return null,
+                        px(input.x2) ?: return null,
+                        py(input.y2) ?: return null,
+                        0,
+                        ms.toLong(),
+                    ),
+                ),
+            )
+        }
+        InputKind.SCROLL -> {
+            val x = px(input.x) ?: return null
+            val y = py(input.y) ?: return null
+            val dy = input.dy ?: return null
+            val distance = min(abs(dy) * SCROLL_STEP, SCROLL_MAX) * displayH
+            // Wheel up (positive) reveals content above, which a finger does by dragging down.
+            val toY = (if (dy > 0) y + distance else y - distance).coerceIn(0f, maxY)
+            ControlCommand.Gesture(listOf(ControlStroke(x, y, x, toY, 0, SCROLL_STROKE_MS)))
+        }
+        InputKind.PINCH -> {
+            val cx = px(input.x) ?: return null
+            val cy = py(input.y) ?: return null
+            val scale = input.scale ?: return null
+            val ms = (input.durationMs ?: PINCH_DEFAULT_MS).coerceIn(50, 1000).toLong()
+            // The wider span shrinks near a side edge so both fingers stay on screen and symmetric.
+            val wide = min(PINCH_SPAN * min(displayW, displayH), 2 * min(cx, maxX - cx))
+            if (wide <= 0f) return null
+            val (startSpan, endSpan) = if (scale >= 1f) wide / scale to wide else wide to wide * scale
+            ControlCommand.Gesture(
+                listOf(
+                    ControlStroke(cx - startSpan / 2, cy, cx - endSpan / 2, cy, 0, ms),
+                    ControlStroke(cx + startSpan / 2, cy, cx + endSpan / 2, cy, 0, ms),
+                ),
+            )
+        }
+        InputKind.GLOBAL -> GlobalAction.fromWire(input.keyName)?.let { ControlCommand.Global(it) }
+        InputKind.KEY -> NamedKey.fromWire(input.keyName)?.let { ControlCommand.Key(it, input.meta) }
+        InputKind.TEXT -> input.text?.let { ControlCommand.Text(it) }
+    }
+}

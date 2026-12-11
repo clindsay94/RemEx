@@ -54,9 +54,29 @@ public class PhoneScreenWireTests
         BitrateKbps = 6000,
         EncoderName = "c2.qti.avc.encoder",
         CapturedScope = PhoneScreenCapturedScopes.App,
+        Capabilities = new PhoneScreenCapabilities { Control = true, Typing = true },
     };
 
-    /// <summary>Every phase 1 message, fully populated so no optional field is omitted.</summary>
+    // Every field at once is never a valid input; it is here only so every name is pinned on the wire.
+    private static readonly PhoneScreenInputPayload Input = new()
+    {
+        SessionId = "req-1",
+        Seq = 7,
+        StreamSerial = 2,
+        Kind = PhoneScreenInputKinds.Swipe,
+        X = 0.1f,
+        Y = 0.9f,
+        X2 = 0.2f,
+        Y2 = 0.3f,
+        DurationMs = 300,
+        Dy = -2f,
+        Scale = 1.25f,
+        KeyName = PhoneScreenKeyNames.Enter,
+        Meta = 3,
+        Text = "hi",
+    };
+
+    /// <summary>Every phone-screen message, fully populated so no optional field is omitted.</summary>
     private static IEnumerable<(RemexMessage Message, string Slot, string[] Fields)> AllMessages()
     {
         yield return (new RemexMessage { Type = MessageTypes.PhoneScreenRequest, PhoneScreenRequest = Request },
@@ -76,7 +96,7 @@ public class PhoneScreenWireTests
             "phoneScreenState", ["sessionId", "state", "reason"]);
         yield return (new RemexMessage { Type = MessageTypes.PhoneScreenMeta, PhoneScreenMeta = Meta },
             "phoneScreenMeta",
-            ["sessionId", "streamSerial", "width", "height", "rotation", "fps", "bitrateKbps", "encoderName", "capturedScope"]);
+            ["sessionId", "streamSerial", "width", "height", "rotation", "fps", "bitrateKbps", "encoderName", "capturedScope", "capabilities"]);
         yield return (new RemexMessage { Type = MessageTypes.PhoneScreenKeyframe, PhoneScreenKeyframe = new PhoneScreenKeyframePayload { SessionId = "req-1" } },
             "phoneScreenKeyframe", ["sessionId"]);
         yield return (new RemexMessage
@@ -85,6 +105,9 @@ public class PhoneScreenWireTests
                 PhoneScreenTune = new PhoneScreenTunePayload { SessionId = "req-1", Fps = 5, BitrateKbps = 800 },
             },
             "phoneScreenTune", ["sessionId", "fps", "bitrateKbps"]);
+        yield return (new RemexMessage { Type = MessageTypes.PhoneScreenInput, PhoneScreenInput = Input },
+            "phoneScreenInput",
+            ["sessionId", "seq", "streamSerial", "kind", "x", "y", "x2", "y2", "durationMs", "dy", "scale", "keyName", "meta", "text"]);
     }
 
     private static object? SlotValue(RemexMessage m) => m.Type switch
@@ -97,6 +120,7 @@ public class PhoneScreenWireTests
         MessageTypes.PhoneScreenMeta => m.PhoneScreenMeta,
         MessageTypes.PhoneScreenKeyframe => m.PhoneScreenKeyframe,
         MessageTypes.PhoneScreenTune => m.PhoneScreenTune,
+        MessageTypes.PhoneScreenInput => m.PhoneScreenInput,
         _ => throw new InvalidOperationException(m.Type),
     };
 
@@ -104,7 +128,7 @@ public class PhoneScreenWireTests
     public void EveryPayloadRoundTripsThroughTheSourceGeneratedContext()
     {
         var messages = AllMessages().ToList();
-        Assert.Equal(8, messages.Count);
+        Assert.Equal(9, messages.Count);
 
         foreach (var (sent, _, _) in messages)
         {
@@ -161,6 +185,9 @@ public class PhoneScreenWireTests
     [InlineData("""{"type":"phone_screen_meta","phoneScreenMeta":{"sessionId":"r","width":"wide"}}""")]
     [InlineData("""{"type":"phone_screen_keyframe","phoneScreenKeyframe":[]}""")]
     [InlineData("""{"type":"phone_screen_tune","phoneScreenTune":{"sessionId":"r","fps":1.5}}""")]
+    [InlineData("""{"type":"phone_screen_input","phoneScreenInput":{"sessionId":"r","seq":"one","kind":"tap"}}""")]
+    [InlineData("""{"type":"phone_screen_input","phoneScreenInput":{"sessionId":"r","seq":1,"kind":"tap","x":"left"}}""")]
+    [InlineData("""{"type":"phone_screen_input","phoneScreenInput":"tap"}""")]
     public void AMalformedSlotNullsTheSlotNotTheEnvelope(string json)
     {
         // A null envelope is what PingPongHandler's receive loop treats as a disconnect, so a strict
@@ -183,6 +210,60 @@ public class PhoneScreenWireTests
         Assert.Equal("phone_screen_meta", MessageTypes.PhoneScreenMeta);
         Assert.Equal("phone_screen_keyframe", MessageTypes.PhoneScreenKeyframe);
         Assert.Equal("phone_screen_tune", MessageTypes.PhoneScreenTune);
+        Assert.Equal("phone_screen_input", MessageTypes.PhoneScreenInput);
+    }
+
+    [Fact]
+    public void AMetaWithoutCapabilitiesStillDeserializes()
+    {
+        // A phase 1 phone never sends capabilities on meta; absent means "unchanged", so it must stay null.
+        var old = Deserialize(
+            """{"type":"phone_screen_meta","protocolVersion":2,"phoneScreenMeta":{"sessionId":"r-1","streamSerial":1,"width":720,"height":1600,"rotation":0,"fps":30,"bitrateKbps":4000,"capturedScope":"screen"}}""");
+        var current = Deserialize(
+            """{"type":"phone_screen_meta","protocolVersion":2,"phoneScreenMeta":{"sessionId":"r-1","streamSerial":2,"width":720,"height":1600,"rotation":0,"fps":30,"bitrateKbps":4000,"capturedScope":"screen","capabilities":{"control":true,"typing":false}}}""");
+
+        Assert.Equal(720, old!.PhoneScreenMeta!.Width);
+        Assert.Null(old.PhoneScreenMeta.Capabilities);
+        Assert.True(current!.PhoneScreenMeta!.Capabilities!.Control);
+        Assert.False(current.PhoneScreenMeta.Capabilities.Typing);
+    }
+
+    [Fact]
+    public void UnusedInputFieldsStayOffTheWire()
+    {
+        var tap = new RemexMessage
+        {
+            Type = MessageTypes.PhoneScreenInput,
+            PhoneScreenInput = new PhoneScreenInputPayload
+            {
+                SessionId = "req-1", Seq = 1, StreamSerial = 2, Kind = PhoneScreenInputKinds.Tap, X = 0.25f, Y = 0.75f,
+            },
+        };
+        var key = tap with
+        {
+            PhoneScreenInput = new PhoneScreenInputPayload
+            {
+                SessionId = "req-1", Seq = 2, StreamSerial = 2, Kind = PhoneScreenInputKinds.Key, KeyName = PhoneScreenKeyNames.Enter, Meta = 0,
+            },
+        };
+
+        foreach (var json in new[]
+                 {
+                     Serialize(tap),
+                     RemexJson.Serialize(tap, RemexJsonSerializerContext.Default.RemexMessage),
+                 })
+        {
+            using var document = JsonDocument.Parse(json);
+            var written = document.RootElement.GetProperty("phoneScreenInput").EnumerateObject().Select(p => p.Name)
+                .OrderBy(n => n, StringComparer.Ordinal);
+            Assert.Equal(new[] { "kind", "seq", "sessionId", "streamSerial", "x", "y" }, written);
+        }
+
+        // A zero meta is a used field, not an absent one, so it is still written.
+        using var keyDocument = JsonDocument.Parse(Serialize(key));
+        var keyFields = keyDocument.RootElement.GetProperty("phoneScreenInput").EnumerateObject().Select(p => p.Name)
+            .OrderBy(n => n, StringComparer.Ordinal);
+        Assert.Equal(new[] { "keyName", "kind", "meta", "seq", "sessionId", "streamSerial" }, keyFields);
     }
 
     [Fact]

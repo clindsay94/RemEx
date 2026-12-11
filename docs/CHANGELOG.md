@@ -16,6 +16,11 @@ features and fixes, plus first-visit tips for the screens people tend to miss. (
 
 It also reorganises where things live on both apps, so each page is grouped by what you are doing. (RemEx-172ba)
 
+### Added (RemEx-lycq5): phone window, control from the PC (in progress, not usable yet)
+- A new message, `phone_screen_input`, that will carry taps, swipes, scrolling, pinch, keys and typed text from the
+  phone window to the phone. Both sides check every field of it, and the phone refuses anything it does not expect.
+  Nothing sends it yet.
+
 ### Fixed (RemEx-lycq5.11): phone window, found in the first test on a real phone
 
 - The phone window stayed black after it had been closed and opened again, while the phone kept sharing.
