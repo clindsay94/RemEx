@@ -17,7 +17,8 @@ interface MirrorDevice {
 
 /**
  * What the consent step shows. [skipRemExStep] means the owner asked from this phone, so the UI
- * goes straight to Android's dialog; [pickOneApp] selects `createConfigForUserChoice()`.
+ * goes straight to Android's dialog; [pickOneApp] selects `createConfigForUserChoice()`; [control]
+ * means the PC asked for control and this phone can give it, so the share will let the PC act.
  */
 data class MirrorConsentPrompt(
     val requestId: String,
@@ -26,6 +27,7 @@ data class MirrorConsentPrompt(
     val batteryPercent: Int,
     val skipRemExStep: Boolean,
     val pickOneApp: Boolean,
+    val control: Boolean = false,
 )
 
 interface MirrorConsentPrompter {
@@ -54,6 +56,14 @@ interface MirrorCapture {
     fun tune(fps: Int, bitrateKbps: Int)
 
     fun stepDown(to: MirrorPreset)
+
+    /** What the next `phone_screen_meta` reports; a running share re-sends meta at once. */
+    fun capabilitiesChanged(capabilities: MirrorCapabilities)
+}
+
+/** Build switch, `screen_pc_may_control` and the control service as they stand, for a capture of [scope]. */
+fun interface MirrorControlStatus {
+    fun capabilities(scope: CapturedScope): MirrorCapabilities
 }
 
 fun interface MirrorScheduler {

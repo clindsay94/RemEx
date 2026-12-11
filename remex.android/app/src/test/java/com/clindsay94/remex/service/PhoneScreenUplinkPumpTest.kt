@@ -65,6 +65,31 @@ class PhoneScreenUplinkPumpTest {
     }
 
     @Test
+    fun inboundTextOver16KiB_isIgnored() {
+        connected()
+        val seen = mutableListOf<PhoneScreenInbound>()
+        uplink.onText = { seen += it }
+        fun frame(textLength: Int, unit: String = "a"): String {
+            val head = """{"type":"phone_screen_input","protocolVersion":2,"phoneScreenInput":{"sessionId":"s1","seq":1,"streamSerial":1,"kind":"text","text":""""
+            val tail = "\"}}"
+            return head + unit.repeat((textLength - head.length - tail.length) / unit.toByteArray().size) + tail
+        }
+
+        val atLimit = frame(PhoneScreenUplink.INBOUND_TEXT_MAX_BYTES)
+        assertEquals(PhoneScreenUplink.INBOUND_TEXT_MAX_BYTES, atLimit.toByteArray().size)
+        connector.listener!!.onText(connector.socket, atLimit)
+        assertEquals(1, seen.size)
+
+        connector.listener!!.onText(connector.socket, frame(PhoneScreenUplink.INBOUND_TEXT_MAX_BYTES) + " ")
+        // Measured in UTF-8 bytes, as it arrived, not in characters.
+        val wide = frame(PhoneScreenUplink.INBOUND_TEXT_MAX_BYTES + 3, "é")
+        assertTrue(wide.length <= PhoneScreenUplink.INBOUND_TEXT_MAX_BYTES)
+        connector.listener!!.onText(connector.socket, wide)
+        assertEquals(1, seen.size)
+        assertEquals(16 * 1024, PhoneScreenUplink.INBOUND_TEXT_MAX_BYTES)
+    }
+
+    @Test
     fun localClose_doesNotReportARemoteClose() {
         connected()
         var closes = 0

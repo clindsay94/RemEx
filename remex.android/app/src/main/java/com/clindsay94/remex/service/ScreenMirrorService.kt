@@ -2,6 +2,7 @@ package com.clindsay94.remex.service
 
 import android.annotation.SuppressLint
 import android.app.Notification
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
@@ -24,6 +25,9 @@ import com.clindsay94.remex.MainActivity
 import com.clindsay94.remex.R
 import com.clindsay94.remex.data.SettingsManager
 import com.clindsay94.remex.screenmirror.CapturedScope
+import com.clindsay94.remex.screenmirror.ControlRefusal
+import com.clindsay94.remex.screenmirror.ControlSession
+import com.clindsay94.remex.screenmirror.MirrorCapabilities
 import com.clindsay94.remex.screenmirror.MirrorFrameQueue
 import com.clindsay94.remex.screenmirror.MirrorLimits
 import com.clindsay94.remex.screenmirror.MirrorPreset
@@ -31,12 +35,14 @@ import com.clindsay94.remex.screenmirror.MirrorStreamConfig
 import com.clindsay94.remex.screenmirror.PhoneFrameEnvelopeWriter
 import com.clindsay94.remex.screenmirror.PhoneScreenInbound
 import com.clindsay94.remex.screenmirror.PhoneScreenWire
+import com.clindsay94.remex.screenmirror.coalesceScrolls
 import com.clindsay94.remex.screenmirror.mirrorStreamConfig
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -64,6 +70,12 @@ internal interface ScreenMirrorHost {
 
     /** Encoder failure or no usable encoder. */
     fun onCaptureFailed(sessionId: String)
+
+    /** What `phone_screen_meta` reports for [sessionId] right now. */
+    fun capabilities(sessionId: String): MirrorCapabilities
+
+    /** One PC input through the control gate; null when it was performed. */
+    suspend fun onControlInput(input: PhoneScreenInbound.Input, session: ControlSession): ControlRefusal?
 }
 
 /**
@@ -122,9 +134,31 @@ class ScreenMirrorService : Service() {
         fun overflowsInLast5s(): Int = live?.queue?.overflowsInLast5s() ?: 0
 
         fun currentPreset(): MirrorPreset? = live?.config?.preset
+
+        /** Sends meta again with the controller's current capabilities (the switch or the service changed). */
+        fun resendMeta() {
+            live?.let { s ->
+                s.encoderHandler?.post {
+                    val id = s.sessionId
+                    val c = s.config
+                    if (id != null && c != null && !s.tornDown.get()) s.sendMeta(id, c)
+                }
+            }
+        }
+
+        /** The screen a whole-screen share captures, which is where PC input lands. */
+        fun displaySize(): Pair<Int, Int>? = live?.displaySize()
+
+        // Inputs waiting for the consumer; one gesture runs at a time, so a burst queues here and is coalesced.
+        private const val INPUT_QUEUE = 64
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    // Main: the control service's input-method state is written there. Cancelled at teardown, so nothing is
+    // performed after the share stops, even mid-hold or mid-gesture.
+    private val inputScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val inputs = Channel<PhoneScreenInbound.Input>(INPUT_QUEUE)
     private val mainHandler by lazy { Handler(mainLooper) }
     private val tornDown = AtomicBoolean(false)
 
@@ -146,7 +180,8 @@ class ScreenMirrorService : Service() {
     @Volatile private var config: MirrorStreamConfig? = null
     private var sourceWidth = 0
     private var sourceHeight = 0
-    private var streamSerial = 0L
+    @Volatile private var streamSerial = 0L
+    private var notifiedControl = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -236,6 +271,7 @@ class ScreenMirrorService : Service() {
         encoderHandler = handler
         // Registered before createVirtualDisplay (required from Android 14).
         granted.registerCallback(ProjectionCallback(id), handler)
+        inputScope.launch { consumeInputs(id) }
 
         scope.launch {
             val settings = SettingsManager(applicationContext)
@@ -296,7 +332,22 @@ class ScreenMirrorService : Service() {
         when (inbound) {
             is PhoneScreenInbound.Keyframe -> if (inbound.sessionId == id) encoder?.requestKeyframe()
             is PhoneScreenInbound.Tune -> if (inbound.sessionId == id) encoder?.tune(inbound.fps, inbound.bitrateKbps)
+            // OkHttp's reader thread: queue only. A full queue drops the new input, as the PC's does.
+            is PhoneScreenInbound.Input -> inputs.trySend(inbound)
             else -> Unit
+        }
+    }
+
+    private suspend fun consumeInputs(id: String) {
+        for (first in inputs) {
+            val batch = mutableListOf(first)
+            while (true) batch += inputs.tryReceive().getOrNull() ?: break
+            for (input in coalesceScrolls(batch)) {
+                val session = ControlSession(id, CapturedScope.of(plan?.pickOneApp ?: false), streamSerial)
+                val h = host
+                val refusal = if (h == null) ControlRefusal.WRONG_SESSION else h.onControlInput(input, session)
+                if (refusal != null) Log.d(TAG, "PC input ${input.kind.wire} dropped: $refusal")
+            }
         }
     }
 
@@ -343,6 +394,7 @@ class ScreenMirrorService : Service() {
     }
 
     private fun sendMeta(id: String, c: MirrorStreamConfig) {
+        val capabilities = host?.capabilities(id) ?: MirrorCapabilities.NONE
         val meta =
             PhoneScreenWire.metaJson(
                 sessionId = id,
@@ -354,8 +406,18 @@ class ScreenMirrorService : Service() {
                 bitrateKbps = c.bitrateKbps,
                 encoderName = choice?.name.orEmpty(),
                 capturedScope = CapturedScope.of(plan?.pickOneApp ?: false),
+                capabilities = capabilities,
             )
         if (uplink?.sendMeta(meta) != true) Log.w(TAG, "Could not send phone_screen_meta (serial $streamSerial)")
+        showControlInNotification(capabilities.control)
+    }
+
+    // Encoder thread. Meta is re-sent on every capability change, so the title follows what the PC was last told.
+    private fun showControlInNotification(control: Boolean) {
+        if (control == notifiedControl || tornDown.get()) return
+        notifiedControl = control
+        getSystemService(NotificationManager::class.java)
+            ?.notify(NOTIFICATION_ID, buildNotification(plan?.pcName.orEmpty(), control))
     }
 
     private fun displaySize(): Pair<Int, Int> {
@@ -385,6 +447,8 @@ class ScreenMirrorService : Service() {
     private fun teardown() {
         if (!tornDown.compareAndSet(false, true)) return
         live = null
+        inputScope.cancel()
+        inputs.close()
         releaseWakeLock()
         uplink?.close()
         uplink = null
@@ -431,7 +495,10 @@ class ScreenMirrorService : Service() {
 
     private fun createNotificationChannel() = ScreenMirrorNotifications.ensureChannel(this)
 
-    private fun buildNotification(pcName: String): Notification {
+    private fun buildNotification(pcName: String, control: Boolean = false): Notification {
+        val title =
+            if (control) getString(R.string.screen_share_control_notification_title)
+            else getString(R.string.screen_share_active_notification_title, pcName)
         val open =
             PendingIntent.getActivity(
                 this,
@@ -448,7 +515,7 @@ class ScreenMirrorService : Service() {
             )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(getString(R.string.screen_share_active_notification_title, pcName))
+            .setContentTitle(title)
             .setOngoing(true)
             .setSilent(true)
             .setOnlyAlertOnce(true)

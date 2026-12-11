@@ -15,16 +15,21 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -33,9 +38,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.clindsay94.remex.BuildConfig
 import com.clindsay94.remex.R
 import com.clindsay94.remex.data.SettingsManager
+import com.clindsay94.remex.screenmirror.ControlOptIn
 import com.clindsay94.remex.screenmirror.MirrorPreset
+import com.clindsay94.remex.screenmirror.OptInStep
+import com.clindsay94.remex.service.RemexControlService
 import com.clindsay94.remex.ui.components.RemexFlexibleTopBar
 import com.clindsay94.remex.ui.components.RemexHapticEvent
 import com.clindsay94.remex.ui.components.RemexHaptics
@@ -43,9 +52,10 @@ import com.clindsay94.remex.ui.components.rememberRemexHaptics
 import com.clindsay94.remex.ui.components.rememberRemexTopBarScrollBehavior
 import com.clindsay94.remex.ui.navigation.Screen
 import com.clindsay94.remex.ui.navigation.TabReselectEffect
+import com.clindsay94.remex.ui.theme.rememberRemexButtonShapes
 import kotlinx.coroutines.launch
 
-/** Settings > Screen sharing (RemEx-lycq5): default picture quality, app picker, keep the screen on. */
+/** Settings > Screen sharing (RemEx-lycq5): default picture quality, app picker, keep the screen on, PC control. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun ScreenSharingSettingsTab() {
@@ -116,7 +126,89 @@ internal fun ScreenSharingSettingsTab() {
                     }
                 }
             }
+
+            if (BuildConfig.CONTROL_ENABLED) {
+                PcControlCard(settingsManager)
+            }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun PcControlCard(settingsManager: SettingsManager) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val haptics = rememberRemexHaptics()
+    val pcMayControl by settingsManager.pcMayControlFlow.collectAsStateWithLifecycle(initialValue = false)
+    val serviceOn by RemexControlService.connected.collectAsStateWithLifecycle()
+    var showDisclosure by rememberSaveable { mutableStateOf(false) }
+    val restricted = remember { isRestrictedSettingsLikely(context) }
+
+    fun applyOptIn(step: OptInStep) {
+        when (step) {
+            OptInStep.NOTHING -> Unit
+            OptInStep.SHOW_DISCLOSURE -> showDisclosure = true
+            OptInStep.SET_ON -> scope.launch { settingsManager.setPcMayControl(true) }
+            OptInStep.SET_ON_THEN_OPEN_SETTINGS ->
+                scope.launch {
+                    settingsManager.setPcMayControl(true)
+                    openAccessibilitySettings(context)
+                }
+            OptInStep.SET_OFF -> scope.launch { settingsManager.setPcMayControl(false) }
+        }
+    }
+
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SwitchRow(R.string.screen_control_title, R.string.screen_control_summary, pcMayControl) { enabled ->
+                haptics.perform(RemexHaptics.toggle(enabled))
+                applyOptIn(ControlOptIn.onSwitch(requestedOn = enabled, serviceEnabled = serviceOn))
+            }
+            if (pcMayControl && !serviceOn) {
+                HorizontalDivider()
+                Text(stringResource(R.string.screen_control_needs_service_title), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(R.string.screen_control_needs_service_summary),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FilledTonalButton(
+                    onClick = {
+                        haptics.perform(RemexHapticEvent.Press)
+                        applyOptIn(ControlOptIn.onSwitch(requestedOn = true, serviceEnabled = false))
+                    },
+                    shapes = rememberRemexButtonShapes(),
+                ) { Text(stringResource(R.string.screen_control_needs_service_action)) }
+                if (restricted) {
+                    Text(
+                        stringResource(R.string.screen_control_restricted_help),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    TextButton(
+                        onClick = {
+                            haptics.perform(RemexHapticEvent.Press)
+                            openAppPermissionSettings(context)
+                        },
+                        shapes = rememberRemexButtonShapes(),
+                    ) { Text(stringResource(R.string.screen_control_restricted_action)) }
+                }
+            }
+        }
+    }
+
+    if (showDisclosure) {
+        ControlDisclosureScreen(
+            onAgree = {
+                showDisclosure = false
+                applyOptIn(ControlOptIn.onDisclosure(accepted = true))
+            },
+            onDecline = {
+                showDisclosure = false
+                applyOptIn(ControlOptIn.onDisclosure(accepted = false))
+            },
+        )
     }
 }
 

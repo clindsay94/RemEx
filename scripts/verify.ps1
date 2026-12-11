@@ -1065,6 +1065,66 @@ if ($Scope -in @('android', 'all')) {
                 }
             }
         }
+
+        # --- The PC-control build switch, off ------------------------------------------------
+        # The test run above proves the default build. -Premex.control=false must ship no
+        # accessibility service at all, and only a build with that property set can show it, so
+        # ControlBuildSwitchTest runs a second time here against that build's merged manifest.
+        # After lint, so lint is not left rebuilding the release sources a second time.
+        Write-Stage "Checking the Android build with PC control switched off"
+        # The exit code alone would pass if -Premex.control=false stopped reaching the build: the test would
+        # check the default build instead. REMEX_EXPECT_CONTROL goes in by a second route, and the test
+        # prints a line saying it compared the two, which has to be in this run's results.
+        $previousExpect = $env:REMEX_EXPECT_CONTROL
+        $env:REMEX_EXPECT_CONTROL = 'false'
+        Push-Location $androidDir
+        try {
+            $offArgs = @('testReleaseUnitTest', '--tests', 'com.clindsay94.remex.screenmirror.ControlBuildSwitchTest',
+                '-Premex.control=false', '--console=plain')
+            $offOutput = & $gradlew @offArgs 2>&1
+            $offOk = ($LASTEXITCODE -eq 0)
+        }
+        finally {
+            Pop-Location
+            $env:REMEX_EXPECT_CONTROL = $previousExpect
+        }
+
+        $offSuite = Join-Path $resultsDir 'TEST-com.clindsay94.remex.screenmirror.ControlBuildSwitchTest.xml'
+        $offConfirmed = $offOk -and (Test-Path -LiteralPath $offSuite) -and
+            (Select-String -LiteralPath $offSuite -SimpleMatch 'remex-control-check: expected=false build=false' -Quiet)
+
+        if ($offConfirmed) {
+            Write-Say "  The build with PC control off has no accessibility service."
+        }
+        elseif ($offOk) {
+            $problems.Add('the control-off check passed without confirming it tested the control-off build')
+            Write-Problem "The control-off check passed, but its results do not show it tested a control-off build." `
+                "Check that -Premex.control=false and REMEX_EXPECT_CONTROL still reach ControlBuildSwitchTest (app/build.gradle.kts)."
+        }
+        else {
+            $problems.Add('the build with PC control off failed ControlBuildSwitchTest')
+            Write-Problem "The build with PC control switched off failed its check." `
+                "Run: cd remex.android; ./gradlew testReleaseUnitTest --tests com.clindsay94.remex.screenmirror.ControlBuildSwitchTest -Premex.control=false"
+            if (Test-Path -LiteralPath $offSuite) {
+                try {
+                    [xml]$offDoc = Get-Content -LiteralPath $offSuite -Raw
+                    foreach ($f in @(Get-JUnitFailedTests -Document $offDoc)) {
+                        $problems.Add("failed (control off): $f")
+                        Write-Say "    $f" 'Red'
+                    }
+                }
+                catch {
+                    $problems.Add('could not read the control-off results')
+                }
+            }
+            $offReason = @($offOutput | Select-String -Pattern '^\* What went wrong:' -Context 0, 6)
+            if ($offReason.Count -gt 0) {
+                foreach ($line in ($offReason[0].Context.PostContext)) {
+                    if ($line -match '^\* Try:') { break }
+                    if ($line.Trim()) { Write-Say "    $line" 'Red' }
+                }
+            }
+        }
     }
 }
 

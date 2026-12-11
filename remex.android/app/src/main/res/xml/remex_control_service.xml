@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PC control of the phone (phone-window phase 2). Gestures and typing only: no window content and no
+     event types, so the service can act on the screen but never read it. ControlServiceConfigTest pins this. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagInputMethodEditor"
+    android:canPerformGestures="true"
+    android:description="@string/remex_control_service_description"
+    android:isAccessibilityTool="false"
+    android:summary="@string/remex_control_service_summary" />

@@ -1,6 +1,7 @@
 package com.clindsay94.remex.screenmirror
 
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.min
 
 /** `global` key names; the service turns each into its `AccessibilityService.GLOBAL_ACTION_*`. */
@@ -62,6 +63,7 @@ private const val PINCH_DEFAULT_MS = 200
 private const val SCROLL_STEP = 0.12f
 private const val SCROLL_MAX = 0.8f
 private const val PINCH_SPAN = 0.6f
+private const val PINCH_MIN_SPAN = 0.1f
 
 /**
  * Turns a parsed input into what the accessibility service performs on a [displayW] x [displayH] screen.
@@ -108,6 +110,8 @@ fun mapControlInput(input: PhoneScreenInbound.Input, displayW: Int, displayH: In
             val distance = min(abs(dy) * SCROLL_STEP, SCROLL_MAX) * displayH
             // Wheel up (positive) reveals content above, which a finger does by dragging down.
             val toY = (if (dy > 0) y + distance else y - distance).coerceIn(0f, maxY)
+            // A stroke that barely moves is a press, which would tap whatever is under the pointer.
+            if (abs(toY - y) < 1f) return null
             ControlCommand.Gesture(listOf(ControlStroke(x, y, x, toY, 0, SCROLL_STROKE_MS)))
         }
         InputKind.PINCH -> {
@@ -115,14 +119,18 @@ fun mapControlInput(input: PhoneScreenInbound.Input, displayW: Int, displayH: In
             val cy = py(input.y) ?: return null
             val scale = input.scale ?: return null
             val ms = (input.durationMs ?: PINCH_DEFAULT_MS).coerceIn(50, 1000).toLong()
-            // The wider span shrinks near a side edge so both fingers stay on screen and symmetric.
-            val wide = min(PINCH_SPAN * min(displayW, displayH), 2 * min(cx, maxX - cx))
+            val shortSide = min(displayW, displayH)
+            // The wider span shrinks near a side edge so both fingers stay on screen and symmetric; at the edge
+            // itself it stops at a floor and the centre moves inward, or a pinch there would do nothing.
+            val floor = min(PINCH_MIN_SPAN * shortSide, maxX)
+            val wide = max(min(PINCH_SPAN * shortSide, 2 * min(cx, maxX - cx)), floor)
             if (wide <= 0f) return null
+            val centre = cx.coerceIn(wide / 2, maxX - wide / 2)
             val (startSpan, endSpan) = if (scale >= 1f) wide / scale to wide else wide to wide * scale
             ControlCommand.Gesture(
                 listOf(
-                    ControlStroke(cx - startSpan / 2, cy, cx - endSpan / 2, cy, 0, ms),
-                    ControlStroke(cx + startSpan / 2, cy, cx + endSpan / 2, cy, 0, ms),
+                    ControlStroke(centre - startSpan / 2, cy, centre - endSpan / 2, cy, 0, ms),
+                    ControlStroke(centre + startSpan / 2, cy, centre + endSpan / 2, cy, 0, ms),
                 ),
             )
         }

@@ -198,6 +198,11 @@ internal class PhoneScreenUplink(private val connector: UplinkConnector = OkHttp
             object : UplinkSocketListener {
                 override fun onText(socket: UplinkSocket, text: String) {
                     if (ready) {
+                        // The largest legitimate frame is a 4096-unit text input; anything bigger is not parsed.
+                        if (text.length > INBOUND_TEXT_MAX_BYTES || text.toByteArray(Charsets.UTF_8).size > INBOUND_TEXT_MAX_BYTES) {
+                            Log.w(TAG, "Dropping a ${text.length}-character /ws/phone-screen text frame over the limit")
+                            return
+                        }
                         this@PhoneScreenUplink.onText(parsePhoneScreen(text))
                         return
                     }
@@ -265,6 +270,7 @@ internal class PhoneScreenUplink(private val connector: UplinkConnector = OkHttp
     companion object {
         private const val TAG = "PhoneScreenUplink"
         const val SOCKET_QUEUE_LIMIT_BYTES = 256L * 1024
+        const val INBOUND_TEXT_MAX_BYTES = 16 * 1024
         private const val HANDSHAKE_TIMEOUT_MS = 20_000L
     }
 }

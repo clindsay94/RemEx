@@ -2,6 +2,8 @@ package com.clindsay94.remex.screenmirror
 
 import com.clindsay94.remex.screenmirror.FakeMirrorPorts.Companion.requestJson
 import com.clindsay94.remex.screenmirror.FakeMirrorPorts.Companion.sessionJson
+import kotlinx.coroutines.test.runTest
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -96,15 +98,147 @@ class ScreenMirrorControllerTest {
         assertTrue(ports.sender.responses().isEmpty())
     }
 
+    private fun acceptedCapabilities(): JSONObject =
+        ports.sender.responses().single { it.getBoolean("accepted") }.getJSONObject("capabilities")
+
     @Test
-    fun wantsControl_neverPicksOneApp() {
+    fun wantsControl_available_reportsControlTrue_noPicker() {
         ports.settings.pickOneApp = true
+        ports.controlStatus.available = true
 
         controller.onMessage(requestJson(wantsControl = true))
         controller.onConsentResult("r1", granted = true)
 
-        assertFalse(ports.prompter.shown.single().pickOneApp)
+        val prompt = ports.prompter.shown.single()
+        assertFalse(prompt.pickOneApp)
+        assertTrue(prompt.control)
         assertFalse(ports.capture.starts.single().pickOneApp)
+        assertTrue(acceptedCapabilities().getBoolean("control"))
+        assertTrue(acceptedCapabilities().getBoolean("typing"))
+        assertEquals(MirrorCapabilities(control = true, typing = true), ports.capture.capabilityChanges.last())
+    }
+
+    @Test
+    fun wantsControl_unavailable_keepsPicker_reportsFalse() {
+        // The PC now always asks for control, so control being off must not take "pick one app" away.
+        ports.settings.pickOneApp = true
+        ports.controlStatus.available = false
+
+        controller.onMessage(requestJson(wantsControl = true))
+        controller.onConsentResult("r1", granted = true)
+
+        val prompt = ports.prompter.shown.single()
+        assertTrue(prompt.pickOneApp)
+        assertFalse(prompt.control)
+        assertTrue(ports.capture.starts.single().pickOneApp)
+        assertFalse(acceptedCapabilities().getBoolean("control"))
+        assertFalse(acceptedCapabilities().getBoolean("typing"))
+    }
+
+    @Test
+    fun controlAvailable_butNotAskedFor_reportsFalse_keepsPicker() {
+        ports.settings.pickOneApp = true
+        ports.controlStatus.available = true
+
+        controller.onMessage(requestJson(wantsControl = false))
+        controller.onConsentResult("r1", granted = true)
+
+        assertTrue(ports.prompter.shown.single().pickOneApp)
+        assertFalse(ports.prompter.shown.single().control)
+        assertFalse(acceptedCapabilities().getBoolean("control"))
+    }
+
+    @Test
+    fun controlNotAskedFor_inputArrives_nothingIsPerformed() =
+        runTest {
+            ports.controlStatus.available = true
+            ports.controlStatus.serviceConnected = true
+            controller.onMessage(requestJson(wantsControl = false))
+            controller.onConsentResult("r1", granted = true)
+            controller.onCaptureStarted(config)
+
+            val device = FakeControlPorts().apply { reportedFor = { controller.capabilities() } }
+            val gate = ControlGate(buildEnabled = true, device) { 0L }
+            val tap = PhoneScreenInbound.Input("r1", 1, 1, InputKind.TAP, 0.5f, 0.5f, null, null, null, null, null, null, 0, null)
+
+            assertEquals(ControlRefusal.NOT_OFFERED, gate.onInput(tap, ControlSession("r1", CapturedScope.SCREEN, 1)))
+            assertTrue(device.performed.isEmpty())
+        }
+
+    @Test
+    fun refusal_reportsAllCapabilitiesFalse() {
+        ports.controlStatus.available = true
+        ports.device.locked = true
+        controller.onMessage(requestJson(requestId = "r1", wantsControl = true))
+        ports.device.locked = false
+        controller.onMessage(requestJson(requestId = "r2", wantsControl = true))
+        controller.onConsentResult("r2", granted = false)
+
+        val responses = ports.sender.responses()
+        assertEquals(2, responses.size)
+        for (response in responses) {
+            assertFalse(response.getBoolean("accepted"))
+            val caps = response.getJSONObject("capabilities")
+            for (key in listOf("control", "typing", "apps", "copy")) assertFalse(key, caps.getBoolean(key))
+        }
+        assertTrue(ports.capture.capabilityChanges.isEmpty())
+    }
+
+    @Test
+    fun serviceDisconnect_resendsMetaWithControlFalse() {
+        ports.controlStatus.available = true
+        controller.onMessage(requestJson(wantsControl = true))
+        controller.onConsentResult("r1", granted = true)
+        controller.onCaptureStarted(config)
+        assertEquals(MirrorCapabilities(control = true, typing = true), ports.capture.capabilityChanges.last())
+        val before = ports.capture.capabilityChanges.size
+
+        ports.controlStatus.serviceConnected = false
+        controller.onControlStatusChanged()
+
+        assertEquals(before + 1, ports.capture.capabilityChanges.size)
+        assertEquals(MirrorCapabilities.NONE, ports.capture.capabilityChanges.last())
+        // Nothing changed, nothing re-sent.
+        controller.onControlStatusChanged()
+        assertEquals(before + 1, ports.capture.capabilityChanges.size)
+    }
+
+    @Test
+    fun switchTurnedOnMidSession_resendsMetaWithControlTrue() {
+        ports.controlStatus.available = false
+        controller.onMessage(requestJson(wantsControl = true))
+        controller.onConsentResult("r1", granted = true)
+        controller.onCaptureStarted(config)
+        assertFalse(acceptedCapabilities().getBoolean("control"))
+
+        ports.controlStatus.available = true
+        controller.onControlStatusChanged()
+
+        assertEquals(MirrorCapabilities(control = true, typing = true), ports.capture.capabilityChanges.last())
+        assertEquals(MirrorCapabilities(control = true, typing = true), controller.capabilities())
+
+        // After the share ends a change is nobody's business.
+        controller.stop(MirrorStopReason.USER)
+        val after = ports.capture.capabilityChanges.size
+        ports.controlStatus.available = false
+        controller.onControlStatusChanged()
+        assertEquals(after, ports.capture.capabilityChanges.size)
+        assertEquals(MirrorCapabilities.NONE, controller.capabilities())
+    }
+
+    @Test
+    fun oneAppShare_neverReportsControl() {
+        ports.settings.pickOneApp = true
+        ports.controlStatus.available = false
+        controller.onMessage(requestJson(wantsControl = true))
+        controller.onConsentResult("r1", granted = true)
+        controller.onCaptureStarted(config)
+
+        // The picker was offered, so the capture may be one app: turning control on later changes nothing.
+        ports.controlStatus.available = true
+        controller.onControlStatusChanged()
+        assertEquals(MirrorCapabilities.NONE, controller.capabilities())
+        assertTrue(ports.capture.capabilityChanges.none { it.control })
     }
 
     @Test

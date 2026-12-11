@@ -11,14 +11,22 @@ import android.os.SystemClock
 import android.util.Log
 import android.widget.Toast
 import androidx.annotation.StringRes
+import com.clindsay94.remex.BuildConfig
 import com.clindsay94.remex.R
 import com.clindsay94.remex.RemexClientManager
 import com.clindsay94.remex.RemexCoreClient
 import com.clindsay94.remex.data.SettingsManager
+import com.clindsay94.remex.screenmirror.ControlCommand
+import com.clindsay94.remex.screenmirror.ControlGate
+import com.clindsay94.remex.screenmirror.ControlPorts
+import com.clindsay94.remex.screenmirror.ControlRefusal
+import com.clindsay94.remex.screenmirror.ControlSession
+import com.clindsay94.remex.screenmirror.MirrorCapabilities
 import com.clindsay94.remex.screenmirror.MirrorCapture
 import com.clindsay94.remex.screenmirror.MirrorConsentPrompt
 import com.clindsay94.remex.screenmirror.MirrorConsentPrompter
 import com.clindsay94.remex.screenmirror.MirrorControlSender
+import com.clindsay94.remex.screenmirror.MirrorControlStatus
 import com.clindsay94.remex.screenmirror.MirrorDevice
 import com.clindsay94.remex.screenmirror.MirrorLimits
 import com.clindsay94.remex.screenmirror.MirrorPreset
@@ -27,7 +35,9 @@ import com.clindsay94.remex.screenmirror.MirrorSettings
 import com.clindsay94.remex.screenmirror.MirrorState
 import com.clindsay94.remex.screenmirror.MirrorStopReason
 import com.clindsay94.remex.screenmirror.MirrorStreamConfig
+import com.clindsay94.remex.screenmirror.PhoneScreenInbound
 import com.clindsay94.remex.screenmirror.ScreenMirrorController
+import com.clindsay94.remex.screenmirror.mirrorCapabilities
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -38,8 +48,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The prompt the consent host shows; [surfaced] is false while it waits behind its notification. */
 internal data class PendingConsent(val prompt: MirrorConsentPrompt, val surfaced: Boolean)
@@ -61,6 +73,10 @@ internal object ScreenMirror {
     @Volatile private var clientId: String? = null
     @Volatile private var pickOneApp = false
     @Volatile private var lastPrompt: MirrorConsentPrompt? = null
+    @Volatile private var settingsManager: SettingsManager? = null
+
+    // For what the share reports only; inputs read the switch fresh through controlPorts.
+    @Volatile private var pcMayControlSnapshot = false
 
     private data class Grant(val requestId: String, val resultCode: Int, val data: Intent)
 
@@ -138,7 +154,49 @@ internal object ScreenMirror {
             override fun tune(fps: Int, bitrateKbps: Int) = ScreenMirrorService.tune(fps, bitrateKbps)
 
             override fun stepDown(to: MirrorPreset) = ScreenMirrorService.stepDown(to)
+
+            // The service asks the controller for the report each time it sends meta; this only says "send it now".
+            override fun capabilitiesChanged(capabilities: MirrorCapabilities) = ScreenMirrorService.resendMeta()
         }
+
+    private val controlStatus =
+        MirrorControlStatus { scope ->
+            mirrorCapabilities(BuildConfig.CONTROL_ENABLED, pcMayControlSnapshot, RemexControlService.connected.value, scope)
+        }
+
+    private val controlPorts: ControlPorts =
+        object : ControlPorts {
+            override suspend fun pcMayControl(): Boolean {
+                return settingsManager?.pcMayControlNow() ?: false
+            }
+
+            override fun reported(sessionId: String): MirrorCapabilities {
+                return host.capabilities(sessionId)
+            }
+
+            override fun isLocked(): Boolean {
+                return device.isLocked()
+            }
+
+            override fun serviceConnected(): Boolean {
+                return RemexControlService.connected.value
+            }
+
+            // The consumer runs on Main, where the service's input-method state is written.
+            override fun typingReady(): Boolean {
+                return RemexControlService.typingReady()
+            }
+
+            override fun displaySize(): Pair<Int, Int> {
+                return ScreenMirrorService.displaySize() ?: (0 to 0)
+            }
+
+            override suspend fun perform(command: ControlCommand): Boolean {
+                return withContext(Dispatchers.Main) { RemexControlService.perform(command) }
+            }
+        }
+
+    private val controlGate = ControlGate(BuildConfig.CONTROL_ENABLED, controlPorts, SystemClock::elapsedRealtime)
 
     private val scheduler: MirrorScheduler =
         MirrorScheduler { ms, block ->
@@ -163,6 +221,7 @@ internal object ScreenMirror {
             capture = capture,
             scheduler = scheduler,
             settings = settings,
+            controlStatus = controlStatus,
             clock = SystemClock::elapsedRealtime,
         )
 
@@ -182,6 +241,12 @@ internal object ScreenMirror {
             override fun onUserStop(sessionId: String) = onSession(sessionId) { controller.stop(MirrorStopReason.USER) }
 
             override fun onCaptureFailed(sessionId: String) = onSession(sessionId) { controller.stop(MirrorStopReason.ERROR) }
+
+            override fun capabilities(sessionId: String): MirrorCapabilities =
+                if (currentSessionId() == sessionId) controller.capabilities() else MirrorCapabilities.NONE
+
+            override suspend fun onControlInput(input: PhoneScreenInbound.Input, session: ControlSession): ControlRefusal? =
+                controlGate.onInput(input, session.takeIf { currentSessionId() == it.sessionId })
         }
 
     /** Once per process, from [RemexClientManager.initialize]; [messages] has no replay, so it subscribes at once. */
@@ -193,8 +258,17 @@ internal object ScreenMirror {
         ScreenMirrorService.host = host
         scope.launch(start = CoroutineStart.UNDISPATCHED) { messages.collect { controller.onMessage(it) } }
         val settingsManager = SettingsManager(app)
+        this.settingsManager = settingsManager
         scope.launch { clientId = settingsManager.getOrCreateClientId() }
         scope.launch { settingsManager.screenPickOneAppFlow.collect { pickOneApp = it } }
+        // Either changing re-sends meta, including Android unbinding the service under a switch that stays on.
+        scope.launch {
+            combine(settingsManager.pcMayControlFlow, RemexControlService.connected) { on, _ -> on }
+                .collect { on ->
+                    pcMayControlSnapshot = on
+                    controller.onControlStatusChanged()
+                }
+        }
         ScreenMirrorSignals(app, controller, capture, scope).start(isConnected)
     }
 
@@ -251,15 +325,16 @@ internal object ScreenMirror {
 
     private fun onSession(sessionId: String, block: () -> Unit) {
         scope.launch {
-            val current =
-                when (val s = controller.state.value) {
-                    is MirrorState.Starting -> s.sessionId
-                    is MirrorState.Live -> s.sessionId
-                    else -> null
-                }
-            if (current == sessionId) block()
+            if (currentSessionId() == sessionId) block()
         }
     }
+
+    private fun currentSessionId(): String? =
+        when (val s = controller.state.value) {
+            is MirrorState.Starting -> s.sessionId
+            is MirrorState.Live -> s.sessionId
+            else -> null
+        }
 
     private fun battery() =
         appContext?.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.let { ScreenMirrorSignals.batteryFrom(it) }

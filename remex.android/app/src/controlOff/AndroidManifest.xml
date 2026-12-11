@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added on top of the main manifest only for -Premex.control=false (app/build.gradle.kts), so that build
+     ships no accessibility service. A static manifest file outranks main, which is what lets remove win. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application>
+        <service
+            android:name="com.clindsay94.remex.service.RemexControlService"
+            tools:node="remove" />
+    </application>
+</manifest>

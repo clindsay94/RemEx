@@ -263,7 +263,12 @@ private fun readInput(body: JSONObject?): PhoneScreenInbound.Input? {
     val durationMs =
         if ("durationMs" in present) readWholeLong(body.opt("durationMs"))?.toIntOrNull() ?: return null else null
     val dy =
-        if ("dy" in present) readFinite(body.opt("dy"))?.takeIf { it != 0.0 && it in -10.0..10.0 } ?: return null else null
+        if ("dy" in present) {
+            // A dy that rounds to 0f would map to a stationary stroke, which Android treats as a tap.
+            readFinite(body.opt("dy"))?.takeIf { it.toFloat() != 0f && it in -10.0..10.0 } ?: return null
+        } else {
+            null
+        }
     val scale =
         if ("scale" in present) {
             readFinite(body.opt("scale"))?.takeIf { it in 0.25..4.0 && abs(it - 1.0) >= 0.01 } ?: return null
@@ -315,8 +320,10 @@ private fun readUnit(value: Any?): Float? = readFinite(value)?.takeIf { it in 0.
 
 /** 1..4096 UTF-16 units; CRLF becomes LF, and lone surrogates or C0 controls other than LF and Tab refuse it. */
 internal fun normaliseInputText(raw: String?): String? {
-    if (raw.isNullOrEmpty() || raw.length > PhoneScreenWire.TEXT_MAX) return null
+    if (raw == null) return null
+    // Measured after normalising, as the PC does (PhoneScreenInputValidation.TryNormalizeText).
     val text = raw.replace("\r\n", "\n")
+    if (text.isEmpty() || text.length > PhoneScreenWire.TEXT_MAX) return null
     for (i in text.indices) {
         val c = text[i]
         val ok =

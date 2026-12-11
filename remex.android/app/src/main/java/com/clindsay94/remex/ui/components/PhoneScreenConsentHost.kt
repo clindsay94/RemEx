@@ -79,6 +79,7 @@ fun PhoneScreenConsentHost() {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.screen_share_consent_body))
+                if (prompt.control) Text(stringResource(R.string.screen_share_consent_control))
                 if (prompt.lowBattery) {
                     Text(
                         stringResource(R.string.screen_share_consent_low_battery, prompt.batteryPercent),

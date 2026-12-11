@@ -986,6 +986,21 @@ class SettingsManager(val context: Context) {
                 context.dataStore.edit { prefs -> prefs[screenKeepOnKey] = enabled }
         }
 
+        // "Let your PC control this phone" (phone-window phase 2). Off by default.
+        private val screenPcMayControlKey = booleanPreferencesKey("screen_pc_may_control")
+
+        val pcMayControlFlow: Flow<Boolean> =
+                context.dataStore.data.map { prefs -> prefs[screenPcMayControlKey] ?: false }
+
+        /** Read fresh for every PC input: the phone is the trust boundary, so never a collected snapshot. */
+        suspend fun pcMayControlNow(): Boolean {
+                return context.dataStore.data.first()[screenPcMayControlKey] ?: false
+        }
+
+        suspend fun setPcMayControl(enabled: Boolean) {
+                context.dataStore.edit { prefs -> prefs[screenPcMayControlKey] = enabled }
+        }
+
         // Home's Disconnect, kept across process death (RemEx-172ba). Not exported: it is this phone's
         // connection state, not a preference to carry to another phone.
         private val userDisconnectedKey = booleanPreferencesKey("user_disconnected")

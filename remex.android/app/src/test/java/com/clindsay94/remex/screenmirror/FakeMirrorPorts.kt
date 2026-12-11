@@ -93,6 +93,11 @@ class FakeCapture : MirrorCapture {
     var keyframes = 0
     val tunes = mutableListOf<Pair<Int, Int>>()
     val stepDowns = mutableListOf<MirrorPreset>()
+    val capabilityChanges = mutableListOf<MirrorCapabilities>()
+
+    override fun capabilitiesChanged(capabilities: MirrorCapabilities) {
+        capabilityChanges += capabilities
+    }
 
     override fun start(sessionId: String, token: String, pickOneApp: Boolean, limits: MirrorLimits) {
         starts += Start(sessionId, token, pickOneApp, limits)
@@ -121,6 +126,15 @@ class FakeSettings : MirrorSettings {
     override fun pickOneApp() = pickOneApp
 }
 
+/** Build switch on; [available] stands for `screen_pc_may_control`. */
+class FakeControlStatus : MirrorControlStatus {
+    var available = false
+    var serviceConnected = true
+
+    override fun capabilities(scope: CapturedScope): MirrorCapabilities =
+        mirrorCapabilities(buildEnabled = true, pcMayControl = available, serviceConnected = serviceConnected, scope = scope)
+}
+
 class FakeMirrorPorts {
     val clock = FakeClock()
     val scheduler = FakeScheduler(clock)
@@ -129,6 +143,7 @@ class FakeMirrorPorts {
     val prompter = FakePrompter()
     val capture = FakeCapture()
     val settings = FakeSettings()
+    val controlStatus = FakeControlStatus()
     private var offerCounter = 0
 
     fun controller(): ScreenMirrorController =
@@ -139,6 +154,7 @@ class FakeMirrorPorts {
             capture = capture,
             scheduler = scheduler,
             settings = settings,
+            controlStatus = controlStatus,
             clock = { clock.now },
             newOfferId = { "offer-${++offerCounter}" },
         )

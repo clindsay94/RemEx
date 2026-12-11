@@ -112,6 +112,44 @@ class PhoneScreenInputWireTest {
     }
 
     @Test
+    fun textUnderCapOnceCrlfIsNormalised_isParsed() {
+        // 4098 units on the wire, 2732 once CRLF becomes LF; the PC measures after normalising too.
+        val raw = "a\r\n".repeat(1366)
+        val parsed = parsePhoneScreen(inputJson("kind" to "text", "text" to raw))
+        assertEquals("a\n".repeat(1366), (parsed as PhoneScreenInbound.Input).text)
+        assertIgnored(inputJson("kind" to "text", "text" to "a".repeat(4096) + "\r\n"))
+    }
+
+    @Test
+    fun scrollDyThatRoundsToZero_isIgnored() {
+        assertIgnored(inputJson("kind" to "scroll", "x" to 0.5, "y" to 0.5, "dy" to 1e-300))
+        assertIgnored(inputJson("kind" to "scroll", "x" to 0.5, "y" to 0.5, "dy" to -1e-50))
+        assertParsed(inputJson("kind" to "scroll", "x" to 0.5, "y" to 0.5, "dy" to 0.01))
+    }
+
+    @Test
+    fun explicitNullInRequiredField_isIgnored() {
+        assertIgnored(inputJson("kind" to "tap", "x" to 0.5, "y" to JSONObject.NULL))
+        assertIgnored(inputJson("kind" to "scroll", "x" to 0.5, "y" to 0.5, "dy" to JSONObject.NULL))
+        assertIgnored(inputJson("kind" to "key", "keyName" to "Enter", "meta" to JSONObject.NULL))
+        assertIgnored(inputJson("kind" to "text", "text" to JSONObject.NULL))
+        val nullKind = JSONObject(inputJson("kind" to "tap", "x" to 0.5, "y" to 0.5))
+        nullKind.getJSONObject("phoneScreenInput").put("kind", JSONObject.NULL)
+        assertIgnored(nullKind.toString())
+    }
+
+    @Test
+    fun durationAboveIntRange_isIgnored() {
+        assertParsed(inputJson("kind" to "longPress", "x" to 0.5, "y" to 0.5, "durationMs" to Int.MAX_VALUE))
+        val over = Int.MAX_VALUE.toLong() + 1
+        assertIgnored(inputJson("kind" to "longPress", "x" to 0.5, "y" to 0.5, "durationMs" to over))
+        assertIgnored(
+            inputJson("kind" to "swipe", "x" to 0.5, "y" to 0.5, "x2" to 0.5, "y2" to 0.9, "durationMs" to Long.MAX_VALUE),
+        )
+        assertIgnored(inputJson("kind" to "pinch", "x" to 0.5, "y" to 0.5, "scale" to 2, "durationMs" to Int.MIN_VALUE - 1L))
+    }
+
+    @Test
     fun unknownKindOrKeyName_isIgnored() {
         assertIgnored(inputJson("kind" to "drag", "x" to 0.5, "y" to 0.5))
         assertIgnored(inputJson("kind" to "Tap", "x" to 0.5, "y" to 0.5))

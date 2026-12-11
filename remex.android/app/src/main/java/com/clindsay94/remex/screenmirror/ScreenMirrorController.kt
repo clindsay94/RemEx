@@ -53,6 +53,7 @@ class ScreenMirrorController(
     private val capture: MirrorCapture,
     private val scheduler: MirrorScheduler,
     private val settings: MirrorSettings,
+    private val controlStatus: MirrorControlStatus,
     private val clock: () -> Long,
     private val newOfferId: () -> String = { UUID.randomUUID().toString() },
 ) {
@@ -62,6 +63,8 @@ class ScreenMirrorController(
 
     private var sessionId: String? = null
     private var pickOneApp = false
+    private var wantsControl = false
+    private var reported = MirrorCapabilities.NONE
     private var consentExpiry: MirrorScheduler.Cancel? = null
     private var thermalStatus = MirrorThermal.NONE
 
@@ -128,7 +131,10 @@ class ScreenMirrorController(
 
             val request = current.request
             _state.value = MirrorState.Starting(requestId)
-            sender.send(PhoneScreenWire.responseJson(requestId, accepted = true, reason = null))
+            // Before capture starts, so the first meta carries the same report as the response.
+            reported = sessionCapabilities()
+            capture.capabilitiesChanged(reported)
+            sender.send(PhoneScreenWire.responseJson(requestId, accepted = true, reason = null, capabilities = reported))
             capture.start(
                 sessionId = requestId,
                 token = request.streamToken,
@@ -150,6 +156,31 @@ class ScreenMirrorController(
             }
         }
     }
+
+    /**
+     * The switch or the control service changed. A running share re-reports, in either direction, so the PC
+     * never sends input the phone will drop and never misses control coming back.
+     */
+    fun onControlStatusChanged() {
+        synchronized(lock) {
+            val current = _state.value
+            if (current !is MirrorState.Starting && current !is MirrorState.Live) return
+            val next = sessionCapabilities()
+            if (next == reported) return
+            reported = next
+            capture.capabilitiesChanged(next)
+        }
+    }
+
+    /** What the running share last reported; nothing when no share is starting or live. */
+    fun capabilities(): MirrorCapabilities =
+        synchronized(lock) {
+            val current = _state.value
+            if (current is MirrorState.Starting || current is MirrorState.Live) reported else MirrorCapabilities.NONE
+        }
+
+    private fun sessionCapabilities(): MirrorCapabilities =
+        if (wantsControl) controlStatus.capabilities(CapturedScope.of(pickOneApp)) else MirrorCapabilities.NONE
 
     /** No resume afterwards: sharing again takes a new request (spec §4). */
     fun onLockedOrScreenOff() = stop(MirrorStopReason.LOCKED)
@@ -219,7 +250,11 @@ class ScreenMirrorController(
             val lowBattery = percent < LOW_BATTERY_PERCENT && !device.isCharging()
             val fromOwnOffer = consumeOwnOffer(request.inReplyTo)
             sessionId = request.requestId
-            pickOneApp = settings.pickOneApp() && !request.wantsControl
+            wantsControl = request.wantsControl
+            reported = MirrorCapabilities.NONE
+            // Only a share the PC may actually control skips the picker: one app cannot be controlled.
+            val control = wantsControl && controlStatus.capabilities(CapturedScope.SCREEN).control
+            pickOneApp = settings.pickOneApp() && !control
             _state.value = MirrorState.AwaitingConsent(request, lowBattery)
             val requestId = request.requestId
             consentExpiry = scheduler.after(CONSENT_BUDGET_MS) { onConsentExpired(requestId) }
@@ -232,6 +267,7 @@ class ScreenMirrorController(
                     // Low battery keeps the RemEx step: its Continue is the only override (contract).
                     skipRemExStep = fromOwnOffer && !lowBattery,
                     pickOneApp = pickOneApp,
+                    control = control,
                 ),
             )
         }

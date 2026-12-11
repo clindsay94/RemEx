@@ -67,6 +67,15 @@ class ControlMapperTest {
     }
 
     @Test
+    fun scrollUnderOnePixel_isUnmappable() {
+        // A stroke that barely moves is a press, so it would tap whatever is under the pointer.
+        assertNull(mapControlInput(input(InputKind.SCROLL, x = 0.5f, y = 0.5f, dy = 1e-6f), w, h))
+        assertNull(mapControlInput(input(InputKind.SCROLL, x = 0.5f, y = 1f, dy = 1f), w, h))
+        assertNull(mapControlInput(input(InputKind.SCROLL, x = 0.5f, y = 0f, dy = -1f), w, h))
+        assertEquals(1, strokesOf(mapControlInput(input(InputKind.SCROLL, x = 0.5f, y = 0.5f, dy = 0.01f), w, h)).size)
+    }
+
+    @Test
     fun pinch_isTwoSymmetricStrokes() {
         for (scale in listOf(2f, 0.5f, 4f, 0.25f, 1.25f)) {
             val strokes = strokesOf(mapControlInput(input(InputKind.PINCH, x = 0.5f, y = 0.5f, scale = scale), w, h))
@@ -92,8 +101,26 @@ class ControlMapperTest {
         val edge = strokesOf(mapControlInput(input(InputKind.PINCH, x = 0.05f, y = 0.5f, scale = 2f), w, h))
         assertEquals(50f - edge[0].toX, edge[1].toX - 50f, 0.01f)
         assertTrue(edge[0].toX >= 0f)
+    }
 
-        assertNull(mapControlInput(input(InputKind.PINCH, x = 0f, y = 0.5f, scale = 2f), w, h))
+    @Test
+    fun pinchCentredOnSideEdge_stillPinchesOnScreen() {
+        for (x in listOf(0f, 1f)) {
+            for (scale in listOf(2f, 0.5f, 4f, 0.25f)) {
+                val strokes = strokesOf(mapControlInput(input(InputKind.PINCH, x = x, y = 0.5f, scale = scale), w, h))
+                assertEquals(2, strokes.size)
+                val (a, b) = strokes
+                for (s in strokes) {
+                    for (px in listOf(s.fromX, s.toX)) assertTrue("x=$x scale=$scale px=$px", px in 0f..(w - 1).toFloat())
+                }
+                assertTrue(b.fromX > a.fromX)
+                assertTrue(b.toX > a.toX)
+                assertEquals(scale, (b.toX - a.toX) / (b.fromX - a.fromX), 0.001f)
+                assertEquals((a.fromX + b.fromX) / 2, (a.toX + b.toX) / 2, 0.01f)
+            }
+        }
+        // A one-pixel-wide display leaves no room for two fingers.
+        assertNull(mapControlInput(input(InputKind.PINCH, x = 0f, y = 0.5f, scale = 2f), 1, h))
     }
 
     @Test
