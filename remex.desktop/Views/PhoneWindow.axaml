@@ -37,8 +37,8 @@
     </Window.Resources>
 
     <Grid RowDefinitions="Auto,*">
-        <!-- Everything above the video: the drawn caption row and phase 1's toolbar (pin, quality, Stop).
-             Its height is the chrome PhoneWindowSizing keeps out of the aspect lock. -->
+        <!-- Everything above the video: the drawn caption row, phase 1's toolbar (pin, quality, Stop) and the
+             control row. Its height is the chrome PhoneWindowSizing keeps out of the aspect lock. -->
         <StackPanel x:Name="ChromeHost" Grid.Row="0" Background="{DynamicResource CardBackgroundBrush}">
             <!-- The role is what makes this row drag the window: ChromeHost's background covers the drawn
                  decorations' own title bar, and Avalonia walks up from the element under the pointer to find
@@ -73,11 +73,52 @@
                             Command="{Binding StopCommand}"/>
                 </Grid>
             </Border>
+            <!-- Phase 2: control of the phone. The nav buttons never take focus, so typing stays on the picture. -->
+            <Border x:Name="ControlRow" IsVisible="{Binding ShowControlRow}"
+                    BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1" Padding="8,4">
+                <StackPanel Spacing="4">
+                    <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto">
+                        <Button x:Name="BackButton" Grid.Column="0" Classes="tertiary icon-button compact" Focusable="False"
+                                IsVisible="{Binding ShowControlButtons}" Command="{Binding BackCommand}"
+                                ToolTip.Tip="{local:Localize PhoneWindow_Back}"
+                                AutomationProperties.Name="{local:Localize PhoneWindow_Back}">
+                            <mi:MaterialIcon Kind="ArrowLeft" Width="16" Height="16" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </Button>
+                        <Button x:Name="HomeButton" Grid.Column="1" Classes="tertiary icon-button compact" Focusable="False"
+                                IsVisible="{Binding ShowControlButtons}" Command="{Binding HomeCommand}"
+                                ToolTip.Tip="{local:Localize PhoneWindow_Home}"
+                                AutomationProperties.Name="{local:Localize PhoneWindow_Home}">
+                            <mi:MaterialIcon Kind="CircleOutline" Width="16" Height="16" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </Button>
+                        <Button x:Name="RecentsButton" Grid.Column="2" Classes="tertiary icon-button compact" Focusable="False"
+                                IsVisible="{Binding ShowControlButtons}" Command="{Binding RecentsCommand}"
+                                ToolTip.Tip="{local:Localize PhoneWindow_Recents}"
+                                AutomationProperties.Name="{local:Localize PhoneWindow_Recents}">
+                            <mi:MaterialIcon Kind="SquareOutline" Width="16" Height="16" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </Button>
+                        <Button x:Name="NotificationsButton" Grid.Column="3" Classes="tertiary icon-button compact" Focusable="False"
+                                IsVisible="{Binding ShowControlButtons}" Command="{Binding NotificationsCommand}"
+                                ToolTip.Tip="{local:Localize PhoneWindow_Notifications}"
+                                AutomationProperties.Name="{local:Localize PhoneWindow_Notifications}">
+                            <mi:MaterialIcon Kind="BellOutline" Width="16" Height="16" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </Button>
+                        <ToggleButton x:Name="ControlToggle" Grid.Column="5" Classes="tertiary icon-button compact"
+                                      IsVisible="{Binding ShowControlToggle}" IsChecked="{Binding IsControlOn}"
+                                      ToolTip.Tip="{local:Localize PhoneWindow_ControlToggle}"
+                                      AutomationProperties.Name="{local:Localize PhoneWindow_ControlToggle}">
+                            <mi:MaterialIcon Kind="CursorDefaultClickOutline" Width="16" Height="16" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </ToggleButton>
+                    </Grid>
+                    <TextBlock x:Name="ControlLine" Text="{Binding ControlLineText}" IsVisible="{Binding ShowControlLine}"
+                               Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
         </StackPanel>
 
         <!-- The body is also the letterbox: the surface draws the frame uniform on top of it. -->
         <Grid x:Name="Body" Grid.Row="1" Background="{DynamicResource GlassBaseDarkBrush}">
-            <controls:VideoSurface x:Name="Video" Mailbox="{Binding Frames}" IsVisible="{Binding ShowVideo}"
+            <controls:VideoSurface x:Name="Video" Mailbox="{Binding Frames}" IsVisible="{Binding ShowVideo}" Focusable="True"
                                    AutomationProperties.Name="{local:Localize PhoneWindow_LiveName}"/>
 
             <StackPanel x:Name="MessagePanel" IsVisible="{Binding ShowMessage}" Spacing="16" Margin="24"

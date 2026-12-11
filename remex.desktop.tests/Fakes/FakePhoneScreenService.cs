@@ -73,6 +73,15 @@ internal sealed class FakePhoneScreenService : IPhoneScreenService
             phase, id, id, "session-1", endReason, width, height, 0, "screen", DecoderAvailable));
     }
 
+    /// <summary>The phone's latest capability report for the running session.</summary>
+    public void SetControl(bool control, bool typing = true, string? blockedReason = null) =>
+        Publish(State with
+        {
+            ControlAvailable = control,
+            TypingAvailable = control && typing,
+            ControlBlockedReason = control ? null : blockedReason,
+        });
+
     public void Publish(PhoneScreenSessionState state)
     {
         State = state;
@@ -86,6 +95,10 @@ internal sealed class FakePhoneScreenService : IPhoneScreenService
         pixels[0] = marker;
         FrameReady?.Invoke(this, new PhoneScreenFrame(2, 2, 8, pixels, sequence));
     }
+
+    /// <summary>Raises a blank frame of the given size.</summary>
+    public void RaiseFrame(int width, int height, long sequence = 1) =>
+        FrameReady?.Invoke(this, new PhoneScreenFrame(width, height, width * 4, new byte[width * height * 4], sequence));
 
     public void RaiseOffer(PhoneScreenOffer offer) => OfferReceived?.Invoke(this, offer);
 

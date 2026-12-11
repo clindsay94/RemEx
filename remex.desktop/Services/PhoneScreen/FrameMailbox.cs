@@ -34,12 +34,25 @@ public sealed class FrameMailbox
     private int _height;
     private long _sequence;
     private bool _full;
+    private bool _hasSize;
     private long _dropped;
 
     /// <summary>Frames that were overwritten before being taken, or refused as malformed.</summary>
     public long Dropped => Interlocked.Read(ref _dropped);
 
     public event Action? FrameAvailable;
+
+    /// <summary>The size of the newest frame offered since the last <see cref="Reset"/>, or null.</summary>
+    public (int Width, int Height)? LastSize
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _hasSize ? (_width, _height) : null;
+            }
+        }
+    }
 
     /// <summary>Copies a frame into the slot. False, without throwing, when the frame is malformed.</summary>
     public bool Offer(int width, int height, int stride, ReadOnlySpan<byte> bgra, long sequence)
@@ -75,6 +88,7 @@ public sealed class FrameMailbox
 
             wake = !_full;
             _full = true;
+            _hasSize = true;
             _width = width;
             _height = height;
             _sequence = sequence;
@@ -110,6 +124,7 @@ public sealed class FrameMailbox
         lock (_gate)
         {
             _full = false;
+            _hasSize = false;
         }
     }
 }

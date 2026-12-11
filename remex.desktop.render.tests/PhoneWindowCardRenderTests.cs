@@ -25,7 +25,7 @@ public sealed class PhoneWindowCardRenderTests : IDisposable
 
     private async Task<(Window Host, PhoneWindowCard Card, PhoneWindowCardViewModel ViewModel)> ShowAsync(IGlobalHotkeyService hotkeys)
     {
-        var window = new PhoneWindowViewModel(() => null, new PhoneWindowStore(Path.Combine(_dir, "phone_window.json")), TimeProvider.System);
+        var window = new PhoneWindowViewModel(() => null, new PhoneWindowStore(Path.Combine(_dir, "phone_window.json")), TimeProvider.System, new FakeHostClipboard());
         await window.LoadAsync();
         var viewModel = new PhoneWindowCardViewModel(window, hotkeys, () => { });
         viewModel.ApplySavedShortcut();

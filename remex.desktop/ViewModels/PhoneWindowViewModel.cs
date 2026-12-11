@@ -6,6 +6,8 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using Remex.Core.Guards;
 using Remex.Core.Logging;
+using Remex.Core.Messages.PhoneScreen;
+using Remex.Core.Services.Clipboard;
 using Remex.Core.Services.PhoneScreen;
 using Remex.Desktop.Services;
 using Remex.Desktop.Services.PhoneScreen;
@@ -22,7 +24,19 @@ public enum PhoneWindowState
     DecoderMissing,
 }
 
-/// <summary>The phone window (RemEx-lycq5): one phone's screen, live, view only.</summary>
+/// <summary>What the control row shows while live (phase 2, the cross-unit contract's window text).</summary>
+public enum PhoneControlState
+{
+    /// <summary>Not live, a mirror loop, or the PC never asked for control: no row at all.</summary>
+    Hidden,
+    Active,
+    /// <summary>The phone allows control and the person paused it on this PC.</summary>
+    Paused,
+    NotEnabledOnPhone,
+    SingleApp,
+}
+
+/// <summary>The phone window (RemEx-lycq5): one phone's screen, live, and controlled from the PC when the phone allows it.</summary>
 /// <remarks>
 /// The host's <see cref="IPhoneScreenService"/> is resolved on every use and a null is never cached, so the window
 /// works (as <see cref="PhoneWindowState.NoPhone"/>) before the host has registered it. Its events arrive on
@@ -39,6 +53,13 @@ public sealed partial class PhoneWindowViewModel : ObservableObject, IDisposable
     private const string ClosedReason = "closed";
     private const string IdleReason = "idle";
     private const string DecoderMissingReason = "decoder_missing";
+    private const string ControlPausedKey = "PhoneWindow_ControlPaused";
+    private const string ControlNotEnabledKey = "PhoneWindow_ControlNotEnabled";
+    private const string ControlSingleAppKey = "PhoneWindow_ControlSingleApp";
+    private const string PasteTooLongKey = "PhoneWindow_PasteTooLong";
+
+    // Far past an encoder's 16-pixel padding, far short of a rotation.
+    private const double PictureAspectTolerance = 0.03;
 
     // A typical phone held upright, until the first stream says otherwise.
     private const double DefaultAspectRatio = 9.0 / 19.5;
@@ -47,6 +68,7 @@ public sealed partial class PhoneWindowViewModel : ObservableObject, IDisposable
     private readonly PhoneWindowStore _store;
     private readonly TimeProvider _time;
     private readonly PhoneGlancePolicy _glance;
+    private readonly IHostClipboard _clipboard;
     private IPhoneScreenService? _subscribed;
     private PhoneWindowSettings _settings = new();
     private PhoneScreenSessionState? _session;
@@ -62,11 +84,12 @@ public sealed partial class PhoneWindowViewModel : ObservableObject, IDisposable
     private volatile bool _framesAllowed;
     private bool _disposed;
 
-    public PhoneWindowViewModel(Func<IPhoneScreenService?> resolveService, PhoneWindowStore store, TimeProvider time)
+    public PhoneWindowViewModel(Func<IPhoneScreenService?> resolveService, PhoneWindowStore store, TimeProvider time, IHostClipboard clipboard)
     {
         _resolveService = Guard.NotNull(resolveService);
         _store = Guard.NotNull(store);
         _time = Guard.NotNull(time);
+        _clipboard = Guard.NotNull(clipboard);
         _glance = new PhoneGlancePolicy(_time);
         LocalizationService.Instance.PropertyChanged += OnLocaleChanged;
     }
@@ -152,6 +175,159 @@ public sealed partial class PhoneWindowViewModel : ObservableObject, IDisposable
     /// <summary>Where the window last sat for the current phone, or null.</summary>
     public PhoneWindowBounds? SavedBounds =>
         CurrentPhoneId() is { } id && _settings.Phones.TryGetValue(id, out var bounds) ? bounds : null;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowControlRow), nameof(ShowControlButtons), nameof(ShowControlToggle),
+        nameof(ShowControlLine), nameof(ControlLineText), nameof(IsControlPaused), nameof(IsControlOn))]
+    private PhoneControlState _controlState = PhoneControlState.Hidden;
+
+    /// <summary>A one-off notice while control is active (a paste over the cap); the next input clears it.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowControlLine), nameof(ControlLineText))]
+    private string? _controlNoticeKey;
+
+    public bool ShowControlRow => ControlState != PhoneControlState.Hidden;
+
+    /// <summary>Back, Home, Recents and Notifications: only while the PC may control the phone.</summary>
+    public bool ShowControlButtons => ControlState == PhoneControlState.Active;
+
+    /// <summary>The pause switch, offered whenever the phone allows control.</summary>
+    public bool ShowControlToggle => ControlState is PhoneControlState.Active or PhoneControlState.Paused;
+
+    public bool ShowControlLine => ControlLineKey is not null;
+
+    /// <summary>Why control is unavailable, or the notice, in the current language; empty when there is none.</summary>
+    public string ControlLineText => ControlLineKey is { } key ? LocalizationService.Instance[key] : string.Empty;
+
+    private string? ControlLineKey => ControlState switch
+    {
+        PhoneControlState.Paused => ControlPausedKey,
+        PhoneControlState.NotEnabledOnPhone => ControlNotEnabledKey,
+        PhoneControlState.SingleApp => ControlSingleAppKey,
+        PhoneControlState.Active => ControlNoticeKey,
+        _ => null,
+    };
+
+    /// <summary>Control paused on this PC for the current phone; remembered per phone.</summary>
+    public bool IsControlPaused
+    {
+        get => CurrentPhoneId() is { } id && _settings.ControlPausedPhones.Contains(id);
+        set
+        {
+            if (value == IsControlPaused || CurrentPhoneId() is not { } id)
+                return;
+
+            var paused = new HashSet<string>(_settings.ControlPausedPhones, StringComparer.Ordinal);
+            if (value)
+                paused.Add(id);
+            else
+                paused.Remove(id);
+
+            _settings = _settings with { ControlPausedPhones = paused };
+            QueueSave();
+            OnPropertyChanged(nameof(IsControlPaused));
+            OnPropertyChanged(nameof(IsControlOn));
+            UpdateControlState();
+        }
+    }
+
+    /// <summary>The control switch's two-way binding: the inverse of <see cref="IsControlPaused"/>.</summary>
+    public bool IsControlOn
+    {
+        get => !IsControlPaused;
+        set => IsControlPaused = !value;
+    }
+
+    /// <summary>
+    /// Sends one input to the phone if the phone granted control (and typing, for keys and text), the person has
+    /// not paused it, and the picture on screen has the shape of the phone's latest meta. False means nothing went.
+    /// </summary>
+    public bool TrySend(PhoneScreenInput input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        if (ControlState != PhoneControlState.Active || _session is not { } session || ResolveService() is not { } service)
+            return false;
+
+        if (input.Kind is PhoneScreenInputKinds.Key or PhoneScreenInputKinds.Text && !session.TypingAvailable)
+            return false;
+
+        // A tap aimed at a portrait picture must not land on a phone that has already turned landscape.
+        if (input.X is not null && !PictureMatchesMeta(session))
+            return false;
+
+        if (service.SendInput(input) != PhoneScreenInputResult.Queued)
+            return false;
+
+        ControlNoticeKey = null;
+        return true;
+    }
+
+    /// <summary>Types the PC clipboard into the phone, in order; too much text says so and sends nothing.</summary>
+    public async Task PasteAsync()
+    {
+        if (!CanType())
+            return;
+
+        var text = await _clipboard.GetTextAsync();
+        if (text is null || !CanType())
+            return;
+
+        var pieces = PhoneKeyMapper.Paste(text, out var tooLong);
+        if (tooLong)
+        {
+            ControlNoticeKey = PasteTooLongKey;
+            return;
+        }
+
+        foreach (var piece in pieces)
+        {
+            // A gap in the middle of a paste would type the rest out of place.
+            if (!TrySend(piece))
+                break;
+        }
+    }
+
+    private bool CanType() => ControlState == PhoneControlState.Active && _session?.TypingAvailable == true;
+
+    [RelayCommand]
+    private void Back() => TrySend(Global(PhoneScreenGlobalKeys.Back));
+
+    [RelayCommand]
+    private void Home() => TrySend(Global(PhoneScreenGlobalKeys.Home));
+
+    [RelayCommand]
+    private void Recents() => TrySend(Global(PhoneScreenGlobalKeys.Recents));
+
+    [RelayCommand]
+    private void Notifications() => TrySend(Global(PhoneScreenGlobalKeys.Notifications));
+
+    private static PhoneScreenInput Global(string keyName) => new(PhoneScreenInputKinds.Global, KeyName: keyName);
+
+    private bool PictureMatchesMeta(PhoneScreenSessionState session)
+    {
+        if (Frames.LastSize is not { } picture || session.Width <= 0 || session.Height <= 0)
+            return false;
+
+        var meta = (double)session.Width / session.Height;
+        var shown = (double)picture.Width / picture.Height;
+        return Math.Abs(shown - meta) <= meta * PictureAspectTolerance;
+    }
+
+    private void UpdateControlState()
+    {
+        ControlState = State != PhoneWindowState.Live || IsMirrorLoop || _session is not { Phase: PhoneScreenPhase.Live } session
+            ? PhoneControlState.Hidden
+            : session.ControlAvailable
+                ? IsControlPaused ? PhoneControlState.Paused : PhoneControlState.Active
+                : session.ControlBlockedReason switch
+                {
+                    PhoneScreenControlBlockedReasons.Off => PhoneControlState.NotEnabledOnPhone,
+                    PhoneScreenControlBlockedReasons.AppScope => PhoneControlState.SingleApp,
+                    _ => PhoneControlState.Hidden,
+                };
+    }
+
+    partial void OnControlStateChanged(PhoneControlState value) => ControlNoticeKey = null;
 
     /// <summary>Reads the saved settings and the phones that can be shown. Call once before showing the window.</summary>
     public async Task LoadAsync()
@@ -433,6 +609,8 @@ public sealed partial class PhoneWindowViewModel : ObservableObject, IDisposable
         StateKey = key;
         if (state != PhoneWindowState.Live)
             _framesAllowed = false;
+
+        UpdateControlState();
     }
 
     private void ShowReadyOrNoPhone()
@@ -450,6 +628,8 @@ public sealed partial class PhoneWindowViewModel : ObservableObject, IDisposable
         _framesAllowed = State == PhoneWindowState.Live && !IsMirrorLoop;
         if (IsMirrorLoop)
             Frames.Reset();
+
+        UpdateControlState();
     }
 
     private void EvaluateGlance()
@@ -608,6 +788,7 @@ public sealed partial class PhoneWindowViewModel : ObservableObject, IDisposable
     {
         OnPropertyChanged(nameof(StateText));
         OnPropertyChanged(nameof(MessageText));
+        OnPropertyChanged(nameof(ControlLineText));
     }
 
     private void OnPhonesChanged()

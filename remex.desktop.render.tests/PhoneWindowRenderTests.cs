@@ -2,10 +2,14 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Chrome;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Input.TextInput;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FluentAssertions;
+using Remex.Core.Messages.PhoneScreen;
 using Remex.Core.Services.PhoneScreen;
 using Remex.Desktop.Controls;
 using Remex.Desktop.Services;
@@ -23,6 +27,7 @@ public sealed class PhoneWindowRenderTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "remex-phone-window-render-" + Guid.NewGuid().ToString("N"));
     private readonly HostDouble _host = new();
+    private readonly FakeHostClipboard _clipboard = new();
 
     public PhoneWindowRenderTests() => Directory.CreateDirectory(_dir);
 
@@ -33,7 +38,7 @@ public sealed class PhoneWindowRenderTests : IDisposable
 
     private PhoneWindowPresenter Presenter()
     {
-        var viewModel = new PhoneWindowViewModel(() => _host, new PhoneWindowStore(Path.Combine(_dir, "phone_window.json")), TimeProvider.System);
+        var viewModel = new PhoneWindowViewModel(() => _host, new PhoneWindowStore(Path.Combine(_dir, "phone_window.json")), TimeProvider.System, _clipboard);
         return new PhoneWindowPresenter(viewModel);
     }
 
@@ -115,20 +120,228 @@ public sealed class PhoneWindowRenderTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void TheToolbarHasNoPhaseTwoButtons()
+    public void ControlButtonsShowOnlyWhenThePhoneGrantedControl()
     {
-        var window = Open(Presenter());
+        var presenter = Presenter();
+        var window = Open(presenter);
         _host.SetPhase(PhoneScreenPhase.Live);
+        _host.SetControl(control: false, blockedReason: PhoneScreenControlBlockedReasons.NotRequested);
         Dispatcher.UIThread.RunJobs();
 
-        var toolbar = window.FindControl<Control>("Toolbar")!;
-        toolbar.GetVisualDescendants().OfType<Control>()
+        window.FindControl<Control>("ControlRow")!.IsEffectivelyVisible.Should().BeFalse();
+        ControlButtons(window).Should().BeEmpty();
+
+        _host.SetControl(control: true);
+        Dispatcher.UIThread.RunJobs();
+
+        window.FindControl<Control>("ControlRow")!.IsEffectivelyVisible.Should().BeTrue();
+        ControlButtons(window).Should().BeEquivalentTo(
+            "BackButton", "HomeButton", "RecentsButton", "NotificationsButton", "ControlToggle");
+        window.FindControl<TextBlock>("ControlLine")!.IsEffectivelyVisible.Should().BeFalse();
+        window.FindControl<Control>("Toolbar")!.GetVisualDescendants().OfType<Control>()
             .Where(c => c is Button or ToggleButton or ComboBox && c.IsEffectivelyVisible)
             .Where(c => !c.GetVisualAncestors().OfType<ComboBox>().Any())
             .Select(c => c.Name)
-            .Should().BeEquivalentTo(new[] { "PinButton", "QualityBox", "StopButton" },
-                "phase 1 is view only: no Back, Home, Recents or screenshot");
+            .Should().BeEquivalentTo(new[] { "PinButton", "QualityBox", "StopButton" }, "control lives in its own row");
 
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void AClickOnThePictureSendsATap()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+
+        Click(window, video, PictureFraction(video, 0.25, 0.75));
+
+        var tap = _host.Inputs.Should().ContainSingle().Subject;
+        tap.Kind.Should().Be(PhoneScreenInputKinds.Tap);
+        tap.X.Should().BeApproximately(0.25f, 0.01f);
+        tap.Y.Should().BeApproximately(0.75f, 0.01f);
+        video.IsFocused.Should().BeTrue("a click on the picture gives it the keyboard");
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void APressInTheBarsSendsNothing()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+        window.Width = window.ClientSize.Width * 2;
+        Dispatcher.UIThread.RunJobs();
+        PhonePictureLayout.TryGetRect(Picture(video), out var x, out _, out _, out var height).Should().BeTrue();
+        x.Should().BeGreaterThan(20, "the test is blind unless the picture has bars beside it");
+
+        Click(window, video, new Point(x / 2, height / 2));
+
+        _host.Inputs.Should().BeEmpty();
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void AClickOnTheCaptionRowSendsNothing()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        LiveWithControl(presenter, window);
+        var titleBar = window.FindControl<Grid>("TitleBar")!;
+
+        Click(window, titleBar, new Point(titleBar.Bounds.Width / 2, titleBar.Bounds.Height / 2));
+
+        _host.Inputs.Should().BeEmpty();
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void TypedTextReachesThePhone()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+        video.Focus();
+
+        window.KeyTextInput("hé😀");
+        Dispatcher.UIThread.RunJobs();
+
+        _host.Inputs.Should().ContainSingle().Which.Should().Be(new PhoneScreenInput(PhoneScreenInputKinds.Text, Text: "hé😀"));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void TabGoesToThePhoneAndFocusStaysOnThePicture()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+        video.Focus();
+
+        window.KeyPress(Key.Tab, RawInputModifiers.Shift, PhysicalKey.Tab, null);
+        window.KeyRelease(Key.Tab, RawInputModifiers.Shift, PhysicalKey.Tab, null);
+        Dispatcher.UIThread.RunJobs();
+
+        _host.Inputs.Should().ContainSingle().Which.Should().Be(
+            new PhoneScreenInput(PhoneScreenInputKinds.Key, KeyName: PhoneScreenKeyNames.Tab, Meta: 1));
+        video.IsFocused.Should().BeTrue();
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void F6MovesFocusToTheToolbar()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+        video.Focus();
+
+        window.KeyPress(Key.F6, RawInputModifiers.None, PhysicalKey.F6, null);
+        Dispatcher.UIThread.RunJobs();
+
+        video.IsFocused.Should().BeFalse();
+        window.FindControl<ToggleButton>("PinButton")!.IsFocused.Should().BeTrue();
+        _host.Inputs.Should().BeEmpty();
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void TheBackButtonKeepsFocusOnThePicture()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+        video.Focus();
+        var back = window.FindControl<Button>("BackButton")!;
+
+        Click(window, back, new Point(back.Bounds.Width / 2, back.Bounds.Height / 2));
+
+        _host.Inputs.Should().ContainSingle().Which.Should().Be(
+            new PhoneScreenInput(PhoneScreenInputKinds.Global, KeyName: PhoneScreenGlobalKeys.Back));
+        video.IsFocused.Should().BeTrue("typing must carry on into the phone after Back");
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void TheSurfaceOffersAnInputMethodClient()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+        video.Focus();
+
+        var request = new TextInputMethodClientRequestedEventArgs { RoutedEvent = InputElement.TextInputMethodClientRequestedEvent };
+        video.RaiseEvent(request);
+
+        request.Client.Should().NotBeNull("Win32 turns the IME off for a focused control that offers no client");
+        request.Client!.TextViewVisual.Should().BeSameAs(video);
+        request.Client.SupportsPreedit.Should().BeFalse();
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void ViewOnlyShowsTheReasonLine()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+
+        _host.SetControl(control: false, blockedReason: PhoneScreenControlBlockedReasons.Off);
+        Dispatcher.UIThread.RunJobs();
+
+        var line = window.FindControl<TextBlock>("ControlLine")!;
+        line.IsEffectivelyVisible.Should().BeTrue();
+        line.Text.Should().Be(Loc("PhoneWindow_ControlNotEnabled"));
+        ControlButtons(window).Should().BeEmpty();
+
+        Click(window, video, PictureFraction(video, 0.5, 0.5));
+        _host.Inputs.Should().BeEmpty();
+
+        _host.SetControl(control: false, blockedReason: PhoneScreenControlBlockedReasons.AppScope);
+        Dispatcher.UIThread.RunJobs();
+        line.Text.Should().Be(Loc("PhoneWindow_ControlSingleApp"));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void PausedClicksSendNothing()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+        var toggle = window.FindControl<ToggleButton>("ControlToggle")!;
+        toggle.IsChecked.Should().BeTrue();
+
+        Click(window, toggle, new Point(toggle.Bounds.Width / 2, toggle.Bounds.Height / 2));
+
+        toggle.IsChecked.Should().BeFalse();
+        presenter.ViewModel.IsControlPaused.Should().BeTrue();
+        window.FindControl<TextBlock>("ControlLine")!.Text.Should().Be(Loc("PhoneWindow_ControlPaused"));
+        Click(window, video, PictureFraction(video, 0.5, 0.5));
+        video.Focus();
+        window.KeyTextInput("x");
+        Dispatcher.UIThread.RunJobs();
+        _host.Inputs.Should().BeEmpty();
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void TheControlRowDoesNotLetterboxThePicture()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        _host.SetPhase(PhoneScreenPhase.Live);
+        OfferFrame(presenter);
+        var body = window.FindControl<Grid>("Body")!;
+        (body.Bounds.Width / body.Bounds.Height).Should().BeApproximately(presenter.ViewModel.AspectRatio, 0.01);
+
+        _host.SetControl(control: false, blockedReason: PhoneScreenControlBlockedReasons.Off);
+        Dispatcher.UIThread.RunJobs();
+        Dispatcher.UIThread.RunJobs();
+
+        window.FindControl<Control>("ControlRow")!.IsEffectivelyVisible.Should().BeTrue();
+        (body.Bounds.Width / body.Bounds.Height).Should().BeApproximately(presenter.ViewModel.AspectRatio, 0.01,
+            "the window grows by the row instead of shrinking the picture");
         window.Close();
     }
 
@@ -228,6 +441,42 @@ public sealed class PhoneWindowRenderTests : IDisposable
         window.Close();
     }
 
+    private static IEnumerable<string?> ControlButtons(PhoneWindow window) =>
+        window.FindControl<Control>("ControlRow")!.GetVisualDescendants().OfType<Control>()
+            .Where(c => c is Button or ToggleButton && c.IsEffectivelyVisible)
+            .Select(c => c.Name);
+
+    /// <summary>Live, control and typing granted, one frame of the meta's shape painted, past the activation guard.</summary>
+    private VideoSurface LiveWithControl(PhoneWindowPresenter presenter, PhoneWindow window)
+    {
+        // Past the 200 ms that follow Activated, whenever the headless window was activated.
+        window.NowMs = () => Environment.TickCount64 + 10_000;
+        _host.SetPhase(PhoneScreenPhase.Live);
+        _host.SetControl(control: true);
+        OfferFrame(presenter);
+        var video = window.FindControl<VideoSurface>("Video")!;
+        video.PresentedSize.Should().NotBeNull();
+        _host.Inputs.Clear();
+        return video;
+    }
+
+    private static PhonePicture Picture(VideoSurface video) =>
+        new(video.Bounds.Width, video.Bounds.Height, video.PresentedSize!.Value.Width, video.PresentedSize.Value.Height);
+
+    private static Point PictureFraction(VideoSurface video, double fx, double fy)
+    {
+        PhonePictureLayout.TryGetRect(Picture(video), out var x, out var y, out var width, out var height).Should().BeTrue();
+        return new Point(x + (fx * width), y + (fy * height));
+    }
+
+    private static void Click(PhoneWindow window, Visual target, Point local)
+    {
+        var point = target.TranslatePoint(local, window)!.Value;
+        window.MouseDown(point, MouseButton.Left, RawInputModifiers.None);
+        window.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+    }
+
     private static void OfferFrame(PhoneWindowPresenter presenter)
     {
         presenter.ViewModel.Frames.Offer(4, 8, 16, new byte[4 * 8 * 4], sequence: 1).Should().BeTrue();
@@ -286,9 +535,16 @@ public sealed class PhoneWindowRenderTests : IDisposable
             return PhoneScreenInputResult.Queued;
         }
 
+        // 1080x2160 has the shape of the 4x8 test frames, so a picture on screen agrees with the meta.
         public void SetPhase(PhoneScreenPhase phase, string? endReason = null)
         {
-            State = new PhoneScreenSessionState(phase, Phone.ClientId, Phone.DisplayName, "s-1", endReason, 1080, 2400, 0, "screen", DecoderAvailable);
+            State = new PhoneScreenSessionState(phase, Phone.ClientId, Phone.DisplayName, "s-1", endReason, 1080, 2160, 0, "screen", DecoderAvailable);
+            StateChanged?.Invoke(this, State);
+        }
+
+        public void SetControl(bool control, string? blockedReason = null)
+        {
+            State = State with { ControlAvailable = control, TypingAvailable = control, ControlBlockedReason = control ? null : blockedReason };
             StateChanged?.Invoke(this, State);
         }
     }

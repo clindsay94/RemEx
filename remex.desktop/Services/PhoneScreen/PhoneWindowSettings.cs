@@ -22,4 +22,7 @@ public sealed record PhoneWindowSettings
 
     /// <summary>Saved bounds per phone, keyed by the phone's client id.</summary>
     public Dictionary<string, PhoneWindowBounds> Phones { get; init; } = new(StringComparer.Ordinal);
+
+    /// <summary>Client ids of the phones whose control the person paused on this PC.</summary>
+    public HashSet<string> ControlPausedPhones { get; init; } = new(StringComparer.Ordinal);
 }

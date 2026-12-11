@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Remex.Core.Messages.PhoneScreen;
 using Remex.Core.Models;
 using Remex.Core.Services.PhoneScreen;
 using Remex.Desktop.Services;
@@ -14,6 +15,7 @@ public sealed class PhoneWindowViewModelTests : IDisposable
     private readonly string _path;
     private readonly FakePhoneScreenService _service = new();
     private readonly ManualTimeProvider _time = new();
+    private readonly FakeHostClipboard _clipboard = new();
 
     public PhoneWindowViewModelTests()
     {
@@ -29,7 +31,7 @@ public sealed class PhoneWindowViewModelTests : IDisposable
 
     private async Task<PhoneWindowViewModel> CreateAsync(Func<IPhoneScreenService?>? resolve = null)
     {
-        var vm = new PhoneWindowViewModel(resolve ?? (() => _service), new PhoneWindowStore(_path), _time)
+        var vm = new PhoneWindowViewModel(resolve ?? (() => _service), new PhoneWindowStore(_path), _time, _clipboard)
         {
             PostToUi = work => work(),
         };
@@ -315,5 +317,268 @@ public sealed class PhoneWindowViewModelTests : IDisposable
         vm.Dispose();
 
         _service.StateChangedSubscribers.Should().Be(0);
+    }
+
+    private static readonly PhoneScreenInput Tap = new(PhoneScreenInputKinds.Tap, 0.5f, 0.5f);
+    private static readonly PhoneScreenInput Enter = new(PhoneScreenInputKinds.Key, KeyName: PhoneScreenKeyNames.Enter);
+    private static readonly PhoneScreenInput Hello = new(PhoneScreenInputKinds.Text, Text: "hello");
+
+    /// <summary>Live, the phone granted control and typing, and a picture of the meta's shape is on screen.</summary>
+    private async Task<PhoneWindowViewModel> ControlledAsync()
+    {
+        var vm = await LiveAsync();
+        _service.SetControl(control: true);
+        _service.RaiseFrame(108, 240);
+        vm.ControlState.Should().Be(PhoneControlState.Active);
+        return vm;
+    }
+
+    [Fact]
+    public async Task ControlIsOfferedOnlyWhenThePhoneGrantedIt()
+    {
+        var vm = await LiveAsync();
+        _service.SetControl(control: false, blockedReason: PhoneScreenControlBlockedReasons.NotRequested);
+
+        vm.ControlState.Should().Be(PhoneControlState.Hidden);
+        vm.ShowControlRow.Should().BeFalse();
+        vm.ShowControlButtons.Should().BeFalse();
+        vm.ShowControlToggle.Should().BeFalse();
+
+        _service.SetControl(control: true);
+
+        vm.ControlState.Should().Be(PhoneControlState.Active);
+        vm.ShowControlRow.Should().BeTrue();
+        vm.ShowControlButtons.Should().BeTrue();
+        vm.ShowControlToggle.Should().BeTrue();
+        vm.ShowControlLine.Should().BeFalse();
+
+        var idleService = new FakePhoneScreenService();
+        var idle = await CreateAsync(() => idleService);
+        idle.ControlState.Should().Be(PhoneControlState.Hidden, "nothing is live");
+        idle.ShowControlRow.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task NothingIsSentBeforeThePhoneGrantedControl()
+    {
+        var vm = await LiveAsync();
+        _service.RaiseFrame(108, 240);
+
+        vm.TrySend(Tap).Should().BeFalse();
+        vm.BackCommand.Execute(null);
+        vm.HomeCommand.Execute(null);
+        vm.TrySend(Enter).Should().BeFalse();
+        _service.Inputs.Should().BeEmpty("the PC sends no input until the phone said control: true");
+
+        _service.SetControl(control: true);
+        vm.TrySend(Tap).Should().BeTrue();
+        vm.BackCommand.Execute(null);
+        vm.HomeCommand.Execute(null);
+        vm.RecentsCommand.Execute(null);
+        vm.NotificationsCommand.Execute(null);
+
+        _service.Inputs.Should().Equal(
+            Tap,
+            new PhoneScreenInput(PhoneScreenInputKinds.Global, KeyName: PhoneScreenGlobalKeys.Back),
+            new PhoneScreenInput(PhoneScreenInputKinds.Global, KeyName: PhoneScreenGlobalKeys.Home),
+            new PhoneScreenInput(PhoneScreenInputKinds.Global, KeyName: PhoneScreenGlobalKeys.Recents),
+            new PhoneScreenInput(PhoneScreenInputKinds.Global, KeyName: PhoneScreenGlobalKeys.Notifications));
+    }
+
+    [Fact]
+    public async Task ASingleAppShareSaysWhy()
+    {
+        var vm = await LiveAsync();
+
+        _service.SetControl(control: false, blockedReason: PhoneScreenControlBlockedReasons.AppScope);
+
+        vm.ControlState.Should().Be(PhoneControlState.SingleApp);
+        vm.ShowControlRow.Should().BeTrue();
+        vm.ShowControlButtons.Should().BeFalse();
+        vm.ShowControlToggle.Should().BeFalse();
+        vm.ShowControlLine.Should().BeTrue();
+        vm.ControlLineText.Should().Be(LocalizationService.Instance["PhoneWindow_ControlSingleApp"]);
+
+        _service.SetControl(control: false, blockedReason: PhoneScreenControlBlockedReasons.Off);
+        vm.ControlState.Should().Be(PhoneControlState.NotEnabledOnPhone);
+        vm.ControlLineText.Should().Be(LocalizationService.Instance["PhoneWindow_ControlNotEnabled"]);
+        vm.TrySend(Tap).Should().BeFalse();
+        _service.Inputs.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task PausingStopsEveryInputAndIsRememberedForThatPhone()
+    {
+        _service.Phones.Add(FakePhoneScreenService.PhoneB);
+        var vm = await ControlledAsync();
+
+        vm.IsControlPaused = true;
+
+        vm.ControlState.Should().Be(PhoneControlState.Paused);
+        vm.IsControlOn.Should().BeFalse();
+        vm.ShowControlButtons.Should().BeFalse();
+        vm.ShowControlToggle.Should().BeTrue("the person needs the switch to turn it back on");
+        vm.ControlLineText.Should().Be(LocalizationService.Instance["PhoneWindow_ControlPaused"]);
+        vm.TrySend(Tap).Should().BeFalse();
+        vm.TrySend(Hello).Should().BeFalse();
+        vm.BackCommand.Execute(null);
+        _clipboard.Contents = "paste";
+        await vm.PasteAsync();
+        _service.Inputs.Should().BeEmpty();
+
+        await vm.PendingSave;
+        (await new PhoneWindowStore(_path).LoadAsync()).ControlPausedPhones.Should().Equal("phone-a");
+
+        var reopened = await CreateAsync();
+        await reopened.ShowMyPhoneCommand.ExecuteAsync(null);
+        _service.SetPhase(PhoneScreenPhase.Live);
+        _service.SetControl(control: true);
+        reopened.ControlState.Should().Be(PhoneControlState.Paused, "a pause is remembered for that phone");
+
+        reopened.IsControlOn = true;
+        reopened.ControlState.Should().Be(PhoneControlState.Active);
+        await reopened.PendingSave;
+        (await new PhoneWindowStore(_path).LoadAsync()).ControlPausedPhones.Should().BeEmpty();
+
+        vm.Dispose();
+        reopened.Dispose();
+        var other = await CreateAsync();
+        other.SelectedPhone = FakePhoneScreenService.PhoneB;
+        await other.ShowMyPhoneCommand.ExecuteAsync(null);
+        _service.SetPhase(PhoneScreenPhase.Live, clientId: "phone-b");
+        _service.SetControl(control: true);
+        other.IsControlPaused = true;
+        await other.PendingSave;
+        (await new PhoneWindowStore(_path).LoadAsync()).ControlPausedPhones.Should().Equal("phone-b");
+    }
+
+    [Fact]
+    public async Task TypingNeedsTheTypingCapability()
+    {
+        var vm = await LiveAsync();
+        _service.RaiseFrame(108, 240);
+        _service.SetControl(control: true, typing: false);
+        _clipboard.Contents = "paste";
+
+        vm.TrySend(Enter).Should().BeFalse();
+        vm.TrySend(Hello).Should().BeFalse();
+        await vm.PasteAsync();
+        vm.TrySend(Tap).Should().BeTrue("pointer input needs control only");
+        _service.Inputs.Should().Equal(Tap);
+
+        _service.SetControl(control: true, typing: true);
+        vm.TrySend(Enter).Should().BeTrue();
+        vm.TrySend(Hello).Should().BeTrue();
+        _service.Inputs.Should().Equal(Tap, Enter, Hello);
+    }
+
+    [Fact]
+    public async Task PasteSendsTheClipboardText()
+    {
+        var vm = await ControlledAsync();
+        _clipboard.Contents = "line one\r\nline two";
+
+        await vm.PasteAsync();
+
+        _service.Inputs.Should().Equal(new PhoneScreenInput(PhoneScreenInputKinds.Text, Text: "line one\nline two"));
+
+        _service.Inputs.Clear();
+        _clipboard.Contents = new string('x', 9000);
+        await vm.PasteAsync();
+        _service.Inputs.Select(i => i.Text!.Length).Should().Equal(4096, 4096, 808);
+
+        _service.Inputs.Clear();
+        _clipboard.Contents = null;
+        await vm.PasteAsync();
+        _service.Inputs.Should().BeEmpty("a clipboard that could not be read sends nothing");
+    }
+
+    [Fact]
+    public async Task AnOversizedPasteSaysSoAndSendsNothing()
+    {
+        var vm = await ControlledAsync();
+        _clipboard.Contents = new string('x', PhoneKeyMapper.MaxPasteLength + 1);
+
+        await vm.PasteAsync();
+
+        _service.Inputs.Should().BeEmpty();
+        vm.ControlState.Should().Be(PhoneControlState.Active);
+        vm.ShowControlLine.Should().BeTrue();
+        vm.ControlLineText.Should().Be(LocalizationService.Instance["PhoneWindow_PasteTooLong"]);
+
+        vm.TrySend(Tap).Should().BeTrue();
+        vm.ShowControlLine.Should().BeFalse("the next input clears the notice");
+    }
+
+    [Fact]
+    public async Task ControlFollowsAMidSessionChange()
+    {
+        var vm = await ControlledAsync();
+        var changes = new List<string?>();
+        vm.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+
+        _service.SetControl(control: false, blockedReason: PhoneScreenControlBlockedReasons.Off);
+
+        vm.ControlState.Should().Be(PhoneControlState.NotEnabledOnPhone);
+        changes.Should().Contain(nameof(PhoneWindowViewModel.ControlState)).And.Contain(nameof(PhoneWindowViewModel.ShowControlButtons));
+        vm.TrySend(Tap).Should().BeFalse();
+
+        _service.SetControl(control: true);
+
+        vm.ControlState.Should().Be(PhoneControlState.Active);
+        vm.TrySend(Tap).Should().BeTrue();
+        _service.Inputs.Should().Equal(Tap);
+    }
+
+    [Fact]
+    public async Task InputIsDroppedWhileThePictureAndMetaDisagree()
+    {
+        var vm = await LiveAsync();
+        _service.SetControl(control: true);
+
+        vm.TrySend(Tap).Should().BeFalse("no picture is on screen yet");
+
+        _service.RaiseFrame(108, 240);
+        vm.TrySend(Tap).Should().BeTrue();
+
+        // The phone rotated: the meta is landscape, the picture on screen is still portrait.
+        _service.Publish(_service.State with { Width = 2400, Height = 1080 });
+        vm.TrySend(Tap).Should().BeFalse();
+        vm.TrySend(new PhoneScreenInput(PhoneScreenInputKinds.Swipe, 0.1f, 0.1f, 0.9f, 0.9f, 300)).Should().BeFalse();
+        vm.BackCommand.Execute(null);
+        vm.TrySend(Enter).Should().BeTrue("keys do not point at the picture");
+
+        _service.RaiseFrame(240, 108);
+        vm.TrySend(Tap).Should().BeTrue();
+
+        _service.Inputs.Select(i => i.Kind).Should().Equal(
+            PhoneScreenInputKinds.Tap, PhoneScreenInputKinds.Global, PhoneScreenInputKinds.Key, PhoneScreenInputKinds.Tap);
+    }
+
+    [Fact]
+    public async Task NothingIsSentAfterTheSessionEnded()
+    {
+        var vm = await ControlledAsync();
+        _clipboard.Contents = "late";
+
+        _service.SetPhase(PhoneScreenPhase.Ended, endReason: "user");
+
+        vm.ControlState.Should().Be(PhoneControlState.Hidden);
+        vm.ShowControlRow.Should().BeFalse();
+        vm.TrySend(Tap).Should().BeFalse();
+        vm.TrySend(Hello).Should().BeFalse();
+        vm.BackCommand.Execute(null);
+        await vm.PasteAsync();
+        _service.Inputs.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ARefusalFromTheHostIsReported()
+    {
+        var vm = await ControlledAsync();
+        _service.InputResult = PhoneScreenInputResult.Throttled;
+
+        vm.TrySend(Tap).Should().BeFalse();
+        _service.Inputs.Should().Equal(Tap);
     }
 }

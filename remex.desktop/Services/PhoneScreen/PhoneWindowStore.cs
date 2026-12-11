@@ -90,11 +90,22 @@ public sealed class PhoneWindowStore
             }
         }
 
+        var paused = new HashSet<string>(StringComparer.Ordinal);
+        if (loaded.ControlPausedPhones is not null)
+        {
+            foreach (var clientId in loaded.ControlPausedPhones)
+            {
+                if (!string.IsNullOrWhiteSpace(clientId))
+                    paused.Add(clientId);
+            }
+        }
+
         return loaded with
         {
             Preset = string.IsNullOrWhiteSpace(loaded.Preset) ? PhoneWindowSettings.DefaultPreset : loaded.Preset,
             Hotkey = string.IsNullOrWhiteSpace(loaded.Hotkey) ? PhoneWindowSettings.DefaultHotkey : loaded.Hotkey,
             Phones = phones,
+            ControlPausedPhones = paused,
         };
     }
 }

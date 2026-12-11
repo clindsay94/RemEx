@@ -25,7 +25,7 @@ public sealed class PhoneWindowCardViewModelTests : IDisposable
 
     private async Task<(PhoneWindowCardViewModel Card, PhoneWindowViewModel Window)> CreateAsync(IGlobalHotkeyService hotkeys)
     {
-        var window = new PhoneWindowViewModel(() => null, new PhoneWindowStore(_path), new ManualTimeProvider())
+        var window = new PhoneWindowViewModel(() => null, new PhoneWindowStore(_path), new ManualTimeProvider(), new FakeHostClipboard())
         {
             PostToUi = work => work(),
         };
