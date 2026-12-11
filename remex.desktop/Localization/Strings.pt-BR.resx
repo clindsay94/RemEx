@@ -4802,4 +4802,31 @@ Para impedir que as rotinas comecem sozinhas, clique em Pausar tudo na página R
   <data name="PhoneWindow_ChoosePhone" xml:space="preserve">
     <value>Celular a mostrar</value>
   </data>
+  <data name="PhoneWindow_Back" xml:space="preserve">
+    <value>Voltar</value>
+  </data>
+  <data name="PhoneWindow_Home" xml:space="preserve">
+    <value>Início</value>
+  </data>
+  <data name="PhoneWindow_Recents" xml:space="preserve">
+    <value>Apps recentes</value>
+  </data>
+  <data name="PhoneWindow_Notifications" xml:space="preserve">
+    <value>Notificações</value>
+  </data>
+  <data name="PhoneWindow_ControlToggle" xml:space="preserve">
+    <value>Controlar o telefone</value>
+  </data>
+  <data name="PhoneWindow_ControlPaused" xml:space="preserve">
+    <value>O controle está pausado.</value>
+  </data>
+  <data name="PhoneWindow_ControlNotEnabled" xml:space="preserve">
+    <value>O controle está desativado. Ative "Permitir que o PC controle este telefone" no RemEx, no telefone.</value>
+  </data>
+  <data name="PhoneWindow_ControlSingleApp" xml:space="preserve">
+    <value>O controle precisa da tela inteira. Este compartilhamento mostra só um app.</value>
+  </data>
+  <data name="PhoneWindow_PasteTooLong" xml:space="preserve">
+    <value>É texto demais para colar de uma vez.</value>
+  </data>
 </root>

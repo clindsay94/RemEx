@@ -4806,4 +4806,31 @@ Rutinlerin kendiliğinden başlamasını durdurmak için Rutinler sayfasında T�
   <data name="PhoneWindow_ChoosePhone" xml:space="preserve">
     <value>Gösterilecek telefon</value>
   </data>
+  <data name="PhoneWindow_Back" xml:space="preserve">
+    <value>Geri</value>
+  </data>
+  <data name="PhoneWindow_Home" xml:space="preserve">
+    <value>Ana ekran</value>
+  </data>
+  <data name="PhoneWindow_Recents" xml:space="preserve">
+    <value>Son uygulamalar</value>
+  </data>
+  <data name="PhoneWindow_Notifications" xml:space="preserve">
+    <value>Bildirimler</value>
+  </data>
+  <data name="PhoneWindow_ControlToggle" xml:space="preserve">
+    <value>Telefonu kontrol et</value>
+  </data>
+  <data name="PhoneWindow_ControlPaused" xml:space="preserve">
+    <value>Kontrol duraklatıldı.</value>
+  </data>
+  <data name="PhoneWindow_ControlNotEnabled" xml:space="preserve">
+    <value>Kontrol kapalı. Telefondaki RemEx'te "Bilgisayarının bu telefonu kontrol etmesine izin ver" seçeneğini açın.</value>
+  </data>
+  <data name="PhoneWindow_ControlSingleApp" xml:space="preserve">
+    <value>Kontrol için ekranın tamamı gerekir. Bu paylaşım yalnızca bir uygulamayı gösteriyor.</value>
+  </data>
+  <data name="PhoneWindow_PasteTooLong" xml:space="preserve">
+    <value>Bu, tek seferde yapıştırmak için çok fazla metin.</value>
+  </data>
 </root>

@@ -4803,4 +4803,31 @@ Windows: RemEx потрібні права адміністратора, бо ц
   <data name="PhoneWindow_ChoosePhone" xml:space="preserve">
     <value>Телефон для показу</value>
   </data>
+  <data name="PhoneWindow_Back" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="PhoneWindow_Home" xml:space="preserve">
+    <value>Головний екран</value>
+  </data>
+  <data name="PhoneWindow_Recents" xml:space="preserve">
+    <value>Нещодавні застосунки</value>
+  </data>
+  <data name="PhoneWindow_Notifications" xml:space="preserve">
+    <value>Сповіщення</value>
+  </data>
+  <data name="PhoneWindow_ControlToggle" xml:space="preserve">
+    <value>Керувати телефоном</value>
+  </data>
+  <data name="PhoneWindow_ControlPaused" xml:space="preserve">
+    <value>Керування призупинено.</value>
+  </data>
+  <data name="PhoneWindow_ControlNotEnabled" xml:space="preserve">
+    <value>Керування вимкнено. Увімкніть «Дозволити комп'ютеру керувати цим телефоном» у RemEx на телефоні.</value>
+  </data>
+  <data name="PhoneWindow_ControlSingleApp" xml:space="preserve">
+    <value>Для керування потрібен увесь екран. Ця трансляція показує лише один застосунок.</value>
+  </data>
+  <data name="PhoneWindow_PasteTooLong" xml:space="preserve">
+    <value>Це забагато тексту, щоб вставити його за один раз.</value>
+  </data>
 </root>

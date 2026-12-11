@@ -74,16 +74,12 @@ public sealed class VideoSurface : Control
         if (front is null)
             return;
 
-        var source = new Rect(0, 0, front.PixelSize.Width, front.PixelSize.Height);
-        var bounds = Bounds.Size;
-        var scale = Math.Min(bounds.Width / source.Width, bounds.Height / source.Height);
-        if (!double.IsFinite(scale) || scale <= 0)
+        var picture = new PhonePicture(Bounds.Width, Bounds.Height, front.PixelSize.Width, front.PixelSize.Height);
+        if (!PhonePictureLayout.TryGetRect(picture, out var x, out var y, out var width, out var height))
             return;
 
-        var size = new Size(source.Width * scale, source.Height * scale);
-        var destination = new Rect(
-            new Point((bounds.Width - size.Width) / 2, (bounds.Height - size.Height) / 2), size);
-        context.DrawImage(front, source, destination);
+        var source = new Rect(0, 0, front.PixelSize.Width, front.PixelSize.Height);
+        context.DrawImage(front, source, new Rect(x, y, width, height));
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)

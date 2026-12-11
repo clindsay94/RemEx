@@ -4803,4 +4803,31 @@ Aby rutyny nie startowały same, kliknij Wstrzymaj wszystko na stronie Rutyny. N
   <data name="PhoneWindow_ChoosePhone" xml:space="preserve">
     <value>Telefon do pokazania</value>
   </data>
+  <data name="PhoneWindow_Back" xml:space="preserve">
+    <value>Wstecz</value>
+  </data>
+  <data name="PhoneWindow_Home" xml:space="preserve">
+    <value>Ekran główny</value>
+  </data>
+  <data name="PhoneWindow_Recents" xml:space="preserve">
+    <value>Ostatnie aplikacje</value>
+  </data>
+  <data name="PhoneWindow_Notifications" xml:space="preserve">
+    <value>Powiadomienia</value>
+  </data>
+  <data name="PhoneWindow_ControlToggle" xml:space="preserve">
+    <value>Steruj telefonem</value>
+  </data>
+  <data name="PhoneWindow_ControlPaused" xml:space="preserve">
+    <value>Sterowanie jest wstrzymane.</value>
+  </data>
+  <data name="PhoneWindow_ControlNotEnabled" xml:space="preserve">
+    <value>Sterowanie jest wyłączone. Włącz „Pozwól komputerowi sterować tym telefonem” w RemEx na telefonie.</value>
+  </data>
+  <data name="PhoneWindow_ControlSingleApp" xml:space="preserve">
+    <value>Sterowanie wymaga całego ekranu. To udostępnianie pokazuje tylko jedną aplikację.</value>
+  </data>
+  <data name="PhoneWindow_PasteTooLong" xml:space="preserve">
+    <value>To za dużo tekstu, by wkleić go naraz.</value>
+  </data>
 </root>

@@ -4802,4 +4802,31 @@ Pour empêcher les routines de démarrer seules, cliquez sur Tout mettre en paus
   <data name="PhoneWindow_ChoosePhone" xml:space="preserve">
     <value>Téléphone à afficher</value>
   </data>
+  <data name="PhoneWindow_Back" xml:space="preserve">
+    <value>Retour</value>
+  </data>
+  <data name="PhoneWindow_Home" xml:space="preserve">
+    <value>Accueil</value>
+  </data>
+  <data name="PhoneWindow_Recents" xml:space="preserve">
+    <value>Applications récentes</value>
+  </data>
+  <data name="PhoneWindow_Notifications" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="PhoneWindow_ControlToggle" xml:space="preserve">
+    <value>Contrôler le téléphone</value>
+  </data>
+  <data name="PhoneWindow_ControlPaused" xml:space="preserve">
+    <value>Le contrôle est en pause.</value>
+  </data>
+  <data name="PhoneWindow_ControlNotEnabled" xml:space="preserve">
+    <value>Le contrôle est désactivé. Activez « Autoriser votre PC à contrôler ce téléphone » dans RemEx sur le téléphone.</value>
+  </data>
+  <data name="PhoneWindow_ControlSingleApp" xml:space="preserve">
+    <value>Le contrôle a besoin de l'écran entier. Ce partage ne montre qu'une seule application.</value>
+  </data>
+  <data name="PhoneWindow_PasteTooLong" xml:space="preserve">
+    <value>C'est trop de texte à coller en une seule fois.</value>
+  </data>
 </root>
