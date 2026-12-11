@@ -4808,4 +4808,31 @@ To stop routines from starting on their own, click Pause all on the Routines pag
   <data name="PhoneWindow_ChoosePhone" xml:space="preserve">
     <value>Phone to show</value>
   </data>
+  <data name="PhoneWindow_Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="PhoneWindow_Home" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="PhoneWindow_Recents" xml:space="preserve">
+    <value>Recent apps</value>
+  </data>
+  <data name="PhoneWindow_Notifications" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="PhoneWindow_ControlToggle" xml:space="preserve">
+    <value>Control the phone</value>
+  </data>
+  <data name="PhoneWindow_ControlPaused" xml:space="preserve">
+    <value>Control is paused.</value>
+  </data>
+  <data name="PhoneWindow_ControlNotEnabled" xml:space="preserve">
+    <value>Control is off. Turn on "Let your PC control this phone" in RemEx on the phone.</value>
+  </data>
+  <data name="PhoneWindow_ControlSingleApp" xml:space="preserve">
+    <value>Control needs the whole screen. This share shows one app.</value>
+  </data>
+  <data name="PhoneWindow_PasteTooLong" xml:space="preserve">
+    <value>That's too much text to paste at once.</value>
+  </data>
 </root>

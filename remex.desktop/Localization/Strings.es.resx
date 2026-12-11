@@ -4814,4 +4814,31 @@ Para que las rutinas no empiecen solas, haz clic en Pausar todo en la página Ru
   <data name="PhoneWindow_ChoosePhone" xml:space="preserve">
     <value>Teléfono que se mostrará</value>
   </data>
+  <data name="PhoneWindow_Back" xml:space="preserve">
+    <value>Atrás</value>
+  </data>
+  <data name="PhoneWindow_Home" xml:space="preserve">
+    <value>Inicio</value>
+  </data>
+  <data name="PhoneWindow_Recents" xml:space="preserve">
+    <value>Apps recientes</value>
+  </data>
+  <data name="PhoneWindow_Notifications" xml:space="preserve">
+    <value>Notificaciones</value>
+  </data>
+  <data name="PhoneWindow_ControlToggle" xml:space="preserve">
+    <value>Controlar el teléfono</value>
+  </data>
+  <data name="PhoneWindow_ControlPaused" xml:space="preserve">
+    <value>El control está en pausa.</value>
+  </data>
+  <data name="PhoneWindow_ControlNotEnabled" xml:space="preserve">
+    <value>El control está desactivado. Activa «Permitir que tu PC controle este teléfono» en RemEx en el teléfono.</value>
+  </data>
+  <data name="PhoneWindow_ControlSingleApp" xml:space="preserve">
+    <value>El control necesita la pantalla completa. Esta vez solo se comparte una app.</value>
+  </data>
+  <data name="PhoneWindow_PasteTooLong" xml:space="preserve">
+    <value>Es demasiado texto para pegarlo de una vez.</value>
+  </data>
 </root>

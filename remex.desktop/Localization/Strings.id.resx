@@ -4805,4 +4805,31 @@ Agar rutinitas tidak mulai sendiri, klik Jeda semua di halaman Rutinitas. Tidak 
   <data name="PhoneWindow_ChoosePhone" xml:space="preserve">
     <value>Ponsel yang ditampilkan</value>
   </data>
+  <data name="PhoneWindow_Back" xml:space="preserve">
+    <value>Kembali</value>
+  </data>
+  <data name="PhoneWindow_Home" xml:space="preserve">
+    <value>Beranda</value>
+  </data>
+  <data name="PhoneWindow_Recents" xml:space="preserve">
+    <value>Aplikasi terbaru</value>
+  </data>
+  <data name="PhoneWindow_Notifications" xml:space="preserve">
+    <value>Notifikasi</value>
+  </data>
+  <data name="PhoneWindow_ControlToggle" xml:space="preserve">
+    <value>Kontrol ponsel</value>
+  </data>
+  <data name="PhoneWindow_ControlPaused" xml:space="preserve">
+    <value>Kontrol dijeda.</value>
+  </data>
+  <data name="PhoneWindow_ControlNotEnabled" xml:space="preserve">
+    <value>Kontrol nonaktif. Aktifkan "Izinkan PC Anda mengontrol ponsel ini" di RemEx pada ponsel.</value>
+  </data>
+  <data name="PhoneWindow_ControlSingleApp" xml:space="preserve">
+    <value>Kontrol memerlukan seluruh layar. Berbagi ini hanya menampilkan satu aplikasi.</value>
+  </data>
+  <data name="PhoneWindow_PasteTooLong" xml:space="preserve">
+    <value>Teks ini terlalu panjang untuk ditempel sekaligus.</value>
+  </data>
 </root>
