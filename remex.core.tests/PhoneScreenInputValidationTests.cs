@@ -342,6 +342,46 @@ public class PhoneScreenInputValidationTests
         Assert.Empty(PhoneScreenInputValidation.SplitText(string.Empty));
     }
 
+    public static TheoryData<string, string, int> WorstCaseTexts() => new()
+    {
+        // The phone drops an uplink frame over 16 KiB; 4096 units of emoji escape to about 24 KiB.
+        { "emoji", string.Concat(Enumerable.Repeat("\U0001F600", PhoneScreenInputValidation.MaxTextLength / 2)), 2 },
+        { "cjk", new string('一', PhoneScreenInputValidation.MaxTextLength), 1 },
+        { "escaped", string.Concat(Enumerable.Repeat("\"\\\n<&+", 683))[..PhoneScreenInputValidation.MaxTextLength], 1 },
+    };
+
+    [Theory]
+    [MemberData(nameof(WorstCaseTexts))]
+    public void EveryPieceFitsOneUplinkFrame(string name, string text, int expectedPieces)
+    {
+        var pieces = PhoneScreenInputValidation.SplitText(text);
+
+        Assert.Equal(expectedPieces, pieces.Count);
+        AssertWellSplit(text, pieces);
+        foreach (var piece in pieces)
+        {
+            var frame = MessageSerializer.Serialize(new RemexMessage
+            {
+                Type = MessageTypes.PhoneScreenInput,
+                PhoneScreenInput = AssertAccepted(Text(piece)) with
+                {
+                    SessionId = new string('a', 64), Seq = long.MaxValue, StreamSerial = long.MaxValue,
+                },
+            });
+            Assert.True(frame.Length <= 16 * 1024, $"a {name} piece is {frame.Length} bytes");
+        }
+    }
+
+    [Fact]
+    public void TextTooBigAsJsonIsRefusedWhole()
+    {
+        var emoji = string.Concat(Enumerable.Repeat("\U0001F600", PhoneScreenInputValidation.MaxTextLength / 2));
+
+        AssertRefused(Text(emoji));
+        AssertAccepted(Text(emoji[..2560]));
+        AssertRefused(Text(emoji[..2562]));
+    }
+
     private static void AssertWellSplit(string original, IReadOnlyList<string> pieces)
     {
         Assert.NotEmpty(pieces);

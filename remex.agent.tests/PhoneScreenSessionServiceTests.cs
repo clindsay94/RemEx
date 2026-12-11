@@ -1112,6 +1112,38 @@ public sealed class PhoneScreenSessionServiceTests
         Assert.Equal(0, uplink.HeldSends);
     }
 
+    /// <summary>The phone drops any uplink text frame over 16 KiB (contract: "Uplink text frame size").</summary>
+    private const int PhoneMaxTextFrameBytes = 16 * 1024;
+
+    private static string Cycle(string units, int length) =>
+        string.Create(length, units, static (span, units) =>
+        {
+            for (var i = 0; i < span.Length; i++)
+                span[i] = units[i % units.Length];
+        });
+
+    public static TheoryData<string, string> WorstCaseTexts() => new()
+    {
+        { "cjk", new string('一', PhoneScreenInputValidation.MaxTextLength) },
+        { "emoji", Cycle("\U0001F600", PhoneScreenInputValidation.MaxTextLength) },
+        { "escaped", Cycle("\"\\\n<&+", PhoneScreenInputValidation.MaxTextLength) },
+    };
+
+    [Theory]
+    [MemberData(nameof(WorstCaseTexts))]
+    public async Task AFullTextInputFitsThePhonesFrameLimit(string name, string text)
+    {
+        using var f = new Fixture();
+        var (uplink, _) = await ControlledAsync(f);
+
+        foreach (var piece in PhoneScreenInputValidation.SplitText(text))
+            Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(new PhoneScreenInput(PhoneScreenInputKinds.Text, Text: piece)));
+        await WaitForAsync(() => string.Concat(InputsSentOn(uplink).Select(i => i.Text)) == text, $"the {name} text was not sent whole");
+
+        var sizes = uplink.SentSizes;
+        Assert.All(sizes, size => Assert.InRange(size, 1, PhoneMaxTextFrameBytes));
+    }
+
     [Fact]
     public async Task KeyAndTextNeedTyping()
     {
@@ -1476,6 +1508,7 @@ internal sealed class FakeUplinkSocket : WebSocket
         Channel.CreateUnbounded<(byte[], WebSocketMessageType)>();
     private readonly Lock _gate = new();
     private readonly List<RemexMessage> _sent = [];
+    private readonly List<int> _sentSizes = [];
     private readonly List<byte> _pending = [];
     private (byte[] Bytes, WebSocketMessageType Type)? _current;
     private int _offset;
@@ -1579,10 +1612,21 @@ internal sealed class FakeUplinkSocket : WebSocket
             _pending.AddRange(buffer.AsSpan().ToArray());
             if (end)
             {
-                if (MessageSerializer.Deserialize(_pending.ToArray()) is { } message) _sent.Add(message);
+                if (MessageSerializer.Deserialize(_pending.ToArray()) is { } message)
+                {
+                    _sent.Add(message);
+                    _sentSizes.Add(_pending.Count);
+                }
+
                 _pending.Clear();
             }
         }
+    }
+
+    /// <summary>The UTF-8 size of each message in <see cref="Sent"/>, as it went over the socket.</summary>
+    public IReadOnlyList<int> SentSizes
+    {
+        get { lock (_gate) return [.. _sentSizes]; }
     }
 
     public override Task CloseAsync(WebSocketCloseStatus s, string? d, CancellationToken c) => CloseOutputAsync(s, d, c);

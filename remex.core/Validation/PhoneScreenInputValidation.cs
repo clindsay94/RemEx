@@ -1,7 +1,10 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
+using System.Text.Encodings.Web;
 using Remex.Core.Guards;
+using Remex.Core.Messages;
 using Remex.Core.Messages.PhoneScreen;
+using Remex.Core.Serialization;
 
 namespace Remex.Core.Validation;
 
@@ -16,6 +19,12 @@ public static class PhoneScreenInputValidation
 {
     /// <summary>UTF-16 units in one <c>text</c> input, after CRLF becomes LF.</summary>
     public const int MaxTextLength = 4096;
+
+    /// <summary>
+    /// The most one <c>text</c> may take as an escaped JSON string in UTF-8. The phone drops an uplink frame over
+    /// 16 KiB, and 4096 units of emoji escape to about 24 KiB; the last KiB is room for the envelope.
+    /// </summary>
+    public const int MaxTextJsonBytes = 15 * 1024;
 
     public const int MinLongPressMs = 300;
     public const int MaxLongPressMs = 3000;
@@ -139,9 +148,9 @@ public static class PhoneScreenInputValidation
     }
 
     /// <summary>
-    /// Cuts a paste into pieces of <see cref="MaxTextLength"/> units or fewer, never inside a surrogate pair
-    /// or a CRLF, so each piece passes <see cref="TryNormalize"/> on its own. Joined, the pieces are
-    /// <paramref name="text"/>.
+    /// Cuts a paste into pieces of <see cref="MaxTextLength"/> units and <see cref="MaxTextJsonBytes"/> escaped
+    /// bytes or fewer, never inside a surrogate pair or a CRLF, so each piece passes <see cref="TryNormalize"/>
+    /// on its own. Joined, the pieces are <paramref name="text"/>.
     /// </summary>
     public static IReadOnlyList<string> SplitText(string text)
     {
@@ -151,9 +160,21 @@ public static class PhoneScreenInputValidation
         var start = 0;
         while (start < text.Length)
         {
-            var end = Math.Min(start + MaxTextLength, text.Length);
-            if (end < text.Length
-                && ((char.IsHighSurrogate(text[end - 1]) && char.IsLowSurrogate(text[end])) || (text[end - 1] == '\r' && text[end] == '\n')))
+            var end = start;
+            var bytes = 0;
+            while (end < text.Length)
+            {
+                var cost = EscapedBytes(text, end, out var units);
+                if (end - start + units > MaxTextLength || bytes + cost > MaxTextJsonBytes)
+                {
+                    break;
+                }
+
+                bytes += cost;
+                end += units;
+            }
+
+            if (end < text.Length && end - start > 1 && text[end - 1] == '\r' && text[end] == '\n')
             {
                 end--;
             }
@@ -163,6 +184,41 @@ public static class PhoneScreenInputValidation
         }
 
         return pieces;
+    }
+
+    /// <summary>
+    /// An upper bound on the UTF-8 bytes the character at <paramref name="index"/> takes inside a JSON string
+    /// written by <see cref="MessageSerializer"/>: an escaped one as <c>\uXXXX</c>, which no escape exceeds.
+    /// </summary>
+    private static int EscapedBytes(string text, int index, out int units)
+    {
+        var encoder = RemexJsonSerializerContext.Relaxed.Options.Encoder ?? JavaScriptEncoder.Default;
+        var c = text[index];
+        if (char.IsHighSurrogate(c) && index + 1 < text.Length && char.IsLowSurrogate(text[index + 1]))
+        {
+            units = 2;
+            return encoder.WillEncode(char.ConvertToUtf32(c, text[index + 1])) ? 12 : 4;
+        }
+
+        units = 1;
+        if (char.IsSurrogate(c) || encoder.WillEncode(c))
+        {
+            return 6;
+        }
+
+        return c < 0x80 ? 1 : c < 0x800 ? 2 : 3;
+    }
+
+    private static int EscapedBytes(string text)
+    {
+        var bytes = 0;
+        for (var i = 0; i < text.Length;)
+        {
+            bytes += EscapedBytes(text, i, out var units);
+            i += units;
+        }
+
+        return bytes;
     }
 
     private static string? TryNormalizeText(string raw, out string text)
@@ -198,7 +254,7 @@ public static class PhoneScreenInputValidation
             }
         }
 
-        return null;
+        return EscapedBytes(text) > MaxTextJsonBytes ? $"text is over {MaxTextJsonBytes} bytes as JSON" : null;
     }
 
     private static bool TryUnit(float? value, out float? unit)
