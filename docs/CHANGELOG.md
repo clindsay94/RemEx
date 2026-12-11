@@ -16,10 +16,50 @@ features and fixes, plus first-visit tips for the screens people tend to miss. (
 
 It also reorganises where things live on both apps, so each page is grouped by what you are doing. (RemEx-172ba)
 
-### Added (RemEx-lycq5): phone window, control from the PC (in progress, not usable yet)
-- A new message, `phone_screen_input`, that will carry taps, swipes, scrolling, pinch, keys and typed text from the
-  phone window to the phone. Both sides check every field of it, and the phone refuses anything it does not expect.
-  Nothing sends it yet.
+### Added (RemEx-lycq5): phone window, control from the PC
+
+Use your phone from the phone window on your PC: click, scroll and type, and the phone does it. Control is off
+until you turn it on, on the phone.
+
+**PC**
+- In the phone window you can click to tap, hold to long-press, drag to swipe, scroll with the mouse wheel,
+  pinch with Ctrl and the wheel, and type. Ctrl+V pastes the PC's clipboard text. Escape is Back.
+- New Back, Home, Recent apps and Notifications buttons, and a **Control the phone** switch to pause control
+  without closing the window.
+- When control is not available the window tells you why: it is off on the phone, the phone is sharing one app
+  rather than the whole screen, or you paused it. A paste that is too long is refused with a message instead of
+  being cut short.
+
+**Phone**
+- New setting **Let your PC control this phone**, under Settings, Screen sharing. It is off by default. Turning
+  it on shows what it does and does not do, every time, and asks you to agree before Android's Accessibility
+  settings open.
+- Control uses a small accessibility service, "RemEx PC control", that can tap, swipe, type and press Back, Home,
+  Recents, notifications and lock. It cannot read your screen or what is in a text field, and it sends nothing.
+- Control only works while you share your whole screen and the phone is unlocked. The notification says "Your PC
+  is controlling this phone" while it does.
+- If you share with control on and also chose "share one app", Android asks to share the whole screen instead,
+  because control needs it.
+
+**Under the hood**
+- `phone_screen_input` carries each input down the phone's existing `/ws/phone-screen` socket, so there is no new
+  socket or message type. `phone_screen_meta` gains optional `capabilities`, so the phone can withdraw control in
+  the middle of a session (for example when Android turns the service off).
+- The PC sends nothing until that session's phone reports control. It checks again as each input leaves its
+  queue, so inputs already waiting are dropped when control goes off, the share becomes one app or the picture
+  rotates. The queue holds at most 32 inputs, discards anything older than 750 ms, merges wheel bursts and limits
+  the rate.
+- The phone checks every input again. It reads the switch fresh each time, and drops input while locked, for a
+  one-app share, without the service, or when it did not offer control to that session. Typing waits up to 1.5 s
+  for a text field to be ready, once.
+- Typed and pasted text is split so that every message fits the phone's 16 KiB limit, even for text that is all
+  emoji.
+- Building the phone app with `-Premex.control=false` leaves the accessibility service out entirely, for a Play
+  release if Google refuses the declaration.
+
+### Fixed (RemEx-lycq5.12): phone window control
+- Ending a phone window session now always stops its input queue, even when the message telling the phone to
+  stop fails to send. Before, the queue could keep waiting forever.
 
 ### Fixed (RemEx-lycq5.11): phone window, found in the first test on a real phone
 

@@ -534,6 +534,51 @@ callback is looked up outside the all-or-nothing registration gate on purpose, s
 without it loses phone-screen messages only, not every callback. The host never sends a `phone_screen_*`
 type to a phone that did not report `ClientCapabilities.supportsPhoneScreen`.
 
+### Phone screen: the PC sends no input until this session's phone said `control: true`
+
+`remex.agent/Services/PhoneScreen/PhoneScreenSessionService.cs`: `SendInput` (`:286`), `Refusal` (`:356`), the
+re-check in `NextInput` (`:704`). Pinned by `InputIsRefusedUntilThePhoneSaysControlTrue`,
+`AnAppScopedSessionRefusesControl`, `ASessionThatDidNotAskForControlRefusesInput`,
+`QueuedInputIsDiscardedWhenAMetaTurnsControlOff`, `QueuedKeyIsDiscardedWhenAMetaTurnsTypingOff`,
+`QueuedInputIsDiscardedWhenTheShareBecomesOneApp`, `QueuedInputIsDiscardedWhenTheStreamRestarts` and the source
+scan `OnlyTheSessionServiceBuildsAnInputMessage` (all in `PhoneScreenSessionServiceTests`) — RemEx-lycq5.12.
+
+`SendInput` is the **only** place a `phone_screen_input` is built; the scan fails if `MessageTypes.PhoneScreenInput`,
+`new PhoneScreenInputPayload` or the envelope slot appears anywhere else in `remex.agent` or `remex.desktop`, and it
+asserts the service itself is found so it cannot pass by finding nothing. An input is admitted only while the session
+is Live, asked for control, shares the whole screen, and the phone's latest report (response or meta, newest wins)
+says `control`; `key` and `text` also need `typing`. The same `Refusal` runs again under `_gate` when the pump takes
+each input off the queue, together with a check that the input's `streamSerial` is still the current one. Without
+that second check a meta that turns control off, switches to one app or rotates the screen lets everything already
+queued (up to 32 inputs, 750 ms) through: taps the phone's owner just withdrew permission for, or taps aimed at a
+picture that has turned. Removing the dequeue re-check turns the four `Queued...` tests red; removing the control or
+scope line turns the two acceptance tests red. The phone refuses all of these again on its side (next entry), but
+the PC must not rely on that.
+
+### Phone screen: the control service never reads the screen, and the switch is read fresh for every input
+
+`remex.android/app/src/main/res/xml/remex_control_service.xml:4-10`; under
+`remex.android/app/src/main/java/com/clindsay94/remex/`: `service/RemexControlService.kt:27` (`onAccessibilityEvent` is empty, `:44`); `screenmirror/ControlGate.kt:79`
+(`onInput`) and `:119` (`liveRefusal`); `data/SettingsManager.kt:996` (`pcMayControlNow`), wired in
+`service/ScreenMirror.kt:169`. Pinned by `ControlServiceConfigTest` (`config_doesNotRequestWindowContent`,
+`config_requestsNoEventTypes`, `config_gesturesAndInputMethodFlagOnly`, `config_isNotAccessibilityTool`,
+`source_readsNoScreenOrFieldText`), `ControlBuildSwitchTest` and `ControlGateTest`
+(`switchTurnedOffBetweenInputs_secondIsDropped`, `switchTurnedOffWhileTextHeld_isDropped`,
+`controlNotReportedForTheSession_performsNothing`, `input_whileLocked_isDropped`, `appScopedSession_refusesControl`,
+`serviceOff_refuses_performsNothing`) — RemEx-lycq5.13.
+
+The service config sets no `canRetrieveWindowContent` and requests no event types, and the service source never
+calls `getSurroundingText`, `findFocus`, `getRootInActiveWindow`, `getWindows` or `setServiceInfo` (the last would
+re-request event types or window content at run time, past the config test). That is what lets the Play
+accessibility declaration answer "No" to collecting data and keeps the app's "No data collected" data safety form
+true; a service that can read the screen changes both, so turning any of it on needs Connor first. Typing goes
+through the accessibility input method (`flagInputMethodEditor`), never by reading or replacing a field's text.
+
+The phone is the trust boundary. `ControlGate` reads `screen_pc_may_control` with `dataStore.data.first()` for every
+input and again after a typing hold, never from a collected flow or a per-session snapshot: a cached value would keep
+obeying the PC after the owner turned the switch off. It also drops input while the keyguard is locked, for an
+app-scoped share, while the service is unbound, and when it did not report `control` (or `typing`) for that session.
+
 ### Routines: every host→phone type rides the `routine_` prefix forward
 
 `remex.core/Native/AndroidNativeExports.cs:2084` (`OnNativeMessageReceived`), audience entries at

@@ -263,6 +263,16 @@ Opt-in, copying "Let your PC change files" (`data/SettingsManager.kt:950`, read 
 after this phone reported `control: true` (the `_phoneAllowsChanges` gate, `PhoneFileRelay.cs:600`). While control
 is active the notification reads "Your PC is controlling this phone".
 
+> **Amended by phase 2 (2026-12-10, RemEx-lycq5.13).** What was built differs from the text above in two ways:
+> - **No typing fallback.** The "set the whole text or paste" fallback is dropped, because it would need to read
+>   the field. With no focused field, `key` and `text` wait up to 1.5 s for an input connection, once, then are
+>   refused; later keys and text are refused at once until a field is focused or a tap or global action is sent.
+>   The service never reads window content or field text: of the input-method calls above it uses only
+>   `commitText`, `sendKeyEvent` and `performEditorAction`.
+> - **The disclosure is shown every time the switch is turned on**, even when the accessibility service is already
+>   enabled, because `screen_pc_may_control` is the only record that it was accepted (`ControlOptIn.kt`). Declining
+>   turns control off.
+
 ### 8.2 Wire
 `phone_screen_input` on the uplink, JSON:
 `{sessionId, seq, kind, x, y, x2, y2, durationMs, dy, keyName, meta, text}` with `kind` one of
@@ -271,6 +281,18 @@ size, so rotation never misroutes a tap; every float goes through `CoordinateVal
 (`remex.core/Validation/CoordinateValidation.cs`). `global` carries `keyName` in
 `back | home | recents | notifications | lock`. `key` carries a named key (Enter, Backspace, Delete, arrows, Tab,
 Escape) plus `meta`; `text` carries committed characters (max 4096).
+
+> **Amended by phase 2 (2026-12-10, RemEx-lycq5.12).** Three additive wire fields, all inside existing messages
+> (no new type, `protocolVersion` stays 2):
+> - `phone_screen_input.scale` (end span / start span) for `pinch`, which the field list above had no way to say.
+> - `phone_screen_input.streamSerial`, the serial of the meta the input was aimed at; the phone drops a mismatch,
+>   so a tap made just before a rotation never lands somewhere else.
+> - optional `capabilities {control, typing}` on `phone_screen_meta`, so the phone can withdraw (or grant) control
+>   mid-session, for example when Android unbinds the service; absent means unchanged.
+>
+> And one limit: the phone drops any uplink text message over 16,384 bytes, so the PC splits text into pieces of
+> at most 4096 units **and** at most 15 KiB once escaped as JSON. Emoji are escaped at 12 bytes each, so 4096 units
+> of them would not fit. `meta` is sent for `key` only. The full contract is `docs/API_CONTRACTS.md` §13.
 
 ### 8.3 Mapping in the window
 Left click tap · press-and-hold long press · drag swipe (sent on release with its duration) · wheel scroll ·

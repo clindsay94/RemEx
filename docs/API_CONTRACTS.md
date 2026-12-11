@@ -724,8 +724,10 @@ native router has its own line for it and forwards the payload (not the envelope
 ## 13. Phone screen
 
 The PC can show a paired phone's screen in a window, once the phone's owner agrees on the phone (RemEx-lycq5).
-Phase 1 is view only. Payload records: `remex.core/Messages/PhoneScreen/PhoneScreenMessages.cs`; validation:
-`remex.core/Validation/PhoneScreenValidation.cs`; frame header: `remex.core/Models/PhoneFrameEnvelope.cs`; host:
+Phase 2 adds control from the PC, which the phone's owner turns on separately (see **Control** below). Payload
+records: `remex.core/Messages/PhoneScreen/PhoneScreenMessages.cs`; validation:
+`remex.core/Validation/PhoneScreenValidation.cs` and `PhoneScreenInputValidation.cs`; frame header:
+`remex.core/Models/PhoneFrameEnvelope.cs`; host:
 `remex.agent/Services/PhoneScreen/PhoneScreenRelay.cs` (on `/ws`) and `PhoneScreenSessionService.cs` (the session
 and the uplink).
 
@@ -735,7 +737,7 @@ lists a phone, and asks it, only when that phone's proven session reported `true
 
 **Two sockets.** The control messages travel the phone's authenticated `/ws` channel as `RemexMessage`,
 `protocolVersion` stays `2`. The picture travels a second socket the phone opens, `WSS /ws/phone-screen`, which
-also carries `phone_screen_meta`, `phone_screen_keyframe` and `phone_screen_tune`. The phone opens every socket;
+also carries `phone_screen_meta`, `phone_screen_keyframe`, `phone_screen_tune` and `phone_screen_input`. The phone opens every socket;
 the PC never dials out.
 
 | `type` | Socket | Direction | Envelope property | Payload record |
@@ -745,18 +747,21 @@ the PC never dials out.
 | `phone_screen_offer` | `/ws` | phone → PC | `phoneScreenOffer` | `{ offerId }` |
 | `phone_screen_response` | `/ws` | phone → PC | `phoneScreenResponse` | `{ requestId, accepted, reason?, capabilities? }` |
 | `phone_screen_state` | `/ws` | phone → PC | `phoneScreenState` | `{ sessionId, state, reason? }` |
-| `phone_screen_meta` | uplink | phone → PC | `phoneScreenMeta` | `{ sessionId, streamSerial, width, height, rotation, fps, bitrateKbps, encoderName?, capturedScope }` |
+| `phone_screen_meta` | uplink | phone → PC | `phoneScreenMeta` | `{ sessionId, streamSerial, width, height, rotation, fps, bitrateKbps, encoderName?, capturedScope, capabilities? }` |
 | `phone_screen_keyframe` | uplink | PC → phone | `phoneScreenKeyframe` | `{ sessionId }` |
 | `phone_screen_tune` | uplink | PC → phone | `phoneScreenTune` | `{ sessionId, fps, bitrateKbps }` |
+| `phone_screen_input` | uplink | PC → phone | `phoneScreenInput` | `{ sessionId, seq, streamSerial, kind, x?, y?, x2?, y2?, durationMs?, dy?, scale?, keyName?, meta?, text? }` |
 
 - **Ids.** `sessionId` is always the `requestId` the PC minted. Ids are at most 64 characters. `inReplyTo` is set
   when the request answers a phone's `phone_screen_offer`, and carries its `offerId`.
 - **Request.** `streamToken` is 43 characters of base64url, single use, bound to that phone and that request, and
-  expires after 90 seconds. `wantsControl` is `false` in phase 1. Limits: `maxFps` 1 to 120, `bitrateKbps` 1 to
-  100000, `maxLongEdge` 1 to 8192.
+  expires after 90 seconds. `wantsControl` asks for control; the PC window always sets it, and a phone whose
+  owner chose "share one app" then shows the whole-screen dialog instead when control is on (control needs the whole
+  screen). Limits: `maxFps` 1 to 120, `bitrateKbps` 1 to 100000, `maxLongEdge` 1 to 8192.
 - **Response.** `accepted: false` ends the session with `reason`: `declined`, `busy`, `unsupported`, `locked`,
-  `battery`, `thermal` or `expired`. `capabilities` is `{ control, typing, apps, copy }`, what the phone will allow; the PC uses none of them in
-  phase 1.
+  `battery`, `thermal` or `expired`. `capabilities` is `{ control, typing, apps, copy }`, what the phone allows at
+  the moment it accepts. The PC reads `control` and `typing`; `apps` and `copy` are always `false` and unused. A
+  phone that sends no `capabilities` (a phase 1 phone) gets no control.
 - **State.** `state` is `started` or `stopped`. `stopped` ends the session with `reason`: `user`, `pc`, `system`,
   `locked`, `thermal`, `battery`, `disconnected`, `uplink`, `expired` or `error`.
 - **Reasons the PC does not recognise** are read as `unknown`. Free text is never shown as a reason.
@@ -784,7 +789,10 @@ closes the uplink with `1008` and ends the session with `protocol`. Text other t
 - **Meta.** Must name the session, pass validation (`rotation` 0, 90, 180 or 270; `capturedScope` `screen` or
   `app`; `streamSerial` not negative) and have a long edge no larger than `maxLongEdge` rounded up to a multiple of
   16. Otherwise the session ends with `protocol`. The first meta makes the session live. A meta with a larger
-  `streamSerial` starts a new stream at its size; a smaller one is ignored.
+  `streamSerial` starts a new stream at its size; a smaller one is ignored. Optional `capabilities` is
+  `{ control, typing }`: absent means unchanged, and the latest report (response or meta) wins in either direction.
+  The phone re-sends meta whenever either value changes, including when Android unbinds its control service. Its
+  `apps` and `copy` fields, if present, are ignored.
 - **Keyframe requests** from the PC are sent at most once a second. **Tune** changes the phone's frame rate and
   bitrate within the request's limits.
 
@@ -803,6 +811,71 @@ closes the uplink with `1008` and ends the session with `protocol`. Text other t
 
 A message that does not parse as this header (a `/ws/desktop` `RDXF` frame included) ends the session with
 `protocol`. Frames that arrive before the first meta, or whose `streamSerial` is not the current one, are dropped.
+
+**Control (phase 2).** `phone_screen_input` carries one tap, gesture, key or piece of text from the PC window to the
+phone, as a text message down the uplink the phone already opened; there is no new socket and no new message type,
+and `protocolVersion` stays `2`. Both sides validate every field: the PC before it queues the input
+(`PhoneScreenInputValidation.TryNormalize`), the phone again before it acts (`PhoneScreenWire.kt`, `ControlGate.kt`).
+A field the kind does not use refuses the input, and an explicit `null` counts as omitted.
+
+| Field | Meaning |
+| :--- | :--- |
+| `sessionId` | The session's `requestId`. |
+| `seq` | `int64` from 1, +1 per message the PC sends, per session. The phone drops `seq` at or below the last one it saw. |
+| `streamSerial` | The serial of the latest meta the PC had when the input was made. The phone drops a mismatch, so an input aimed at the picture before a rotation never lands. |
+| `x`, `y`, `x2`, `y2` | `float`, 0 to 1 of the meta's width and height, origin top-left. Not finite refuses on both sides. Finite but out of range is clamped to the edge by the PC and refused by the phone. |
+| `durationMs` | `int`, milliseconds. |
+| `dy` | `float`, wheel detents, positive = wheel up. |
+| `scale` | `float`, end span divided by start span. |
+| `keyName` | A global action or a named key, by kind. |
+| `meta` | Bitmask, 1 Shift, 2 Ctrl, 4 Alt (0 to 7). Sent for `key` only; the PC leaves it out of every other kind. |
+| `text` | Committed characters. |
+
+| `kind` | Fields | Bounds and what the phone does |
+| :--- | :--- | :--- |
+| `tap` | `x, y` | One 50 ms stroke. |
+| `longPress` | `x, y`, optional `durationMs` | 300 to 3000 ms; omitted means 600. |
+| `swipe` | `x, y, x2, y2, durationMs` | 30 to 3000 ms, required. |
+| `scroll` | `x, y, dy` | -10 to 10, not 0. The phone swipes 0.12 of the screen height per detent, at most 0.8, finger moving down for positive `dy`. |
+| `pinch` | `x, y, scale`, optional `durationMs` | `scale` 0.25 to 4 and at least 0.01 away from 1; `x, y` is the centre; 50 to 1000 ms, omitted means 200. Two symmetric strokes. |
+| `global` | `keyName` | `back`, `home`, `recents`, `notifications`, `lock`. |
+| `key` | `keyName, meta` | `Enter`, `Backspace`, `Delete`, `ArrowLeft`, `ArrowRight`, `ArrowUp`, `ArrowDown`, `Tab`, `Escape`. Enter uses the field's editor action when it declares one. |
+| `text` | `text` | 1 to 4096 UTF-16 units; CRLF becomes LF; a lone surrogate or a control character other than LF and Tab refuses it. |
+
+**The PC's gate** (`PhoneScreenSessionService.SendInput`, the only place a `phone_screen_input` is built). It never
+throws and never blocks; it answers `Queued` or why not (`NotLive`, `ControlOff`, `AppScoped`, `TypingOff`,
+`Invalid`, `Busy`, `Throttled`). An input is admitted only while the session is live, asked for control, shares the
+whole screen (`capturedScope` `screen`), and the phone's latest report says `control`; `key` and `text` also need
+`typing`. Admitted inputs go into a per-session queue of at most 32 (a full queue refuses the new one) and one pump
+sends them in order through the same per-socket send gate as keyframe and tune. The pump checks each input again
+as it leaves the queue: if control or typing has gone off, the share became one app, or a new `streamSerial`
+arrived, the input is discarded. Anything queued longer than 750 ms is discarded, never sent late. Scrolls at the
+same point merge into the last queued scroll (same direction, at most 10 detents) and go at most once per 50 ms;
+everything else shares a budget of 60 a second with bursts of 20. Ending the session empties the queue and stops
+the pump, even when sending `phone_screen_stop` fails.
+
+**Frame size.** The phone drops any uplink text message over 16,384 bytes of UTF-8 without reading it. The PC cuts
+typed and pasted text so that each piece is at most 4096 units **and** at most 15 KiB once escaped as JSON
+(`PhoneScreenInputValidation.SplitText`, `MaxTextJsonBytes`), and refuses a single `text` over that; the remaining
+KiB is room for the envelope. Characters outside the Basic Multilingual Plane, such as emoji, are always escaped
+(12 bytes each), so 4096 units of emoji would otherwise come to about 24 KiB.
+
+**The phone's gate** (`ControlGate.kt`, one input at a time on one consumer, never the socket's reader thread). The
+phone is the trust boundary and refuses an input, sending nothing back, when:
+- the APK was built with `-Premex.control=false` (the Gradle property removes the accessibility service from the
+  merged manifest, and the phone reports `control: false`);
+- `screen_pc_may_control` is off. It is read fresh from DataStore for every input, never from a cached value;
+- the session, `seq` or `streamSerial` does not match, or the share is one app;
+- the control service is not connected, or the phone is locked;
+- the phone did not report `control` (or, for `key` and `text`, `typing`) for this session.
+
+`key` and `text` wait up to 1.5 s for a focused field with an input connection, then are dropped. After one such
+timeout the next keys and text are refused at once, until a field is focused or a tap or global action is
+performed. Gestures do not wait: each `dispatchGesture` returns before the next input starts, so a burst never
+cancels the gesture in flight, and neighbouring queued scrolls at the same point are merged. The phone reports
+`control: true` only when the build switch, `screen_pc_may_control` and the connected service all allow it and the
+capture is the whole screen; `typing` follows `control`. While a live session reports `control: true` the phone's
+notification says the PC is controlling it.
 
 **How a session ends on the PC.** The PC reports one machine code: the phone's reason as above, or its own:
 `timeout` (no live picture before the token expired), `disconnected` (the phone's `/ws` session or its uplink

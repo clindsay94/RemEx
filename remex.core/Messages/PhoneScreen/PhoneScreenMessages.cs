@@ -20,7 +20,7 @@ public sealed record PhoneScreenRequestPayload
     /// <summary>The PC's name, for the phone's consent prompt.</summary>
     public string PcName { get; init; } = string.Empty;
 
-    /// <summary>Always false in phase 1 (view only).</summary>
+    /// <summary>The PC would like to control the phone; the phone's answer is in its capabilities.</summary>
     public bool WantsControl { get; init; }
 
     public int MaxFps { get; init; }
