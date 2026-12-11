@@ -278,6 +278,14 @@ public sealed class PhoneWindowRenderTests : IDisposable
         {
         }
 
+        public List<PhoneScreenInput> Inputs { get; } = [];
+
+        public PhoneScreenInputResult SendInput(PhoneScreenInput input)
+        {
+            Inputs.Add(input);
+            return PhoneScreenInputResult.Queued;
+        }
+
         public void SetPhase(PhoneScreenPhase phase, string? endReason = null)
         {
             State = new PhoneScreenSessionState(phase, Phone.ClientId, Phone.DisplayName, "s-1", endReason, 1080, 2400, 0, "screen", DecoderAvailable);

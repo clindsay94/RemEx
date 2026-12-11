@@ -82,6 +82,17 @@ public class PhoneScreenValidationTests
         Assert.False(PhoneScreenValidation.TryValidateMeta(Meta() with { EncoderName = new string('e', 129) }, out _));
     }
 
+    // Capabilities are additive: the host ignores what it does not use rather than ending the session.
+    [Fact]
+    public void AcceptsAnyMetaCapabilities()
+    {
+        Assert.True(PhoneScreenValidation.TryValidateMeta(Meta() with { Capabilities = new() { Control = true, Typing = true } }, out var error), error);
+        Assert.True(PhoneScreenValidation.TryValidateMeta(Meta() with { Capabilities = new() { Control = true } }, out error), error);
+        Assert.True(PhoneScreenValidation.TryValidateMeta(Meta() with { Capabilities = new() }, out error), error);
+        Assert.True(PhoneScreenValidation.TryValidateMeta(Meta() with { Capabilities = new() { Typing = true } }, out error), error);
+        Assert.True(PhoneScreenValidation.TryValidateMeta(Meta() with { Capabilities = new() { Control = true, Apps = true, Copy = true } }, out error), error);
+    }
+
     [Theory]
     [InlineData("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")]   // 42
     [InlineData("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")] // 44

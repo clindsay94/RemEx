@@ -31,6 +31,9 @@ public static class PhoneScreenInputValidation
     /// <summary>A pinch closer to 1 than this is no pinch at all.</summary>
     public const float MinPinchChange = 0.01f;
 
+    // 1.01f - 1f is 0.0099999905f, a hair under MinPinchChange; without this the boundary itself is refused.
+    private const float PinchChangeTolerance = 1e-6f;
+
     /// <summary>Shift (1), Ctrl (2) and Alt (4).</summary>
     public const int MaxMeta = 7;
 
@@ -116,7 +119,7 @@ public static class PhoneScreenInputValidation
             PhoneScreenInputKinds.Scroll when input.Dy is not { } dy || !float.IsFinite(dy) || dy == 0f || Math.Abs(dy) > MaxScrollDetents =>
                 $"dy must be non-zero and within ±{MaxScrollDetents}",
             PhoneScreenInputKinds.Pinch when input.Scale is not { } scale || !float.IsFinite(scale)
-                || scale < MinPinchScale || scale > MaxPinchScale || Math.Abs(scale - 1f) < MinPinchChange =>
+                || scale < MinPinchScale || scale > MaxPinchScale || Math.Abs(scale - 1f) < MinPinchChange - PinchChangeTolerance =>
                 $"scale outside {MinPinchScale}..{MaxPinchScale} or too close to 1",
             PhoneScreenInputKinds.Pinch when input.DurationMs is < MinPinchMs or > MaxPinchMs =>
                 $"durationMs outside {MinPinchMs}..{MaxPinchMs}",

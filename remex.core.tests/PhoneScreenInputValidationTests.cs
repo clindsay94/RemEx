@@ -1,3 +1,5 @@
+using System.Text;
+using Remex.Core.Messages;
 using Remex.Core.Messages.PhoneScreen;
 using Remex.Core.Validation;
 
@@ -139,6 +141,22 @@ public class PhoneScreenInputValidationTests
         Assert.False(CoordinateValidation.TryClampUnit(float.NegativeInfinity, out _));
     }
 
+    [Fact]
+    public void NegativeZeroIsSentAsZero()
+    {
+        Assert.True(CoordinateValidation.TryClampUnit(-0f, out var unit));
+        Assert.False(float.IsNegative(unit));
+
+        var normalized = AssertAccepted(Tap() with { X = -0f, Y = -0f });
+        Assert.False(float.IsNegative(normalized.X!.Value));
+        var json = Encoding.UTF8.GetString(MessageSerializer.Serialize(new RemexMessage
+        {
+            Type = MessageTypes.PhoneScreenInput,
+            PhoneScreenInput = normalized,
+        }));
+        Assert.DoesNotContain(":-0", json, StringComparison.Ordinal);
+    }
+
     public static TheoryData<string, PhoneScreenInputPayload> MissingFields() => new()
     {
         { "tap without y", Tap() with { Y = null } },
@@ -228,6 +246,9 @@ public class PhoneScreenInputValidationTests
         AssertAccepted(Pinch(4f));
         AssertAccepted(Pinch(1.02f));
         AssertAccepted(Pinch(0.98f));
+        // Exactly 0.01 from 1: as floats, 1.01f - 1f and 1f - 0.99f fall a hair short of 0.01f.
+        AssertAccepted(Pinch(1.01f));
+        AssertAccepted(Pinch(0.99f));
         AssertRefused(Pinch(0.24f));
         AssertRefused(Pinch(4.01f));
         AssertRefused(Pinch(1f));

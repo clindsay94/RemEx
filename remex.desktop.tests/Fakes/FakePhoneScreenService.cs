@@ -18,6 +18,11 @@ internal sealed class FakePhoneScreenService : IPhoneScreenService
 
     public int KeyframeRequests { get; private set; }
 
+    public List<PhoneScreenInput> Inputs { get; } = [];
+
+    /// <summary>What <see cref="SendInput"/> answers; the input is recorded whatever it is.</summary>
+    public PhoneScreenInputResult InputResult { get; set; } = PhoneScreenInputResult.Queued;
+
     public Exception? RequestFailure { get; set; }
 
     public bool DecoderAvailable { get; set; } = true;
@@ -54,6 +59,12 @@ internal sealed class FakePhoneScreenService : IPhoneScreenService
     public void Tune(int fps, int bitrateKbps) => Tunes.Add((fps, bitrateKbps));
 
     public void RequestKeyframe() => KeyframeRequests++;
+
+    public PhoneScreenInputResult SendInput(PhoneScreenInput input)
+    {
+        Inputs.Add(input);
+        return InputResult;
+    }
 
     public void SetPhase(PhoneScreenPhase phase, string? clientId = null, string? endReason = null, int width = 1080, int height = 2400)
     {

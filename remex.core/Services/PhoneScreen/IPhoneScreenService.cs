@@ -10,9 +10,22 @@ public sealed record PhoneScreenPhone(string ClientId, string DisplayName);
 public sealed record PhoneScreenOffer(PhoneScreenPhone Phone, string OfferId);
 
 /// <param name="EndReason">A machine code, never display text; the PC UI maps it to its own words.</param>
-public sealed record PhoneScreenSessionState(PhoneScreenPhase Phase, string? ClientId, string? PhoneName, string? SessionId, string? EndReason, int Width, int Height, int Rotation, string CapturedScope, bool DecoderAvailable);
+/// <param name="ControlAvailable">Live, control asked for, the whole screen shared, and the phone's latest report says <c>control</c>.</param>
+/// <param name="ControlBlockedReason">
+/// Why a live session has no control: one of <see cref="PhoneScreenControlBlockedReasons"/>; null when it has
+/// control or is not live.
+/// </param>
+public sealed record PhoneScreenSessionState(PhoneScreenPhase Phase, string? ClientId, string? PhoneName, string? SessionId, string? EndReason, int Width, int Height, int Rotation, string CapturedScope, bool DecoderAvailable, bool ControlAvailable = false, bool TypingAvailable = false, string? ControlBlockedReason = null);
 
-public sealed record PhoneScreenPreset(int MaxLongEdge, int Fps, int BitrateKbps);
+public sealed record PhoneScreenPreset(int MaxLongEdge, int Fps, int BitrateKbps, bool WantsControl = false);
+
+/// <summary>Values of <see cref="PhoneScreenSessionState.ControlBlockedReason"/>: machine codes the PC UI maps to its own words.</summary>
+public static class PhoneScreenControlBlockedReasons
+{
+    public const string NotRequested = "not_requested";
+    public const string Off = "off";
+    public const string AppScope = "app_scope";
+}
 
 /// <summary>
 /// One input from the phone window, in the wire's units (<c>docs/PLAN-PHONE-WINDOW-PHASE-2.md</c>, cross-unit
@@ -40,4 +53,11 @@ public interface IPhoneScreenService
     Task StopAsync(string reason);
     void Tune(int fps, int bitrateKbps);
     void RequestKeyframe();
+
+    /// <summary>
+    /// Queues one input for the phone, only while <see cref="PhoneScreenSessionState.ControlAvailable"/> (and, for
+    /// <c>key</c> and <c>text</c>, <see cref="PhoneScreenSessionState.TypingAvailable"/>). Synchronous, never blocks,
+    /// never throws; anything but <see cref="PhoneScreenInputResult.Queued"/> means nothing will be sent.
+    /// </summary>
+    PhoneScreenInputResult SendInput(PhoneScreenInput input);
 }

@@ -35,6 +35,9 @@ public sealed class PhoneScreenSessionService : IPhoneScreenService, IDisposable
     internal const int MaxTextBytes = 16 * 1024;
     internal const int MaxBinaryBytes = PhoneFrameEnvelope.HeaderSize + PhoneFrameEnvelope.MaxPayloadBytes;
     internal const long KeyframeIntervalMs = 1_000;
+    internal const int InputQueueCapacity = 32, InputMaxAgeMs = 750, ScrollIntervalMs = 50;
+    private const int InputBurst = 20;
+    private const double InputTokensPerMs = 60 / 1000.0;
     private const int InitialReceiveBytes = 64 * 1024;
 
     /// <summary>A close or stop must not hold the UI's "close window" for long (plan J2: sharing ends within 2 s).</summary>
@@ -194,7 +197,7 @@ public sealed class PhoneScreenSessionService : IPhoneScreenService, IDisposable
             InReplyTo = inReplyToOfferId,
             StreamToken = _tokens.Mint(clientId, session.RequestId),
             PcName = Environment.MachineName,
-            WantsControl = false,
+            WantsControl = preset.WantsControl,
             MaxFps = preset.Fps,
             MaxLongEdge = preset.MaxLongEdge,
             BitrateKbps = preset.BitrateKbps,
@@ -276,6 +279,135 @@ public sealed class PhoneScreenSessionService : IPhoneScreenService, IDisposable
             SendKeyframe(session);
     }
 
+    /// <remarks>
+    /// The only place a <c>phone_screen_input</c> is built. The gate, the validation and the queue run under one
+    /// lock, so a meta turning control off can never let one more input through.
+    /// </remarks>
+    public PhoneScreenInputResult SendInput(PhoneScreenInput input)
+    {
+        if (input is null)
+            return PhoneScreenInputResult.Invalid;
+
+        PhoneScreenInputResult result;
+        string? error = null;
+        lock (_gate)
+        {
+            result = Admit(_current, input, out error);
+        }
+
+        if (error is not null)
+            _logger.LogDebug("Refused a phone screen input: {Error}.", error);
+        return result;
+    }
+
+    private PhoneScreenInputResult Admit(Session? session, PhoneScreenInput input, out string? error)
+    {
+        error = null;
+        if (session is null)
+            return PhoneScreenInputResult.NotLive;
+        if (Refusal(session, input.Kind) is { } refused)
+            return refused;
+
+        // Seq is stamped as the pump sends; 1 here only gets the payload past the validator.
+        var candidate = new PhoneScreenInputPayload
+        {
+            SessionId = session.RequestId,
+            Seq = 1,
+            StreamSerial = session.Serial!.Value,
+            Kind = input.Kind,
+            X = input.X,
+            Y = input.Y,
+            X2 = input.X2,
+            Y2 = input.Y2,
+            DurationMs = input.DurationMs,
+            Dy = input.Dy,
+            Scale = input.Scale,
+            KeyName = input.KeyName,
+            Meta = input.Kind == PhoneScreenInputKinds.Key ? input.Meta : null,
+            Text = input.Text,
+        };
+        if (!PhoneScreenInputValidation.TryNormalize(candidate, out var payload, out error))
+            return PhoneScreenInputResult.Invalid;
+
+        var now = _nowMs();
+        var queue = session.Inputs;
+        while (queue.First?.Value is { } head && Expired(head, now))
+            queue.RemoveFirst();
+
+        if (payload.Kind == PhoneScreenInputKinds.Scroll && queue.Last?.Value is { } tail && CanMerge(tail.Payload, payload))
+        {
+            tail.Payload = tail.Payload with { Dy = tail.Payload.Dy + payload.Dy };
+            return PhoneScreenInputResult.Queued;
+        }
+
+        if (queue.Count >= InputQueueCapacity)
+            return PhoneScreenInputResult.Busy;
+        if (payload.Kind != PhoneScreenInputKinds.Scroll && !TryTakeToken(session, now))
+            return PhoneScreenInputResult.Throttled;
+
+        queue.AddLast(new QueuedInput(payload, now));
+        if (session.InputSignal.CurrentCount == 0)
+            session.InputSignal.Release();
+        return PhoneScreenInputResult.Queued;
+    }
+
+    /// <summary>Why <paramref name="session"/> may not send a <paramref name="kind"/> now; null when it may.</summary>
+    /// <remarks>Asked at admission and again at dequeue: a meta can take control away from inputs already queued.</remarks>
+    private static PhoneScreenInputResult? Refusal(Session session, string? kind)
+    {
+        if (session.Ended || session.Phase != PhoneScreenPhase.Live || session.Uplink is null || session.Serial is null)
+            return PhoneScreenInputResult.NotLive;
+        if (!session.Preset.WantsControl)
+            return PhoneScreenInputResult.ControlOff;
+        if (session.CapturedScope != PhoneScreenCapturedScopes.Screen)
+            return PhoneScreenInputResult.AppScoped;
+        if (!session.Control)
+            return PhoneScreenInputResult.ControlOff;
+        if (kind is PhoneScreenInputKinds.Key or PhoneScreenInputKinds.Text && !session.Typing)
+            return PhoneScreenInputResult.TypingOff;
+        return null;
+    }
+
+    private static bool Expired(QueuedInput input, long now) => now - input.EnqueuedMs > InputMaxAgeMs;
+
+    private static bool CanMerge(PhoneScreenInputPayload queued, PhoneScreenInputPayload next) =>
+        queued.Kind == PhoneScreenInputKinds.Scroll
+        && queued.StreamSerial == next.StreamSerial
+        && queued.X == next.X && queued.Y == next.Y
+        && queued.Dy is { } had && next.Dy is { } more
+        && Math.Sign(had) == Math.Sign(more)
+        && Math.Abs(had + more) <= PhoneScreenInputValidation.MaxScrollDetents;
+
+    private static bool TryTakeToken(Session session, long now)
+    {
+        if (session.TokensCountedMs is { } last && now > last)
+            session.InputTokens = Math.Min(InputBurst, session.InputTokens + ((now - last) * InputTokensPerMs));
+        session.TokensCountedMs = now;
+
+        if (session.InputTokens < 1)
+            return false;
+        session.InputTokens -= 1;
+        return true;
+    }
+
+    internal int InputQueueDepth
+    {
+        get
+        {
+            lock (_gate)
+                return _current?.Inputs.Count ?? 0;
+        }
+    }
+
+    internal Task? InputPump
+    {
+        get
+        {
+            lock (_gate)
+                return _current?.InputPump;
+        }
+    }
+
     /// <summary>
     /// Reads an admitted uplink until the session ends. Refuses, and closes, an uplink that is not for the
     /// session in progress or arrives after one is already attached.
@@ -308,6 +440,11 @@ public sealed class PhoneScreenSessionService : IPhoneScreenService, IDisposable
             await CloseQuietlyAsync(ws, WebSocketCloseStatus.PolicyViolation, "No such session.");
             return;
         }
+
+        var pump = PumpInputAsync(session);
+        lock (_gate)
+            session.InputPump = pump;
+        Observe(pump);
 
         var reason = EndReasons.Disconnected;
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, session.Cts.Token);
@@ -443,6 +580,12 @@ public sealed class PhoneScreenSessionService : IPhoneScreenService, IDisposable
             session.Height = meta.Height;
             session.Rotation = meta.Rotation;
             session.CapturedScope = meta.CapturedScope;
+            if (meta.Capabilities is { } capabilities)
+            {
+                session.Control = capabilities.Control;
+                session.Typing = capabilities.Typing;
+                session.CapabilitiesFromMeta = true;
+            }
         }
 
         if (restart && !session.Decoder.Start(meta.Width, meta.Height))
@@ -511,6 +654,83 @@ public sealed class PhoneScreenSessionService : IPhoneScreenService, IDisposable
         });
     }
 
+    /// <summary>
+    /// The one reader of the input queue: sends in order through <see cref="SendOnUplinkAsync"/>, so input shares
+    /// the socket's send gate with keyframe and tune. Ends when the session's token is cancelled.
+    /// </summary>
+    private async Task PumpInputAsync(Session session)
+    {
+        var ct = session.Cts.Token;
+        try
+        {
+            while (true)
+            {
+                var (message, waitMs, discarded) = NextInput(session);
+                if (discarded > 0)
+                    _logger.LogDebug("Discarded {Count} queued phone screen input(s): too old, or the phone no longer allows them.", discarded);
+
+                if (message is not null)
+                    await SendOnUplinkAsync(session, message);
+                else if (waitMs > 0)
+                    await Task.Delay(TimeSpan.FromMilliseconds(waitMs), ct);
+                else
+                    await session.InputSignal.WaitAsync(ct);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The session ended.
+        }
+    }
+
+    private (RemexMessage? Message, long WaitMs, int Discarded) NextInput(Session session)
+    {
+        lock (_gate)
+        {
+            if (session.Ended)
+                return (null, 0, 0);
+
+            var now = _nowMs();
+            var discarded = 0;
+            while (session.Inputs.First?.Value is { } head)
+            {
+                if (Expired(head, now))
+                {
+                    session.Inputs.RemoveFirst();
+                    discarded++;
+                    continue;
+                }
+
+                if (Refusal(session, head.Payload.Kind) is not null || head.Payload.StreamSerial != session.Serial)
+                {
+                    session.Inputs.RemoveFirst();
+                    discarded++;
+                    continue;
+                }
+
+                var scroll = head.Payload.Kind == PhoneScreenInputKinds.Scroll;
+                if (scroll && !head.Paced && session.LastScrollSentMs is { } last && now - last < ScrollIntervalMs)
+                {
+                    // Held back once, not until the clock agrees: later wheel notches merge into it meanwhile.
+                    head.Paced = true;
+                    return (null, ScrollIntervalMs - (now - last), discarded);
+                }
+
+                session.Inputs.RemoveFirst();
+                if (scroll)
+                    session.LastScrollSentMs = now;
+
+                return (new RemexMessage
+                {
+                    Type = MessageTypes.PhoneScreenInput,
+                    PhoneScreenInput = head.Payload with { Seq = ++session.InputSeq },
+                }, 0, discarded);
+            }
+
+            return (null, 0, discarded);
+        }
+    }
+
     private void SendOnUplink(Session session, RemexMessage message) => Observe(SendOnUplinkAsync(session, message));
 
     private async Task SendOnUplinkAsync(Session session, RemexMessage message)
@@ -534,10 +754,35 @@ public sealed class PhoneScreenSessionService : IPhoneScreenService, IDisposable
 
     private void OnResponse(string clientId, PhoneScreenResponsePayload response)
     {
-        if (response.Accepted || Running(clientId, response.RequestId) is not { } session)
+        if (Running(clientId, response.RequestId) is not { } session)
             return;
 
-        Observe(EndAsync(session, PhoneScreenValidation.NormalizeReason(response.Reason), sendStop: false));
+        if (!response.Accepted)
+        {
+            Observe(EndAsync(session, PhoneScreenValidation.NormalizeReason(response.Reason), sendStop: false));
+            return;
+        }
+
+        if (response.Capabilities is not { } capabilities)
+            return;
+
+        PhoneScreenSessionState state;
+        long version;
+        lock (_gate)
+        {
+            // The response and the first meta race on two sockets; a meta that already reported is the newer truth.
+            if (session.Ended || session.CapabilitiesFromMeta || !ReferenceEquals(_current, session))
+                return;
+            session.Control = capabilities.Control;
+            session.Typing = capabilities.Typing;
+            state = Snapshot(session, endReason: null);
+            if (state == _state)
+                return;
+            _state = state;
+            version = ++_stateVersion;
+        }
+
+        Raise(state, version);
     }
 
     private void OnState(string clientId, PhoneScreenStatePayload state)
@@ -633,6 +878,7 @@ public sealed class PhoneScreenSessionService : IPhoneScreenService, IDisposable
                 return;
             session.Ended = true;
             session.Phase = PhoneScreenPhase.Ended;
+            session.Inputs.Clear();
             uplink = session.Uplink;
             state = Snapshot(session, reason);
             version = -1;
@@ -643,40 +889,46 @@ public sealed class PhoneScreenSessionService : IPhoneScreenService, IDisposable
             }
         }
 
-        _logger.LogInformation(
-            "Phone screen session with {ClientId} ended: {Reason}.", LogRedaction.RedactClientId(session.ClientId), reason);
-        _tokens.Revoke(session.ClientId);
-        _relay.Forget(session.ClientId);
-        if (version > 0)
-            Raise(state, version);
-
-        if (sendStop)
-        {
-            using var timeout = new CancellationTokenSource(GoodbyeTimeout);
-            try
-            {
-                await _relay.SendStopAsync(session.ClientId, session.RequestId, timeout.Token);
-            }
-            catch (OperationCanceledException)
-            {
-                _logger.LogDebug("The phone did not take phone_screen_stop in time.");
-            }
-        }
-
-        if (uplink is not null)
-        {
-            var status = reason == EndReasons.Protocol ? WebSocketCloseStatus.PolicyViolation : WebSocketCloseStatus.NormalClosure;
-            await CloseQuietlyAsync(uplink, status, reason);
-        }
-
-        session.Cts.Cancel();
+        // The goodbye can throw (an IOException escapes the /ws send); the pump and its delays must still end.
         try
         {
-            await session.Decoder.DisposeAsync();
+            _logger.LogInformation(
+                "Phone screen session with {ClientId} ended: {Reason}.", LogRedaction.RedactClientId(session.ClientId), reason);
+            _tokens.Revoke(session.ClientId);
+            _relay.Forget(session.ClientId);
+            if (version > 0)
+                Raise(state, version);
+
+            if (sendStop)
+            {
+                using var timeout = new CancellationTokenSource(GoodbyeTimeout);
+                try
+                {
+                    await _relay.SendStopAsync(session.ClientId, session.RequestId, timeout.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    _logger.LogDebug("The phone did not take phone_screen_stop in time.");
+                }
+            }
+
+            if (uplink is not null)
+            {
+                var status = reason == EndReasons.Protocol ? WebSocketCloseStatus.PolicyViolation : WebSocketCloseStatus.NormalClosure;
+                await CloseQuietlyAsync(uplink, status, reason);
+            }
         }
-        catch (Exception ex)
+        finally
         {
-            _logger.LogDebug(ex, "The phone screen decoder threw while closing.");
+            session.Cts.Cancel();
+            try
+            {
+                await session.Decoder.DisposeAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogDebug(ex, "The phone screen decoder threw while closing.");
+            }
         }
     }
 
@@ -748,17 +1000,31 @@ public sealed class PhoneScreenSessionService : IPhoneScreenService, IDisposable
         }
     }
 
-    private static PhoneScreenSessionState Snapshot(Session session, string? endReason) => new(
-        session.Phase,
-        session.ClientId,
-        session.PhoneName,
-        session.RequestId,
-        endReason,
-        session.Width,
-        session.Height,
-        session.Rotation,
-        session.CapturedScope,
-        session.Decoder.IsAvailable);
+    private static PhoneScreenSessionState Snapshot(Session session, string? endReason)
+    {
+        var live = session.Phase == PhoneScreenPhase.Live;
+        var wholeScreen = session.CapturedScope == PhoneScreenCapturedScopes.Screen;
+        var control = live && session.Preset.WantsControl && wholeScreen && session.Control;
+        var blocked = !live || control ? null
+            : !session.Preset.WantsControl ? PhoneScreenControlBlockedReasons.NotRequested
+            : !wholeScreen ? PhoneScreenControlBlockedReasons.AppScope
+            : PhoneScreenControlBlockedReasons.Off;
+
+        return new(
+            session.Phase,
+            session.ClientId,
+            session.PhoneName,
+            session.RequestId,
+            endReason,
+            session.Width,
+            session.Height,
+            session.Rotation,
+            session.CapturedScope,
+            session.Decoder.IsAvailable,
+            ControlAvailable: control,
+            TypingAvailable: control && session.Typing,
+            ControlBlockedReason: blocked);
+    }
 
     private string PhoneName(string clientId)
     {
@@ -828,5 +1094,25 @@ public sealed class PhoneScreenSessionService : IPhoneScreenService, IDisposable
         public int Rotation;
         public string CapturedScope = string.Empty;
         public long? LastKeyframeMs;
+        public bool Control;
+        public bool Typing;
+        public bool CapabilitiesFromMeta;
+        public readonly LinkedList<QueuedInput> Inputs = new();
+        public Task? InputPump;
+        public long InputSeq;
+        public long? LastScrollSentMs;
+        public double InputTokens = InputBurst;
+        public long? TokensCountedMs;
+
+        public SemaphoreSlim InputSignal { get; } = new(0);
+    }
+
+    private sealed class QueuedInput(PhoneScreenInputPayload payload, long enqueuedMs)
+    {
+        public PhoneScreenInputPayload Payload = payload;
+        public long EnqueuedMs { get; } = enqueuedMs;
+
+        /// <summary>A scroll the pump has already held back once for the interval; it goes next time.</summary>
+        public bool Paced;
     }
 }

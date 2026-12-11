@@ -14,9 +14,9 @@ public static class PhoneWindowPresets
     /// <summary>The preset called <paramref name="name"/>; anything unknown is <see cref="Balanced"/>.</summary>
     public static PhoneScreenPreset For(string? name) => name switch
     {
-        Sharp => new PhoneScreenPreset(1920, 60, 8000),
-        BatterySaver => new PhoneScreenPreset(960, 15, 2000),
-        _ => new PhoneScreenPreset(1280, 30, 4000),
+        Sharp => new PhoneScreenPreset(1920, 60, 8000, WantsControl: true),
+        BatterySaver => new PhoneScreenPreset(960, 15, 2000, WantsControl: true),
+        _ => new PhoneScreenPreset(1280, 30, 4000, WantsControl: true),
     };
 
     /// <summary><paramref name="name"/> if it is one of <see cref="All"/>, else <see cref="Balanced"/>.</summary>

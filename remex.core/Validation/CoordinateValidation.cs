@@ -74,7 +74,8 @@ public static class CoordinateValidation
             return false;
         }
 
-        unit = Math.Clamp(value, 0f, 1f);
+        // Clamp passes -0f through, and it would go on the wire as "-0".
+        unit = value <= 0f ? 0f : Math.Min(value, 1f);
         return true;
     }
 
