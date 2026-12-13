@@ -4830,4 +4830,46 @@ Windows: RemEx потрібні права адміністратора, бо ц
   <data name="PhoneWindow_PasteTooLong" xml:space="preserve">
     <value>Це забагато тексту, щоб вставити його за один раз.</value>
   </data>
+  <data name="PhoneWindow_ScreenOnly" xml:space="preserve">
+    <value>Показувати лише екран</value>
+  </data>
+  <data name="PhoneWindow_ShowControls" xml:space="preserve">
+    <value>Показати елементи керування</value>
+  </data>
+  <data name="PhoneWindow_Minimize" xml:space="preserve">
+    <value>Згорнути</value>
+  </data>
+  <data name="PhoneWindow_Close" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
+  <data name="PhoneWindow_MouseButtons" xml:space="preserve">
+    <value>Кнопки миші</value>
+  </data>
+  <data name="PhoneWindow_MouseLeftHint" xml:space="preserve">
+    <value>Ліва кнопка завжди торкається, утримує й перетягує.</value>
+  </data>
+  <data name="PhoneWindow_MouseRight" xml:space="preserve">
+    <value>Права кнопка</value>
+  </data>
+  <data name="PhoneWindow_MouseMiddle" xml:space="preserve">
+    <value>Середня кнопка</value>
+  </data>
+  <data name="PhoneWindow_MouseBack" xml:space="preserve">
+    <value>Кнопка «Назад» на миші</value>
+  </data>
+  <data name="PhoneWindow_MouseForward" xml:space="preserve">
+    <value>Кнопка «Вперед» на миші</value>
+  </data>
+  <data name="PhoneWindow_ActionLongPress" xml:space="preserve">
+    <value>Довге натискання тут</value>
+  </data>
+  <data name="PhoneWindow_ActionSearch" xml:space="preserve">
+    <value>Відкрити пошук на телефоні</value>
+  </data>
+  <data name="PhoneWindow_ActionNothing" xml:space="preserve">
+    <value>Нічого</value>
+  </data>
+  <data name="PhoneWindow_MouseReset" xml:space="preserve">
+    <value>Скинути до типових</value>
+  </data>
 </root>

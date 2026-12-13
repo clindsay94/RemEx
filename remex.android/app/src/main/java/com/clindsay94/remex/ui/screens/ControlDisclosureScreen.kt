@@ -32,9 +32,9 @@ import com.clindsay94.remex.ui.components.rememberRemexHaptics
 import com.clindsay94.remex.ui.theme.rememberRemexButtonShapes
 
 /**
- * Play's prominent disclosure for the accessibility service: its own full screen, shown on every turn-on before
- * control is on or Accessibility settings open. Nothing happens until the person taps Agree; Back or No thanks is a
- * decline, which turns control off.
+ * Play's prominent disclosure for the accessibility service: its own full screen, shown on every turn-on until the
+ * person agrees once, and always before control is on or Accessibility settings open. Nothing happens until they tap
+ * Agree; Back or No thanks is a decline, which turns control off and records no consent.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

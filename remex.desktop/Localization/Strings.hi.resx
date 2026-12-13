@@ -4829,4 +4829,46 @@ Windows: RemEx को व्यवस्थापक (administrator) अधि�
   <data name="PhoneWindow_PasteTooLong" xml:space="preserve">
     <value>एक बार में पेस्ट करने के लिए यह बहुत ज़्यादा टेक्स्ट है।</value>
   </data>
+  <data name="PhoneWindow_ScreenOnly" xml:space="preserve">
+    <value>केवल स्क्रीन दिखाएँ</value>
+  </data>
+  <data name="PhoneWindow_ShowControls" xml:space="preserve">
+    <value>नियंत्रण दिखाएँ</value>
+  </data>
+  <data name="PhoneWindow_Minimize" xml:space="preserve">
+    <value>छोटा करें</value>
+  </data>
+  <data name="PhoneWindow_Close" xml:space="preserve">
+    <value>बंद करें</value>
+  </data>
+  <data name="PhoneWindow_MouseButtons" xml:space="preserve">
+    <value>माउस बटन</value>
+  </data>
+  <data name="PhoneWindow_MouseLeftHint" xml:space="preserve">
+    <value>बायाँ बटन हमेशा टैप करता है, दबाए रखता है और खींचता है।</value>
+  </data>
+  <data name="PhoneWindow_MouseRight" xml:space="preserve">
+    <value>दायाँ बटन</value>
+  </data>
+  <data name="PhoneWindow_MouseMiddle" xml:space="preserve">
+    <value>बीच का बटन</value>
+  </data>
+  <data name="PhoneWindow_MouseBack" xml:space="preserve">
+    <value>माउस का पीछे वाला बटन</value>
+  </data>
+  <data name="PhoneWindow_MouseForward" xml:space="preserve">
+    <value>माउस का आगे वाला बटन</value>
+  </data>
+  <data name="PhoneWindow_ActionLongPress" xml:space="preserve">
+    <value>यहाँ देर तक दबाएँ</value>
+  </data>
+  <data name="PhoneWindow_ActionSearch" xml:space="preserve">
+    <value>फ़ोन की खोज खोलें</value>
+  </data>
+  <data name="PhoneWindow_ActionNothing" xml:space="preserve">
+    <value>कुछ नहीं</value>
+  </data>
+  <data name="PhoneWindow_MouseReset" xml:space="preserve">
+    <value>डिफ़ॉल्ट पर रीसेट करें</value>
+  </data>
 </root>

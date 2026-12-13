@@ -85,4 +85,52 @@ public sealed class PhoneWindowStoreTests : IDisposable
 
         exception.Should().BeNull();
     }
+
+    [Fact]
+    public async Task MouseButtonsAndScreenOnlyRoundTrip()
+    {
+        var settings = new PhoneWindowSettings
+        {
+            ScreenOnly = true,
+            MouseButtons = new PhoneMouseButtons
+            {
+                Right = PhoneMouseAction.Search,
+                Middle = PhoneMouseAction.Nothing,
+                XButton1 = PhoneMouseAction.Notifications,
+                XButton2 = PhoneMouseAction.LongPress,
+            },
+        };
+
+        await Store().SaveAsync(settings);
+        var json = await File.ReadAllTextAsync(_path);
+        var loaded = await Store().LoadAsync();
+
+        loaded.ScreenOnly.Should().BeTrue();
+        loaded.MouseButtons.Should().Be(settings.MouseButtons);
+        json.Should().Contain("\"right\": \"search\"", "actions are written by name, so a reordered enum never remaps them");
+    }
+
+    [Theory]
+    [InlineData("{\"mouseButtons\": {\"right\": \"teleport\", \"middle\": \"back\"}}")]
+    [InlineData("{\"mouseButtons\": {\"right\": 42, \"middle\": \"back\"}}")]
+    [InlineData("{\"mouseButtons\": {\"right\": null, \"middle\": \"back\"}}")]
+    public async Task AnActionThisVersionDoesNotKnowFallsBackToTheDefault(string contents)
+    {
+        await File.WriteAllTextAsync(_path, contents);
+
+        var loaded = await Store().LoadAsync();
+
+        loaded.MouseButtons.Should().Be(new PhoneMouseButtons { Middle = PhoneMouseAction.Back });
+    }
+
+    [Fact]
+    public async Task AFileFromBeforeMouseButtonsLoadsTheDefaults()
+    {
+        await File.WriteAllTextAsync(_path, "{\"preset\": \"Sharp\", \"mouseButtons\": null}");
+
+        var loaded = await Store().LoadAsync();
+
+        loaded.MouseButtons.Should().Be(new PhoneMouseButtons());
+        loaded.ScreenOnly.Should().BeFalse();
+    }
 }

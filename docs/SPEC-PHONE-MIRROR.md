@@ -302,6 +302,22 @@ Ctrl+K is reserved for the app palette (§9.1). Nothing else is intercepted: Alt
 summon hotkey stay with the PC, so no low-level keyboard hook is needed. This is the first input-forwarding
 control in the PC app; there is no precedent to copy.
 
+> **Amended by phase 2 (2026-12-13, RemEx-lycq5.17).** The window after its first round of use:
+> - **Mouse buttons.** Right click is a long press where it was clicked (no `durationMs`, so the phone's 600 ms),
+>   middle click Home, mouse back button Back, mouse forward button Recents. Each of those four can be set to long
+>   press, Back, Home, Recents, Notifications, phone search or nothing, from the window's Mouse buttons menu, and
+>   is saved in `phone_window.json`. The left button is never remappable. Every choice still needs control.
+> - **`allApps`.** A sixth `global` name (§8.2), the phone's app search. Ctrl+F on the focused picture sends it, and
+>   so can a mouse button. A phone from before this amendment refuses the name as invalid; nothing else changes.
+> - **Phone-shaped frame.** No system frame: a rounded body with a thin bezel on a transparent window, the
+>   picture's corners rounded, and Recents, Home and Back drawn in the chin below the picture, in Samsung's order.
+>   The bezel moves the window; the edges still resize it, held to the picture's aspect as the drag happens.
+>   Where the platform has no transparency, the window behind the body is painted opaque.
+> - **Screen-only mode.** Hides the title row, the toolbar and the navigation row; a quiet button just outside the
+>   body's top-right corner brings them back. Saved. The bezel still moves the window and Alt+F4 still closes it.
+> - **Tab.** The PC always sent it while control is on; it reaches only a focused field on the phone (§8.1). While
+>   control is on, a Tab the gate refuses is still kept by the picture, so focus never leaves it for the toolbar.
+
 ## 9. Moving things across (phase 3) and idle rules
 
 ### 9.1 Features

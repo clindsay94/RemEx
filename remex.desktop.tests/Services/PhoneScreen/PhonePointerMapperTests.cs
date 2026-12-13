@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Remex.Core.Messages.PhoneScreen;
+using Remex.Core.Services.PhoneScreen;
 using Remex.Desktop.Services.PhoneScreen;
 
 namespace Remex.Desktop.Tests.Services.PhoneScreen;
@@ -130,21 +131,84 @@ public class PhonePointerMapperTests
     }
 
     [Fact]
-    public void RightIsBackAndMiddleIsHome()
+    public void RightIsALongPressWhereItWasPressed()
     {
         var mapper = new PhonePointerMapper();
 
-        mapper.Press(PhonePointerButton.Right, 200, 200, Pillarbox, 1000);
-        mapper.DueMs.Should().BeNull();
-        var back = PhoneInputAssert.Valid(mapper.Release(200, 200, Pillarbox, 1900));
-        back.Kind.Should().Be(PhoneScreenInputKinds.Global);
-        back.KeyName.Should().Be(PhoneScreenGlobalKeys.Back);
+        mapper.Press(PhonePointerButton.Right, 200, 150, Pillarbox, 1000);
+        mapper.DueMs.Should().BeNull("the phone times the hold, not the PC");
+        mapper.Move(250, 300);
+        var hold = PhoneInputAssert.Valid(mapper.Release(250, 300, Pillarbox, 1100));
 
-        mapper.Press(PhonePointerButton.Middle, 200, 200, Pillarbox, 2000);
+        hold.Kind.Should().Be(PhoneScreenInputKinds.LongPress);
+        hold.X.Should().BeApproximately(0.5f, 0.0001f);
+        hold.Y.Should().BeApproximately(0.375f, 0.0001f);
+        hold.DurationMs.Should().BeNull("the phone's own 600 ms default");
+    }
+
+    [Theory]
+    [InlineData(PhonePointerButton.Middle, PhoneScreenGlobalKeys.Home)]
+    [InlineData(PhonePointerButton.XButton1, PhoneScreenGlobalKeys.Back)]
+    [InlineData(PhonePointerButton.XButton2, PhoneScreenGlobalKeys.Recents)]
+    public void TheOtherButtonsDefaultToTheNavigationKeys(PhonePointerButton button, string key)
+    {
+        var mapper = new PhonePointerMapper();
+
+        mapper.Press(button, 200, 200, Pillarbox, 1000);
         mapper.Move(200, 300);
-        var home = PhoneInputAssert.Valid(mapper.Release(200, 300, Pillarbox, 2100));
-        home.Kind.Should().Be(PhoneScreenInputKinds.Global);
-        home.KeyName.Should().Be(PhoneScreenGlobalKeys.Home);
+        var global = PhoneInputAssert.Valid(mapper.Release(200, 300, Pillarbox, 1100));
+
+        global.Should().Be(new PhoneScreenInput(PhoneScreenInputKinds.Global, KeyName: key));
+    }
+
+    [Fact]
+    public void ARemappedButtonSendsWhatItWasSetTo()
+    {
+        var mapper = new PhonePointerMapper
+        {
+            Buttons = new PhoneMouseButtons
+            {
+                Right = PhoneMouseAction.Notifications,
+                Middle = PhoneMouseAction.Search,
+                XButton1 = PhoneMouseAction.Nothing,
+                XButton2 = PhoneMouseAction.LongPress,
+            },
+        };
+
+        mapper.Press(PhonePointerButton.Right, 200, 200, Pillarbox, 1000);
+        PhoneInputAssert.Valid(mapper.Release(200, 200, Pillarbox, 1100)).KeyName.Should().Be(PhoneScreenGlobalKeys.Notifications);
+        mapper.Press(PhonePointerButton.Middle, 200, 200, Pillarbox, 2000);
+        PhoneInputAssert.Valid(mapper.Release(200, 200, Pillarbox, 2100)).KeyName.Should().Be(PhoneScreenGlobalKeys.AllApps);
+        mapper.Press(PhonePointerButton.XButton1, 200, 200, Pillarbox, 3000);
+        mapper.Release(200, 200, Pillarbox, 3100).Should().BeNull();
+        mapper.Press(PhonePointerButton.XButton2, 200, 200, Pillarbox, 4000);
+        PhoneInputAssert.Valid(mapper.Release(200, 200, Pillarbox, 4100)).Kind.Should().Be(PhoneScreenInputKinds.LongPress);
+    }
+
+    [Fact]
+    public void EveryActionIsAValidInputOrNothing()
+    {
+        foreach (var action in Enum.GetValues<PhoneMouseAction>())
+        {
+            var input = PhoneMouseButtons.ToInput(action, 0.5f, 0.5f);
+            if (action == PhoneMouseAction.Nothing)
+                input.Should().BeNull();
+            else
+                PhoneInputAssert.Valid(input);
+        }
+    }
+
+    [Fact]
+    public void AnUndefinedActionFallsBackToThatButtonsDefault()
+    {
+        var broken = new PhoneMouseButtons
+        {
+            Right = (PhoneMouseAction)(-1),
+            Middle = (PhoneMouseAction)99,
+            XButton1 = PhoneMouseAction.Home,
+        }.Normalise();
+
+        broken.Should().Be(new PhoneMouseButtons { XButton1 = PhoneMouseAction.Home });
     }
 
     [Fact]

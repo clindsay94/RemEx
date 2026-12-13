@@ -69,19 +69,27 @@ class ControlServiceConfigTest {
         assertEquals("@string/remex_control_service_summary", configAttributes()["summary"])
         val description = englishString("remex_control_service_description")
         val disclosure = englishString("screen_control_disclosure_does") + " " + englishString("screen_control_disclosure_never")
-        // The subject is named: screen sharing does send the screen, so "RemEx sends nothing" would be false.
-        val promises =
+        // The subject is named: screen sharing does send the screen, so "RemEx shares no data" would be false.
+        val shared =
             listOf(
+                "accessibility service",
                 "paired PC",
                 "whole screen",
-                "Back, Home, Recents, notifications and lock",
-                "The accessibility service does not read what is on your screen or in other apps",
-                "It collects nothing and sends nothing.",
-                "only through screen sharing, which you start and stop yourself",
+                "The accessibility service does not read your screen or other apps, and does not collect or share any data.",
             )
-        for (text in listOf(description, disclosure)) {
-            for (promise in promises) assertTrue("should say \"$promise\": $text", text.contains(promise))
+        val promises =
+            mapOf(
+                description to shared + listOf(
+                    "Back, Home, Recents, the app list, notifications and lock",
+                    "only through screen sharing, which you start and stop yourself",
+                ),
+                disclosure to shared + "use system buttons like Back and Home",
+            )
+        for ((text, said) in promises) {
+            for (promise in said) assertTrue("should say \"$promise\": $text", text.contains(promise))
         }
+        // Play's disclosure must say the app uses the Accessibility API, by that name.
+        assertTrue(disclosure, disclosure.startsWith("RemEx uses an Android accessibility service"))
 
         val nodes = parse(moduleFile("src/main/AndroidManifest.xml")).getElementsByTagName("service")
         val control = (0 until nodes.length).map { nodes.item(it) as Element }

@@ -4829,4 +4829,46 @@ Para impedir que as rotinas comecem sozinhas, clique em Pausar tudo na página R
   <data name="PhoneWindow_PasteTooLong" xml:space="preserve">
     <value>É texto demais para colar de uma vez.</value>
   </data>
+  <data name="PhoneWindow_ScreenOnly" xml:space="preserve">
+    <value>Mostrar só a tela</value>
+  </data>
+  <data name="PhoneWindow_ShowControls" xml:space="preserve">
+    <value>Mostrar os controles</value>
+  </data>
+  <data name="PhoneWindow_Minimize" xml:space="preserve">
+    <value>Minimizar</value>
+  </data>
+  <data name="PhoneWindow_Close" xml:space="preserve">
+    <value>Fechar</value>
+  </data>
+  <data name="PhoneWindow_MouseButtons" xml:space="preserve">
+    <value>Botões do mouse</value>
+  </data>
+  <data name="PhoneWindow_MouseLeftHint" xml:space="preserve">
+    <value>O botão esquerdo sempre toca, segura e arrasta.</value>
+  </data>
+  <data name="PhoneWindow_MouseRight" xml:space="preserve">
+    <value>Botão direito</value>
+  </data>
+  <data name="PhoneWindow_MouseMiddle" xml:space="preserve">
+    <value>Botão do meio</value>
+  </data>
+  <data name="PhoneWindow_MouseBack" xml:space="preserve">
+    <value>Botão Voltar do mouse</value>
+  </data>
+  <data name="PhoneWindow_MouseForward" xml:space="preserve">
+    <value>Botão Avançar do mouse</value>
+  </data>
+  <data name="PhoneWindow_ActionLongPress" xml:space="preserve">
+    <value>Toque longo aqui</value>
+  </data>
+  <data name="PhoneWindow_ActionSearch" xml:space="preserve">
+    <value>Abrir a busca do celular</value>
+  </data>
+  <data name="PhoneWindow_ActionNothing" xml:space="preserve">
+    <value>Nada</value>
+  </data>
+  <data name="PhoneWindow_MouseReset" xml:space="preserve">
+    <value>Restaurar padrões</value>
+  </data>
 </root>

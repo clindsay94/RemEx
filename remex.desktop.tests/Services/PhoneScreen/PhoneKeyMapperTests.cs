@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Remex.Core.Messages.PhoneScreen;
+using Remex.Core.Services.PhoneScreen;
 using Remex.Desktop.Services.PhoneScreen;
 
 namespace Remex.Desktop.Tests.Services.PhoneScreen;
@@ -64,10 +65,28 @@ public class PhoneKeyMapperTests
         mapper.KeyDown(PhoneKey.V, shift: false, ctrl: true, alt: false).Should().Be(new PhoneKeyResult(PhoneKeyAction.Paste, null));
     }
 
+    [Fact]
+    public void CtrlFOpensThePhoneSearchOncePerPress()
+    {
+        var mapper = new PhoneKeyMapper();
+        var search = new PhoneKeyResult(PhoneKeyAction.Send,
+            new PhoneScreenInput(PhoneScreenInputKinds.Global, KeyName: PhoneScreenGlobalKeys.AllApps));
+
+        PhoneInputAssert.Valid(mapper.KeyDown(PhoneKey.F, shift: false, ctrl: true, alt: false).Input);
+        mapper.Reset();
+        mapper.KeyDown(PhoneKey.F, shift: false, ctrl: true, alt: false).Should().Be(search);
+        mapper.KeyDown(PhoneKey.F, shift: false, ctrl: true, alt: false).Action.Should().Be(PhoneKeyAction.Swallow, "auto-repeat");
+        mapper.KeyUp(PhoneKey.F);
+        mapper.KeyDown(PhoneKey.F, shift: false, ctrl: true, alt: false).Should().Be(search);
+
+        mapper.KeyDown(PhoneKey.F, shift: false, ctrl: false, alt: false).Action.Should().Be(PhoneKeyAction.PassThrough, "a plain f is text");
+    }
+
     [Theory]
     [InlineData(PhoneKey.V)]
     [InlineData(PhoneKey.K)]
     [InlineData(PhoneKey.C)]
+    [InlineData(PhoneKey.F)]
     public void AltGrLettersAreTextNotShortcuts(PhoneKey key)
     {
         // Windows reports AltGr as Ctrl+Alt; on a Polish layout AltGr+C is "ć".

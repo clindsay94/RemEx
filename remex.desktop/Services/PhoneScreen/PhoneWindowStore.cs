@@ -106,6 +106,7 @@ public sealed class PhoneWindowStore
             Hotkey = string.IsNullOrWhiteSpace(loaded.Hotkey) ? PhoneWindowSettings.DefaultHotkey : loaded.Hotkey,
             Phones = phones,
             ControlPausedPhones = paused,
+            MouseButtons = loaded.MouseButtons?.Normalise() ?? new PhoneMouseButtons(),
         };
     }
 }

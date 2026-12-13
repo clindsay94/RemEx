@@ -20,7 +20,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Carries out what the PC asks for while the phone is shared: gestures at screen coordinates, the five global
+ * Carries out what the PC asks for while the phone is shared: gestures at screen coordinates, the global
  * actions, and keys and text into the focused field through the accessibility input method. It reads nothing
  * from the screen or the field; every input has already passed the ControlGate.
  */
@@ -88,16 +88,7 @@ class RemexControlService : AccessibilityService() {
         } ?: false
     }
 
-    private fun global(action: GlobalAction): Boolean =
-        performGlobalAction(
-            when (action) {
-                GlobalAction.BACK -> GLOBAL_ACTION_BACK
-                GlobalAction.HOME -> GLOBAL_ACTION_HOME
-                GlobalAction.RECENTS -> GLOBAL_ACTION_RECENTS
-                GlobalAction.NOTIFICATIONS -> GLOBAL_ACTION_NOTIFICATIONS
-                GlobalAction.LOCK -> GLOBAL_ACTION_LOCK_SCREEN
-            },
-        )
+    private fun global(action: GlobalAction): Boolean = performGlobalAction(globalActionId(action))
 
     private fun key(key: NamedKey, meta: Int): Boolean {
         val method = inputMethod ?: return false
@@ -151,6 +142,17 @@ class RemexControlService : AccessibilityService() {
                 is ControlCommand.Text -> service.text(command.text)
             }
         }
+
+        // minSdk 34 is above every action here (ALL_APPS needs 31), so none needs a version check.
+        internal fun globalActionId(action: GlobalAction): Int =
+            when (action) {
+                GlobalAction.BACK -> AccessibilityService.GLOBAL_ACTION_BACK
+                GlobalAction.HOME -> AccessibilityService.GLOBAL_ACTION_HOME
+                GlobalAction.RECENTS -> AccessibilityService.GLOBAL_ACTION_RECENTS
+                GlobalAction.NOTIFICATIONS -> AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS
+                GlobalAction.LOCK -> AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN
+                GlobalAction.ALL_APPS -> AccessibilityService.GLOBAL_ACTION_ACCESSIBILITY_ALL_APPS
+            }
 
         private fun keyCode(key: NamedKey): Int =
             when (key) {

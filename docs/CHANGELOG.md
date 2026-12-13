@@ -16,6 +16,30 @@ features and fixes, plus first-visit tips for the screens people tend to miss. (
 
 It also reorganises where things live on both apps, so each page is grouped by what you are doing. (RemEx-172ba)
 
+### Changed (RemEx-lycq5.17): phone window polish
+
+**PC**
+- The phone window looks like a phone now: a rounded body with a thin bezel, rounded screen corners, and Recent
+  apps, Home and Back in the strip under the screen, in the same order as a Samsung phone. Drag the bezel to move
+  the window. The navigation buttons are dimmed while control is unavailable.
+- Resizing the window no longer flickers: it keeps the phone's shape as you drag instead of snapping back
+  afterwards.
+- **Show only the screen** hides the title, toolbar and navigation buttons. A small button just outside the
+  phone's top-right corner brings them back, and the window remembers which way you left it.
+- Right click is now a long press where you click. Middle click is Home, the mouse's back button is Back and its
+  forward button is Recent apps. Change any of them, or turn one off, from the new **Mouse buttons** menu.
+- Ctrl+F opens the phone's search.
+- Tab no longer jumps out of the phone screen when the phone turns one down. (Tab reaches the phone only when a
+  text field there has focus.)
+
+**Android**
+- The **Let your PC control this phone?** screen is shorter and shows only the first time. Clearing RemEx's data
+  shows it again.
+- The PC can open the phone's app list, where the search bar is.
+
+**Under the hood**
+- `allApps` joins the `global` names. A phone from before this release refuses it, and nothing else changes.
+
 ### Added (RemEx-lycq5): phone window, control from the PC
 
 Use your phone from the phone window on your PC: click, scroll and type, and the phone does it. Control is off

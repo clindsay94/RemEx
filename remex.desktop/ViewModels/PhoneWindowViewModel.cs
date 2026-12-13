@@ -179,7 +179,90 @@ public sealed partial class PhoneWindowViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowControlRow), nameof(ShowControlButtons), nameof(ShowControlToggle),
         nameof(ShowControlLine), nameof(ControlLineText), nameof(IsControlPaused), nameof(IsControlOn))]
+    [NotifyCanExecuteChangedFor(nameof(BackCommand), nameof(HomeCommand), nameof(RecentsCommand))]
     private PhoneControlState _controlState = PhoneControlState.Hidden;
+
+    /// <summary>Only the picture in its frame; the toolbar and navigation row are hidden. Remembered.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowChrome))]
+    private bool _isScreenOnly;
+
+    /// <summary>The toolbar above the picture and the navigation row below it.</summary>
+    public bool ShowChrome => !IsScreenOnly;
+
+    /// <summary>What the right, middle, back and forward mouse buttons do over the picture.</summary>
+    public PhoneMouseButtons MouseButtons => _settings.MouseButtons;
+
+    /// <summary>The right button's <see cref="PhoneMouseAction"/>, as a position in the settings list.</summary>
+    public int RightButtonActionIndex
+    {
+        get => (int)MouseButtons.Right;
+        set => SetMouseAction(value, action => MouseButtons with { Right = action });
+    }
+
+    public int MiddleButtonActionIndex
+    {
+        get => (int)MouseButtons.Middle;
+        set => SetMouseAction(value, action => MouseButtons with { Middle = action });
+    }
+
+    /// <summary>The mouse's back button (XButton1).</summary>
+    public int BackButtonActionIndex
+    {
+        get => (int)MouseButtons.XButton1;
+        set => SetMouseAction(value, action => MouseButtons with { XButton1 = action });
+    }
+
+    /// <summary>The mouse's forward button (XButton2).</summary>
+    public int ForwardButtonActionIndex
+    {
+        get => (int)MouseButtons.XButton2;
+        set => SetMouseAction(value, action => MouseButtons with { XButton2 = action });
+    }
+
+    [RelayCommand]
+    private void ResetMouseButtons() => SetMouseButtons(new PhoneMouseButtons());
+
+    [RelayCommand]
+    private void EnterScreenOnly() => IsScreenOnly = true;
+
+    [RelayCommand]
+    private void ShowControls() => IsScreenOnly = false;
+
+    // A list being rebuilt reports -1; that is not a choice.
+    private void SetMouseAction(int index, Func<PhoneMouseAction, PhoneMouseButtons> change)
+    {
+        if (Enum.IsDefined((PhoneMouseAction)index))
+            SetMouseButtons(change((PhoneMouseAction)index));
+    }
+
+    private void SetMouseButtons(PhoneMouseButtons buttons)
+    {
+        if (buttons == MouseButtons)
+            return;
+
+        _settings = _settings with { MouseButtons = buttons };
+        QueueSave();
+        RaiseMouseButtonsChanged();
+    }
+
+    private void RaiseMouseButtonsChanged()
+    {
+        OnPropertyChanged(nameof(MouseButtons));
+        OnPropertyChanged(nameof(RightButtonActionIndex));
+        OnPropertyChanged(nameof(MiddleButtonActionIndex));
+        OnPropertyChanged(nameof(BackButtonActionIndex));
+        OnPropertyChanged(nameof(ForwardButtonActionIndex));
+    }
+
+    partial void OnIsScreenOnlyChanged(bool value)
+    {
+        if (_applyingSettings)
+            return;
+
+        _settings = _settings with { ScreenOnly = value };
+        QueueSave();
+    }
 
     /// <summary>A one-off notice while control is active (a paste over the cap); the next input clears it.</summary>
     [ObservableProperty]
@@ -188,7 +271,8 @@ public sealed partial class PhoneWindowViewModel : ObservableObject, IDisposable
 
     public bool ShowControlRow => ControlState != PhoneControlState.Hidden;
 
-    /// <summary>Back, Home, Recents and Notifications: only while the PC may control the phone.</summary>
+    /// <summary>Notifications, only while the PC may control the phone. Back, Home and Recents stay in the
+    /// navigation row and are disabled instead.</summary>
     public bool ShowControlButtons => ControlState == PhoneControlState.Active;
 
     /// <summary>The pause switch, offered whenever the phone allows control.</summary>
@@ -296,13 +380,15 @@ public sealed partial class PhoneWindowViewModel : ObservableObject, IDisposable
 
     private bool CanType() => ControlState == PhoneControlState.Active && _session?.TypingAvailable == true;
 
-    [RelayCommand]
+    private bool CanNavigate() => ControlState == PhoneControlState.Active;
+
+    [RelayCommand(CanExecute = nameof(CanNavigate))]
     private void Back() => TrySend(Global(PhoneScreenGlobalKeys.Back));
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanNavigate))]
     private void Home() => TrySend(Global(PhoneScreenGlobalKeys.Home));
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanNavigate))]
     private void Recents() => TrySend(Global(PhoneScreenGlobalKeys.Recents));
 
     [RelayCommand]
@@ -344,12 +430,14 @@ public sealed partial class PhoneWindowViewModel : ObservableObject, IDisposable
         try
         {
             SelectedPreset = PhoneWindowPresets.Normalise(_settings.Preset);
+            IsScreenOnly = _settings.ScreenOnly;
         }
         finally
         {
             _applyingSettings = false;
         }
 
+        RaiseMouseButtonsChanged();
         RefreshPhones();
         if (ResolveService() is { } service)
             ApplySession(service.State);

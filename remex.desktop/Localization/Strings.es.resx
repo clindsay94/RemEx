@@ -4841,4 +4841,46 @@ Para que las rutinas no empiecen solas, haz clic en Pausar todo en la página Ru
   <data name="PhoneWindow_PasteTooLong" xml:space="preserve">
     <value>Es demasiado texto para pegarlo de una vez.</value>
   </data>
+  <data name="PhoneWindow_ScreenOnly" xml:space="preserve">
+    <value>Mostrar solo la pantalla</value>
+  </data>
+  <data name="PhoneWindow_ShowControls" xml:space="preserve">
+    <value>Mostrar los controles</value>
+  </data>
+  <data name="PhoneWindow_Minimize" xml:space="preserve">
+    <value>Minimizar</value>
+  </data>
+  <data name="PhoneWindow_Close" xml:space="preserve">
+    <value>Cerrar</value>
+  </data>
+  <data name="PhoneWindow_MouseButtons" xml:space="preserve">
+    <value>Botones del ratón</value>
+  </data>
+  <data name="PhoneWindow_MouseLeftHint" xml:space="preserve">
+    <value>El botón izquierdo siempre toca, mantiene pulsado y arrastra.</value>
+  </data>
+  <data name="PhoneWindow_MouseRight" xml:space="preserve">
+    <value>Botón derecho</value>
+  </data>
+  <data name="PhoneWindow_MouseMiddle" xml:space="preserve">
+    <value>Botón central</value>
+  </data>
+  <data name="PhoneWindow_MouseBack" xml:space="preserve">
+    <value>Botón Atrás del ratón</value>
+  </data>
+  <data name="PhoneWindow_MouseForward" xml:space="preserve">
+    <value>Botón Adelante del ratón</value>
+  </data>
+  <data name="PhoneWindow_ActionLongPress" xml:space="preserve">
+    <value>Mantener pulsado aquí</value>
+  </data>
+  <data name="PhoneWindow_ActionSearch" xml:space="preserve">
+    <value>Abrir la búsqueda del teléfono</value>
+  </data>
+  <data name="PhoneWindow_ActionNothing" xml:space="preserve">
+    <value>Nada</value>
+  </data>
+  <data name="PhoneWindow_MouseReset" xml:space="preserve">
+    <value>Restablecer valores predeterminados</value>
+  </data>
 </root>

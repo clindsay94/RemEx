@@ -4832,4 +4832,46 @@ Agar rutinitas tidak mulai sendiri, klik Jeda semua di halaman Rutinitas. Tidak 
   <data name="PhoneWindow_PasteTooLong" xml:space="preserve">
     <value>Teks ini terlalu panjang untuk ditempel sekaligus.</value>
   </data>
+  <data name="PhoneWindow_ScreenOnly" xml:space="preserve">
+    <value>Tampilkan layar saja</value>
+  </data>
+  <data name="PhoneWindow_ShowControls" xml:space="preserve">
+    <value>Tampilkan kontrol</value>
+  </data>
+  <data name="PhoneWindow_Minimize" xml:space="preserve">
+    <value>Perkecil</value>
+  </data>
+  <data name="PhoneWindow_Close" xml:space="preserve">
+    <value>Tutup</value>
+  </data>
+  <data name="PhoneWindow_MouseButtons" xml:space="preserve">
+    <value>Tombol mouse</value>
+  </data>
+  <data name="PhoneWindow_MouseLeftHint" xml:space="preserve">
+    <value>Tombol kiri selalu mengetuk, menahan, dan menyeret.</value>
+  </data>
+  <data name="PhoneWindow_MouseRight" xml:space="preserve">
+    <value>Tombol kanan</value>
+  </data>
+  <data name="PhoneWindow_MouseMiddle" xml:space="preserve">
+    <value>Tombol tengah</value>
+  </data>
+  <data name="PhoneWindow_MouseBack" xml:space="preserve">
+    <value>Tombol kembali mouse</value>
+  </data>
+  <data name="PhoneWindow_MouseForward" xml:space="preserve">
+    <value>Tombol maju mouse</value>
+  </data>
+  <data name="PhoneWindow_ActionLongPress" xml:space="preserve">
+    <value>Tekan lama di sini</value>
+  </data>
+  <data name="PhoneWindow_ActionSearch" xml:space="preserve">
+    <value>Buka pencarian ponsel</value>
+  </data>
+  <data name="PhoneWindow_ActionNothing" xml:space="preserve">
+    <value>Tidak ada</value>
+  </data>
+  <data name="PhoneWindow_MouseReset" xml:space="preserve">
+    <value>Setel ulang ke bawaan</value>
+  </data>
 </root>

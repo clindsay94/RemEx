@@ -838,7 +838,7 @@ A field the kind does not use refuses the input, and an explicit `null` counts a
 | `swipe` | `x, y, x2, y2, durationMs` | 30 to 3000 ms, required. |
 | `scroll` | `x, y, dy` | -10 to 10, not 0. The phone swipes 0.12 of the screen height per detent, at most 0.8, finger moving down for positive `dy`. |
 | `pinch` | `x, y, scale`, optional `durationMs` | `scale` 0.25 to 4 and at least 0.01 away from 1; `x, y` is the centre; 50 to 1000 ms, omitted means 200. Two symmetric strokes. |
-| `global` | `keyName` | `back`, `home`, `recents`, `notifications`, `lock`. |
+| `global` | `keyName` | `back`, `home`, `recents`, `notifications`, `lock`, `allApps` (the phone's app search; added by RemEx-lycq5.17). A phone older than a name refuses it as invalid, like any unknown name, and the session carries on. |
 | `key` | `keyName, meta` | `Enter`, `Backspace`, `Delete`, `ArrowLeft`, `ArrowRight`, `ArrowUp`, `ArrowDown`, `Tab`, `Escape`. Enter uses the field's editor action when it declares one. |
 | `text` | `text` | 1 to 4096 UTF-16 units; CRLF becomes LF; a lone surrogate or a control character other than LF and Tab refuses it. |
 

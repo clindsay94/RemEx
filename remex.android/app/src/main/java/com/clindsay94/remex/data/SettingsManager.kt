@@ -997,8 +997,22 @@ class SettingsManager(val context: Context) {
                 return context.dataStore.data.first()[screenPcMayControlKey] ?: false
         }
 
+        // Never stored on without the disclosure's recorded consent, whatever a caller passes.
         suspend fun setPcMayControl(enabled: Boolean) {
-                context.dataStore.edit { prefs -> prefs[screenPcMayControlKey] = enabled }
+                context.dataStore.edit { prefs ->
+                        prefs[screenPcMayControlKey] = enabled && prefs[screenPcControlConsentedKey] == true
+                }
+        }
+
+        // Set only by "Agree and continue" on the control disclosure. settings.preferences_pb is excluded from
+        // backup, so a reinstall or cleared data shows the disclosure again.
+        private val screenPcControlConsentedKey = booleanPreferencesKey("screen_pc_control_consented")
+
+        val pcControlConsentedFlow: Flow<Boolean> =
+                context.dataStore.data.map { prefs -> prefs[screenPcControlConsentedKey] ?: false }
+
+        suspend fun recordPcControlConsent() {
+                context.dataStore.edit { prefs -> prefs[screenPcControlConsentedKey] = true }
         }
 
         // Home's Disconnect, kept across process death (RemEx-172ba). Not exported: it is this phone's

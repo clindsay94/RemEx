@@ -5,7 +5,7 @@ using Remex.Core.Validation;
 
 namespace Remex.Desktop.Services.PhoneScreen;
 
-public enum PhoneKey { Enter, Backspace, Delete, Left, Right, Up, Down, Tab, Escape, F6, V, K, C, Other }
+public enum PhoneKey { Enter, Backspace, Delete, Left, Right, Up, Down, Tab, Escape, F6, V, K, C, F, Other }
 
 /// <summary>What the picture does with a key press.</summary>
 /// <remarks>
@@ -52,6 +52,7 @@ public sealed class PhoneKeyMapper
             PhoneKey.Up => Send(Key(PhoneScreenKeyNames.ArrowUp, meta)),
             PhoneKey.Down => Send(Key(PhoneScreenKeyNames.ArrowDown, meta)),
             PhoneKey.V when shortcut => Once(key, PhoneKeyAction.Paste, null),
+            PhoneKey.F when shortcut => Once(key, PhoneKeyAction.Send, new PhoneScreenInput(PhoneScreenInputKinds.Global, KeyName: PhoneScreenGlobalKeys.AllApps)),
             PhoneKey.K or PhoneKey.C when shortcut => new PhoneKeyResult(PhoneKeyAction.Swallow, null),
             _ => new PhoneKeyResult(PhoneKeyAction.PassThrough, null),
         };

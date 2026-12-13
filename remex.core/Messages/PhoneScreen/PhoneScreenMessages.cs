@@ -191,6 +191,9 @@ public static class PhoneScreenGlobalKeys
     public const string Recents = "recents";
     public const string Notifications = "notifications";
     public const string Lock = "lock";
+
+    /// <summary>The phone's app search (Android's all-apps action). A phone older than this key refuses it.</summary>
+    public const string AllApps = "allApps";
 }
 
 /// <summary><see cref="PhoneScreenInputPayload.KeyName"/> for <see cref="PhoneScreenInputKinds.Key"/>.</summary>

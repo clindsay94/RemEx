@@ -1145,6 +1145,19 @@ public sealed class PhoneScreenSessionServiceTests
     }
 
     [Fact]
+    public async Task AllAppsIsAGlobalThatNeedsNoTyping()
+    {
+        using var f = new Fixture();
+        var (uplink, _) = await ControlledAsync(f, new PhoneScreenCapabilities { Control = true });
+
+        Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(new PhoneScreenInput(PhoneScreenInputKinds.Global, KeyName: PhoneScreenGlobalKeys.AllApps)));
+        await WaitForAsync(() => InputsSentOn(uplink).Count == 1, "allApps was not sent");
+
+        var sent = Assert.Single(InputsSentOn(uplink));
+        Assert.Equal((PhoneScreenInputKinds.Global, "allApps"), (sent.Kind, sent.KeyName));
+    }
+
+    [Fact]
     public async Task KeyAndTextNeedTyping()
     {
         var enter = new PhoneScreenInput(PhoneScreenInputKinds.Key, KeyName: PhoneScreenKeyNames.Enter);

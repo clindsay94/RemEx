@@ -11,6 +11,7 @@ enum class GlobalAction(val wire: String) {
     RECENTS("recents"),
     NOTIFICATIONS("notifications"),
     LOCK("lock"),
+    ALL_APPS("allApps"),
     ;
 
     companion object {

@@ -63,7 +63,7 @@ public class PhoneScreenInputValidationTests
         yield return Scroll();
         yield return Pinch();
         yield return Pinch(0.8f, 200);
-        foreach (var name in new[] { "back", "home", "recents", "notifications", "lock" })
+        foreach (var name in new[] { "back", "home", "recents", "notifications", "lock", "allApps" })
         {
             yield return Global(name);
         }
@@ -262,6 +262,7 @@ public class PhoneScreenInputValidationTests
     [InlineData("", null)]
     [InlineData("global", "power")]
     [InlineData("global", "Back")]
+    [InlineData("global", "allapps")]
     [InlineData("global", "")]
     [InlineData("key", "F5")]
     [InlineData("key", "enter")]

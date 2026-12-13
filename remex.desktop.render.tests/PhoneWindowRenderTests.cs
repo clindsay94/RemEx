@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Chrome;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -137,15 +136,366 @@ public sealed class PhoneWindowRenderTests : IDisposable
         Dispatcher.UIThread.RunJobs();
 
         window.FindControl<Control>("ControlRow")!.IsEffectivelyVisible.Should().BeTrue();
-        ControlButtons(window).Should().BeEquivalentTo(
-            "BackButton", "HomeButton", "RecentsButton", "NotificationsButton", "ControlToggle");
+        ControlButtons(window).Should().BeEquivalentTo("NotificationsButton", "ControlToggle");
         window.FindControl<TextBlock>("ControlLine")!.IsEffectivelyVisible.Should().BeFalse();
         window.FindControl<Control>("Toolbar")!.GetVisualDescendants().OfType<Control>()
             .Where(c => c is Button or ToggleButton or ComboBox && c.IsEffectivelyVisible)
             .Where(c => !c.GetVisualAncestors().OfType<ComboBox>().Any())
             .Select(c => c.Name)
-            .Should().BeEquivalentTo(new[] { "PinButton", "QualityBox", "StopButton" }, "control lives in its own row");
+            .Should().BeEquivalentTo(new[] { "PinButton", "MouseButtonsButton", "QualityBox", "StopButton" }, "control lives in its own row");
 
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void TheNavigationRowSitsBelowThePictureInSamsungOrder()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        _host.SetPhase(PhoneScreenPhase.Live);
+        _host.SetControl(control: false, blockedReason: PhoneScreenControlBlockedReasons.Off);
+        Dispatcher.UIThread.RunJobs();
+
+        var screen = window.FindControl<Border>("Screen")!;
+        var buttons = new[] { "RecentsButton", "HomeButton", "BackButton" }.Select(n => window.FindControl<Button>(n)!).ToList();
+        var lefts = buttons.Select(b => b.TranslatePoint(default, window)!.Value.X).ToList();
+        lefts.Should().BeInAscendingOrder("Recents, Home, Back from left to right");
+        foreach (var button in buttons)
+        {
+            button.IsEffectivelyVisible.Should().BeTrue();
+            button.TranslatePoint(default, window)!.Value.Y.Should().BeGreaterThan(screen.TranslatePoint(new Point(0, screen.Bounds.Height), window)!.Value.Y - 0.5);
+            button.IsEffectivelyEnabled.Should().BeFalse("control is unavailable");
+            button.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Should().ContainSingle("drawn, never a text glyph");
+        }
+
+        Avalonia.Automation.AutomationProperties.GetName(buttons[0]).Should().Be(Loc("PhoneWindow_Recents"));
+        ToolTip.GetTip(buttons[2]).Should().Be(Loc("PhoneWindow_Back"));
+
+        _host.SetControl(control: true);
+        Dispatcher.UIThread.RunJobs();
+        buttons.Should().OnlyContain(b => b.IsEffectivelyEnabled);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void TheBezelAndCaptionRowMoveTheWindowButThePictureDoesNot()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var moves = 0;
+        window.BeginMove = _ => moves++;
+        _host.SetPhase(PhoneScreenPhase.Live);
+        _host.SetControl(control: false, blockedReason: PhoneScreenControlBlockedReasons.Off);
+        OfferFrame(presenter);
+
+        var titleBar = window.FindControl<Grid>("TitleBar")!;
+        Click(window, titleBar, new Point(20, titleBar.Bounds.Height / 2));
+        moves.Should().Be(1);
+
+        var body = window.FindControl<Border>("PhoneBody")!;
+        Click(window, body, new Point(body.Bounds.Width / 2, body.Bounds.Height - 3));
+        moves.Should().Be(2, "the bezel under the chin moves the window");
+
+        var video = window.FindControl<VideoSurface>("Video")!;
+        Click(window, video, PictureFraction(video, 0.5, 0.5));
+        moves.Should().Be(2, "a press on the picture is never a window drag, even without control");
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void TheGripsResizeFromTheirEdge()
+    {
+        var window = Open(Presenter());
+        var edges = new List<WindowEdge>();
+        window.BeginResize = (edge, _) => edges.Add(edge);
+
+        Click(window, window, new Point(window.ClientSize.Width - 2, window.ClientSize.Height / 2));
+        Click(window, window, new Point(2, 2));
+
+        edges.Should().Equal(WindowEdge.East, WindowEdge.NorthWest);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void WithoutTransparencyTheWindowIsOpaque()
+    {
+        var window = Open(Presenter());
+        window.WindowDecorations.Should().Be(WindowDecorations.None, "the body is the frame");
+        window.TransparencyLevelHint.Should().Equal(WindowTransparencyLevel.Transparent, WindowTransparencyLevel.None);
+
+        window.ApplyBackgroundFor(WindowTransparencyLevel.None);
+        var brush = window.Background.Should().BeAssignableTo<Avalonia.Media.ISolidColorBrush>().Subject;
+        brush.Color.A.Should().Be(255, "nothing behind the phone body shows through as black or garbage");
+        var surface = ThemeResources.OpaqueColor("GlassBaseDark", default);
+        brush.Color.Should().Be(surface, "the palette's surface, not a literal");
+
+        window.ApplyBackgroundFor(WindowTransparencyLevel.Transparent);
+        window.Background.Should().Be(Avalonia.Media.Brushes.Transparent);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void ScreenOnlyHidesTheChromeAndKeepsThePictureInShape()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+        var body = window.FindControl<Grid>("Body")!;
+        var phoneBody = window.FindControl<Border>("PhoneBody")!;
+
+        var screenOnly = window.FindControl<Button>("ScreenOnlyButton")!;
+        Click(window, screenOnly, new Point(screenOnly.Bounds.Width / 2, screenOnly.Bounds.Height / 2));
+        Dispatcher.UIThread.RunJobs();
+
+        window.FindControl<Control>("ChromeHost")!.IsEffectivelyVisible.Should().BeFalse();
+        window.FindControl<Control>("NavRow")!.IsEffectivelyVisible.Should().BeFalse();
+        (body.Bounds.Width / body.Bounds.Height).Should().BeApproximately(presenter.ViewModel.AspectRatio, 0.01,
+            "the window shrinks by the hidden chrome instead of letterboxing the picture");
+
+        var restore = window.FindControl<Button>("ShowControlsButton")!;
+        restore.IsEffectivelyVisible.Should().BeTrue();
+        var restoreBounds = new Rect(restore.TranslatePoint(default, window)!.Value, restore.Bounds.Size);
+        var phoneBounds = new Rect(phoneBody.TranslatePoint(default, window)!.Value, phoneBody.Bounds.Size);
+        restoreBounds.Intersects(phoneBounds).Should().BeFalse($"it sits just outside the phone body ({restoreBounds} vs {phoneBounds})");
+        restoreBounds.X.Should().BeGreaterThan(phoneBounds.Center.X);
+        restoreBounds.Bottom.Should().BeLessThanOrEqualTo(phoneBounds.Y + 0.5);
+
+        // Still movable by the bezel, and the picture still takes the clicks.
+        var moves = 0;
+        window.BeginMove = _ => moves++;
+        Click(window, phoneBody, new Point(3, phoneBody.Bounds.Height / 2));
+        moves.Should().Be(1);
+        Click(window, video, PictureFraction(video, 0.5, 0.5));
+        _host.Inputs.Should().ContainSingle().Which.Kind.Should().Be(PhoneScreenInputKinds.Tap);
+
+        Click(window, restore, new Point(restore.Bounds.Width / 2, restore.Bounds.Height / 2));
+        Dispatcher.UIThread.RunJobs();
+        window.FindControl<Control>("ChromeHost")!.IsEffectivelyVisible.Should().BeTrue();
+        window.FindControl<Control>("NavRow")!.IsEffectivelyVisible.Should().BeTrue();
+        (body.Bounds.Width / body.Bounds.Height).Should().BeApproximately(presenter.ViewModel.AspectRatio, 0.01);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void AltF4ClosesTheWindowInScreenOnlyMode()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+        presenter.ViewModel.IsScreenOnly = true;
+        Dispatcher.UIThread.RunJobs();
+        video.Focus();
+
+        window.KeyPress(Key.F4, RawInputModifiers.Alt, PhysicalKey.F4, null);
+        Dispatcher.UIThread.RunJobs();
+
+        presenter.IsOpen.Should().BeFalse();
+        _host.Stops.Should().Equal("closed");
+        _host.Inputs.Should().BeEmpty();
+    }
+
+    [AvaloniaFact]
+    public void MouseButtonsFollowTheirDefaults()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+
+        Click(window, video, PictureFraction(video, 0.25, 0.75), MouseButton.Right);
+        Click(window, video, PictureFraction(video, 0.5, 0.5), MouseButton.Middle);
+        Click(window, video, PictureFraction(video, 0.5, 0.5), MouseButton.XButton1);
+        Click(window, video, PictureFraction(video, 0.5, 0.5), MouseButton.XButton2);
+
+        _host.Inputs.Should().HaveCount(4);
+        var longPress = _host.Inputs[0];
+        longPress.Kind.Should().Be(PhoneScreenInputKinds.LongPress, "right click is a long press where it was clicked");
+        longPress.X.Should().BeApproximately(0.25f, 0.01f);
+        longPress.Y.Should().BeApproximately(0.75f, 0.01f);
+        longPress.DurationMs.Should().BeNull("the phone's 600 ms default applies");
+        _host.Inputs.Skip(1).Select(i => (i.Kind, i.KeyName)).Should().Equal(
+            (PhoneScreenInputKinds.Global, PhoneScreenGlobalKeys.Home),
+            (PhoneScreenInputKinds.Global, PhoneScreenGlobalKeys.Back),
+            (PhoneScreenInputKinds.Global, PhoneScreenGlobalKeys.Recents));
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void ARemappedButtonDoesWhatItWasSetTo()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+        presenter.ViewModel.RightButtonActionIndex = (int)PhoneMouseAction.Search;
+        presenter.ViewModel.MiddleButtonActionIndex = (int)PhoneMouseAction.Nothing;
+
+        Click(window, video, PictureFraction(video, 0.5, 0.5), MouseButton.Right);
+        Click(window, video, PictureFraction(video, 0.5, 0.5), MouseButton.Middle);
+
+        _host.Inputs.Should().ContainSingle().Which.Should().Be(
+            new PhoneScreenInput(PhoneScreenInputKinds.Global, KeyName: PhoneScreenGlobalKeys.AllApps));
+
+        presenter.ViewModel.ResetMouseButtonsCommand.Execute(null);
+        _host.Inputs.Clear();
+        Click(window, video, PictureFraction(video, 0.5, 0.5), MouseButton.Middle);
+        _host.Inputs.Should().ContainSingle().Which.KeyName.Should().Be(PhoneScreenGlobalKeys.Home);
+
+        // A global from a mouse button still needs control.
+        presenter.ViewModel.IsControlPaused = true;
+        _host.Inputs.Clear();
+        Click(window, video, PictureFraction(video, 0.5, 0.5), MouseButton.XButton1);
+        _host.Inputs.Should().BeEmpty();
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void CtrlFOpensThePhoneSearch()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+        video.Focus();
+
+        window.KeyPress(Key.F, RawInputModifiers.Control, PhysicalKey.F, null);
+        window.KeyRelease(Key.F, RawInputModifiers.Control, PhysicalKey.F, null);
+        Dispatcher.UIThread.RunJobs();
+
+        _host.Inputs.Should().ContainSingle().Which.Should().Be(
+            new PhoneScreenInput(PhoneScreenInputKinds.Global, KeyName: PhoneScreenGlobalKeys.AllApps));
+        window.Close();
+    }
+
+    // X11 reports an edge drag as Unspecified; without the Win32 hook nothing else would ever fit the window.
+    [AvaloniaFact]
+    public void WithoutTheWin32HookAResizeIsFittedOnceItSettles()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        window.FitsAfterSettle = true;
+        _host.SetPhase(PhoneScreenPhase.Live);
+        OfferFrame(presenter);
+        var body = window.FindControl<Grid>("Body")!;
+        var dragged = new Size(window.ClientSize.Width + 60, window.ClientSize.Height - 40);
+
+        PlatformResize(window, dragged, WindowResizeReason.Unspecified);
+
+        window.ClientSize.Should().Be(dragged, "nothing fights the pointer while it moves");
+        window.SettlePending.Should().BeTrue();
+
+        window.SettleNow();
+        Dispatcher.UIThread.RunJobs();
+
+        window.SettlePending.Should().BeFalse("our own fit does not count as another drag");
+        (body.Bounds.Width / body.Bounds.Height).Should().BeApproximately(presenter.ViewModel.AspectRatio, 0.01);
+
+        // A window manager that answers the fit with the dragged size again is not asked a second time.
+        var fitted = window.ClientSize;
+        PlatformResize(window, dragged, WindowResizeReason.Unspecified);
+        window.SettleNow();
+        Dispatcher.UIThread.RunJobs();
+        window.ClientSize.Should().Be(dragged);
+        window.SettlePending.Should().BeFalse();
+        fitted.Should().NotBe(dragged, "the test is blind unless the fit changed something");
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void AFitAskedForDuringADragWaitsForTheDragToEnd()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        _host.SetPhase(PhoneScreenPhase.Live);
+        OfferFrame(presenter);
+        var body = window.FindControl<Grid>("Body")!;
+        var before = window.ClientSize;
+        var handled = false;
+
+        window.OnWndProc(0, 0x0231, 0, 0, ref handled); // WM_ENTERSIZEMOVE
+        _host.SetControl(control: false, blockedReason: PhoneScreenControlBlockedReasons.Off);
+        Dispatcher.UIThread.RunJobs();
+        Dispatcher.UIThread.RunJobs();
+
+        window.FindControl<Control>("ControlRow")!.IsEffectivelyVisible.Should().BeTrue();
+        window.ClientSize.Should().Be(before, "the control row's fit waits for the pointer to let go");
+
+        window.OnWndProc(0, 0x0232, 0, 0, ref handled); // WM_EXITSIZEMOVE
+        Dispatcher.UIThread.RunJobs();
+        Dispatcher.UIThread.RunJobs();
+
+        window.ClientSize.Should().NotBe(before);
+        (body.Bounds.Width / body.Bounds.Height).Should().BeApproximately(presenter.ViewModel.AspectRatio, 0.01);
+        handled.Should().BeFalse("the hook never swallows a message");
+        window.Close();
+    }
+
+    // Screen-only hides the toolbar and Tab belongs to the phone, so F6 is the only keyboard way back out.
+    [AvaloniaFact]
+    public void F6InScreenOnlyReachesTheRestoreButton()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+        presenter.ViewModel.IsScreenOnly = true;
+        Dispatcher.UIThread.RunJobs();
+        video.Focus();
+
+        window.KeyPress(Key.F6, RawInputModifiers.None, PhysicalKey.F6, null);
+        Dispatcher.UIThread.RunJobs();
+
+        var restore = window.FindControl<Button>("ShowControlsButton")!;
+        restore.IsFocused.Should().BeTrue();
+        window.FindControl<Panel>("RestoreHost")!.Opacity.Should().Be(1, "a focused control is never faded out");
+        _host.Inputs.Should().BeEmpty();
+
+        window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+        Dispatcher.UIThread.RunJobs();
+
+        presenter.ViewModel.IsScreenOnly.Should().BeFalse();
+        video.IsFocused.Should().BeTrue("focus goes back to the picture, not nowhere");
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void InScreenOnlyTheGripsHugTheBodyNotTheWindow()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        presenter.ViewModel.IsScreenOnly = true;
+        Dispatcher.UIThread.RunJobs();
+        var edges = new List<WindowEdge>();
+        window.BeginResize = (edge, _) => edges.Add(edge);
+        window.BeginMove = _ => { };
+        var body = window.FindControl<Border>("PhoneBody")!;
+        var bodyTopRight = body.TranslatePoint(new Point(body.Bounds.Width, 0), window)!.Value;
+
+        Click(window, window, new Point(window.ClientSize.Width / 3, bodyTopRight.Y - 2));
+        Click(window, window, new Point(bodyTopRight.X + 2, window.ClientSize.Height / 2));
+
+        edges.Should().Equal(WindowEdge.North, WindowEdge.East);
+        window.Close();
+    }
+
+    // RemEx-lycq5.17: "Tab doesn't do anything". The PC does send it; what it must never do is walk focus out of
+    // the picture when one Tab is refused, or every key after it lands on the toolbar.
+    [AvaloniaFact]
+    public void TabStaysOnThePictureWhenThePhoneRefusesIt()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+        video.Focus();
+        _host.InputResult = PhoneScreenInputResult.Throttled;
+
+        window.KeyPress(Key.Tab, RawInputModifiers.Shift, PhysicalKey.Tab, null);
+        window.KeyRelease(Key.Tab, RawInputModifiers.Shift, PhysicalKey.Tab, null);
+        Dispatcher.UIThread.RunJobs();
+
+        video.IsFocused.Should().BeTrue();
+        _host.InputResult = PhoneScreenInputResult.Queued;
+        window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+        Dispatcher.UIThread.RunJobs();
+        _host.Inputs.Last().Should().Be(new PhoneScreenInput(PhoneScreenInputKinds.Key, KeyName: PhoneScreenKeyNames.Tab, Meta: 0));
+        video.IsFocused.Should().BeTrue();
         window.Close();
     }
 
@@ -625,21 +975,6 @@ public sealed class PhoneWindowRenderTests : IDisposable
         Dispatcher.UIThread.RunJobs();
     }
 
-    // Seen on Connor's PC (2026-12-10): the window could not be moved. ChromeHost's background sat over the
-    // decorations' drag region and the caption row above it was not hit-testable.
-    [AvaloniaFact]
-    public void TheCaptionRowDragsTheWindow()
-    {
-        var window = Open(Presenter());
-
-        var titleBar = window.FindControl<Grid>("TitleBar")!;
-        titleBar.IsHitTestVisible.Should().BeTrue();
-        titleBar.Background.Should().NotBeNull("a panel with no background is not hit");
-        titleBar.GetValue(WindowDecorationProperties.ElementRoleProperty).ToString().Should().Be("TitleBar");
-
-        window.Close();
-    }
-
     private static IEnumerable<string?> ControlButtons(PhoneWindow window) =>
         window.FindControl<Control>("ControlRow")!.GetVisualDescendants().OfType<Control>()
             .Where(c => c is Button or ToggleButton && c.IsEffectivelyVisible)
@@ -670,6 +1005,14 @@ public sealed class PhoneWindowRenderTests : IDisposable
         Dispatcher.UIThread.RunJobs();
     }
 
+    // A resize as the platform reports it, reason included; the interface hides Resize, the headless impl does not.
+    private static void PlatformResize(PhoneWindow window, Size clientSize, WindowResizeReason reason)
+    {
+        var impl = window.PlatformImpl!;
+        impl.GetType().GetMethod("Resize", [typeof(Size), typeof(WindowResizeReason)])!.Invoke(impl, [clientSize, reason]);
+        Dispatcher.UIThread.RunJobs();
+    }
+
     private static PhonePicture Picture(VideoSurface video) =>
         new(video.Bounds.Width, video.Bounds.Height, video.PresentedSize!.Value.Width, video.PresentedSize.Value.Height);
 
@@ -679,11 +1022,11 @@ public sealed class PhoneWindowRenderTests : IDisposable
         return new Point(x + (fx * width), y + (fy * height));
     }
 
-    private static void Click(PhoneWindow window, Visual target, Point local)
+    private static void Click(PhoneWindow window, Visual target, Point local, MouseButton button = MouseButton.Left)
     {
         var point = target.TranslatePoint(local, window)!.Value;
-        window.MouseDown(point, MouseButton.Left, RawInputModifiers.None);
-        window.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
+        window.MouseDown(point, button, RawInputModifiers.None);
+        window.MouseUp(point, button, RawInputModifiers.None);
         Dispatcher.UIThread.RunJobs();
     }
 
@@ -739,10 +1082,15 @@ public sealed class PhoneWindowRenderTests : IDisposable
 
         public List<PhoneScreenInput> Inputs { get; } = [];
 
+        /// <summary>What the gate answers; anything but Queued records nothing.</summary>
+        public PhoneScreenInputResult InputResult { get; set; } = PhoneScreenInputResult.Queued;
+
         public PhoneScreenInputResult SendInput(PhoneScreenInput input)
         {
-            Inputs.Add(input);
-            return PhoneScreenInputResult.Queued;
+            if (InputResult == PhoneScreenInputResult.Queued)
+                Inputs.Add(input);
+
+            return InputResult;
         }
 
         // 1080x2160 has the shape of the 4x8 test frames, so a picture on screen agrees with the meta.

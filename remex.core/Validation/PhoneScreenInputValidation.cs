@@ -325,7 +325,7 @@ public static class PhoneScreenInputValidation
 
     private static bool IsGlobalKey(string? name) => name is
         PhoneScreenGlobalKeys.Back or PhoneScreenGlobalKeys.Home or PhoneScreenGlobalKeys.Recents
-        or PhoneScreenGlobalKeys.Notifications or PhoneScreenGlobalKeys.Lock;
+        or PhoneScreenGlobalKeys.Notifications or PhoneScreenGlobalKeys.Lock or PhoneScreenGlobalKeys.AllApps;
 
     private static bool IsKeyName(string? name) => name is
         PhoneScreenKeyNames.Enter or PhoneScreenKeyNames.Backspace or PhoneScreenKeyNames.Delete

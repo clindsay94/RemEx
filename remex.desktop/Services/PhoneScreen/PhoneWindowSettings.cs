@@ -25,4 +25,9 @@ public sealed record PhoneWindowSettings
 
     /// <summary>Client ids of the phones whose control the person paused on this PC.</summary>
     public HashSet<string> ControlPausedPhones { get; init; } = new(StringComparer.Ordinal);
+
+    public PhoneMouseButtons MouseButtons { get; init; } = new();
+
+    /// <summary>Only the picture in its frame: no toolbar, no navigation row.</summary>
+    public bool ScreenOnly { get; init; }
 }

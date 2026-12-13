@@ -1,5 +1,7 @@
 package com.clindsay94.remex.screenmirror
 
+import android.accessibilityservice.AccessibilityService
+import com.clindsay94.remex.service.RemexControlService
 import kotlin.math.abs
 import kotlin.math.min
 import org.junit.Assert.assertEquals
@@ -187,7 +189,7 @@ class ControlMapperTest {
     }
 
     @Test
-    fun global_mapsFiveNames() {
+    fun global_mapsSixNames() {
         val expected =
             mapOf(
                 "back" to GlobalAction.BACK,
@@ -195,12 +197,16 @@ class ControlMapperTest {
                 "recents" to GlobalAction.RECENTS,
                 "notifications" to GlobalAction.NOTIFICATIONS,
                 "lock" to GlobalAction.LOCK,
+                "allApps" to GlobalAction.ALL_APPS,
             )
         for ((name, action) in expected) {
             assertEquals(ControlCommand.Global(action), mapControlInput(input(InputKind.GLOBAL, keyName = name), w, h))
         }
-        assertEquals(5, GlobalAction.entries.size)
+        assertEquals(6, GlobalAction.entries.size)
         assertNull(mapControlInput(input(InputKind.GLOBAL, keyName = "power"), w, h))
+        for (near in listOf("allapps", "AllApps", "all_apps", "apps")) {
+            assertNull(near, mapControlInput(input(InputKind.GLOBAL, keyName = near), w, h))
+        }
 
         assertEquals(
             ControlCommand.Key(NamedKey.ARROW_UP, 2),
@@ -208,5 +214,16 @@ class ControlMapperTest {
         )
         assertEquals(9, NamedKey.entries.size)
         assertEquals(ControlCommand.Text("hi\n"), mapControlInput(input(InputKind.TEXT, text = "hi\n"), w, h))
+    }
+
+    @Test
+    fun global_eachActionHasItsOwnAndroidAction() {
+        assertEquals(
+            AccessibilityService.GLOBAL_ACTION_ACCESSIBILITY_ALL_APPS,
+            RemexControlService.globalActionId(GlobalAction.ALL_APPS),
+        )
+        assertEquals(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN, RemexControlService.globalActionId(GlobalAction.LOCK))
+        val ids = GlobalAction.entries.map { RemexControlService.globalActionId(it) }
+        assertEquals(ids.toString(), GlobalAction.entries.size, ids.toSet().size)
     }
 }

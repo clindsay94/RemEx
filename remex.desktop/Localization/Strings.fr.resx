@@ -4829,4 +4829,46 @@ Pour empêcher les routines de démarrer seules, cliquez sur Tout mettre en paus
   <data name="PhoneWindow_PasteTooLong" xml:space="preserve">
     <value>C'est trop de texte à coller en une seule fois.</value>
   </data>
+  <data name="PhoneWindow_ScreenOnly" xml:space="preserve">
+    <value>Afficher uniquement l'écran</value>
+  </data>
+  <data name="PhoneWindow_ShowControls" xml:space="preserve">
+    <value>Afficher les commandes</value>
+  </data>
+  <data name="PhoneWindow_Minimize" xml:space="preserve">
+    <value>Réduire</value>
+  </data>
+  <data name="PhoneWindow_Close" xml:space="preserve">
+    <value>Fermer</value>
+  </data>
+  <data name="PhoneWindow_MouseButtons" xml:space="preserve">
+    <value>Boutons de la souris</value>
+  </data>
+  <data name="PhoneWindow_MouseLeftHint" xml:space="preserve">
+    <value>Le bouton gauche touche, maintient et fait glisser, toujours.</value>
+  </data>
+  <data name="PhoneWindow_MouseRight" xml:space="preserve">
+    <value>Bouton droit</value>
+  </data>
+  <data name="PhoneWindow_MouseMiddle" xml:space="preserve">
+    <value>Bouton du milieu</value>
+  </data>
+  <data name="PhoneWindow_MouseBack" xml:space="preserve">
+    <value>Bouton Précédent de la souris</value>
+  </data>
+  <data name="PhoneWindow_MouseForward" xml:space="preserve">
+    <value>Bouton Suivant de la souris</value>
+  </data>
+  <data name="PhoneWindow_ActionLongPress" xml:space="preserve">
+    <value>Appui long ici</value>
+  </data>
+  <data name="PhoneWindow_ActionSearch" xml:space="preserve">
+    <value>Ouvrir la recherche du téléphone</value>
+  </data>
+  <data name="PhoneWindow_ActionNothing" xml:space="preserve">
+    <value>Rien</value>
+  </data>
+  <data name="PhoneWindow_MouseReset" xml:space="preserve">
+    <value>Rétablir les valeurs par défaut</value>
+  </data>
 </root>

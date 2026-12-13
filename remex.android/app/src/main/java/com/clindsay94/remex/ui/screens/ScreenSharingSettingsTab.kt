@@ -141,6 +141,7 @@ private fun PcControlCard(settingsManager: SettingsManager) {
     val scope = rememberCoroutineScope()
     val haptics = rememberRemexHaptics()
     val pcMayControl by settingsManager.pcMayControlFlow.collectAsStateWithLifecycle(initialValue = false)
+    val consented by settingsManager.pcControlConsentedFlow.collectAsStateWithLifecycle(initialValue = false)
     val serviceOn by RemexControlService.connected.collectAsStateWithLifecycle()
     var showDisclosure by rememberSaveable { mutableStateOf(false) }
     val restricted = remember { isRestrictedSettingsLikely(context) }
@@ -162,7 +163,7 @@ private fun PcControlCard(settingsManager: SettingsManager) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SwitchRow(R.string.screen_control_title, R.string.screen_control_summary, pcMayControl) { enabled ->
                 haptics.perform(RemexHaptics.toggle(enabled))
-                applyOptIn(ControlOptIn.onSwitch(requestedOn = enabled))
+                applyOptIn(ControlOptIn.onSwitch(requestedOn = enabled, consented = consented, serviceEnabled = serviceOn))
             }
             if (pcMayControl && !serviceOn) {
                 HorizontalDivider()
@@ -175,7 +176,7 @@ private fun PcControlCard(settingsManager: SettingsManager) {
                 FilledTonalButton(
                     onClick = {
                         haptics.perform(RemexHapticEvent.Press)
-                        applyOptIn(ControlOptIn.onSwitch(requestedOn = true))
+                        applyOptIn(ControlOptIn.onSwitch(requestedOn = true, consented = consented, serviceEnabled = serviceOn))
                     },
                     shapes = rememberRemexButtonShapes(),
                 ) { Text(stringResource(R.string.screen_control_needs_service_action)) }
@@ -202,7 +203,11 @@ private fun PcControlCard(settingsManager: SettingsManager) {
             opensSettings = ControlOptIn.onDisclosure(accepted = true, serviceEnabled = serviceOn) == OptInStep.SET_ON_THEN_OPEN_SETTINGS,
             onAgree = {
                 showDisclosure = false
-                applyOptIn(ControlOptIn.onDisclosure(accepted = true, serviceEnabled = serviceOn))
+                // Consent lands first: setPcMayControl refuses true until it is recorded.
+                scope.launch {
+                    settingsManager.recordPcControlConsent()
+                    applyOptIn(ControlOptIn.onDisclosure(accepted = true, serviceEnabled = serviceOn))
+                }
             },
             onDecline = {
                 showDisclosure = false

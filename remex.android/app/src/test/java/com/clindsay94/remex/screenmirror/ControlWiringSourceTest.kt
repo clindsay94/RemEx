@@ -136,6 +136,38 @@ class ControlWiringSourceTest {
     }
 
     @Test
+    fun consent_isRecordedOnlyByAgree_beforeTheSwitchCanTurnOn() {
+        val settings = source("data/SettingsManager.kt")
+        assertTrue(settings.contains("booleanPreferencesKey(\"screen_pc_control_consented\")"))
+        // Storage refuses "on" without consent, so no caller can skip the disclosure.
+        val set = body(settings, "suspend fun setPcMayControl(")
+        assertTrue(set, set.contains("prefs[screenPcMayControlKey] = enabled && prefs[screenPcControlConsentedKey] == true"))
+
+        val tab = source("ui/screens/ScreenSharingSettingsTab.kt")
+        val agree = body(tab, "onAgree =")
+        val recorded = agree.indexOf("settingsManager.recordPcControlConsent()")
+        assertTrue(agree, recorded in 0 until agree.indexOf("ControlOptIn.onDisclosure(accepted = true"))
+        assertTrue(agree, recorded < agree.indexOf("applyOptIn("))
+        val decline = body(tab, "onDecline =")
+        assertTrue(decline, decline.contains("ControlOptIn.onDisclosure(accepted = false") && !decline.contains("Consent"))
+
+        val root = listOf(File("src/main/java"), File("app/src/main/java")).first { it.isDirectory }
+        val recorders =
+            root.walk().filter { it.extension == "kt" }.flatMap { file ->
+                Regex("""\.recordPcControlConsent\(""").findAll(file.readText()).map { file.name }
+            }.toList()
+        assertTrue(recorders.toString(), recorders == listOf("ScreenSharingSettingsTab.kt"))
+
+        // Both turn-on paths (the switch and the "Turn it on" row) pass the remembered consent and the service state.
+        val switches = Regex("""ControlOptIn\.onSwitch\(([^)]*)\)""").findAll(tab).map { it.groupValues[1] }.toList()
+        assertTrue(switches.toString(), switches.size == 2)
+        for (args in switches) {
+            assertTrue(args, args.contains("consented = consented") && args.contains("serviceEnabled = serviceOn"))
+        }
+        assertTrue(tab.contains("settingsManager.pcControlConsentedFlow.collectAsStateWithLifecycle(initialValue = false)"))
+    }
+
+    @Test
     fun performedInput_isNotLoggedAsDropped() {
         val service = source("service/ScreenMirrorService.kt")
         val consume = body(service, "private suspend fun consumeInputs(")

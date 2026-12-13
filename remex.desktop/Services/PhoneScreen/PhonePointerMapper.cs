@@ -4,7 +4,8 @@ using Remex.Core.Validation;
 
 namespace Remex.Desktop.Services.PhoneScreen;
 
-public enum PhonePointerButton { Left, Right, Middle }
+/// <summary>A mouse button over the picture. XButton1 is the mouse's back button and XButton2 its forward button.</summary>
+public enum PhonePointerButton { Left, Right, Middle, XButton1, XButton2 }
 
 /// <summary>
 /// Turns mouse input over the phone picture into <see cref="PhoneScreenInput"/> (the pointer thresholds in
@@ -45,6 +46,9 @@ public sealed class PhonePointerMapper
     private Burst? _scroll;
     private Burst? _pinch;
     private Burst? _scrollCarry;
+
+    /// <summary>What the buttons other than left do; read when the press ends.</summary>
+    public PhoneMouseButtons Buttons { get; set; } = new();
 
     public void WindowActivated(long nowMs) => _activatedMs = nowMs;
 
@@ -93,13 +97,8 @@ public sealed class PhonePointerMapper
         if (swallowed || !onPicture)
             return null;
 
-        switch (button)
-        {
-            case PhonePointerButton.Right:
-                return new PhoneScreenInput(PhoneScreenInputKinds.Global, KeyName: PhoneScreenGlobalKeys.Back);
-            case PhonePointerButton.Middle:
-                return new PhoneScreenInput(PhoneScreenInputKinds.Global, KeyName: PhoneScreenGlobalKeys.Home);
-        }
+        if (button != PhonePointerButton.Left)
+            return PhoneMouseButtons.ToInput(Buttons.For(button), (float)_startNx, (float)_startNy);
 
         if (longPressSent)
             return null;

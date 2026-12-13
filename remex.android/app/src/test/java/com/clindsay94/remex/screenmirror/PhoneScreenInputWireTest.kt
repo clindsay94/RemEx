@@ -157,10 +157,13 @@ class PhoneScreenInputWireTest {
         assertIgnored(inputJson("kind" to "global", "keyName" to "power"))
         assertIgnored(inputJson("kind" to "global", "keyName" to "Back"))
         assertIgnored(inputJson("kind" to "global", "keyName" to "Enter"))
+        assertIgnored(inputJson("kind" to "global", "keyName" to "allapps"))
+        assertIgnored(inputJson("kind" to "global", "keyName" to "all_apps"))
+        assertIgnored(inputJson("kind" to "key", "keyName" to "allApps", "meta" to 0))
         assertIgnored(inputJson("kind" to "key", "keyName" to "back", "meta" to 0))
         assertIgnored(inputJson("kind" to "key", "keyName" to "F5", "meta" to 0))
         assertIgnored(inputJson("kind" to "key", "keyName" to "enter", "meta" to 0))
-        for (name in listOf("back", "home", "recents", "notifications", "lock")) {
+        for (name in listOf("back", "home", "recents", "notifications", "lock", "allApps")) {
             assertParsed(inputJson("kind" to "global", "keyName" to name))
         }
         val keys = listOf("Enter", "Backspace", "Delete", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Tab", "Escape")

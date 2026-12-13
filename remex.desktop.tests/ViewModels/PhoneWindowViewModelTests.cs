@@ -309,6 +309,70 @@ public sealed class PhoneWindowViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task MouseButtonChoicesAreSavedAndReset()
+    {
+        var vm = await CreateAsync();
+        vm.RightButtonActionIndex.Should().Be((int)PhoneMouseAction.LongPress);
+        vm.MiddleButtonActionIndex.Should().Be((int)PhoneMouseAction.Home);
+        vm.BackButtonActionIndex.Should().Be((int)PhoneMouseAction.Back);
+        vm.ForwardButtonActionIndex.Should().Be((int)PhoneMouseAction.Recents);
+
+        vm.RightButtonActionIndex = (int)PhoneMouseAction.Search;
+        vm.ForwardButtonActionIndex = (int)PhoneMouseAction.Nothing;
+        vm.MiddleButtonActionIndex = -1; // a ComboBox with nothing selected
+        await vm.PendingSave;
+
+        vm.MouseButtons.Should().Be(new PhoneMouseButtons { Right = PhoneMouseAction.Search, XButton2 = PhoneMouseAction.Nothing });
+        (await new PhoneWindowStore(_path).LoadAsync()).MouseButtons.Should().Be(vm.MouseButtons);
+        var reopened = await CreateAsync();
+        reopened.RightButtonActionIndex.Should().Be((int)PhoneMouseAction.Search);
+        reopened.ForwardButtonActionIndex.Should().Be((int)PhoneMouseAction.Nothing);
+
+        var changed = new List<string?>();
+        reopened.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        reopened.ResetMouseButtonsCommand.Execute(null);
+        await reopened.PendingSave;
+
+        reopened.MouseButtons.Should().Be(new PhoneMouseButtons());
+        changed.Should().Contain(nameof(PhoneWindowViewModel.RightButtonActionIndex), "the open flyout follows the reset");
+        (await new PhoneWindowStore(_path).LoadAsync()).MouseButtons.Should().Be(new PhoneMouseButtons());
+    }
+
+    [Fact]
+    public async Task ScreenOnlyIsRemembered()
+    {
+        var vm = await CreateAsync();
+        vm.ShowChrome.Should().BeTrue();
+
+        vm.EnterScreenOnlyCommand.Execute(null);
+        await vm.PendingSave;
+
+        vm.IsScreenOnly.Should().BeTrue();
+        vm.ShowChrome.Should().BeFalse();
+        var reopened = await CreateAsync();
+        reopened.IsScreenOnly.Should().BeTrue();
+
+        reopened.ShowControlsCommand.Execute(null);
+        await reopened.PendingSave;
+        (await new PhoneWindowStore(_path).LoadAsync()).ScreenOnly.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task TheNavigationButtonsNeedControl()
+    {
+        var vm = await LiveAsync();
+        var commands = new[] { vm.BackCommand, vm.HomeCommand, vm.RecentsCommand };
+        commands.Should().OnlyContain(c => !c.CanExecute(null));
+
+        _service.SetControl(control: true);
+        _service.RaiseFrame(108, 240);
+        commands.Should().OnlyContain(c => c.CanExecute(null));
+
+        vm.IsControlPaused = true;
+        commands.Should().OnlyContain(c => !c.CanExecute(null), "paused is not control");
+    }
+
+    [Fact]
     public async Task DisposeUnsubscribes()
     {
         var vm = await CreateAsync();
