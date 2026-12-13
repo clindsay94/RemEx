@@ -65,6 +65,11 @@ There's no RemEx account, no company server in the middle, and no data leaving y
 phone connects **straight to your PC**. If you want to use RemEx away from home, you add a private,
 encrypted network of your own (like **Tailscale** or **WireGuard**) — RemEx never does that silently.
 
+The phone window (RemEx 4.0) works the same way: your phone opens the connection, proves its pairing key and shows a
+one-time code from the PC before a single frame is accepted. Using the phone from the PC is off by default, needs
+your agreement on the phone and Android's accessibility permission, and works only while you share your whole
+screen. The PC sends nothing until the phone says control is on, and the phone checks every input again.
+
 ### Routines: RemEx acting on its own
 
 Routines (RemEx 3.0) let RemEx do things without you pressing a button: wake your PC when you get home,

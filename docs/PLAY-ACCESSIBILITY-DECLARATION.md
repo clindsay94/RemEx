@@ -1,7 +1,9 @@
 # Play accessibility declaration: RemEx PC control
 
-**Status: DRAFT.** Connor approves the wording before anything is submitted. Submitting the declaration in the
-Play Console is Connor's step and needs his go-ahead (`docs/SPEC-PHONE-MIRROR.md` §8.1, Phase 2).
+**Status: wording approved by Connor on 2026-12-13.** Submitting the declaration in the Play Console is still
+Connor's step and needs his go-ahead (`docs/SPEC-PHONE-MIRROR.md` §8.1, Phase 2). It was checked against
+`remex.android/app/src/main/res/values/strings.xml` on the same day: the disclosure and the service label, summary
+and description match.
 
 Policy: Google Play "Use of the AccessibilityService API" (Play Console Help answer 10964491, read 2026-12-09).
 RemEx is not an accessibility tool, so the service sets `isAccessibilityTool="false"` and Play requires a
@@ -43,11 +45,11 @@ events.
 
 **Is the app an accessibility tool?** No.
 
-**Describe how your app uses the AccessibilityService API (draft):**
+**Describe how your app uses the AccessibilityService API (approved wording):**
 
 > RemEx lets a person show their phone's screen on their own paired Windows or Linux PC and, if they turn on "Let
 > your PC control this phone", use the PC's mouse and keyboard to work the phone. The accessibility service replays
-> those inputs on the phone: taps, long presses, swipes, pinches, scrolls, Back, Home, Recents, Notifications, Lock,
+> those inputs on the phone: taps, long presses, swipes and drags that follow the mouse live, pinches, scrolls, Back, Home, Recents, Notifications, Lock,
 > opening the app list, key presses and typed text. It acts only while the person is sharing their whole screen with that PC, only on
 > input the person at the PC sends, one input at a time; it does not decide or start anything by itself, and it
 > does nothing while the phone is locked. The service does not read the screen, text fields or other apps: it does

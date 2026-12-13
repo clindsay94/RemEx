@@ -216,6 +216,53 @@ class PhoneScreenInputWireTest {
     }
 
     @Test
+    fun touch_parsesEveryPhase() {
+        for (phase in TouchPhase.entries) {
+            val parsed = parsePhoneScreen(inputJson("kind" to "touch", "phase" to phase.wire, "x" to 0.25, "y" to 1))
+            assertEquals(
+                PhoneScreenInbound.Input("s1", 7, 3, InputKind.TOUCH, 0.25f, 1f, null, null, null, null, null, null, 0, null, phase),
+                parsed,
+            )
+            assertEquals(phase, TouchPhase.fromWire(phase.wire))
+        }
+        // cancel still carries the point; the phone ignores it.
+        assertParsed(inputJson("kind" to "touch", "phase" to "cancel", "x" to 0, "y" to 0))
+    }
+
+    @Test
+    fun touch_unknownOrMissingPhase_isIgnored() {
+        for (bad in listOf<Any>("Down", "press", "", "DOWN", " up", 1, true, JSONObject())) {
+            assertIgnored(inputJson("kind" to "touch", "phase" to bad, "x" to 0.5, "y" to 0.5))
+        }
+        assertIgnored(inputJson("kind" to "touch", "x" to 0.5, "y" to 0.5))
+        assertIgnored(inputJson("kind" to "touch", "phase" to JSONObject.NULL, "x" to 0.5, "y" to 0.5))
+        assertIgnored(inputJson("kind" to "touch", "phase" to "down", "x" to 0.5))
+        assertIgnored(inputJson("kind" to "touch", "phase" to "down", "y" to 0.5))
+        assertIgnored(inputJson("kind" to "touch", "phase" to "move", "x" to 1.01, "y" to 0.5))
+        assertIgnored(inputJson("kind" to "touch", "phase" to "move", "x" to 0.5, "y" to -0.01))
+    }
+
+    @Test
+    fun touch_refusesEveryOtherField_andPhaseIsRefusedOnOtherKinds() {
+        val touch = arrayOf<Pair<String, Any>>("kind" to "touch", "phase" to "move", "x" to 0.5, "y" to 0.5)
+        assertParsed(inputJson(*touch))
+        for (extra in listOf<Pair<String, Any>>(
+            "x2" to 0.5, "y2" to 0.5, "durationMs" to 50, "dy" to 1, "scale" to 2, "keyName" to "back", "meta" to 0,
+            "text" to "a", "extra" to 1,
+        )) {
+            assertIgnored(inputJson(*touch, extra))
+        }
+
+        assertIgnored(inputJson("kind" to "tap", "x" to 0.5, "y" to 0.5, "phase" to "down"))
+        assertIgnored(inputJson("kind" to "swipe", "x" to 0.5, "y" to 0.5, "x2" to 0.5, "y2" to 0.9, "durationMs" to 300, "phase" to "move"))
+        assertIgnored(inputJson("kind" to "longPress", "x" to 0.5, "y" to 0.5, "phase" to "up"))
+        assertIgnored(inputJson("kind" to "global", "keyName" to "back", "phase" to "down"))
+        assertIgnored(inputJson("kind" to "text", "text" to "a", "phase" to "down"))
+        val tap = parsePhoneScreen(inputJson("kind" to "tap", "x" to 0.5, "y" to 0.5))
+        assertEquals(null, (tap as PhoneScreenInbound.Input).phase)
+    }
+
+    @Test
     fun response_reportsCapabilities() {
         val granted =
             JSONObject(

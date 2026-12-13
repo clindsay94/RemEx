@@ -1378,46 +1378,46 @@ Linux: ip addr  або  hostname -I</value>
     <value>Що нового?</value>
   </data>
   <data name="About_WhatsNew_1_Title" xml:space="preserve">
-    <value>Файли в новому вигляді</value>
+    <value>Ваш телефон у вікні на ПК</value>
   </data>
   <data name="About_WhatsNew_1_Body" xml:space="preserve">
-    <value>Телефон і ПК тепер в одному дереві папок в обох застосунках. Відкривайте папки рівень за рівнем, а дерево стежить за вами під час перегляду.</value>
+    <value>Дивіться на екран свого телефона у вікні у формі телефона на вашому ПК.</value>
   </data>
   <data name="About_WhatsNew_2_Title" xml:space="preserve">
-    <value>Живий перегляд</value>
+    <value>Користуйтеся телефоном з ПК</value>
   </data>
   <data name="About_WhatsNew_2_Body" xml:space="preserve">
-    <value>Виберіть файл, щоб одразу його побачити: фото в повній якості з масштабуванням, а текст, код і журнали в кольорі. Увімкніть «Наживо», щоб стежити за журналом, поки він росте.</value>
+    <value>Після ввімкнення ви можете керувати телефоном мишею та клавіатурою ПК, а за замовчуванням ця функція вимкнена.</value>
   </data>
   <data name="About_WhatsNew_3_Title" xml:space="preserve">
-    <value>Відбитки SHA-256</value>
+    <value>Телефон іде за вашою мишею</value>
   </data>
   <data name="About_WhatsNew_3_Body" xml:space="preserve">
-    <value>Тепер передавання показує «Перевірено», коли його відбиток перевірено. Скопіюйте відбиток файлу, порівняйте його зі вставленим або перевірте з копією на іншому пристрої.</value>
+    <value>Телефон йде за мишею наживо, поки ви тримаєте кнопку, правий клік означає довге натискання, а дію кожної кнопки миші можна змінити.</value>
   </data>
   <data name="About_WhatsNew_4_Title" xml:space="preserve">
-    <value>Надсилайте файли між пристроями</value>
+    <value>Кнопки, введення тексту й режим лише екрана</value>
   </data>
   <data name="About_WhatsNew_4_Body" xml:space="preserve">
-    <value>Надсилайте файли з телефона в папку на ПК або зберігайте файли з ПК у папку на телефоні. На ПК також можна перетягувати файли з одного пристрою на інший.</value>
+    <value>Назад, Головний екран і Останні програми розташовані під екраном, ви можете вводити текст клавіатурою ПК, а режим лише екрана ховає все інше.</value>
   </data>
   <data name="About_WhatsNew_5_Title" xml:space="preserve">
-    <value>Папки телефона на ваш вибір</value>
+    <value>Привітання з поверненням</value>
   </data>
   <data name="About_WhatsNew_5_Body" xml:space="preserve">
-    <value>Додайте папки з телефона, щоб переглядати їх у RemEx. ПК бачить папку, лише якщо ви ввімкнете «Поділитися з ПК».</value>
+    <value>Коли ПК повертається після певного часу, телефон спалахує й вібрує, а коли повертається телефон, ПК показує вітальне повідомлення.</value>
   </data>
   <data name="About_WhatsNew_6_Title" xml:space="preserve">
-    <value>Простіша панель інструментів</value>
+    <value>Заблокуйте ПК, коли телефон іде</value>
   </data>
   <data name="About_WhatsNew_6_Body" xml:space="preserve">
-    <value>Кожен екран файлів тепер має одну головну кнопку, а решта в меню «Більше параметрів». Торкання файлу в списку відкриває його перегляд.</value>
+    <value>Якщо ввімкнути, RemEx пропонує кнопку Заблокувати ПК за хвилину після відключення останнього телефона й ніколи не блокує ПК сам.</value>
   </data>
   <data name="About_WhatsNew_7_Title" xml:space="preserve">
-    <value>Скануйте, щоб отримати застосунок для телефона</value>
+    <value>Погляд на ваш ПК наживо</value>
   </data>
   <data name="About_WhatsNew_7_Body" xml:space="preserve">
-    <value>На головній сторінці ПК картка «Отримати застосунок для телефону» тепер показує QR-код. Наведіть на нього камеру телефона, щоб відкрити RemEx у Google Play.</value>
+    <value>Ваш телефон показує маленьке зображення екрана ПК наживо, а ПК повідомляє вас щоразу, коли телефон на нього дивиться.</value>
   </data>
 
   <data name="Faq_Q1_Question" xml:space="preserve">
@@ -4871,5 +4871,14 @@ Windows: RemEx потрібні права адміністратора, бо ц
   </data>
   <data name="PhoneWindow_MouseReset" xml:space="preserve">
     <value>Скинути до типових</value>
+  </data>
+  <data name="About_ThirdParty_Title" xml:space="preserve">
+    <value>Стороннє програмне забезпечення</value>
+  </data>
+  <data name="About_FFmpegNotice" xml:space="preserve">
+    <value>RemEx містить FFmpeg (ffmpeg.org), щоб показувати екран вашого телефона. FFmpeg — вільне програмне забезпечення за ліцензією GNU LGPL версії 3 або новішої. Його ліцензія, точна версія та інформація про те, де отримати вихідний код, містяться у папці licenses там, де встановлено RemEx.</value>
+  </data>
+  <data name="About_FFmpegLicenseButton" xml:space="preserve">
+    <value>Ліцензія FFmpeg</value>
   </data>
 </root>

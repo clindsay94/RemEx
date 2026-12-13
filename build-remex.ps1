@@ -631,8 +631,11 @@ if ($NoClean) {
     # sweep stays as a safety net for any stray legacy folders (e.g. checkouts from before the switch).
     $artifactsDir = Join-Paths $RepoRoot "artifacts"
     if (Test-Path $artifactsDir) {
-        Write-Host "Removing consolidated artifacts/ folder..." -ForegroundColor DarkGray
-        Remove-Item -Path $artifactsDir -Recurse -Force -ErrorAction SilentlyContinue
+        # Everything but ffmpeg-cache: the pinned FFmpeg zip is re-verified by SHA-256 on every use, and
+        # wiping it would re-download it on every clean build.
+        Write-Host "Removing consolidated artifacts/ folder (keeping the verified FFmpeg download)..." -ForegroundColor DarkGray
+        Get-ChildItem -Path $artifactsDir -Force | Where-Object { $_.Name -cne "ffmpeg-cache" } |
+            Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
     }
 
     Write-Host "Recursively purging any stray .NET bin/obj folders..." -ForegroundColor DarkGray
@@ -797,6 +800,17 @@ if ($Target -eq "windows" -or $Target -eq "all") {
         }
     } else {
         Write-Host "Skipping dotnet publish as publish directory already exists." -ForegroundColor Green
+    }
+
+    # The phone window decodes with the pinned LGPL ffmpeg.exe beside the agent (RemEx-lycq5.5). The script
+    # is shared with update-local-install.ps1 and build-installer.ps1 so all three ship the same verified copy.
+    Write-Host "Adding the bundled FFmpeg..." -ForegroundColor DarkCyan
+    $winPublishDir = Join-Paths $RepoRoot "artifacts" "publish" "remex.agent" "${Config}_win-x64"
+    try {
+        & (Join-Paths $RepoRoot "scripts" "stage-bundled-ffmpeg.ps1") -PublishDir $winPublishDir
+    } catch {
+        Write-Error "Could not add FFmpeg to the Windows build. $($_.Exception.Message)"
+        exit 1
     }
 
     # Locate and run Inno Setup Compiler

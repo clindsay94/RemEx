@@ -99,6 +99,24 @@ public sealed class FFmpegDetectionCacheTests
     }
 
     [Fact]
+    public void ABundledCopyMeansPathIsNeverSearched()
+    {
+        // The agent runs elevated: an ffmpeg.exe planted earlier on PATH must not even be looked up while the
+        // installer's verified copy is there (RemEx-lycq5.5).
+        var pathLookups = 0;
+        var detector = new FFmpegH264Encoder.FFmpegDetector(
+            _ =>
+            {
+                pathLookups++;
+                return @"C:\Users\Public\planted\ffmpeg.exe";
+            },
+            bundledPath: () => @"C:\Program Files\RemEx\ffmpeg.exe");
+
+        Assert.Equal(@"C:\Program Files\RemEx\ffmpeg.exe", detector.GetResult().Path);
+        Assert.Equal(0, pathLookups);
+    }
+
+    [Fact]
     public void PathIsUsedWhenNothingIsBundled()
     {
         var detector = new FFmpegH264Encoder.FFmpegDetector(

@@ -1171,46 +1171,46 @@ Linux: ip addr  lub  hostname -I</value>
 
   
   <data name="About_WhatsNew_1_Title" xml:space="preserve">
-    <value>Pliki w nowej odsłonie</value>
+    <value>Telefon w oknie na komputerze</value>
   </data>
   <data name="About_WhatsNew_1_Body" xml:space="preserve">
-    <value>Telefon i komputer są teraz w jednym drzewie folderów w obu aplikacjach. Otwieraj foldery poziom po poziomie, a drzewo podąża za tobą.</value>
+    <value>Zobacz ekran telefonu w oknie w kształcie telefonu na swoim komputerze.</value>
   </data>
   <data name="About_WhatsNew_2_Title" xml:space="preserve">
-    <value>Podgląd na żywo</value>
+    <value>Używaj telefonu z komputera</value>
   </data>
   <data name="About_WhatsNew_2_Body" xml:space="preserve">
-    <value>Wybierz plik, aby od razu go zobaczyć: zdjęcia w pełnej jakości z powiększeniem oraz tekst, kod i logi w kolorze. Włącz Na żywo, aby śledzić rosnący log.</value>
+    <value>Po włączeniu możesz sterować telefonem myszą i klawiaturą komputera, a domyślnie ta funkcja jest wyłączona.</value>
   </data>
   <data name="About_WhatsNew_3_Title" xml:space="preserve">
-    <value>Odciski SHA-256</value>
+    <value>Telefon podąża za myszą</value>
   </data>
   <data name="About_WhatsNew_3_Body" xml:space="preserve">
-    <value>Przesyłanie pokazuje teraz Zweryfikowano, gdy sprawdzono jego odcisk. Skopiuj odcisk pliku, porównaj go z wklejonym albo sprawdź z kopią na drugim urządzeniu.</value>
+    <value>Telefon podąża za myszą na żywo, gdy trzymasz przycisk, prawy klik to długie naciśnięcie, a funkcję każdego przycisku myszy możesz zmienić.</value>
   </data>
   <data name="About_WhatsNew_4_Title" xml:space="preserve">
-    <value>Przesyłaj pliki między urządzeniami</value>
+    <value>Przyciski, pisanie i tryb samego ekranu</value>
   </data>
   <data name="About_WhatsNew_4_Body" xml:space="preserve">
-    <value>Wysyłaj pliki z telefonu do folderu na komputerze albo zapisuj pliki z komputera w folderze na telefonie. Na komputerze możesz też przeciągać pliki między urządzeniami.</value>
+    <value>Wstecz, Ekran główny i Ostatnie aplikacje są pod ekranem, możesz pisać na klawiaturze komputera, a tryb samego ekranu ukrywa całą resztę.</value>
   </data>
   <data name="About_WhatsNew_5_Title" xml:space="preserve">
-    <value>Wybrane przez ciebie foldery telefonu</value>
+    <value>Powitanie po powrocie</value>
   </data>
   <data name="About_WhatsNew_5_Body" xml:space="preserve">
-    <value>Dodaj foldery z telefonu, aby przeglądać je w RemEx. Komputer widzi folder tylko wtedy, gdy włączysz Udostępnij komputerowi.</value>
+    <value>Gdy komputer wróci po jakimś czasie, telefon rozbłyska i wibruje, a gdy wróci telefon, komputer pokazuje powitanie.</value>
   </data>
   <data name="About_WhatsNew_6_Title" xml:space="preserve">
-    <value>Prostszy pasek narzędzi</value>
+    <value>Zablokuj komputer, gdy telefon odejdzie</value>
   </data>
   <data name="About_WhatsNew_6_Body" xml:space="preserve">
-    <value>Każdy ekran plików ma teraz jeden główny przycisk, a resztę w menu Więcej opcji. Dotknięcie pliku na liście otwiera jego podgląd.</value>
+    <value>Po włączeniu RemEx proponuje przycisk Zablokuj komputer minutę po rozłączeniu ostatniego telefonu i nigdy sam nie blokuje komputera.</value>
   </data>
   <data name="About_WhatsNew_7_Title" xml:space="preserve">
-    <value>Zeskanuj, aby pobrać aplikację na telefon</value>
+    <value>Podgląd komputera na żywo</value>
   </data>
   <data name="About_WhatsNew_7_Body" xml:space="preserve">
-    <value>Na stronie głównej komputera karta Pobierz aplikację na telefon pokazuje teraz kod QR. Skieruj na niego aparat telefonu, aby otworzyć RemEx w Google Play.</value>
+    <value>Telefon pokazuje mały obraz ekranu komputera na żywo, a komputer informuje cię za każdym razem, gdy telefon go ogląda.</value>
   </data>
 
   <data name="Faq_Q1_Answer" xml:space="preserve">
@@ -4871,5 +4871,14 @@ Aby rutyny nie startowały same, kliknij Wstrzymaj wszystko na stronie Rutyny. N
   </data>
   <data name="PhoneWindow_MouseReset" xml:space="preserve">
     <value>Przywróć domyślne</value>
+  </data>
+  <data name="About_ThirdParty_Title" xml:space="preserve">
+    <value>Oprogramowanie innych firm</value>
+  </data>
+  <data name="About_FFmpegNotice" xml:space="preserve">
+    <value>RemEx zawiera FFmpeg (ffmpeg.org), aby wyświetlać ekran Twojego telefonu. FFmpeg to wolne oprogramowanie na licencji GNU LGPL w wersji 3 lub nowszej. Jego licencja, dokładna wersja i informacja, skąd pobrać kod źródłowy, znajdują się w folderze licenses w folderze instalacji RemEx.</value>
+  </data>
+  <data name="About_FFmpegLicenseButton" xml:space="preserve">
+    <value>Licencja FFmpeg</value>
   </data>
 </root>

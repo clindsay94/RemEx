@@ -60,12 +60,14 @@ public static class PhoneScreenInputValidation
         KeyName = 1 << 7,
         Meta = 1 << 8,
         Text = 1 << 9,
+        Phase = 1 << 10,
     }
 
     private static readonly (Fields Field, string Name)[] WireNames =
     [
         (Fields.X, "x"), (Fields.Y, "y"), (Fields.X2, "x2"), (Fields.Y2, "y2"), (Fields.DurationMs, "durationMs"),
         (Fields.Dy, "dy"), (Fields.Scale, "scale"), (Fields.KeyName, "keyName"), (Fields.Meta, "meta"), (Fields.Text, "text"),
+        (Fields.Phase, "phase"),
     ];
 
     /// <summary>
@@ -121,6 +123,7 @@ public static class PhoneScreenInputValidation
         var text = input.Text;
         error = input.Kind switch
         {
+            PhoneScreenInputKinds.Touch when !IsTouchPhase(input.Phase) => "unknown phase",
             PhoneScreenInputKinds.LongPress when input.DurationMs is < MinLongPressMs or > MaxLongPressMs =>
                 $"durationMs outside {MinLongPressMs}..{MaxLongPressMs}",
             PhoneScreenInputKinds.Swipe when input.DurationMs is < MinSwipeMs or > MaxSwipeMs =>
@@ -275,6 +278,7 @@ public static class PhoneScreenInputValidation
         optional = Fields.None;
         required = kind switch
         {
+            PhoneScreenInputKinds.Touch => Fields.Phase | Fields.X | Fields.Y,
             PhoneScreenInputKinds.Tap => Fields.X | Fields.Y,
             PhoneScreenInputKinds.LongPress => Fields.X | Fields.Y,
             PhoneScreenInputKinds.Swipe => Fields.X | Fields.Y | Fields.X2 | Fields.Y2 | Fields.DurationMs,
@@ -306,6 +310,7 @@ public static class PhoneScreenInputValidation
         if (input.KeyName is not null) present |= Fields.KeyName;
         if (input.Meta is not null) present |= Fields.Meta;
         if (input.Text is not null) present |= Fields.Text;
+        if (input.Phase is not null) present |= Fields.Phase;
         return present;
     }
 
@@ -322,6 +327,9 @@ public static class PhoneScreenInputValidation
 
         return names.ToString();
     }
+
+    private static bool IsTouchPhase(string? phase) => phase is
+        PhoneScreenTouchPhases.Down or PhoneScreenTouchPhases.Move or PhoneScreenTouchPhases.Up or PhoneScreenTouchPhases.Cancel;
 
     private static bool IsGlobalKey(string? name) => name is
         PhoneScreenGlobalKeys.Back or PhoneScreenGlobalKeys.Home or PhoneScreenGlobalKeys.Recents

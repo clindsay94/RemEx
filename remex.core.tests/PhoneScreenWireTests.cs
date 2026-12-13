@@ -74,6 +74,7 @@ public class PhoneScreenWireTests
         KeyName = PhoneScreenKeyNames.Enter,
         Meta = 3,
         Text = "hi",
+        Phase = PhoneScreenTouchPhases.Move,
     };
 
     /// <summary>Every phone-screen message, fully populated so no optional field is omitted.</summary>
@@ -107,7 +108,7 @@ public class PhoneScreenWireTests
             "phoneScreenTune", ["sessionId", "fps", "bitrateKbps"]);
         yield return (new RemexMessage { Type = MessageTypes.PhoneScreenInput, PhoneScreenInput = Input },
             "phoneScreenInput",
-            ["sessionId", "seq", "streamSerial", "kind", "x", "y", "x2", "y2", "durationMs", "dy", "scale", "keyName", "meta", "text"]);
+            ["sessionId", "seq", "streamSerial", "kind", "x", "y", "x2", "y2", "durationMs", "dy", "scale", "keyName", "meta", "text", "phase"]);
     }
 
     private static object? SlotValue(RemexMessage m) => m.Type switch
@@ -226,6 +227,36 @@ public class PhoneScreenWireTests
         Assert.Null(old.PhoneScreenMeta.Capabilities);
         Assert.True(current!.PhoneScreenMeta!.Capabilities!.Control);
         Assert.False(current.PhoneScreenMeta.Capabilities.Typing);
+    }
+
+    [Fact]
+    public void ATouchCarriesItsPhaseAndNothingElse()
+    {
+        Assert.Equal("touch", PhoneScreenInputKinds.Touch);
+        Assert.Equal(
+            new[] { "down", "move", "up", "cancel" },
+            new[] { PhoneScreenTouchPhases.Down, PhoneScreenTouchPhases.Move, PhoneScreenTouchPhases.Up, PhoneScreenTouchPhases.Cancel });
+
+        var touch = new RemexMessage
+        {
+            Type = MessageTypes.PhoneScreenInput,
+            PhoneScreenInput = new PhoneScreenInputPayload
+            {
+                SessionId = "req-1", Seq = 3, StreamSerial = 2, Kind = PhoneScreenInputKinds.Touch, X = 0.25f, Y = 0.75f,
+                Phase = PhoneScreenTouchPhases.Down,
+            },
+        };
+
+        using var document = JsonDocument.Parse(Serialize(touch));
+        var input = document.RootElement.GetProperty("phoneScreenInput");
+        Assert.Equal(
+            new[] { "kind", "phase", "seq", "sessionId", "streamSerial", "x", "y" },
+            input.EnumerateObject().Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal));
+        Assert.Equal("down", input.GetProperty("phase").GetString());
+
+        var arrived = Deserialize(
+            """{"type":"phone_screen_input","protocolVersion":2,"phoneScreenInput":{"sessionId":"r-1","seq":4,"streamSerial":2,"kind":"touch","phase":"cancel","x":0.5,"y":0.5}}""");
+        Assert.Equal(PhoneScreenTouchPhases.Cancel, arrived!.PhoneScreenInput!.Phase);
     }
 
     [Fact]

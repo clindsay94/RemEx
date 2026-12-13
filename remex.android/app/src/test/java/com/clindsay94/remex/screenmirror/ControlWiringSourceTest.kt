@@ -211,6 +211,41 @@ class ControlWiringSourceTest {
     }
 
     @Test
+    fun heldTouch_isLiftedWheneverControlOrTheShareGoesAway() {
+        val mirror = source("service/ScreenMirror.kt")
+        val release = body(body(mirror, "val controlPorts: ControlPorts"), "override suspend fun releaseTouch()")
+        assertTrue(release, release.contains("withContext(Dispatchers.Main) { RemexControlService.releaseTouch() }"))
+        val init = body(mirror, "fun initialize(")
+        assertTrue(init, init.contains("if (!on) withContext(Dispatchers.Main) { RemexControlService.releaseTouch() }"))
+
+        val service = source("service/ScreenMirrorService.kt")
+        val teardown = body(service, "private fun teardown()")
+        assertTrue(teardown, teardown.contains("RemexControlService.releaseTouch()"))
+        val reconfigure = body(service, "private fun reconfigure(")
+        assertTrue(reconfigure, reconfigure.indexOf("streamSerial++") in 0 until reconfigure.indexOf("RemexControlService.releaseTouch()"))
+
+        val control = source("service/RemexControlService.kt")
+        for (signature in listOf("override fun onUnbind(", "override fun onDestroy()")) {
+            val member = body(control, signature)
+            assertTrue(member, member.contains("liveTouch.abandon()"))
+        }
+        assertTrue(line(control, "override fun onInterrupt()").contains("liveTouch.release()"))
+        val gesture = body(control, "private suspend fun gesture(")
+        // A pending lift lands first, and the touch is forgotten only once the other gesture really went out.
+        val wait = gesture.indexOf("if (liveTouch.lifting) withTimeoutOrNull(LIFT_WAIT_MS) { while (liveTouch.held)")
+        assertTrue(gesture, wait in 0 until gesture.indexOf("dispatchGesture("))
+        assertTrue(gesture, gesture.indexOf("if (dispatched) liveTouch.abandon()") > gesture.indexOf("dispatchGesture("))
+        assertTrue(gesture, Regex("""liveTouch\.abandon\(\)""").findAll(gesture).count() == 1)
+        // Each segment continues the one before; a fresh stroke would cancel the touch the app already sees.
+        val (strokes, _) = callAndRest(control, "ContinuedStrokes")
+        assertTrue(strokes, strokes.contains("previous.continueStroke(pathOf(segment), 0, segment.durationMs, willContinue)"))
+        assertTrue(strokes, strokes.contains("GestureDescription.StrokeDescription(pathOf(segment), 0, segment.durationMs, willContinue)"))
+        assertTrue(strokes, strokes.contains("report = { token, completed -> liveTouch.onSegmentDone(token, completed) }"))
+        val perform = body(control, "suspend fun perform(command: ControlCommand)")
+        assertTrue(perform, perform.contains("is ControlCommand.Touch -> service.touch(command)"))
+    }
+
+    @Test
     fun inputConsumer_runsOnMain_coalescesScrolls_andStopsWithTheShare() {
         val service = source("service/ScreenMirrorService.kt")
         assertTrue(service.contains("CoroutineScope(SupervisorJob() + Dispatchers.Main"))

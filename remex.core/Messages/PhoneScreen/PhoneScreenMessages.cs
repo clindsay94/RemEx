@@ -168,11 +168,17 @@ public sealed record PhoneScreenInputPayload
     public int? Meta { get; init; }
 
     public string? Text { get; init; }
+
+    /// <summary>One of <see cref="PhoneScreenTouchPhases"/>; set only on <see cref="PhoneScreenInputKinds.Touch"/>.</summary>
+    public string? Phase { get; init; }
 }
 
 /// <summary>Values of <see cref="PhoneScreenInputPayload.Kind"/>.</summary>
 public static class PhoneScreenInputKinds
 {
+    /// <summary>One step of a held touch the phone follows live (RemEx-lycq5.18); see <see cref="PhoneScreenTouchPhases"/>.</summary>
+    public const string Touch = "touch";
+
     public const string Tap = "tap";
     public const string LongPress = "longPress";
     public const string Swipe = "swipe";
@@ -181,6 +187,20 @@ public static class PhoneScreenInputKinds
     public const string Global = "global";
     public const string Key = "key";
     public const string Text = "text";
+}
+
+/// <summary>
+/// <see cref="PhoneScreenInputPayload.Phase"/> for <see cref="PhoneScreenInputKinds.Touch"/>. The phone lifts a
+/// held touch that hears nothing for 1500 ms, so the PC repeats <see cref="Move"/> while the button is held still.
+/// </summary>
+public static class PhoneScreenTouchPhases
+{
+    public const string Down = "down";
+    public const string Move = "move";
+    public const string Up = "up";
+
+    /// <summary>Lift wherever the touch is; the phone ignores the x,y it carries.</summary>
+    public const string Cancel = "cancel";
 }
 
 /// <summary><see cref="PhoneScreenInputPayload.KeyName"/> for <see cref="PhoneScreenInputKinds.Global"/>.</summary>

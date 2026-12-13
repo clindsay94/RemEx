@@ -38,8 +38,14 @@ interface ControlPorts {
 
     fun displaySize(): Pair<Int, Int>
 
-    /** Returns only once the command has finished on screen, so the next one cannot cancel it. */
+    /**
+     * Returns only once the command has finished on screen, so the next one cannot cancel it. A [ControlCommand.Touch]
+     * is the exception: it is handed to the held touch at once, which paces itself.
+     */
     suspend fun perform(command: ControlCommand): Boolean
+
+    /** Lifts the PC's held touch where it is; nothing when none is held. */
+    suspend fun releaseTouch()
 }
 
 /**
@@ -59,6 +65,16 @@ fun mirrorCapabilities(
 internal const val TYPING_HOLD_MS = 1_500L
 private const val TYPING_POLL_MS = 50L
 
+private val TOUCH_LIFTING_REFUSALS =
+    setOf(
+        ControlRefusal.SWITCH_OFF,
+        ControlRefusal.SERVICE_OFF,
+        ControlRefusal.LOCKED,
+        ControlRefusal.APP_SCOPE,
+        ControlRefusal.NOT_OFFERED,
+        ControlRefusal.STALE_SERIAL,
+    )
+
 /**
  * The phone's trust boundary for PC control: every input is checked against the build switch, the user's
  * switch, the service, the keyguard and the session before anything is performed, one at a time.
@@ -77,7 +93,12 @@ class ControlGate(
 
     /** Null when the input was handed to the service; otherwise why it was dropped. */
     suspend fun onInput(input: PhoneScreenInbound.Input, session: ControlSession?): ControlRefusal? =
-        serial.withLock { admitAndPerform(input, session) }
+        serial.withLock {
+            val refusal = admitAndPerform(input, session)
+            // A finger the PC may no longer move must not stay down until the watchdog lifts it.
+            if (input.kind == InputKind.TOUCH && refusal in TOUCH_LIFTING_REFUSALS) ports.releaseTouch()
+            refusal
+        }
 
     private suspend fun admitAndPerform(input: PhoneScreenInbound.Input, session: ControlSession?): ControlRefusal? {
         if (!buildEnabled) return ControlRefusal.BUILD_OFF

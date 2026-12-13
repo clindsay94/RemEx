@@ -40,6 +40,9 @@ public class PhoneScreenInputValidationTests
 
     private static PhoneScreenInputPayload Text(string text) => Input(PhoneScreenInputKinds.Text) with { Text = text };
 
+    private static PhoneScreenInputPayload Touch(string? phase) =>
+        Input(PhoneScreenInputKinds.Touch) with { X = 0.5f, Y = 0.5f, Phase = phase };
+
     private static void AssertRefused(PhoneScreenInputPayload? input)
     {
         Assert.False(PhoneScreenInputValidation.TryNormalize(input, out var normalized, out var error));
@@ -74,6 +77,10 @@ public class PhoneScreenInputValidationTests
         }
 
         yield return Text("hello, phone");
+        foreach (var phase in new[] { "down", "move", "up", "cancel" })
+        {
+            yield return Touch(phase);
+        }
     }
 
     [Fact]
@@ -81,7 +88,7 @@ public class PhoneScreenInputValidationTests
     {
         var shapes = OneOfEachShape().ToList();
         Assert.Equal(
-            new[] { "global", "key", "longPress", "pinch", "scroll", "swipe", "tap", "text" },
+            new[] { "global", "key", "longPress", "pinch", "scroll", "swipe", "tap", "text", "touch" },
             shapes.Select(s => s.Kind).Distinct().OrderBy(k => k, StringComparer.Ordinal));
 
         foreach (var input in shapes)
@@ -172,6 +179,9 @@ public class PhoneScreenInputValidationTests
         { "key without meta", Key("Enter", meta: null) },
         { "text without text", Text("a") with { Text = null } },
         { "text with empty text", Text(string.Empty) },
+        { "touch without phase", Touch(null) },
+        { "touch without x", Touch("down") with { X = null } },
+        { "touch without y", Touch("cancel") with { Y = null } },
     };
 
     [Theory]
@@ -198,6 +208,12 @@ public class PhoneScreenInputValidationTests
         { "key with text", Key("Enter") with { Text = "a" } },
         { "text with x", Text("a") with { X = 0.5f } },
         { "text with keyName", Text("a") with { KeyName = "Enter" } },
+        { "touch with durationMs", Touch("down") with { DurationMs = 300 } },
+        { "touch with x2", Touch("move") with { X2 = 0.5f } },
+        { "touch with dy", Touch("move") with { Dy = 1f } },
+        { "tap with phase", Tap() with { Phase = "down" } },
+        { "swipe with phase", Swipe() with { Phase = "move" } },
+        { "key with phase", Key("Enter") with { Phase = "up" } },
     };
 
     [Theory]
@@ -206,6 +222,24 @@ public class PhoneScreenInputValidationTests
     {
         Assert.NotEmpty(label);
         AssertRefused(input);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("Down")]
+    [InlineData("press")]
+    [InlineData("lift")]
+    [InlineData(" up")]
+    public void AnUnknownTouchPhaseIsRefused(string phase) => AssertRefused(Touch(phase));
+
+    [Fact]
+    public void ATouchClampsLikeATap()
+    {
+        var normalized = AssertAccepted(Touch("move") with { X = -0.2f, Y = 1.7f });
+        Assert.Equal(0f, normalized.X);
+        Assert.Equal(1f, normalized.Y);
+        Assert.Equal("move", normalized.Phase);
+        AssertRefused(Touch("move") with { X = float.NaN });
     }
 
     [Fact]

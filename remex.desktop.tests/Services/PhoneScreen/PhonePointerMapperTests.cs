@@ -11,24 +11,29 @@ public class PhonePointerMapperTests
     private static readonly PhonePicture Pillarbox = new(400, 400, 1080, 2160);
     private static readonly PhonePicture Letterbox = new(400, 400, 2160, 1080);
 
+    private static PhoneScreenInput AssertTouch(PhoneScreenInput? input, string phase, float x, float y)
+    {
+        var touch = PhoneInputAssert.Valid(input);
+        touch.Kind.Should().Be(PhoneScreenInputKinds.Touch);
+        touch.Phase.Should().Be(phase);
+        touch.X.Should().BeApproximately(x, 0.0001f);
+        touch.Y.Should().BeApproximately(y, 0.0001f);
+        return touch;
+    }
+
     [Fact]
-    public void AClickIsATapAtThePictureFraction()
+    public void AClickIsDownThenUpAtThePictureFraction()
     {
         var mapper = new PhonePointerMapper();
 
-        mapper.Press(PhonePointerButton.Left, 150, 100, Pillarbox, 1000);
-        var tap = PhoneInputAssert.Valid(mapper.Release(150, 100, Pillarbox, 1080));
+        AssertTouch(mapper.Press(PhonePointerButton.Left, 150, 100, Pillarbox, 1000), PhoneScreenTouchPhases.Down, 0.25f, 0.25f);
+        mapper.IsTouching.Should().BeTrue();
+        AssertTouch(mapper.Release(150, 100, Pillarbox, 1080), PhoneScreenTouchPhases.Up, 0.25f, 0.25f);
+        mapper.IsTouching.Should().BeFalse();
+        mapper.DueMs.Should().BeNull("nothing is held once the button is up");
 
-        tap.Kind.Should().Be(PhoneScreenInputKinds.Tap);
-        tap.X.Should().BeApproximately(0.25f, 0.0001f);
-        tap.Y.Should().BeApproximately(0.25f, 0.0001f);
-
-        mapper.Press(PhonePointerButton.Left, 100, 150, Letterbox, 2000);
-        tap = PhoneInputAssert.Valid(mapper.Release(100, 150, Letterbox, 2080));
-
-        tap.Kind.Should().Be(PhoneScreenInputKinds.Tap);
-        tap.X.Should().BeApproximately(0.25f, 0.0001f);
-        tap.Y.Should().BeApproximately(0.25f, 0.0001f);
+        AssertTouch(mapper.Press(PhonePointerButton.Left, 100, 150, Letterbox, 2000), PhoneScreenTouchPhases.Down, 0.25f, 0.25f);
+        AssertTouch(mapper.Release(100, 150, Letterbox, 2080), PhoneScreenTouchPhases.Up, 0.25f, 0.25f);
     }
 
     [Fact]
@@ -47,87 +52,155 @@ public class PhonePointerMapperTests
     {
         var mapper = new PhonePointerMapper();
 
-        mapper.Press(PhonePointerButton.Left, 50, 200, Pillarbox, 1000);
-        mapper.DueMs.Should().BeNull("no long press is armed for a press in the bars");
+        mapper.Press(PhonePointerButton.Left, 50, 200, Pillarbox, 1000).Should().BeNull();
+        mapper.IsTouching.Should().BeFalse();
+        mapper.DueMs.Should().BeNull("no keep-alive runs for a press in the bars");
         mapper.Elapsed(2000).Should().BeNull();
         mapper.Release(50, 200, Pillarbox, 2100).Should().BeNull();
 
-        mapper.Press(PhonePointerButton.Left, 200, 50, Letterbox, 3000);
-        mapper.Move(200, 250);
-        mapper.Release(200, 250, Letterbox, 3200).Should().BeNull("a drag that starts in the bars is not a swipe");
+        mapper.Press(PhonePointerButton.Left, 200, 50, Letterbox, 3000).Should().BeNull();
+        mapper.Move(200, 250, Letterbox, 3100).Should().BeNull("a drag that starts in the bars is no touch");
+        mapper.Release(200, 250, Letterbox, 3200).Should().BeNull();
     }
 
     [Fact]
-    public void ADragPastEightDipIsASwipeWithItsDuration()
+    public void MovesFollowThePointerAtMostOncePerInterval()
+    {
+        var mapper = new PhonePointerMapper();
+        mapper.Press(PhonePointerButton.Left, 200, 200, Pillarbox, 1000);
+
+        // Inside the interval: held back, and only the latest position is kept.
+        mapper.Move(200, 210, Pillarbox, 1010).Should().BeNull();
+        mapper.Move(200, 220, Pillarbox, 1020).Should().BeNull();
+        mapper.DueMs.Should().Be(1000 + PhonePointerMapper.TouchMoveIntervalMs);
+        mapper.Elapsed(1032).Should().BeNull();
+        AssertTouch(mapper.Elapsed(1033), PhoneScreenTouchPhases.Move, 0.5f, 0.55f);
+        mapper.Elapsed(1033).Should().BeNull();
+
+        // Past the interval: sent at once.
+        AssertTouch(mapper.Move(200, 300, Pillarbox, 1066), PhoneScreenTouchPhases.Move, 0.5f, 0.75f);
+        mapper.Move(200, 300, Pillarbox, 1200).Should().BeNull("a pointer that has not moved sends nothing new");
+
+        AssertTouch(mapper.Release(200, 320, Pillarbox, 1210), PhoneScreenTouchPhases.Up, 0.5f, 0.8f);
+        mapper.Elapsed(5000).Should().BeNull("the up drops the pending move");
+    }
+
+    [Fact]
+    public void AHeldStillTouchRepeatsItsMoveAsAKeepAlive()
+    {
+        var mapper = new PhonePointerMapper();
+        mapper.Press(PhonePointerButton.Left, 150, 100, Pillarbox, 1000);
+
+        mapper.DueMs.Should().Be(1000 + PhonePointerMapper.TouchKeepAliveMs);
+        mapper.Elapsed(1399).Should().BeNull();
+        AssertTouch(mapper.Elapsed(1400), PhoneScreenTouchPhases.Move, 0.25f, 0.25f);
+        mapper.DueMs.Should().Be(1800);
+
+        // A real move restarts the count.
+        AssertTouch(mapper.Move(200, 200, Pillarbox, 1500), PhoneScreenTouchPhases.Move, 0.5f, 0.5f);
+        mapper.DueMs.Should().Be(1900);
+        mapper.Elapsed(1899).Should().BeNull();
+        AssertTouch(mapper.Elapsed(1900), PhoneScreenTouchPhases.Move, 0.5f, 0.5f);
+
+        // Long after the timer should have fired, one keep-alive still covers it.
+        AssertTouch(mapper.Elapsed(9000), PhoneScreenTouchPhases.Move, 0.5f, 0.5f);
+        mapper.Elapsed(9000).Should().BeNull();
+    }
+
+    [Fact]
+    public void ARefusedMoveIsTriedAgainOneIntervalLater()
+    {
+        var mapper = new PhonePointerMapper();
+        mapper.Press(PhonePointerButton.Left, 200, 200, Pillarbox, 1000);
+
+        AssertTouch(mapper.Move(200, 300, Pillarbox, 1100), PhoneScreenTouchPhases.Move, 0.5f, 0.75f);
+        mapper.MoveRefused();
+
+        mapper.DueMs.Should().Be(1100 + PhonePointerMapper.TouchMoveIntervalMs, "not the 400 ms keep-alive");
+        AssertTouch(mapper.Elapsed(1133), PhoneScreenTouchPhases.Move, 0.5f, 0.75f);
+        mapper.DueMs.Should().Be(1533, "sent, so the keep-alive takes over");
+
+        // A newer point already pending wins over the refused one.
+        AssertTouch(mapper.Move(200, 320, Pillarbox, 1200), PhoneScreenTouchPhases.Move, 0.5f, 0.8f);
+        mapper.Move(200, 340, Pillarbox, 1210).Should().BeNull();
+        mapper.MoveRefused();
+        AssertTouch(mapper.Elapsed(1233), PhoneScreenTouchPhases.Move, 0.5f, 0.85f);
+
+        mapper.Release(200, 340, Pillarbox, 1300);
+        mapper.MoveRefused();
+        mapper.DueMs.Should().BeNull("nothing is held");
+    }
+
+    [Fact]
+    public void ATouchDraggedOutOfThePictureFollowsItsEdge()
     {
         var mapper = new PhonePointerMapper();
 
         mapper.Press(PhonePointerButton.Left, 200, 200, Pillarbox, 1000);
-        mapper.Move(200, 207);
-        var tap = PhoneInputAssert.Valid(mapper.Release(200, 207, Pillarbox, 1100));
-        tap.Kind.Should().Be(PhoneScreenInputKinds.Tap, "7 DIP is still a click");
-
-        mapper.Press(PhonePointerButton.Left, 200, 200, Pillarbox, 2000);
-        mapper.Move(200, 205);
-        mapper.Move(200, 300);
-        mapper.DueMs.Should().BeNull("a drag is not a long press");
-        mapper.Elapsed(2600).Should().BeNull();
-        var swipe = PhoneInputAssert.Valid(mapper.Release(200, 300, Pillarbox, 2250));
-
-        swipe.Kind.Should().Be(PhoneScreenInputKinds.Swipe);
-        swipe.X.Should().BeApproximately(0.5f, 0.0001f);
-        swipe.Y.Should().BeApproximately(0.5f, 0.0001f);
-        swipe.X2.Should().BeApproximately(0.5f, 0.0001f);
-        swipe.Y2.Should().BeApproximately(0.75f, 0.0001f);
-        swipe.DurationMs.Should().Be(250);
-
-        mapper.Press(PhonePointerButton.Left, 200, 200, Pillarbox, 3000);
-        PhoneInputAssert.Valid(mapper.Release(200, 300, Pillarbox, 3010)).DurationMs.Should().Be(50, "a flick is clamped up to 50 ms");
-
-        mapper.Press(PhonePointerButton.Left, 200, 200, Pillarbox, 4000);
-        mapper.Move(250, 200);
-        PhoneInputAssert.Valid(mapper.Release(250, 200, Pillarbox, 9000)).DurationMs.Should().Be(3000, "a slow drag is clamped down to 3000 ms");
-    }
-
-    [Fact]
-    public void ASwipeReleasedInTheBarsEndsAtThePictureEdge()
-    {
-        var mapper = new PhonePointerMapper();
-
-        mapper.Press(PhonePointerButton.Left, 200, 200, Pillarbox, 1000);
-        mapper.Move(20, 200);
-        var swipe = PhoneInputAssert.Valid(mapper.Release(20, 200, Pillarbox, 1200));
-
-        swipe.Kind.Should().Be(PhoneScreenInputKinds.Swipe);
-        swipe.X2.Should().Be(0f);
-        swipe.Y2.Should().BeApproximately(0.5f, 0.0001f);
+        AssertTouch(mapper.Move(20, 200, Pillarbox, 1100), PhoneScreenTouchPhases.Move, 0f, 0.5f);
+        AssertTouch(mapper.Release(20, 200, Pillarbox, 1200), PhoneScreenTouchPhases.Up, 0f, 0.5f);
 
         mapper.Press(PhonePointerButton.Left, 200, 200, Letterbox, 2000);
-        swipe = PhoneInputAssert.Valid(mapper.Release(390, 520, Letterbox, 2200));
-
-        swipe.X2.Should().BeApproximately(0.975f, 0.0001f);
-        swipe.Y2.Should().Be(1f, "a pointer captured below the control still ends on the picture's bottom edge");
+        AssertTouch(mapper.Move(390, 520, Letterbox, 2100), PhoneScreenTouchPhases.Move, 0.975f, 1f);
+        AssertTouch(mapper.Release(390, 520, Letterbox, 2200), PhoneScreenTouchPhases.Up, 0.975f, 1f);
     }
 
     [Fact]
-    public void HoldingIsOneLongPressAndReleaseAddsNothing()
+    public void CancelLiftsAHeldTouchWhereItLastWas()
     {
         var mapper = new PhonePointerMapper();
 
-        mapper.Press(PhonePointerButton.Left, 150, 100, Pillarbox, 1000);
-        mapper.DueMs.Should().Be(1500);
-        mapper.Elapsed(1499).Should().BeNull();
+        mapper.Press(PhonePointerButton.Left, 200, 200, Pillarbox, 1000);
+        mapper.Move(200, 300, Pillarbox, 1100);
+        mapper.Move(200, 350, Pillarbox, 1110);
+        AssertTouch(mapper.Cancel(), PhoneScreenTouchPhases.Cancel, 0.5f, 0.75f);
 
-        var longPress = PhoneInputAssert.Valid(mapper.Elapsed(1500));
-        longPress.Kind.Should().Be(PhoneScreenInputKinds.LongPress);
-        longPress.X.Should().BeApproximately(0.25f, 0.0001f);
-        longPress.Y.Should().BeApproximately(0.25f, 0.0001f);
-        longPress.DurationMs.Should().BeNull("the phone's default hold applies");
-
+        mapper.IsTouching.Should().BeFalse();
         mapper.DueMs.Should().BeNull();
+        mapper.Cancel().Should().BeNull("nothing is held any more");
+        mapper.Release(200, 300, Pillarbox, 1200).Should().BeNull();
+    }
+
+    [Fact]
+    public void AForgottenPressSendsNothingMore()
+    {
+        var mapper = new PhonePointerMapper();
+
+        mapper.Press(PhonePointerButton.Left, 200, 200, Pillarbox, 1000).Should().NotBeNull();
+        mapper.ForgetPress();
+
+        mapper.IsTouching.Should().BeFalse();
+        mapper.DueMs.Should().BeNull();
+        mapper.Move(200, 300, Pillarbox, 1100).Should().BeNull();
         mapper.Elapsed(5000).Should().BeNull();
-        mapper.Move(300, 300);
-        mapper.Release(300, 300, Pillarbox, 5000).Should().BeNull();
+        mapper.Cancel().Should().BeNull();
+        mapper.Release(200, 300, Pillarbox, 1200).Should().BeNull();
+    }
+
+    [Fact]
+    public void LeftNeverSendsATapLongPressOrSwipe()
+    {
+        var mapper = new PhonePointerMapper();
+        var sent = new List<PhoneScreenInput?>
+        {
+            mapper.Press(PhonePointerButton.Left, 200, 200, Pillarbox, 1000),
+        };
+        for (var t = 1000; t <= 4000; t++)
+        {
+            sent.Add(mapper.Move(200, 200 + ((t - 1000) / 30.0), Pillarbox, t));
+            sent.Add(mapper.Elapsed(t));
+        }
+
+        sent.Add(mapper.Release(200, 300, Pillarbox, 4010));
+        var inputs = sent.OfType<PhoneScreenInput>().ToList();
+
+        inputs.Should().OnlyContain(i => i.Kind == PhoneScreenInputKinds.Touch);
+        inputs[0].Phase.Should().Be(PhoneScreenTouchPhases.Down);
+        inputs[^1].Phase.Should().Be(PhoneScreenTouchPhases.Up);
+        inputs.Skip(1).SkipLast(1).Should().OnlyContain(i => i.Phase == PhoneScreenTouchPhases.Move);
+        inputs.Count.Should().BeInRange(85, 95, "three seconds of moving at about 30 a second");
+        foreach (var input in inputs)
+            PhoneInputAssert.Valid(input);
     }
 
     [Fact]
@@ -135,15 +208,27 @@ public class PhonePointerMapperTests
     {
         var mapper = new PhonePointerMapper();
 
-        mapper.Press(PhonePointerButton.Right, 200, 150, Pillarbox, 1000);
+        mapper.Press(PhonePointerButton.Right, 200, 150, Pillarbox, 1000).Should().BeNull("only the left button touches");
         mapper.DueMs.Should().BeNull("the phone times the hold, not the PC");
-        mapper.Move(250, 300);
+        mapper.Move(250, 300, Pillarbox, 1050).Should().BeNull();
         var hold = PhoneInputAssert.Valid(mapper.Release(250, 300, Pillarbox, 1100));
 
         hold.Kind.Should().Be(PhoneScreenInputKinds.LongPress);
         hold.X.Should().BeApproximately(0.5f, 0.0001f);
         hold.Y.Should().BeApproximately(0.375f, 0.0001f);
         hold.DurationMs.Should().BeNull("the phone's own 600 ms default");
+    }
+
+    [Fact]
+    public void ASecondButtonWhileTouchingIsIgnored()
+    {
+        var mapper = new PhonePointerMapper();
+
+        mapper.Press(PhonePointerButton.Left, 200, 200, Pillarbox, 1000);
+        mapper.Press(PhonePointerButton.Right, 200, 200, Pillarbox, 1100).Should().BeNull();
+        mapper.Press(PhonePointerButton.Left, 250, 250, Pillarbox, 1150).Should().BeNull("one finger at a time");
+        mapper.IsTouching.Should().BeTrue();
+        AssertTouch(mapper.Release(200, 200, Pillarbox, 1200), PhoneScreenTouchPhases.Up, 0.5f, 0.5f);
     }
 
     [Theory]
@@ -155,7 +240,7 @@ public class PhonePointerMapperTests
         var mapper = new PhonePointerMapper();
 
         mapper.Press(button, 200, 200, Pillarbox, 1000);
-        mapper.Move(200, 300);
+        mapper.Move(200, 300, Pillarbox, 1050);
         var global = PhoneInputAssert.Valid(mapper.Release(200, 300, Pillarbox, 1100));
 
         global.Should().Be(new PhoneScreenInput(PhoneScreenInputKinds.Global, KeyName: key));
@@ -330,37 +415,50 @@ public class PhonePointerMapperTests
     }
 
     [Fact]
+    public void AWheelWhileTouchingKeepsBothTimers()
+    {
+        var mapper = new PhonePointerMapper();
+
+        mapper.Press(PhonePointerButton.Left, 200, 200, Pillarbox, 1000);
+        mapper.Wheel(200, 200, 1, ctrl: false, Pillarbox, 1010);
+        mapper.DueMs.Should().Be(1060, "the scroll is due before the keep-alive");
+        PhoneInputAssert.Valid(mapper.Elapsed(1060)).Kind.Should().Be(PhoneScreenInputKinds.Scroll);
+        mapper.DueMs.Should().Be(1400);
+        AssertTouch(mapper.Elapsed(1400), PhoneScreenTouchPhases.Move, 0.5f, 0.5f);
+    }
+
+    [Fact]
     public void TheActivatingClickIsSwallowed()
     {
         var mapper = new PhonePointerMapper();
 
         mapper.WindowActivated(1000);
-        mapper.Press(PhonePointerButton.Left, 200, 200, Pillarbox, 1150);
+        mapper.Press(PhonePointerButton.Left, 200, 200, Pillarbox, 1150).Should().BeNull();
         mapper.DueMs.Should().BeNull();
         mapper.Elapsed(1800).Should().BeNull();
-        mapper.Move(200, 300);
+        mapper.Move(200, 300, Pillarbox, 1850).Should().BeNull();
         mapper.Release(200, 300, Pillarbox, 1900).Should().BeNull();
 
         mapper.WindowActivated(5000);
         mapper.Press(PhonePointerButton.Right, 200, 200, Pillarbox, 5190);
         mapper.Release(200, 200, Pillarbox, 5195).Should().BeNull();
 
-        mapper.Press(PhonePointerButton.Left, 200, 200, Pillarbox, 5200);
-        mapper.Release(200, 200, Pillarbox, 5210).Should().BeNull("200 ms is still within 200 ms of Activated");
+        mapper.Press(PhonePointerButton.Left, 200, 200, Pillarbox, 5200).Should().BeNull("200 ms is still within 200 ms of Activated");
+        mapper.Release(200, 200, Pillarbox, 5210).Should().BeNull();
 
-        mapper.Press(PhonePointerButton.Left, 200, 200, Pillarbox, 5201);
-        PhoneInputAssert.Valid(mapper.Release(200, 200, Pillarbox, 5250)).Kind.Should().Be(PhoneScreenInputKinds.Tap);
+        AssertTouch(mapper.Press(PhonePointerButton.Left, 200, 200, Pillarbox, 5201), PhoneScreenTouchPhases.Down, 0.5f, 0.5f);
+        AssertTouch(mapper.Release(200, 200, Pillarbox, 5250), PhoneScreenTouchPhases.Up, 0.5f, 0.5f);
     }
 
     [Fact]
-    public void CancelSendsNothing()
+    public void CancelDropsEveryPendingWheel()
     {
         var mapper = new PhonePointerMapper();
 
-        mapper.Press(PhonePointerButton.Left, 200, 200, Pillarbox, 1000);
+        mapper.Press(PhonePointerButton.Right, 200, 200, Pillarbox, 1000);
         mapper.Wheel(200, 200, 1, ctrl: false, Pillarbox, 1010);
         mapper.Wheel(200, 200, 1, ctrl: true, Pillarbox, 1010);
-        mapper.Cancel();
+        mapper.Cancel().Should().BeNull("a right press holds nothing on the phone");
 
         mapper.DueMs.Should().BeNull();
         mapper.Elapsed(5000).Should().BeNull();

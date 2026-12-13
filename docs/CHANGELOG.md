@@ -16,6 +16,40 @@ features and fixes, plus first-visit tips for the screens people tend to miss. (
 
 It also reorganises where things live on both apps, so each page is grouped by what you are doing. (RemEx-172ba)
 
+### Added (RemEx-lycq5.5): FFmpeg comes with RemEx on Windows
+
+**PC**
+- The Windows installer now includes FFmpeg, so the phone window shows your phone's screen on a fresh PC without
+  installing anything else. It is FFmpeg 9.1 built under the GNU LGPL version 3 or later, and it is found before any
+  other copy of FFmpeg on the PC. The installer grows by about 41 MB (59 MB to 102 MB) and the installed app by
+  about 132 MB.
+- The About page has a short third-party notice for FFmpeg with a link to its license. The license, the exact
+  version and where to get FFmpeg's source code are installed in the `licenses` folder inside the RemEx folder, and
+  Setup's terms page mentions it.
+- Linux is unchanged: RemEx keeps using your distribution's FFmpeg package.
+
+**Building**
+- `build-remex.ps1 -t windows`, `installer/build-installer.ps1` and `scripts/update-local-install.ps1` download the
+  pinned FFmpeg once into `artifacts/ffmpeg-cache`, refuse it unless its SHA-256 matches, and put it next to the app.
+  The pin lives in `installer/ffmpeg-bundle.psd1`. A clean build keeps the cached download.
+
+### Changed (RemEx-lycq5.18): live touch
+
+**PC**
+- Pressing the left mouse button on the phone window now puts a finger down on the phone straight away, and the
+  phone follows the mouse until you let go. A quick click is still a tap, holding still is a long press, and a drag
+  is a swipe you can slow down, pause or hold at the end.
+- Dragging past the edge of the picture keeps going along the edge instead of stopping.
+- If the window loses focus, closes, the picture goes away, or you pause or turn off control while the button is
+  down, the finger is lifted on the phone instead of being left pressed.
+- The right, middle and side buttons, the wheel, Ctrl+wheel, the navigation buttons and typing work as before.
+
+**Android**
+- The phone now follows the PC's mouse while the button is held, instead of waiting for you to let go. Dragging,
+  swiping up and holding for Recent apps, drag and drop, and slow scrolling all work as they would with a finger.
+- The finger lifts by itself if the PC goes quiet for a second and a half, if you turn off PC control, lock the
+  phone or stop sharing, and the moment you touch the screen yourself.
+
 ### Changed (RemEx-lycq5.17): phone window polish
 
 **PC**

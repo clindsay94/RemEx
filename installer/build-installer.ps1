@@ -243,6 +243,10 @@ function Invoke-WindowsBuild {
         Write-Host "Publish complete." -ForegroundColor Green
     }
 
+    # RemEx.iss refuses to compile without the bundled ffmpeg.exe (RemEx-lycq5.5).
+    $publishDir = Join-Path $RepoRoot "artifacts" "publish" "remex.agent" "release_win-x64"
+    & (Join-Path $RepoRoot "scripts" "stage-bundled-ffmpeg.ps1") -PublishDir $publishDir
+
     $isccInfo = Find-Iscc -IsWslEnvironment:$IsWslEnvironment
     if ($null -eq $isccInfo) {
         Write-Error "ISCC.exe not found. Install Inno Setup 6 (Windows) or install/configure Inno Setup under Wine (Linux)."

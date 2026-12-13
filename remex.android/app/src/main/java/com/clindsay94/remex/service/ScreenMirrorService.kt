@@ -373,6 +373,8 @@ class ScreenMirrorService : Service() {
         val id = sessionId ?: return
         if (tornDown.get()) return
         streamSerial++
+        // The PC's held touch was aimed at the old picture.
+        inputScope.launch { RemexControlService.releaseTouch() }
         config = next
         queue?.clear()
         sendMeta(id, next)
@@ -453,6 +455,7 @@ class ScreenMirrorService : Service() {
         live = null
         inputScope.cancel()
         inputs.close()
+        RemexControlService.releaseTouch()
         releaseWakeLock()
         uplink?.close()
         uplink = null

@@ -633,6 +633,30 @@ public sealed class PhoneWindowViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task OnlyATouchCancelGetsPastAPauseOrAStalePicture()
+    {
+        var vm = await ControlledAsync();
+        var cancel = new PhoneScreenInput(PhoneScreenInputKinds.Touch, 0.5f, 0.5f, Phase: PhoneScreenTouchPhases.Cancel);
+        var touch = (string phase) => new PhoneScreenInput(PhoneScreenInputKinds.Touch, 0.5f, 0.5f, Phase: phase);
+
+        vm.TrySend(touch(PhoneScreenTouchPhases.Down)).Should().BeTrue();
+        vm.TrySend(touch(PhoneScreenTouchPhases.Down), paintedPicture: (240, 108)).Should().BeFalse();
+        vm.TrySend(cancel, paintedPicture: (240, 108)).Should().BeTrue("a lift points at nothing the phone acts on");
+
+        vm.IsControlPaused = true;
+        vm.TrySend(touch(PhoneScreenTouchPhases.Down)).Should().BeFalse();
+        vm.TrySend(touch(PhoneScreenTouchPhases.Move)).Should().BeFalse();
+        vm.TrySend(touch(PhoneScreenTouchPhases.Up)).Should().BeFalse();
+        vm.TrySend(cancel).Should().BeTrue("pausing must not leave a finger down on the phone");
+
+        _service.SetPhase(PhoneScreenPhase.Ended, endReason: "user");
+        vm.TrySend(cancel).Should().BeFalse("no session, nothing to lift");
+
+        _service.Inputs.Select(i => i.Phase).Should().Equal(
+            PhoneScreenTouchPhases.Down, PhoneScreenTouchPhases.Cancel, PhoneScreenTouchPhases.Cancel);
+    }
+
+    [Fact]
     public async Task ANewSessionDoesNotInheritTheOldPicture()
     {
         var vm = await ControlledAsync();

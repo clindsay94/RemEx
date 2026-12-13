@@ -67,8 +67,15 @@ Name: "launchatlogin"; Description: "Launch {#AppName} when you sign in"; GroupD
 ; UIPI input block, so it must not exist.
 
 [Files]
-Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SourceDir}\*"; Excludes: "\ffmpeg.exe,\licenses\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\scripts\autostart-remex.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
+; The phone window's H.264 decoder (RemEx-lycq5.5): the pinned LGPL FFmpeg that
+; scripts\stage-bundled-ffmpeg.ps1 verified and staged into the publish folder. Named one by one so the
+; compile fails when a build forgot to stage them. The agent looks for ffmpeg.exe beside itself before PATH.
+Source: "{#SourceDir}\ffmpeg.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SourceDir}\licenses\FFmpeg-NOTICE.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
+Source: "{#SourceDir}\licenses\FFmpeg-LICENSE.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
+Source: "{#SourceDir}\licenses\GPL-3.0.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
 
 [Icons]
 ; Start Menu

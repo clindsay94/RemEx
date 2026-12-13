@@ -335,21 +335,27 @@ public sealed partial class PhoneWindowViewModel : ObservableObject, IDisposable
     public bool TrySend(PhoneScreenInput input, (int Width, int Height)? paintedPicture)
     {
         ArgumentNullException.ThrowIfNull(input);
-        if (ControlState != PhoneControlState.Active || _session is not { } session || ResolveService() is not { } service)
+
+        // A touch cancel only lifts a finger the PC put down, so pausing control or losing the picture still sends
+        // it; the service's own gate still decides whether it goes.
+        var lift = input is { Kind: PhoneScreenInputKinds.Touch, Phase: PhoneScreenTouchPhases.Cancel };
+        if ((lift ? _session?.Phase != PhoneScreenPhase.Live : ControlState != PhoneControlState.Active)
+            || _session is not { } session || ResolveService() is not { } service)
             return false;
 
         if (input.Kind is PhoneScreenInputKinds.Key or PhoneScreenInputKinds.Text && !session.TypingAvailable)
             return false;
 
         // A tap aimed at a portrait picture must not land on a phone that has already turned landscape.
-        if (input.X is not null
+        if (!lift && input.X is not null
             && (!MatchesMeta(Frames.LastSize, session) || (paintedPicture is { } painted && !MatchesMeta(painted, session))))
             return false;
 
         if (service.SendInput(input) != PhoneScreenInputResult.Queued)
             return false;
 
-        ControlNoticeKey = null;
+        if (!lift)
+            ControlNoticeKey = null;
         return true;
     }
 

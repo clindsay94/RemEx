@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/remex-banner.svg" alt="RemEx 3.1: remote control for your PC, from your phone" width="100%" />
+<img src="docs/assets/remex-banner.svg" alt="RemEx 4.0: your PC from your phone, and your phone on your PC" width="100%" />
 
 <br />
 
@@ -14,15 +14,64 @@
 [![Languages](https://img.shields.io/badge/languages-9-8fd694?style=flat-square)](#everything-it-does)
 [![License](https://img.shields.io/github/license/clindsay94/RemEx?style=flat-square)](LICENSE)
 
-**[Get started](#get-started-in-five-minutes)** &nbsp;·&nbsp; **[What's new in 3.1](#whats-new-in-31)** &nbsp;·&nbsp; **[How it works](#how-it-talks-to-your-pc)** &nbsp;·&nbsp; **[Build it](#building-from-source)** &nbsp;·&nbsp; **[Docs](#docs-index)**
+**[Get started](#get-started-in-five-minutes)** &nbsp;·&nbsp; **[What's new in 4.0](#whats-new-in-40)** &nbsp;·&nbsp; **[How it works](#how-it-talks-to-your-pc)** &nbsp;·&nbsp; **[Build it](#building-from-source)** &nbsp;·&nbsp; **[Docs](#docs-index)**
 
 </div>
 
 <br />
 
-RemEx runs your PC from your phone over plain LAN: no relay server, no account, no subscription. It's an Android app plus a Windows/Linux agent. Screen streaming, remote input, file transfer, clipboard sync, wake-on-LAN, power control, live sensors and routines, with just the two devices talking directly to each other.
+RemEx runs your PC from your phone over plain LAN: no relay server, no account, no subscription. It's an Android app plus a Windows/Linux agent. Screen streaming, remote input, file transfer, clipboard sync, wake-on-LAN, power control, live sensors and routines, and now your phone's own screen in a window on your PC, with just the two devices talking directly to each other.
 
-> **3.0 is the biggest release yet.** 296 commits and 1,436 files changed since 2.5.0, a new look shared across both apps, routines that act on their own, and a startup splash that actually shows RemEx finding your PC. It's also the first release in production on Google Play.
+> **4.0 puts your phone on your PC.** Share your phone's screen to a floating, phone-shaped window and, if you turn it on, use the phone from the PC with the mouse and keyboard.
+
+## What's new in 4.0
+
+**4.0 adds the phone window.** Show your phone's screen in a floating window on your PC and, if you choose, control the phone from there. The connection still always goes from the phone to the PC.
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+### 📱 Your phone on your PC
+A floating, phone-shaped window shows your phone's screen. Open it from the tray, the Remote desktop page, or **Ctrl+Alt+P**. It remembers its size and place for each phone, and **Show only the screen** hides everything but the picture.
+
+</td>
+<td width="33%" valign="top">
+
+### 🖱️ Use the phone from the PC
+Click to tap, drag to swipe (it follows the mouse as you drag), scroll with the wheel, and type, emoji included. Right click is a long press, the mouse buttons can be remapped, Back, Home and Recents sit under the screen, and **Ctrl+F** opens the phone's app list.
+
+</td>
+<td width="33%" valign="top">
+
+### 🔒 Off until you say so
+Control is **off by default**. It needs a one-time on-phone disclosure and Android's accessibility permission, only works while you share your whole screen, and a notification shows while your PC is in control. The accessibility service does not read your screen and collects nothing.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 👋 Welcome back
+After 10 minutes or more away, Home's PC card glows once and the phone buzzes. The PC shows a short "Welcome back" note when your phone returns. You can turn both off.
+
+</td>
+<td valign="top">
+
+### 🧭 Pages in new places
+The PC sidebar is grouped by task, and the phone's More lists Routines, Files, Sensors, PCs, Settings and Help &amp; diagnostics. Home's PC card has **Switch PC** and **Disconnect**.
+
+</td>
+<td valign="top">
+
+### 🚫 No analytics, no crash reporting
+Firebase is gone from the phone app. Crash reports come only from Play's Android vitals, and the build fails if a tracking SDK comes back.
+
+</td>
+</tr>
+</table>
+
+The full 4.0 write-up is in the [release notes](docs/RELEASE-NOTES-4.0.0.md).
 
 ## What's new in 3.1
 
@@ -163,9 +212,9 @@ All four share one shader on Android and the PC, and Original Scan, Cosmic Zoom 
 
 | Platform | Download | Size |
 |---|---|---|
-| **Windows** | `RemEx-v3.1.0-Setup.exe` (Inno Setup, installs to run elevated for input and power control) | — |
-| **Android** | `RemEx-V3.1.0-release.apk` (sideload) | 38.6 MB |
-| **Linux x64** | `remex-agent-v3.1.0-linux-x64.tar.gz`, see [Linux install](docs/LINUX_INSTALL.md) | 70.1 MB |
+| **Windows** | `RemEx-v4.0.0-Setup.exe` (Inno Setup, installs to run elevated for input and power control, includes FFmpeg) | — |
+| **Android** | `RemEx-V4.0.0-release.apk` (sideload) | — |
+| **Linux x64** | `remex-agent-v4.0.0-linux-x64.tar.gz`, see [Linux install](docs/LINUX_INSTALL.md); install your distro's `ffmpeg` package for the phone window | — |
 
 **Requires:** Android 14 or newer on the phone, a Windows or Linux PC, and both on the same network. To reach your PC from elsewhere, run [Tailscale](https://tailscale.com) on both ends, because RemEx has no relay of its own.
 
@@ -181,28 +230,32 @@ sequenceDiagram
     Phone->>PC: WSS /ws (control), WSS /ws/desktop (video), TCP+TLS :8338 (scripts)
 ```
 
-### Upgrading from 2.5
+### Upgrading from 3.1
 
-Install the new PC app over the old one. Your settings, paired phones and layout stay, and nothing about pairing or certificates changed, so you don't pair again. Update the PC and the phone together: a PC older than 3.0 still works with the 3.0 phone app, just without sensor alerts, the logs page, shared pinned sensors and PC-run routines.
+Install the new PC app over the old one. Your settings, paired phones and layout stay, and nothing about pairing or certificates changed, so you don't pair again. Update the PC and the phone together: a phone from before 4.0 still works with the new PC app, but it isn't listed in the phone window.
 
 ## Everything it does
 
 <details>
 <summary>The full feature list</summary>
 
+- Phone window: your phone's screen in a floating window on the PC, with optional mouse and keyboard control (off by default, whole-screen sharing only)
 - Remote desktop screen streaming (H.264, on-demand keyframes, configurable and rate-limited fps), with remote input including stylus and two-finger scroll
 - Routines: arrive or leave home, NFC tap, or PC sensor thresholds, run on the phone or on the PC itself
 - Live sensors as an editable grid, pinned sensors shared between phone and PC, and alert rules that notify your phone
+- One folder tree for phone and PC, previews, and SHA-256 fingerprints that show a file arrived intact
 - File transfer both ways: whole folders, name-collision handling (Replace, Keep both, Skip, apply to all), speed and ETA, and browsing and optionally changing your phone's shared folders from the PC
 - App launcher (allowlisted, no arbitrary or network paths) and a Processes page
 - Power controls with a countdown, Wake-on-LAN without typing a MAC address
 - Clipboard sync, phone to PC
+- Welcome-back moments when your PC or phone reconnects, and an optional offer to lock the PC when your phone leaves
 - Multi-monitor support, including monitors placed above or left of the origin
 - The PC's logs and diagnostics, readable from the phone
-- Personalize: seed-based colour palettes with a colour wheel and live preview, Material You dynamic colour, backgrounds, card shapes, Nerd Fonts, four splash scenes, motion and haptics
+- Personalize: seed-based colour palettes with a colour wheel and live preview, Material You dynamic colour, backgrounds, card shapes, Nerd Fonts, splash scenes (or a random one), motion and haptics
 - Paired-device management: rename or unpair from Settings, tap to connect from the phone
 - First-run tutorial on both apps and a Home-screen readiness check (admin rights, certificate, firewall, start at sign-in)
-- Localized in 9 languages: en, es, fr, hi, id, pl, pt-BR, tr, uk
+- Localized in 9 languages on the PC (en, es, fr, hi, id, pl, pt-BR, tr, uk); the phone app adds 40 more, machine-translated by Google Play
+- No analytics or crash-reporting SDK in the phone app
 
 </details>
 
@@ -254,7 +307,7 @@ cd RemEx
 - `remex.desktop`, Avalonia UI (Personalize, dashboard, tray)
 - `remex.android`, the Kotlin/Compose client
 - `remex.branding`, shared branding assets and the splash scenes
-- `installer/`, Inno Setup (`RemEx.iss`) for Windows, packaging scripts for Linux
+- `installer/`, Inno Setup (`RemEx.iss`) for Windows (bundles FFmpeg, LGPL, for the phone window's video), packaging scripts for Linux. On Linux the phone window needs your distro's `ffmpeg` package
 - `*.tests` projects per component, plus `remex.desktop.render.tests` for UI screenshot/automation checks
 
 Full build docs: [docs/BUILDING.md](docs/BUILDING.md). CI runs on GitHub Actions: `.github/workflows/dotnet.yml` builds and tests Windows + Linux on every PR to main, and `.github/workflows/localization-check.yml` checks all 9 languages for missing, stale, unused, or format-mismatched keys.
@@ -276,6 +329,7 @@ Please don't open a public issue for a vulnerability. See [docs/SECURITY.md](doc
 
 | Doc | What's in it |
 |---|---|
+| [docs/RELEASE-NOTES-4.0.0.md](docs/RELEASE-NOTES-4.0.0.md) | Readable summary of everything in 4.0 |
 | [docs/RELEASE-NOTES-3.1.0.md](docs/RELEASE-NOTES-3.1.0.md) | Readable summary of everything in 3.1 |
 | [docs/RELEASE-NOTES-3.0.0.md](docs/RELEASE-NOTES-3.0.0.md) | Readable summary of everything in 3.0 |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | Full changelog, all versions |

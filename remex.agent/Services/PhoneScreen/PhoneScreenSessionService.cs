@@ -325,6 +325,7 @@ public sealed class PhoneScreenSessionService : IPhoneScreenService, IDisposable
             KeyName = input.KeyName,
             Meta = input.Kind == PhoneScreenInputKinds.Key ? input.Meta : null,
             Text = input.Text,
+            Phase = input.Phase,
         };
         if (!PhoneScreenInputValidation.TryNormalize(candidate, out var payload, out error))
             return PhoneScreenInputResult.Invalid;
@@ -340,15 +341,67 @@ public sealed class PhoneScreenSessionService : IPhoneScreenService, IDisposable
             return PhoneScreenInputResult.Queued;
         }
 
-        if (queue.Count >= InputQueueCapacity)
-            return PhoneScreenInputResult.Busy;
-        if (payload.Kind != PhoneScreenInputKinds.Scroll && !TryTakeToken(session, now))
-            return PhoneScreenInputResult.Throttled;
+        if (IsTouchMove(payload) && queue.Last?.Value is { } tailMove && IsTouchMove(tailMove.Payload)
+            && tailMove.Payload.StreamSerial == payload.StreamSerial)
+        {
+            // A fresh node, so the age rule counts from the newest position, not the first one it replaced.
+            queue.RemoveLast();
+            queue.AddLast(new QueuedInput(payload, now));
+            return PhoneScreenInputResult.Queued;
+        }
+
+        if (IsTouchLift(payload))
+        {
+            // A lift must reach the phone or a finger stays down there, so it skips the rate and capacity limits.
+            if (queue.Last?.Value is { } tailLift && IsTouchLift(tailLift.Payload))
+                return PhoneScreenInputResult.Queued;
+            // With no touch to evict it goes in one over the cap. Nothing else can join behind it: other inputs see a full
+            // queue and another lift sees a lift at the tail, so the queue never holds more than the cap plus one.
+            if (queue.Count >= InputQueueCapacity)
+                EvictForLift(queue);
+        }
+        else
+        {
+            if (queue.Count >= InputQueueCapacity)
+                return PhoneScreenInputResult.Busy;
+            if (payload.Kind != PhoneScreenInputKinds.Scroll && !TryTakeToken(session, now))
+                return PhoneScreenInputResult.Throttled;
+        }
 
         queue.AddLast(new QueuedInput(payload, now));
         if (session.InputSignal.CurrentCount == 0)
             session.InputSignal.Release();
         return PhoneScreenInputResult.Queued;
+    }
+
+    private static bool IsTouchMove(PhoneScreenInputPayload payload) =>
+        payload.Kind == PhoneScreenInputKinds.Touch && payload.Phase == PhoneScreenTouchPhases.Move;
+
+    private static bool IsTouchLift(PhoneScreenInputPayload payload) =>
+        payload.Kind == PhoneScreenInputKinds.Touch && payload.Phase is PhoneScreenTouchPhases.Up or PhoneScreenTouchPhases.Cancel;
+
+    /// <summary>
+    /// Makes room for a lift in a full queue from touch inputs only: the oldest <c>move</c>, else the oldest
+    /// <c>down</c>. A tap, key or text already answered Queued is never dropped for it.
+    /// </summary>
+    private static void EvictForLift(LinkedList<QueuedInput> queue)
+    {
+        LinkedListNode<QueuedInput>? down = null;
+        for (var node = queue.First; node is not null; node = node.Next)
+        {
+            var payload = node.Value.Payload;
+            if (IsTouchMove(payload))
+            {
+                queue.Remove(node);
+                return;
+            }
+
+            if (down is null && payload is { Kind: PhoneScreenInputKinds.Touch, Phase: PhoneScreenTouchPhases.Down })
+                down = node;
+        }
+
+        if (down is not null)
+            queue.Remove(down);
     }
 
     /// <summary>Why <paramref name="session"/> may not send a <paramref name="kind"/> now; null when it may.</summary>
@@ -368,7 +421,8 @@ public sealed class PhoneScreenSessionService : IPhoneScreenService, IDisposable
         return null;
     }
 
-    private static bool Expired(QueuedInput input, long now) => now - input.EnqueuedMs > InputMaxAgeMs;
+    private static bool Expired(QueuedInput input, long now) =>
+        now - input.EnqueuedMs > InputMaxAgeMs && !IsTouchLift(input.Payload);
 
     private static bool CanMerge(PhoneScreenInputPayload queued, PhoneScreenInputPayload next) =>
         queued.Kind == PhoneScreenInputKinds.Scroll

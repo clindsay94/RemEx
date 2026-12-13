@@ -1378,46 +1378,46 @@ Linux: ip addr  या  hostname -I</value>
     <value>नया क्या है?</value>
   </data>
   <data name="About_WhatsNew_1_Title" xml:space="preserve">
-    <value>फ़ाइलें, नए रूप में</value>
+    <value>आपका फ़ोन, आपके PC की एक विंडो में</value>
   </data>
   <data name="About_WhatsNew_1_Body" xml:space="preserve">
-    <value>अब दोनों ऐप में आपका फ़ोन और पीसी एक ही फ़ोल्डर ट्री में दिखते हैं। फ़ोल्डर एक-एक स्तर खोलें, और ब्राउज़ करते समय ट्री आपके साथ चलता है।</value>
+    <value>अपने PC पर फ़ोन के आकार की विंडो में अपने फ़ोन की स्क्रीन देखें।</value>
   </data>
   <data name="About_WhatsNew_2_Title" xml:space="preserve">
-    <value>लाइव पूर्वावलोकन</value>
+    <value>PC से अपना फ़ोन इस्तेमाल करें</value>
   </data>
   <data name="About_WhatsNew_2_Body" xml:space="preserve">
-    <value>कोई फ़ाइल चुनें और उसे तुरंत देखें: ज़ूम के साथ पूरी गुणवत्ता वाली फ़ोटो, और रंगों में टेक्स्ट, कोड और लॉग। बढ़ते लॉग को देखने के लिए लाइव चालू करें।</value>
+    <value>इसे चालू करने के बाद आप PC के माउस और कीबोर्ड से फ़ोन को चला सकते हैं, और यह डिफ़ॉल्ट रूप से बंद रहता है।</value>
   </data>
   <data name="About_WhatsNew_3_Title" xml:space="preserve">
-    <value>SHA-256 फ़िंगरप्रिंट</value>
+    <value>फ़ोन आपके माउस के साथ चलता है</value>
   </data>
   <data name="About_WhatsNew_3_Body" xml:space="preserve">
-    <value>अब फ़िंगरप्रिंट जाँचे जाने पर ट्रांसफ़र सत्यापित दिखाता है। किसी फ़ाइल का फ़िंगरप्रिंट कॉपी करें, चिपकाए गए फ़िंगरप्रिंट से तुलना करें, या दूसरे डिवाइस पर मौजूद कॉपी से जाँचें।</value>
+    <value>बटन दबाए रखने तक फ़ोन आपके माउस को लाइव फ़ॉलो करता है, राइट क्लिक एक लंबा दबाव है, और आप हर माउस बटन का काम बदल सकते हैं।</value>
   </data>
   <data name="About_WhatsNew_4_Title" xml:space="preserve">
-    <value>डिवाइसों के बीच फ़ाइलें भेजें</value>
+    <value>बटन, टाइपिंग और सिर्फ़ स्क्रीन मोड</value>
   </data>
   <data name="About_WhatsNew_4_Body" xml:space="preserve">
-    <value>फ़ोन की फ़ाइलें पीसी के किसी फ़ोल्डर में भेजें, या पीसी की फ़ाइलें फ़ोन के किसी फ़ोल्डर में सहेजें। पीसी पर आप फ़ाइलें एक डिवाइस से दूसरे पर खींच भी सकते हैं।</value>
+    <value>वापस, होम और हाल के ऐप स्क्रीन के नीचे हैं, आप PC के कीबोर्ड से टाइप कर सकते हैं, और सिर्फ़ स्क्रीन मोड बाकी सब छिपा देता है।</value>
   </data>
   <data name="About_WhatsNew_5_Title" xml:space="preserve">
-    <value>आपके चुने हुए फ़ोन फ़ोल्डर</value>
+    <value>वापसी का स्वागत</value>
   </data>
   <data name="About_WhatsNew_5_Body" xml:space="preserve">
-    <value>फ़ोन के फ़ोल्डर जोड़ें ताकि RemEx में उन्हें ब्राउज़ कर सकें और उनका पूर्वावलोकन देख सकें। आपका पीसी उसे तभी देखता है जब आप पीसी से साझा करें चालू करते हैं।</value>
+    <value>कुछ समय बाद आपका PC लौटने पर फ़ोन चमकता और हल्का कंपन करता है, और फ़ोन लौटने पर PC स्वागत संदेश दिखाता है।</value>
   </data>
   <data name="About_WhatsNew_6_Title" xml:space="preserve">
-    <value>सरल टूलबार</value>
+    <value>फ़ोन के जाने पर PC लॉक करें</value>
   </data>
   <data name="About_WhatsNew_6_Body" xml:space="preserve">
-    <value>अब हर फ़ाइल स्क्रीन पर एक मुख्य बटन है, बाकी अधिक विकल्प में हैं, और सूची में किसी फ़ाइल पर टैप करने से उसका पूर्वावलोकन खुलता है।</value>
+    <value>इसे चालू करने पर, आपका आख़िरी फ़ोन डिसकनेक्ट होने के एक मिनट बाद RemEx PC लॉक करें बटन देता है, और PC को अपने आप कभी लॉक नहीं करता।</value>
   </data>
   <data name="About_WhatsNew_7_Title" xml:space="preserve">
-    <value>फ़ोन ऐप पाने के लिए स्कैन करें</value>
+    <value>आपके PC की लाइव झलक</value>
   </data>
   <data name="About_WhatsNew_7_Body" xml:space="preserve">
-    <value>पीसी के होम पेज पर, फ़ोन ऐप प्राप्त करें कार्ड अब एक QR कोड दिखाता है। Google Play पर RemEx खोलने के लिए फ़ोन का कैमरा उस पर रखें।</value>
+    <value>आपका फ़ोन PC की स्क्रीन की एक छोटी लाइव तस्वीर दिखाता है, और जब कोई फ़ोन उसे देख रहा हो तो PC आपको बताता है।</value>
   </data>
 
   <data name="Faq_Q1_Question" xml:space="preserve">
@@ -4870,5 +4870,14 @@ Windows: RemEx को व्यवस्थापक (administrator) अधि�
   </data>
   <data name="PhoneWindow_MouseReset" xml:space="preserve">
     <value>डिफ़ॉल्ट पर रीसेट करें</value>
+  </data>
+  <data name="About_ThirdParty_Title" xml:space="preserve">
+    <value>तृतीय-पक्ष सॉफ़्टवेयर</value>
+  </data>
+  <data name="About_FFmpegNotice" xml:space="preserve">
+    <value>आपके फ़ोन की स्क्रीन दिखाने के लिए RemEx में FFmpeg (ffmpeg.org) शामिल है। FFmpeg, GNU LGPL संस्करण 3 या उसके बाद के संस्करण के तहत मुफ़्त सॉफ़्टवेयर है। इसका लाइसेंस, सटीक संस्करण और इसका सोर्स कोड कहाँ से मिलेगा, यह जानकारी RemEx के इंस्टॉल फ़ोल्डर के licenses फ़ोल्डर में है।</value>
+  </data>
+  <data name="About_FFmpegLicenseButton" xml:space="preserve">
+    <value>FFmpeg लाइसेंस</value>
   </data>
 </root>

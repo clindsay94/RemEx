@@ -558,9 +558,9 @@ the PC must not rely on that.
 ### Phone screen: the control service never reads the screen, and the switch is read fresh for every input
 
 `remex.android/app/src/main/res/xml/remex_control_service.xml:4-10`; under
-`remex.android/app/src/main/java/com/clindsay94/remex/`: `service/RemexControlService.kt:27` (`onAccessibilityEvent` is empty, `:44`); `screenmirror/ControlGate.kt:79`
-(`onInput`) and `:119` (`liveRefusal`); `data/SettingsManager.kt:996` (`pcMayControlNow`), wired in
-`service/ScreenMirror.kt:169`. Pinned by `ControlServiceConfigTest` (`config_doesNotRequestWindowContent`,
+`remex.android/app/src/main/java/com/clindsay94/remex/`: `service/RemexControlService.kt:34` (`onAccessibilityEvent` is empty, `:70`); `screenmirror/ControlGate.kt:95`
+(`onInput`) and `:140` (`liveRefusal`); `data/SettingsManager.kt:996` (`pcMayControlNow`), wired in
+`service/ScreenMirror.kt:170`. Pinned by `ControlServiceConfigTest` (`config_doesNotRequestWindowContent`,
 `config_requestsNoEventTypes`, `config_gesturesAndInputMethodFlagOnly`, `config_isNotAccessibilityTool`,
 `source_readsNoScreenOrFieldText`), `ControlBuildSwitchTest` and `ControlGateTest`
 (`switchTurnedOffBetweenInputs_secondIsDropped`, `switchTurnedOffWhileTextHeld_isDropped`,

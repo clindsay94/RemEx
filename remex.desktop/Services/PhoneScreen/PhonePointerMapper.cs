@@ -13,20 +13,29 @@ public enum PhonePointerButton { Left, Right, Middle, XButton1, XButton2 }
 /// the clock, and arms a timer for <see cref="DueMs"/> that calls <see cref="Elapsed"/> until it returns null.
 /// </summary>
 /// <remarks>
+/// <para>
+/// The left button is a live touch (RemEx-lycq5.18): <see cref="Press"/> gives <c>down</c>, moves give at most one
+/// <c>move</c> per <see cref="TouchMoveIntervalMs"/>, a pointer held still repeats its <c>move</c> every
+/// <see cref="TouchKeepAliveMs"/> so the phone's 1500 ms watchdog keeps the finger down, and <see cref="Release"/>
+/// gives <c>up</c>. A pointer outside the picture is clamped to its edge.
+/// </para>
+/// <para>
 /// One press is tracked at a time; a second button pressed while one is held is ignored, so the caller
 /// should only report the release of the button that started the press.
+/// </para>
 /// </remarks>
 public sealed class PhonePointerMapper
 {
-    public const double DragThresholdDip = 8;
-    public const long LongPressAfterMs = 500;
     public const long WheelCoalesceMs = 50;
     public const double MinScrollNotches = 0.25;
     public const long ScrollCarryIdleMs = 250;
     public const long ActivationGuardMs = 200;
     public const double PinchPerNotch = 1.25;
-    public const int MinSwipeMs = 50;
-    public const int MaxSwipeMs = PhoneScreenInputValidation.MaxSwipeMs;
+
+    /// <summary>About 30 moves a second.</summary>
+    public const long TouchMoveIntervalMs = 33;
+
+    public const long TouchKeepAliveMs = 400;
 
     private long? _activatedMs;
 
@@ -34,14 +43,14 @@ public sealed class PhonePointerMapper
     private bool _swallowed;
     private PhonePointerButton _button;
     private bool _onPicture;
-    private double _startX;
-    private double _startY;
     private double _startNx;
     private double _startNy;
-    private long _startMs;
-    private bool _dragging;
-    private long? _longPressDueMs;
-    private bool _longPressSent;
+
+    private bool _touching;
+    private double _touchNx;
+    private double _touchNy;
+    private long _touchSentMs;
+    private (double Nx, double Ny)? _pendingMove;
 
     private Burst? _scroll;
     private Burst? _pinch;
@@ -50,35 +59,40 @@ public sealed class PhonePointerMapper
     /// <summary>What the buttons other than left do; read when the press ends.</summary>
     public PhoneMouseButtons Buttons { get; set; } = new();
 
+    /// <summary>A left press has sent <c>down</c> and not yet ended.</summary>
+    public bool IsTouching => _touching;
+
     public void WindowActivated(long nowMs) => _activatedMs = nowMs;
 
-    public void Press(PhonePointerButton b, double px, double py, in PhonePicture p, long nowMs)
+    /// <summary>Starts a press; for the left button on the picture, returns the touch <c>down</c> to send.</summary>
+    public PhoneScreenInput? Press(PhonePointerButton b, double px, double py, in PhonePicture p, long nowMs)
     {
         if (_pressed)
-            return;
+            return null;
 
         _pressed = true;
         _button = b;
-        _dragging = false;
-        _longPressDueMs = null;
-        _longPressSent = false;
-        _startX = px;
-        _startY = py;
-        _startMs = nowMs;
         _swallowed = _activatedMs is { } activated && nowMs - activated <= ActivationGuardMs;
         _onPicture = PhonePictureLayout.TryNormalise(p, px, py, clamp: false, out _startNx, out _startNy);
 
-        if (!_swallowed && _onPicture && b == PhonePointerButton.Left)
-            _longPressDueMs = nowMs + LongPressAfterMs;
+        if (_swallowed || !_onPicture || b != PhonePointerButton.Left)
+            return null;
+
+        _touching = true;
+        _pendingMove = null;
+        return Touch(PhoneScreenTouchPhases.Down, _startNx, _startNy, nowMs);
     }
 
-    public void Move(double px, double py)
+    /// <summary>The touch <c>move</c> to send now, or null when it waits for the interval (see <see cref="DueMs"/>).</summary>
+    public PhoneScreenInput? Move(double px, double py, in PhonePicture p, long nowMs)
     {
-        if (!_pressed || _dragging || _longPressSent || !PastDragThreshold(px, py))
-            return;
+        if (!_touching || !PhonePictureLayout.TryNormalise(p, px, py, clamp: true, out var nx, out var ny))
+            return null;
 
-        _dragging = true;
-        _longPressDueMs = null;
+        _pendingMove = _pendingMove is null && nx == _touchNx && ny == _touchNy ? null : (nx, ny);
+        return _pendingMove is { } target && nowMs - _touchSentMs >= TouchMoveIntervalMs
+            ? Touch(PhoneScreenTouchPhases.Move, target.Nx, target.Ny, nowMs)
+            : null;
     }
 
     public PhoneScreenInput? Release(double px, double py, in PhonePicture p, long nowMs)
@@ -86,33 +100,36 @@ public sealed class PhonePointerMapper
         if (!_pressed)
             return null;
 
-        Move(px, py);
         var button = _button;
         var swallowed = _swallowed;
         var onPicture = _onPicture;
-        var longPressSent = _longPressSent;
-        var dragging = _dragging;
+        var touching = _touching;
+        var (nx, ny) = PhonePictureLayout.TryNormalise(p, px, py, clamp: true, out var endNx, out var endNy)
+            ? (endNx, endNy)
+            : (_touchNx, _touchNy);
         ResetPress();
 
-        if (swallowed || !onPicture)
+        if (touching)
+            return Touch(PhoneScreenTouchPhases.Up, nx, ny, nowMs);
+
+        if (swallowed || !onPicture || button == PhonePointerButton.Left)
             return null;
 
-        if (button != PhonePointerButton.Left)
-            return PhoneMouseButtons.ToInput(Buttons.For(button), (float)_startNx, (float)_startNy);
-
-        if (longPressSent)
-            return null;
-
-        if (!dragging)
-            return new PhoneScreenInput(PhoneScreenInputKinds.Tap, (float)_startNx, (float)_startNy);
-
-        if (!PhonePictureLayout.TryNormalise(p, px, py, clamp: true, out var endNx, out var endNy))
-            return null;
-
-        var duration = (int)Math.Clamp(nowMs - _startMs, MinSwipeMs, MaxSwipeMs);
-        return new PhoneScreenInput(
-            PhoneScreenInputKinds.Swipe, (float)_startNx, (float)_startNy, (float)endNx, (float)endNy, duration);
+        return PhoneMouseButtons.ToInput(Buttons.For(button), (float)_startNx, (float)_startNy);
     }
+
+    /// <summary>
+    /// The last <c>move</c> given out was not sent. Its point stays pending, so it goes again one interval later
+    /// rather than waiting for the keep-alive.
+    /// </summary>
+    public void MoveRefused()
+    {
+        if (_touching)
+            _pendingMove ??= (_touchNx, _touchNy);
+    }
+
+    /// <summary>Drops the press without a word to the phone: its <c>down</c> was refused, so nothing is held there.</summary>
+    public void ForgetPress() => ResetPress();
 
     public void Wheel(double px, double py, double deltaY, bool ctrl, in PhonePicture p, long nowMs)
     {
@@ -148,18 +165,21 @@ public sealed class PhonePointerMapper
     }
 
     /// <summary>When <see cref="Elapsed"/> next has something to say, or null when nothing is pending.</summary>
-    public long? DueMs => Min(_longPressDueMs, Min(_scroll?.DueMs, _pinch?.DueMs));
+    public long? DueMs => Min(TouchDueMs, Min(_scroll?.DueMs, _pinch?.DueMs));
+
+    private long? TouchDueMs => !_touching
+        ? null
+        : _touchSentMs + (_pendingMove is null ? TouchKeepAliveMs : TouchMoveIntervalMs);
 
     /// <summary>The earliest input due by <paramref name="nowMs"/>, or null. Call again until it returns null.</summary>
     public PhoneScreenInput? Elapsed(long nowMs)
     {
         while (DueMs is { } due && due <= nowMs)
         {
-            if (_longPressDueMs == due)
+            if (TouchDueMs == due)
             {
-                _longPressDueMs = null;
-                _longPressSent = true;
-                return new PhoneScreenInput(PhoneScreenInputKinds.LongPress, (float)_startNx, (float)_startNy);
+                var (nx, ny) = _pendingMove ?? (_touchNx, _touchNy);
+                return Touch(PhoneScreenTouchPhases.Move, nx, ny, nowMs);
             }
 
             PhoneScreenInput? input;
@@ -181,13 +201,27 @@ public sealed class PhonePointerMapper
         return null;
     }
 
-    /// <summary>Forgets the press and every pending wheel; nothing already forgotten is ever sent.</summary>
-    public void Cancel()
+    /// <summary>
+    /// Forgets the press and every pending wheel; nothing already forgotten is ever sent. Returns the touch
+    /// <c>cancel</c> to send when a touch was held.
+    /// </summary>
+    public PhoneScreenInput? Cancel()
     {
+        var cancel = _touching ? Touch(PhoneScreenTouchPhases.Cancel, _touchNx, _touchNy, _touchSentMs) : null;
         ResetPress();
         _scroll = null;
         _pinch = null;
         _scrollCarry = null;
+        return cancel;
+    }
+
+    private PhoneScreenInput Touch(string phase, double nx, double ny, long nowMs)
+    {
+        _touchNx = nx;
+        _touchNy = ny;
+        _touchSentMs = nowMs;
+        _pendingMove = null;
+        return new PhoneScreenInput(PhoneScreenInputKinds.Touch, (float)nx, (float)ny, Phase: phase);
     }
 
     private PhoneScreenInput? ToScroll(Burst burst)
@@ -214,21 +248,13 @@ public sealed class PhonePointerMapper
 
     private static long? Min(long? a, long? b) => a is null ? b : b is null ? a : Math.Min(a.Value, b.Value);
 
-    private bool PastDragThreshold(double px, double py)
-    {
-        var dx = px - _startX;
-        var dy = py - _startY;
-        return (dx * dx) + (dy * dy) > DragThresholdDip * DragThresholdDip;
-    }
-
     private void ResetPress()
     {
         _pressed = false;
         _swallowed = false;
         _onPicture = false;
-        _dragging = false;
-        _longPressDueMs = null;
-        _longPressSent = false;
+        _touching = false;
+        _pendingMove = null;
     }
 
     private readonly record struct Burst(double Nx, double Ny, double Notches, long DueMs, long LastMs);

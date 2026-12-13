@@ -194,6 +194,10 @@ internal object ScreenMirror {
             override suspend fun perform(command: ControlCommand): Boolean {
                 return withContext(Dispatchers.Main) { RemexControlService.perform(command) }
             }
+
+            override suspend fun releaseTouch() {
+                withContext(Dispatchers.Main) { RemexControlService.releaseTouch() }
+            }
         }
 
     private val controlGate = ControlGate(BuildConfig.CONTROL_ENABLED, controlPorts, SystemClock::elapsedRealtime)
@@ -267,6 +271,7 @@ internal object ScreenMirror {
                 .collect { on ->
                     pcMayControlSnapshot = on
                     controller.onControlStatusChanged()
+                    if (!on) withContext(Dispatchers.Main) { RemexControlService.releaseTouch() }
                 }
         }
         ScreenMirrorSignals(app, controller, capture, scope).start(isConnected)

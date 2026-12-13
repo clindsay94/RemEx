@@ -41,6 +41,7 @@ sealed interface PhoneScreenInbound {
         val keyName: String?,
         val meta: Int,
         val text: String?,
+        val phase: TouchPhase? = null,
     ) : PhoneScreenInbound
 
     /** Unreadable, unknown, or phone -> PC by mistake. Dropped by the consumer, never thrown. */
@@ -68,6 +69,7 @@ enum class InputKind(val wire: String, internal val required: Set<String>, inter
     GLOBAL("global", setOf("keyName")),
     KEY("key", setOf("keyName", "meta")),
     TEXT("text", setOf("text")),
+    TOUCH("touch", setOf("phase", "x", "y")),
     ;
 
     companion object {
@@ -285,6 +287,7 @@ private fun readInput(body: JSONObject?): PhoneScreenInbound.Input? {
         }
     val meta = if ("meta" in present) readWholeLong(body.opt("meta"))?.takeIf { it in 0L..7L } ?: return null else 0L
     val text = if ("text" in present) normaliseInputText(body.opt("text") as? String) ?: return null else null
+    val phase = if ("phase" in present) TouchPhase.fromWire(body.opt("phase") as? String) ?: return null else null
 
     return PhoneScreenInbound.Input(
         sessionId = sessionId,
@@ -301,6 +304,7 @@ private fun readInput(body: JSONObject?): PhoneScreenInbound.Input? {
         keyName = keyName,
         meta = meta.toInt(),
         text = text,
+        phase = phase,
     )
 }
 

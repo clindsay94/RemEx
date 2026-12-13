@@ -8,6 +8,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Remex.Core.Messages.PhoneScreen;
 using Remex.Core.Services.PhoneScreen;
 using Remex.Desktop.Services;
 using Remex.Desktop.Services.PhoneScreen;
@@ -382,6 +383,7 @@ public partial class PhoneWindow : Window
             case nameof(PhoneWindowViewModel.ShowVideo) when _viewModel is { ShowVideo: false }:
                 Video.Clear();
                 break;
+            // Also lifts a held touch when the picture goes away: ShowVideo false always leaves ControlState not Active.
             case nameof(PhoneWindowViewModel.ControlState) when _viewModel is { ControlState: not PhoneControlState.Active }:
                 CancelInput();
                 break;
@@ -449,7 +451,7 @@ public partial class PhoneWindow : Window
     private void CancelInput()
     {
         _pressedButton = null;
-        _pointer.Cancel();
+        Send(_pointer.Cancel());
         _keys.Reset();
         _inputTimer.Stop();
     }
@@ -464,11 +466,15 @@ public partial class PhoneWindow : Window
         return true;
     }
 
-    private void Send(PhoneScreenInput? input)
+    // Mapped against the picture painted now, which can trail the newest frame across a rotation.
+    private bool Send(PhoneScreenInput? input) =>
+        input is not null && _viewModel is { } viewModel
+        && viewModel.TrySend(input, Video.PresentedSize is { } painted ? (painted.Width, painted.Height) : null);
+
+    private void SendPointer(PhoneScreenInput? input)
     {
-        // Mapped against the picture painted now, which can trail the newest frame across a rotation.
-        if (input is not null)
-            _viewModel?.TrySend(input, Video.PresentedSize is { } painted ? (painted.Width, painted.Height) : null);
+        if (input is not null && !Send(input) && input is { Kind: PhoneScreenInputKinds.Touch, Phase: PhoneScreenTouchPhases.Move })
+            _pointer.MoveRefused();
     }
 
     private void OnVideoPointerPressed(object? sender, PointerPressedEventArgs e)
@@ -501,9 +507,17 @@ public partial class PhoneWindow : Window
             PhonePointerButton.XButton2 => MouseButton.XButton2,
             _ => MouseButton.Left,
         };
-        _pointer.Press(pressed, point.Position.X, point.Position.Y, picture, NowMs());
-        e.Pointer.Capture(Video);
         e.Handled = true;
+        if (_pointer.Press(pressed, point.Position.X, point.Position.Y, picture, NowMs()) is { } down && !Send(down))
+        {
+            // Nothing is held on the phone, so no move or up may follow.
+            _pointer.ForgetPress();
+            _pressedButton = null;
+            return;
+        }
+
+        // Captured, so a drag that leaves the picture keeps going along its edge.
+        e.Pointer.Capture(Video);
         ArmInputTimer();
     }
 
@@ -512,8 +526,14 @@ public partial class PhoneWindow : Window
         if (_pressedButton is null)
             return;
 
+        if (!TryGetPicture(out var picture))
+        {
+            CancelInput();
+            return;
+        }
+
         var position = e.GetPosition(Video);
-        _pointer.Move(position.X, position.Y);
+        SendPointer(_pointer.Move(position.X, position.Y, picture, NowMs()));
         ArmInputTimer();
     }
 
@@ -525,10 +545,12 @@ public partial class PhoneWindow : Window
 
         _pressedButton = null;
         var position = e.GetPosition(Video);
-        if (TryGetPicture(out var picture))
-            Send(_pointer.Release(position.X, position.Y, picture, NowMs()));
-        else
-            _pointer.Cancel();
+        if (!TryGetPicture(out var picture))
+            Send(_pointer.Cancel());
+        else if (_pointer.Release(position.X, position.Y, picture, NowMs()) is { } input && !Send(input)
+                 && input is { Kind: PhoneScreenInputKinds.Touch })
+            // An up refused (a rotation mid-drag) must still lift the finger.
+            Send(input with { Phase = PhoneScreenTouchPhases.Cancel });
 
         e.Pointer.Capture(null);
         e.Handled = true;
@@ -541,7 +563,7 @@ public partial class PhoneWindow : Window
             return;
 
         _pressedButton = null;
-        _pointer.Cancel();
+        Send(_pointer.Cancel());
         _inputTimer.Stop();
     }
 
@@ -572,7 +594,7 @@ public partial class PhoneWindow : Window
         _inputTimer.Stop();
         var now = NowMs();
         while (_pointer.Elapsed(now) is { } input)
-            Send(input);
+            SendPointer(input);
 
         ArmInputTimer();
     }
@@ -795,6 +817,7 @@ public partial class PhoneWindow : Window
 
         FlushPendingSave();
         _closeHandled = true;
+        CancelInput();
         _viewModel?.CloseAsync().FireAndForget("PhoneWindow.Close");
     }
 

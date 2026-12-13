@@ -41,4 +41,10 @@ class FakeControlPorts : ControlPorts {
         finished++
         return result
     }
+
+    var touchReleases = 0
+
+    override suspend fun releaseTouch() {
+        touchReleases++
+    }
 }

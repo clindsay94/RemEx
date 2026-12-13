@@ -1380,6 +1380,235 @@ public sealed class PhoneScreenSessionServiceTests
         await WaitForAsync(() => InputsSentOn(uplink).Count == 21, "the allowed taps were not sent");
     }
 
+    // ─── Live touch (RemEx-lycq5.18) ──────────────────────────────────────────────
+
+    private static PhoneScreenInput Touch(string phase, float x = 0.5f, float y = 0.5f) =>
+        new(PhoneScreenInputKinds.Touch, X: x, Y: y, Phase: phase);
+
+    [Fact]
+    public async Task ATouchMoveReplacesAQueuedMoveAtTheTail()
+    {
+        using var f = new Fixture();
+        var (uplink, _) = await ControlledAsync(f);
+        uplink.HoldSends();
+        Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Touch(PhoneScreenTouchPhases.Down, 0.1f)));
+        await WaitForAsync(() => uplink.HeldSends == 1, "the down never reached the socket");
+
+        for (var i = 2; i <= 6; i++)
+            Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Touch(PhoneScreenTouchPhases.Move, i / 10f)));
+        Assert.Equal(1, f.Service.InputQueueDepth);
+
+        Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Tap(0.9f)));
+        Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Touch(PhoneScreenTouchPhases.Move, 0.7f)));
+        Assert.Equal(3, f.Service.InputQueueDepth);
+
+        uplink.ReleaseSends();
+        await WaitForAsync(() => InputsSentOn(uplink).Count == 4, "the touch was not sent");
+        var sent = InputsSentOn(uplink);
+        Assert.Equal(
+            [(PhoneScreenInputKinds.Touch, PhoneScreenTouchPhases.Down, 0.1f), (PhoneScreenInputKinds.Touch, PhoneScreenTouchPhases.Move, 0.6f),
+             (PhoneScreenInputKinds.Tap, null, 0.9f), (PhoneScreenInputKinds.Touch, PhoneScreenTouchPhases.Move, 0.7f)],
+            sent.Select(i => (i.Kind, i.Phase, i.X!.Value)));
+        Assert.Equal([1L, 2L, 3L, 4L], sent.Select(i => i.Seq));
+    }
+
+    [Fact]
+    public async Task ALiftIsNeverThrottled()
+    {
+        using var f = new Fixture();
+        var (uplink, _) = await ControlledAsync(f);
+        Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Touch(PhoneScreenTouchPhases.Down)));
+        while (f.Service.SendInput(Touch(PhoneScreenTouchPhases.Move, 0.25f)) == PhoneScreenInputResult.Queued
+               && f.Service.SendInput(Tap()) == PhoneScreenInputResult.Queued)
+        {
+        }
+
+        Assert.Equal(PhoneScreenInputResult.Throttled, f.Service.SendInput(Touch(PhoneScreenTouchPhases.Down)));
+        Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Touch(PhoneScreenTouchPhases.Up)));
+        await WaitForAsync(() => InputsSentOn(uplink).LastOrDefault()?.Phase == PhoneScreenTouchPhases.Up, "the up was not sent");
+
+        Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Touch(PhoneScreenTouchPhases.Cancel)));
+        await WaitForAsync(() => InputsSentOn(uplink).LastOrDefault()?.Phase == PhoneScreenTouchPhases.Cancel, "the cancel was not sent");
+    }
+
+    [Fact]
+    public async Task ALiftInAFullQueueEvictsTheOldestMove()
+    {
+        using var f = new Fixture();
+        var (uplink, _) = await ControlledAsync(f);
+        uplink.HoldSends();
+        Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Touch(PhoneScreenTouchPhases.Down)));
+        await WaitForAsync(() => uplink.HeldSends == 1, "the down never reached the socket");
+
+        for (var i = 1; i < PhoneScreenSessionService.InputQueueCapacity; i++)
+        {
+            f.Now += 17;
+            if (i == 10)
+                Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Touch(PhoneScreenTouchPhases.Move, 0.2f)));
+            Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Tap(i / 100f)));
+        }
+
+        f.Now += 17;
+        Assert.Equal(PhoneScreenInputResult.Busy, f.Service.SendInput(Tap()));
+        Assert.Equal(PhoneScreenInputResult.Busy, f.Service.SendInput(Touch(PhoneScreenTouchPhases.Down)));
+        Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Touch(PhoneScreenTouchPhases.Up, 0.3f)));
+        Assert.Equal(PhoneScreenSessionService.InputQueueCapacity, f.Service.InputQueueDepth);
+
+        await ReleaseAndSettleAsync(f, uplink, PhoneScreenSessionService.InputQueueCapacity + 1);
+        var sent = InputsSentOn(uplink);
+        Assert.Equal(PhoneScreenSessionService.InputQueueCapacity + 1, sent.Count);
+        Assert.DoesNotContain(sent, i => i.Phase == PhoneScreenTouchPhases.Move);
+        Assert.Equal(PhoneScreenSessionService.InputQueueCapacity - 1, sent.Count(i => i.Kind == PhoneScreenInputKinds.Tap));
+        Assert.Equal((PhoneScreenTouchPhases.Up, 0.3f), (sent[^1].Phase, sent[^1].X!.Value));
+    }
+
+    [Fact]
+    public async Task ALiftInAFullQueueWithNoMoveDropsTheOldestDown()
+    {
+        using var f = new Fixture();
+        var (uplink, _) = await StalledAsync(f);
+        for (var i = 1; i < PhoneScreenSessionService.InputQueueCapacity; i++)
+        {
+            f.Now += 17;
+            if (i == 10)
+                Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Touch(PhoneScreenTouchPhases.Down, 0.2f)));
+            Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Tap(0.5f)));
+        }
+
+        Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Touch(PhoneScreenTouchPhases.Cancel)));
+        Assert.Equal(PhoneScreenSessionService.InputQueueCapacity, f.Service.InputQueueDepth);
+
+        await ReleaseAndSettleAsync(f, uplink, PhoneScreenSessionService.InputQueueCapacity + 1);
+        var sent = InputsSentOn(uplink);
+        Assert.Equal(PhoneScreenSessionService.InputQueueCapacity + 1, sent.Count);
+        Assert.Equal(PhoneScreenSessionService.InputQueueCapacity, sent.Count(i => i.Kind == PhoneScreenInputKinds.Tap));
+        Assert.Equal(PhoneScreenTouchPhases.Cancel, sent[^1].Phase);
+    }
+
+    [Fact]
+    public async Task ALiftNeverDropsAnInputAlreadyQueuedAndGoesOneOverTheCap()
+    {
+        using var f = new Fixture();
+        var (uplink, _) = await StalledAsync(f);
+        for (var i = 0; i < PhoneScreenSessionService.InputQueueCapacity; i++)
+        {
+            f.Now += 17;
+            Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Tap(0.5f)));
+        }
+
+        Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Touch(PhoneScreenTouchPhases.Cancel)));
+        Assert.Equal(PhoneScreenSessionService.InputQueueCapacity + 1, f.Service.InputQueueDepth);
+
+        // Nothing can join behind it: another lift is a no-op, anything else finds the queue full.
+        f.Now += 17;
+        Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Touch(PhoneScreenTouchPhases.Up)));
+        Assert.Equal(PhoneScreenInputResult.Busy, f.Service.SendInput(Touch(PhoneScreenTouchPhases.Down)));
+        Assert.Equal(PhoneScreenInputResult.Busy, f.Service.SendInput(Tap()));
+        Assert.Equal(PhoneScreenSessionService.InputQueueCapacity + 1, f.Service.InputQueueDepth);
+
+        await ReleaseAndSettleAsync(f, uplink, PhoneScreenSessionService.InputQueueCapacity + 2);
+        var sent = InputsSentOn(uplink);
+        Assert.Equal(PhoneScreenSessionService.InputQueueCapacity + 2, sent.Count);
+        Assert.Equal(PhoneScreenSessionService.InputQueueCapacity + 1, sent.Count(i => i.Kind == PhoneScreenInputKinds.Tap));
+        Assert.Equal(PhoneScreenTouchPhases.Cancel, sent[^1].Phase);
+    }
+
+    [Fact]
+    public async Task AQueuedLiftIsDiscardedWhenAMetaTurnsControlOff()
+    {
+        using var f = new Fixture();
+        var (uplink, requestId) = await StalledAsync(f);
+        Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Touch(PhoneScreenTouchPhases.Up)));
+
+        uplink.DeliverText(Meta(requestId, 1280, 720, capabilities: ControlOff));
+        await WaitForAsync(() => !f.Service.State.ControlAvailable, "control never went off");
+        await ReleaseAndSettleAsync(f, uplink, 1);
+
+        Assert.Equal([PhoneScreenInputKinds.Tap], InputsSentOn(uplink).Select(i => i.Kind));
+    }
+
+    [Fact]
+    public async Task AQueuedLiftIsDiscardedWhenTheStreamRestarts()
+    {
+        using var f = new Fixture();
+        var (uplink, requestId) = await StalledAsync(f);
+        Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Touch(PhoneScreenTouchPhases.Cancel)));
+
+        uplink.DeliverText(Meta(requestId, 720, 1280, serial: 2));
+        await WaitForAsync(() => f.Service.State.Width == 720, "the rotated meta was never read");
+        await ReleaseAndSettleAsync(f, uplink, 1);
+
+        Assert.Equal([PhoneScreenInputKinds.Tap], InputsSentOn(uplink).Select(i => i.Kind));
+    }
+
+    [Fact]
+    public async Task AMoveNeverMergesIntoAMoveFromAnotherStream()
+    {
+        using var f = new Fixture();
+        var (uplink, requestId) = await StalledAsync(f);
+        Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Touch(PhoneScreenTouchPhases.Move, 0.2f)));
+
+        uplink.DeliverText(Meta(requestId, 720, 1280, serial: 2));
+        await WaitForAsync(() => f.Service.State.Width == 720, "the rotated meta was never read");
+        Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Touch(PhoneScreenTouchPhases.Move, 0.3f)));
+        Assert.Equal(2, f.Service.InputQueueDepth);
+
+        await ReleaseAndSettleAsync(f, uplink, 2);
+        var sent = InputsSentOn(uplink);
+        Assert.Equal((PhoneScreenTouchPhases.Move, 0.3f, 2L), (sent[^1].Phase, sent[^1].X!.Value, sent[^1].StreamSerial));
+        Assert.Equal(2, sent.Count);
+    }
+
+    [Fact]
+    public async Task AQueuedLiftIsNeverTooOldToSend()
+    {
+        using var f = new Fixture();
+        var (uplink, _) = await ControlledAsync(f);
+        uplink.HoldSends();
+        Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Touch(PhoneScreenTouchPhases.Down)));
+        await WaitForAsync(() => uplink.HeldSends == 1, "the down never reached the socket");
+        Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Touch(PhoneScreenTouchPhases.Move, 0.25f)));
+        Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Touch(PhoneScreenTouchPhases.Up, 0.25f)));
+
+        f.Now += PhoneScreenSessionService.InputMaxAgeMs + 1;
+        Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Tap(0.9f)));
+        uplink.ReleaseSends();
+        await WaitForAsync(() => InputsSentOn(uplink).Count == 3, "the up was not sent");
+        await Task.Delay(50);
+
+        Assert.Equal(
+            [PhoneScreenTouchPhases.Down, PhoneScreenTouchPhases.Up, null],
+            InputsSentOn(uplink).Select(i => i.Phase));
+    }
+
+    [Fact]
+    public async Task ASecondLiftInARowIsNotQueued()
+    {
+        using var f = new Fixture();
+        var (uplink, _) = await ControlledAsync(f);
+        uplink.HoldSends();
+        Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Tap()));
+        await WaitForAsync(() => uplink.HeldSends == 1, "the tap never reached the socket");
+
+        Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Touch(PhoneScreenTouchPhases.Up)));
+        Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Touch(PhoneScreenTouchPhases.Cancel)));
+        Assert.Equal(1, f.Service.InputQueueDepth);
+    }
+
+    [Fact]
+    public async Task ATouchIsGatedLikeATap()
+    {
+        using var f = new Fixture();
+        var (uplink, requestId) = await ControlledAsync(f, new PhoneScreenCapabilities { Control = true, Typing = false });
+        Assert.Equal(PhoneScreenInputResult.Queued, f.Service.SendInput(Touch(PhoneScreenTouchPhases.Down)));
+        Assert.Equal(PhoneScreenInputResult.Invalid, f.Service.SendInput(Touch("press")));
+        Assert.Equal(PhoneScreenInputResult.Invalid, f.Service.SendInput(new PhoneScreenInput(PhoneScreenInputKinds.Tap, 0.5f, 0.5f, Phase: PhoneScreenTouchPhases.Down)));
+
+        uplink.DeliverText(Meta(requestId, 1280, 720, capabilities: ControlOff));
+        await WaitForAsync(() => !f.Service.State.ControlAvailable, "control never turned off");
+        Assert.Equal(PhoneScreenInputResult.ControlOff, f.Service.SendInput(Touch(PhoneScreenTouchPhases.Cancel)));
+    }
+
     [Fact]
     public async Task AnInvalidInputIsNeverSent()
     {

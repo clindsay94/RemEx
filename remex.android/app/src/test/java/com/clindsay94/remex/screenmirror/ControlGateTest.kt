@@ -367,6 +367,86 @@ class ControlGateTest {
             )
         }
 
+    private fun touch(seq: Long, phase: TouchPhase, x: Float = 0.25f, y: Float = 0.5f, serial: Long = 4) =
+        PhoneScreenInbound.Input("s1", seq, serial, InputKind.TOUCH, x, y, null, null, null, null, null, null, 0, null, phase)
+
+    @Test
+    fun touch_isGatedPerMessage_withoutWaitingForTyping() =
+        runTest {
+            val gate = gate()
+            ports.typing = false
+            assertNull(gate.onInput(touch(1, TouchPhase.DOWN), session))
+            assertNull(gate.onInput(touch(2, TouchPhase.MOVE, x = 0.5f), session))
+            assertNull(gate.onInput(touch(3, TouchPhase.UP, x = 0.5f), session))
+            assertEquals(
+                listOf(
+                    ControlCommand.Touch(TouchPhase.DOWN, 250f, 1000f),
+                    ControlCommand.Touch(TouchPhase.MOVE, 500f, 1000f),
+                    ControlCommand.Touch(TouchPhase.UP, 500f, 1000f),
+                ),
+                ports.performed,
+            )
+            // The switch is read from storage for every touch message, never remembered from the down.
+            assertEquals(3, ports.switchReads)
+            assertEquals(0L, testScheduler.currentTime)
+            assertEquals(0, ports.touchReleases)
+        }
+
+    @Test
+    fun touchRefusedBecauseControlWentAway_liftsTheHeldTouch() =
+        runTest {
+            val gate = gate()
+            assertNull(gate.onInput(touch(1, TouchPhase.DOWN), session))
+
+            ports.mayControl = false
+            assertEquals(ControlRefusal.SWITCH_OFF, gate.onInput(touch(2, TouchPhase.MOVE), session))
+            assertEquals(1, ports.touchReleases)
+            ports.mayControl = true
+
+            ports.locked = true
+            assertEquals(ControlRefusal.LOCKED, gate.onInput(touch(3, TouchPhase.MOVE), session))
+            assertEquals(2, ports.touchReleases)
+            ports.locked = false
+
+            assertEquals(ControlRefusal.STALE_SERIAL, gate.onInput(touch(4, TouchPhase.MOVE, serial = 3), session))
+            assertEquals(3, ports.touchReleases)
+
+            ports.reportedFor = { MirrorCapabilities.NONE }
+            assertEquals(ControlRefusal.NOT_OFFERED, gate.onInput(touch(5, TouchPhase.MOVE), session))
+            assertEquals(4, ports.touchReleases)
+            ports.reportedFor = { MirrorCapabilities(control = true, typing = true) }
+
+            val appSession = session.copy(scope = CapturedScope.APP)
+            assertEquals(ControlRefusal.APP_SCOPE, gate.onInput(touch(6, TouchPhase.MOVE), appSession))
+            assertEquals(5, ports.touchReleases)
+
+            ports.connected = false
+            assertEquals(ControlRefusal.SERVICE_OFF, gate.onInput(touch(7, TouchPhase.MOVE), session))
+            assertEquals(6, ports.touchReleases)
+            assertEquals(1, ports.performed.size)
+        }
+
+    @Test
+    fun touchRefusedForItsOwnSake_leavesTheHeldTouchAlone() =
+        runTest {
+            val gate = gate()
+            assertNull(gate.onInput(touch(5, TouchPhase.DOWN), session))
+            assertEquals(ControlRefusal.REPLAYED_SEQ, gate.onInput(touch(5, TouchPhase.MOVE), session))
+            assertEquals(ControlRefusal.WRONG_SESSION, gate.onInput(touch(6, TouchPhase.MOVE), null))
+            ports.mayControl = false
+            // Only touch refusals lift; a refused tap is not part of the held touch.
+            assertEquals(ControlRefusal.SWITCH_OFF, gate.onInput(input(7), session))
+            assertEquals(0, ports.touchReleases)
+            assertEquals(1, ports.performed.size)
+        }
+
+    @Test
+    fun touchBuildOff_isRefused() =
+        runTest {
+            assertEquals(ControlRefusal.BUILD_OFF, gate(buildEnabled = false).onInput(touch(1, TouchPhase.DOWN), session))
+            assertTrue(ports.performed.isEmpty())
+        }
+
     @Test
     fun textHeldPast1500ms_isDropped() =
         runTest {

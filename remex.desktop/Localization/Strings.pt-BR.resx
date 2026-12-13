@@ -1378,46 +1378,46 @@ Na página Rotinas você pode vê-las, desativá-las e conferir o histórico del
     <value>O que há de novo?</value>
   </data>
   <data name="About_WhatsNew_1_Title" xml:space="preserve">
-    <value>Arquivos, redesenhado</value>
+    <value>Seu celular numa janela do PC</value>
   </data>
   <data name="About_WhatsNew_1_Body" xml:space="preserve">
-    <value>Seu celular e seu PC agora ficam em uma única árvore de pastas nos dois apps. Abra as pastas nível por nível, e a árvore acompanha você enquanto navega.</value>
+    <value>Veja a tela do seu celular numa janela em formato de celular no seu PC.</value>
   </data>
   <data name="About_WhatsNew_2_Title" xml:space="preserve">
-    <value>Visualização ao vivo</value>
+    <value>Use seu celular pelo PC</value>
   </data>
   <data name="About_WhatsNew_2_Body" xml:space="preserve">
-    <value>Escolha um arquivo para vê-lo na hora: fotos em qualidade total com zoom, e texto, código e logs em cores. Ative Ao vivo para acompanhar um log enquanto ele cresce.</value>
+    <value>Depois de ativar, você pode controlar o celular com o mouse e o teclado do PC, e isso vem desativado por padrão.</value>
   </data>
   <data name="About_WhatsNew_3_Title" xml:space="preserve">
-    <value>Impressões digitais SHA-256</value>
+    <value>O celular segue o seu mouse</value>
   </data>
   <data name="About_WhatsNew_3_Body" xml:space="preserve">
-    <value>Uma transferência agora mostra Verificado quando a impressão digital foi conferida. Copie a impressão digital de um arquivo, compare com uma colada ou confira com uma cópia no outro aparelho.</value>
+    <value>O celular segue o mouse ao vivo enquanto você segura o botão, o clique direito é um toque longo e você pode mudar o que cada botão do mouse faz.</value>
   </data>
   <data name="About_WhatsNew_4_Title" xml:space="preserve">
-    <value>Envie arquivos entre aparelhos</value>
+    <value>Botões, digitação e modo só tela</value>
   </data>
   <data name="About_WhatsNew_4_Body" xml:space="preserve">
-    <value>Envie arquivos do celular para uma pasta no PC ou salve arquivos do PC em uma pasta no celular. No PC, você também pode arrastar arquivos de um aparelho para o outro.</value>
+    <value>Voltar, Início e Apps recentes ficam abaixo da tela, você pode digitar com o teclado do PC e o modo só tela esconde todo o resto.</value>
   </data>
   <data name="About_WhatsNew_5_Title" xml:space="preserve">
-    <value>Pastas do celular que você escolhe</value>
+    <value>Boas-vindas de volta</value>
   </data>
   <data name="About_WhatsNew_5_Body" xml:space="preserve">
-    <value>Adicione pastas do celular para navegar e visualizar no RemEx. O PC só vê uma pasta se você ativar Compartilhar com o PC.</value>
+    <value>Quando o PC volta depois de um tempo, o celular brilha e vibra, e quando o celular volta, o PC mostra um aviso de boas-vindas.</value>
   </data>
   <data name="About_WhatsNew_6_Title" xml:space="preserve">
-    <value>Uma barra de ferramentas mais simples</value>
+    <value>Bloqueie o PC quando o celular sair</value>
   </data>
   <data name="About_WhatsNew_6_Body" xml:space="preserve">
-    <value>Cada tela de arquivos agora tem um botão principal, com o resto em Mais opções, e tocar em um arquivo da lista abre a visualização.</value>
+    <value>Se você ativar, o RemEx oferece um botão Bloquear PC um minuto depois que o último celular se desconecta, e nunca bloqueia o PC sozinho.</value>
   </data>
   <data name="About_WhatsNew_7_Title" xml:space="preserve">
-    <value>Escaneie para baixar o app do celular</value>
+    <value>Uma espiada ao vivo no PC</value>
   </data>
   <data name="About_WhatsNew_7_Body" xml:space="preserve">
-    <value>Na página Início do PC, o cartão Obter o aplicativo do telefone agora mostra um QR code. Aponte a câmera do celular para abrir o RemEx no Google Play.</value>
+    <value>Seu celular mostra uma imagem pequena e ao vivo da tela do PC, e o PC avisa você sempre que um celular estiver olhando.</value>
   </data>
 
   <data name="Faq_Q1_Question" xml:space="preserve">
@@ -4870,5 +4870,14 @@ Para impedir que as rotinas comecem sozinhas, clique em Pausar tudo na página R
   </data>
   <data name="PhoneWindow_MouseReset" xml:space="preserve">
     <value>Restaurar padrões</value>
+  </data>
+  <data name="About_ThirdParty_Title" xml:space="preserve">
+    <value>Software de terceiros</value>
+  </data>
+  <data name="About_FFmpegNotice" xml:space="preserve">
+    <value>O RemEx inclui o FFmpeg (ffmpeg.org) para mostrar a tela do seu celular. O FFmpeg é software livre sob a licença GNU LGPL versão 3 ou posterior. A licença, a versão exata e onde obter o código-fonte estão na pasta licenses da instalação do RemEx.</value>
+  </data>
+  <data name="About_FFmpegLicenseButton" xml:space="preserve">
+    <value>Licença do FFmpeg</value>
   </data>
 </root>

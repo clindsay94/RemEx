@@ -37,6 +37,19 @@ enum class NamedKey(val wire: String) {
     }
 }
 
+/** `touch` phases: a held finger that follows the PC's pointer until `up` or `cancel`. */
+enum class TouchPhase(val wire: String) {
+    DOWN("down"),
+    MOVE("move"),
+    UP("up"),
+    CANCEL("cancel"),
+    ;
+
+    companion object {
+        fun fromWire(wire: String?): TouchPhase? = entries.firstOrNull { it.wire == wire }
+    }
+}
+
 /** One straight finger movement in display pixels; a stroke whose ends match is a press. */
 data class ControlStroke(
     val fromX: Float,
@@ -55,6 +68,9 @@ sealed interface ControlCommand {
     data class Key(val key: NamedKey, val meta: Int) : ControlCommand
 
     data class Text(val text: String) : ControlCommand
+
+    /** One step of a held touch at display pixel ([x], [y]); handed to [LiveTouch], which never waits for it. */
+    data class Touch(val phase: TouchPhase, val x: Float, val y: Float) : ControlCommand
 }
 
 internal const val TAP_STROKE_MS = 50L
@@ -144,5 +160,9 @@ fun mapControlInput(input: PhoneScreenInbound.Input, displayW: Int, displayH: In
         InputKind.GLOBAL -> GlobalAction.fromWire(input.keyName)?.let { ControlCommand.Global(it) }
         InputKind.KEY -> NamedKey.fromWire(input.keyName)?.let { ControlCommand.Key(it, input.meta) }
         InputKind.TEXT -> input.text?.let { ControlCommand.Text(it) }
+        InputKind.TOUCH -> {
+            val phase = input.phase ?: return null
+            ControlCommand.Touch(phase, px(input.x) ?: return null, py(input.y) ?: return null)
+        }
     }
 }

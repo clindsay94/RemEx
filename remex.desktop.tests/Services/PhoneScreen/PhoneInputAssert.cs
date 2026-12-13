@@ -27,6 +27,7 @@ internal static class PhoneInputAssert
             KeyName = input.KeyName,
             Meta = input.Kind == PhoneScreenInputKinds.Key ? input.Meta : null,
             Text = input.Text,
+            Phase = input.Phase,
         };
 
         PhoneScreenInputValidation.TryNormalize(payload, out _, out var error).Should().BeTrue(error);

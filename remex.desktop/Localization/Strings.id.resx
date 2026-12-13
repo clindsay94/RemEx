@@ -1378,46 +1378,46 @@ Di halaman Rutinitas, Anda dapat melihatnya, mematikannya, dan memeriksa riwayat
     <value>Apa yang baru?</value>
   </data>
   <data name="About_WhatsNew_1_Title" xml:space="preserve">
-    <value>File, didesain ulang</value>
+    <value>Ponsel Anda di jendela PC</value>
   </data>
   <data name="About_WhatsNew_1_Body" xml:space="preserve">
-    <value>Ponsel dan PC Anda kini ada dalam satu pohon folder di kedua aplikasi. Buka folder tingkat demi tingkat, dan pohonnya mengikuti saat Anda menjelajah.</value>
+    <value>Lihat layar ponsel Anda di jendela berbentuk ponsel pada PC Anda.</value>
   </data>
   <data name="About_WhatsNew_2_Title" xml:space="preserve">
-    <value>Pratinjau langsung</value>
+    <value>Gunakan ponsel dari PC</value>
   </data>
   <data name="About_WhatsNew_2_Body" xml:space="preserve">
-    <value>Pilih file untuk langsung melihatnya: foto berkualitas penuh dengan zoom, serta teks, kode, dan log berwarna. Nyalakan Langsung untuk mengikuti log saat bertambah.</value>
+    <value>Setelah Anda mengaktifkannya, Anda bisa mengendalikan ponsel dengan mouse dan keyboard PC, dan fitur ini nonaktif secara default.</value>
   </data>
   <data name="About_WhatsNew_3_Title" xml:space="preserve">
-    <value>Sidik jari SHA-256</value>
+    <value>Ponsel mengikuti mouse Anda</value>
   </data>
   <data name="About_WhatsNew_3_Body" xml:space="preserve">
-    <value>Transfer kini menampilkan Terverifikasi saat sidik jarinya sudah diperiksa. Salin sidik jari file, bandingkan dengan yang Anda tempel, atau periksa dengan salinan di perangkat lain.</value>
+    <value>Ponsel mengikuti mouse Anda secara langsung selama tombol ditahan, klik kanan berarti tekan lama, dan Anda bisa mengubah fungsi tiap tombol mouse.</value>
   </data>
   <data name="About_WhatsNew_4_Title" xml:space="preserve">
-    <value>Kirim file antarperangkat</value>
+    <value>Tombol, mengetik, dan mode layar saja</value>
   </data>
   <data name="About_WhatsNew_4_Body" xml:space="preserve">
-    <value>Kirim file ponsel ke folder di PC, atau simpan file PC ke folder di ponsel. Di PC, Anda juga bisa menyeret file dari satu perangkat ke perangkat lain.</value>
+    <value>Kembali, Beranda, dan Aplikasi terbaru ada di bawah layar, Anda bisa mengetik dengan keyboard PC, dan mode layar saja menyembunyikan semua yang lain.</value>
   </data>
   <data name="About_WhatsNew_5_Title" xml:space="preserve">
-    <value>Folder ponsel pilihan Anda</value>
+    <value>Sambutan kembali</value>
   </data>
   <data name="About_WhatsNew_5_Body" xml:space="preserve">
-    <value>Tambahkan folder dari ponsel untuk menjelajahi dan melihat pratinjaunya di RemEx. PC hanya melihatnya jika Anda menyalakan Bagikan ke PC.</value>
+    <value>Saat PC Anda tersambung lagi setelah beberapa waktu, ponsel menyala dan bergetar, dan saat ponsel tersambung lagi, PC menampilkan catatan selamat datang kembali.</value>
   </data>
   <data name="About_WhatsNew_6_Title" xml:space="preserve">
-    <value>Toolbar yang lebih sederhana</value>
+    <value>Kunci PC saat ponsel pergi</value>
   </data>
   <data name="About_WhatsNew_6_Body" xml:space="preserve">
-    <value>Setiap layar file kini punya satu tombol utama, sisanya ada di Opsi lainnya, dan mengetuk file di daftar kini membuka pratinjaunya.</value>
+    <value>Jika diaktifkan, RemEx menawarkan tombol Kunci PC satu menit setelah ponsel terakhir Anda terputus, dan tidak pernah mengunci PC dengan sendirinya.</value>
   </data>
   <data name="About_WhatsNew_7_Title" xml:space="preserve">
-    <value>Pindai untuk mendapatkan aplikasi ponsel</value>
+    <value>Intip PC secara langsung</value>
   </data>
   <data name="About_WhatsNew_7_Body" xml:space="preserve">
-    <value>Di halaman Beranda PC, kartu Dapatkan aplikasi ponsel kini menampilkan kode QR. Arahkan kamera ponsel ke kode itu untuk membuka RemEx di Google Play.</value>
+    <value>Ponsel Anda menampilkan gambar kecil layar PC secara langsung, dan PC memberi tahu Anda setiap kali ada ponsel yang melihatnya.</value>
   </data>
 
   <data name="Faq_Q1_Question" xml:space="preserve">
@@ -4873,5 +4873,14 @@ Agar rutinitas tidak mulai sendiri, klik Jeda semua di halaman Rutinitas. Tidak 
   </data>
   <data name="PhoneWindow_MouseReset" xml:space="preserve">
     <value>Setel ulang ke bawaan</value>
+  </data>
+  <data name="About_ThirdParty_Title" xml:space="preserve">
+    <value>Perangkat lunak pihak ketiga</value>
+  </data>
+  <data name="About_FFmpegNotice" xml:space="preserve">
+    <value>RemEx menyertakan FFmpeg (ffmpeg.org) untuk menampilkan layar ponsel Anda. FFmpeg adalah perangkat lunak bebas dengan lisensi GNU LGPL versi 3 atau yang lebih baru. Lisensinya, versi persisnya, dan tempat mendapatkan kode sumbernya ada di folder licenses di folder instalasi RemEx.</value>
+  </data>
+  <data name="About_FFmpegLicenseButton" xml:space="preserve">
+    <value>Lisensi FFmpeg</value>
   </data>
 </root>

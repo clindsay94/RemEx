@@ -1420,46 +1420,46 @@ You can see them, switch them off and check their history on the Routines page.<
     <value>What's new?</value>
   </data>
   <data name="About_WhatsNew_1_Title" xml:space="preserve">
-    <value>Files, redesigned</value>
+    <value>Your phone in a window on your PC</value>
   </data>
   <data name="About_WhatsNew_1_Body" xml:space="preserve">
-    <value>Your phone and your PC now sit in one folder tree on both apps. Open folders level by level, and the tree follows you as you browse.</value>
+    <value>See your phone's screen in a phone-shaped window on your PC.</value>
   </data>
   <data name="About_WhatsNew_2_Title" xml:space="preserve">
-    <value>Live preview</value>
+    <value>Use your phone from your PC</value>
   </data>
   <data name="About_WhatsNew_2_Body" xml:space="preserve">
-    <value>Pick a file to see it straight away: photos at full quality with zoom, and text, code and logs in color. Turn on Live to follow a log as it grows.</value>
+    <value>Once you turn it on, you can control the phone with your mouse and keyboard from your PC, and it is off by default.</value>
   </data>
   <data name="About_WhatsNew_3_Title" xml:space="preserve">
-    <value>SHA-256 fingerprints</value>
+    <value>The phone follows your mouse</value>
   </data>
   <data name="About_WhatsNew_3_Body" xml:space="preserve">
-    <value>A transfer now says Verified when its fingerprint was checked. Copy a file's fingerprint, compare it with one you paste, or check it against a copy on the other device.</value>
+    <value>The phone follows your mouse live while you hold the button, right click is a long press, and you can change what each mouse button does.</value>
   </data>
   <data name="About_WhatsNew_4_Title" xml:space="preserve">
-    <value>Send files between devices</value>
+    <value>Buttons, typing and screen-only mode</value>
   </data>
   <data name="About_WhatsNew_4_Body" xml:space="preserve">
-    <value>Send phone files to a folder on your PC, or save PC files into a folder on your phone. On the PC you can also drag files from one device to the other.</value>
+    <value>Back, Home and Recent apps sit under the screen, you can type with your PC keyboard, and a screen-only mode hides everything else.</value>
   </data>
   <data name="About_WhatsNew_5_Title" xml:space="preserve">
-    <value>Phone folders you choose</value>
+    <value>Welcome back moments</value>
   </data>
   <data name="About_WhatsNew_5_Body" xml:space="preserve">
-    <value>Add folders from your phone to browse and preview them in RemEx. Your PC only sees one if you turn on Share with PC.</value>
+    <value>When your PC comes back after a while, your phone glows and buzzes, and when your phone comes back, your PC says welcome back.</value>
   </data>
   <data name="About_WhatsNew_6_Title" xml:space="preserve">
-    <value>A simpler toolbar</value>
+    <value>Lock your PC when your phone leaves</value>
   </data>
   <data name="About_WhatsNew_6_Body" xml:space="preserve">
-    <value>Each file screen now has one main button, with the rest under More options, and tapping a file in the list now opens its preview.</value>
+    <value>If you turn it on, RemEx offers a Lock PC button a minute after your last phone disconnects, and it never locks the PC by itself.</value>
   </data>
   <data name="About_WhatsNew_7_Title" xml:space="preserve">
-    <value>Scan to get the phone app</value>
+    <value>A live peek at your PC</value>
   </data>
   <data name="About_WhatsNew_7_Body" xml:space="preserve">
-    <value>On the PC's Home page, the Get the phone app card now shows a QR code. Point your phone's camera at it to open RemEx on Google Play.</value>
+    <value>Your phone shows a small live picture of your PC's screen, and your PC tells you whenever a phone is viewing it.</value>
   </data>
 
   <data name="Faq_Q1_Question" xml:space="preserve">
@@ -4876,5 +4876,14 @@ To stop routines from starting on their own, click Pause all on the Routines pag
   </data>
   <data name="PhoneWindow_MouseReset" xml:space="preserve">
     <value>Reset to defaults</value>
+  </data>
+  <data name="About_ThirdParty_Title" xml:space="preserve">
+    <value>Third-party software</value>
+  </data>
+  <data name="About_FFmpegNotice" xml:space="preserve">
+    <value>RemEx includes FFmpeg (ffmpeg.org) to show your phone's screen. FFmpeg is free software under the GNU LGPL version 3 or later. Its license, exact version and where to get its source code are in the licenses folder where RemEx is installed.</value>
+  </data>
+  <data name="About_FFmpegLicenseButton" xml:space="preserve">
+    <value>FFmpeg license</value>
   </data>
 </root>

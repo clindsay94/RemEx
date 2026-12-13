@@ -141,15 +141,17 @@ public sealed class UserLauncherTests : IDisposable
         {
             about.OpenGitHubCommand.Execute(null);
             about.DownloadUpdateCommand.Execute(null);
+            about.OpenFFmpegLicenseCommand.Execute(null);
         }
         finally
         {
             about.Dispose();
         }
 
-        _fake.Calls.Should().HaveCount(2);
+        _fake.Calls.Should().HaveCount(3);
         _fake.Calls[0].Target.Should().Be("https://github.com/clindsay94/remex");
         _fake.Calls[1].Target.Should().StartWith("https://");
+        _fake.Calls[2].Target.Should().Be("https://ffmpeg.org/legal.html");
     }
 
     [WindowsOnlyFact("the Windows folder launcher shell-executes the folder; Linux keeps xdg-open")]

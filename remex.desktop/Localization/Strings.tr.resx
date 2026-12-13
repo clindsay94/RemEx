@@ -1378,46 +1378,46 @@ Rutinler sayfasında onları görebilir, kapatabilir ve geçmişlerini inceleyeb
     <value>Neler yeni?</value>
   </data>
   <data name="About_WhatsNew_1_Title" xml:space="preserve">
-    <value>Dosyalar yeniden tasarlandı</value>
+    <value>Telefonunuz PC'nizde bir pencerede</value>
   </data>
   <data name="About_WhatsNew_1_Body" xml:space="preserve">
-    <value>Telefonunuz ve bilgisayarınız artık iki uygulamada da tek bir klasör ağacında. Klasörleri düzey düzey açın; ağaç siz gezindikçe sizi izler.</value>
+    <value>Telefonunuzun ekranını PC'nizde telefon biçimli bir pencerede görün.</value>
   </data>
   <data name="About_WhatsNew_2_Title" xml:space="preserve">
-    <value>Canlı önizleme</value>
+    <value>Telefonunuzu PC'den kullanın</value>
   </data>
   <data name="About_WhatsNew_2_Body" xml:space="preserve">
-    <value>Bir dosyayı hemen görmek için seçin: yakınlaştırılabilir tam kaliteli fotoğraflar, renkli metin, kod ve günlükler. Büyüyen bir günlüğü izlemek için Canlı'yı açın.</value>
+    <value>Açtıktan sonra telefonu PC'nin faresi ve klavyesiyle kontrol edebilirsiniz ve bu özellik varsayılan olarak kapalıdır.</value>
   </data>
   <data name="About_WhatsNew_3_Title" xml:space="preserve">
-    <value>SHA-256 parmak izleri</value>
+    <value>Telefon farenizi izler</value>
   </data>
   <data name="About_WhatsNew_3_Body" xml:space="preserve">
-    <value>Bir aktarım, parmak izi denetlendiğinde artık Doğrulandı yazar. Bir dosyanın parmak izini kopyalayın, yapıştırdığınızla karşılaştırın ya da diğer cihazdaki kopyayla denetleyin.</value>
+    <value>Düğmeyi basılı tuttuğunuz sürece telefon farenizi canlı olarak izler, sağ tık uzun basma demektir ve her fare düğmesinin işlevini değiştirebilirsiniz.</value>
   </data>
   <data name="About_WhatsNew_4_Title" xml:space="preserve">
-    <value>Cihazlar arasında dosya gönderin</value>
+    <value>Düğmeler, yazma ve yalnızca ekran modu</value>
   </data>
   <data name="About_WhatsNew_4_Body" xml:space="preserve">
-    <value>Telefon dosyalarını bilgisayarınızdaki bir klasöre gönderin ya da bilgisayar dosyalarını telefonunuzdaki bir klasöre kaydedin. Bilgisayarda dosyaları bir cihazdan diğerine sürükleyebilirsiniz de.</value>
+    <value>Geri, Ana ekran ve Son uygulamalar ekranın altındadır, PC klavyesiyle yazabilirsiniz ve yalnızca ekran modu geri kalan her şeyi gizler.</value>
   </data>
   <data name="About_WhatsNew_5_Title" xml:space="preserve">
-    <value>Seçtiğiniz telefon klasörleri</value>
+    <value>Hoş geldin anları</value>
   </data>
   <data name="About_WhatsNew_5_Body" xml:space="preserve">
-    <value>RemEx'te göz atmak ve önizlemek için telefonunuzdan klasörler ekleyin. Bilgisayarınız bir klasörü yalnızca Bilgisayarla paylaş'ı açarsanız görür.</value>
+    <value>PC'niz bir süre sonra geri geldiğinde telefon parlar ve titreşir, telefonunuz geri geldiğinde ise PC hoş geldin notu gösterir.</value>
   </data>
   <data name="About_WhatsNew_6_Title" xml:space="preserve">
-    <value>Daha sade bir araç çubuğu</value>
+    <value>Telefon gidince PC'yi kilitleyin</value>
   </data>
   <data name="About_WhatsNew_6_Body" xml:space="preserve">
-    <value>Her dosya ekranında artık tek bir ana düğme var, gerisi Diğer seçenekler altında. Listedeki bir dosyaya dokunmak artık önizlemesini açar.</value>
+    <value>Açarsanız RemEx, son telefonunuzun bağlantısı kesildikten bir dakika sonra PC'yi Kilitle düğmesini sunar ve PC'yi asla kendiliğinden kilitlemez.</value>
   </data>
   <data name="About_WhatsNew_7_Title" xml:space="preserve">
-    <value>Telefon uygulamasını almak için tarayın</value>
+    <value>PC'nize canlı bir bakış</value>
   </data>
   <data name="About_WhatsNew_7_Body" xml:space="preserve">
-    <value>Bilgisayarın Ana sayfasındaki Telefon uygulamasını al kartı artık bir QR kodu gösterir. RemEx'i Google Play'de açmak için telefonunuzun kamerasını ona tutun.</value>
+    <value>Telefonunuz PC ekranının küçük bir canlı görüntüsünü gösterir, bir telefon ekrana baktığında da PC size haber verir.</value>
   </data>
 
   <data name="Faq_Q1_Question" xml:space="preserve">
@@ -4874,5 +4874,14 @@ Rutinlerin kendiliğinden başlamasını durdurmak için Rutinler sayfasında T�
   </data>
   <data name="PhoneWindow_MouseReset" xml:space="preserve">
     <value>Varsayılanlara sıfırla</value>
+  </data>
+  <data name="About_ThirdParty_Title" xml:space="preserve">
+    <value>Üçüncü taraf yazılımlar</value>
+  </data>
+  <data name="About_FFmpegNotice" xml:space="preserve">
+    <value>RemEx, telefonunuzun ekranını göstermek için FFmpeg'i (ffmpeg.org) içerir. FFmpeg, GNU LGPL sürüm 3 veya sonrası lisanslı özgür bir yazılımdır. Lisansı, tam sürümü ve kaynak kodunun nereden alınacağı, RemEx'in kurulu olduğu klasördeki licenses klasöründedir.</value>
+  </data>
+  <data name="About_FFmpegLicenseButton" xml:space="preserve">
+    <value>FFmpeg lisansı</value>
   </data>
 </root>

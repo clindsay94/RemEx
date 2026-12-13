@@ -126,7 +126,7 @@ Other points fixed here:
 | Typing before the field is ready | text and keys are held up to 1.5 s for an input connection, then dropped |
 | Named keys on the phone | `sendKeyEvent`; Enter uses `performEditorAction` when the field declares an action |
 | Uplink text frame size | the phone accepts up to 16 KiB |
-| Pointer thresholds (PC) | drag becomes a swipe past 8 DIP; long press sent once at 500 ms while held, release adds nothing; swipe `durationMs` clamped 50..3000; wheel coalesced over 50 ms; Ctrl+wheel is `scale` 1.25 per notch up, 0.8 per notch down |
+| Pointer thresholds (PC) | superseded for the left button by live touch (RemEx-lycq5.18, `docs/API_CONTRACTS.md` §13); as first built: drag becomes a swipe past 8 DIP; long press sent once at 500 ms while held, release adds nothing; swipe `durationMs` clamped 50..3000; wheel coalesced over 50 ms; Ctrl+wheel is `scale` 1.25 per notch up, 0.8 per notch down |
 | Bars | a press in the letterbox bars sends nothing; a swipe ending there clamps to the picture edge |
 | Activating click | a press within 200 ms of the window's `Activated` is swallowed, so focusing the window never taps the phone |
 | Key repeat (PC) | Backspace, Delete, arrows and text repeat; Enter, Tab, Escape and Ctrl+V send once per press |

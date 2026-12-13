@@ -48,6 +48,21 @@ class ControlMapperTest {
     }
 
     @Test
+    fun touch_mapsToItsPhaseAtTheDisplayPixel_likeTap() {
+        fun touch(phase: TouchPhase?, x: Float?, y: Float?) =
+            PhoneScreenInbound.Input("s1", 1, 1, InputKind.TOUCH, x, y, null, null, null, null, null, null, 0, null, phase)
+
+        for (phase in TouchPhase.entries) {
+            assertEquals(ControlCommand.Touch(phase, 250f, 1000f), mapControlInput(touch(phase, 0.25f, 0.5f), w, h))
+        }
+        assertEquals(ControlCommand.Touch(TouchPhase.MOVE, 999f, 1999f), mapControlInput(touch(TouchPhase.MOVE, 1f, 1f), w, h))
+        assertEquals(ControlCommand.Touch(TouchPhase.DOWN, 0f, 0f), mapControlInput(touch(TouchPhase.DOWN, 0f, 0f), w, h))
+        assertNull(mapControlInput(touch(null, 0.5f, 0.5f), w, h))
+        assertNull(mapControlInput(touch(TouchPhase.DOWN, null, 0.5f), w, h))
+        assertNull(mapControlInput(touch(TouchPhase.DOWN, 0.5f, 0.5f), 0, h))
+    }
+
+    @Test
     fun scroll_movesTwelveHundredthsPerDetent_cappedAtEightTenths() {
         val oneUp = strokesOf(mapControlInput(input(InputKind.SCROLL, x = 0.5f, y = 0.25f, dy = 1f), w, h)).single()
         assertEquals(500f, oneUp.fromX)

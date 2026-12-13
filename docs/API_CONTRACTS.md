@@ -830,9 +830,11 @@ A field the kind does not use refuses the input, and an explicit `null` counts a
 | `keyName` | A global action or a named key, by kind. |
 | `meta` | Bitmask, 1 Shift, 2 Ctrl, 4 Alt (0 to 7). Sent for `key` only; the PC leaves it out of every other kind. |
 | `text` | Committed characters. |
+| `phase` | `touch` only: `down`, `move`, `up` or `cancel`. Any other value, or `phase` on any other kind, refuses the input on both sides. |
 
 | `kind` | Fields | Bounds and what the phone does |
 | :--- | :--- | :--- |
+| `touch` | `phase, x, y` | One step of a held finger the phone follows live (RemEx-lycq5.18). `down` puts a finger down at `x, y`, lifting any finger already down first. `move` moves the held finger (only the latest target matters), `up` moves it there and lifts it, `cancel` lifts it where it is and ignores `x, y`. `move`, `up` and `cancel` with no finger down do nothing. The phone lifts a finger that hears no `touch` for 1500 ms, and when control is switched off, the share stops or becomes one app, the `streamSerial` changes, or its control service is interrupted. Gated like `tap`; `typing` is not needed. |
 | `tap` | `x, y` | One 50 ms stroke. |
 | `longPress` | `x, y`, optional `durationMs` | 300 to 3000 ms; omitted means 600. |
 | `swipe` | `x, y, x2, y2, durationMs` | 30 to 3000 ms, required. |
@@ -853,6 +855,30 @@ arrived, the input is discarded. Anything queued longer than 750 ms is discarded
 same point merge into the last queued scroll (same direction, at most 10 detents) and go at most once per 50 ms;
 everything else shares a budget of 60 a second with bursts of 20. Ending the session empties the queue and stops
 the pump, even when sending `phone_screen_stop` fails.
+
+Touch inputs have their own queue rules, so a finger the PC put down is always lifted. A `touch` `move` replaces a
+`move` of the same `streamSerial` at the tail of the queue (with a fresh age), and a `move` the budget refuses is
+just dropped, since the next one carries the position. `up` and `cancel` are never refused for the budget or a full
+queue while the gate allows them: they take no budget, and the 750 ms age rule never discards them. A full queue
+makes room for one by dropping a queued touch input, its oldest `move`, else its oldest `down`. It never drops a
+tap, key or text it already answered `Queued`: with no touch input to drop, the lift goes in one over the cap of 32.
+That can happen only once at a time. An `up` or `cancel` straight after another one is answered `Queued` without
+being queued again, because the phone would ignore it, and every other input finds the queue full, so nothing joins
+behind the lift until the queue drains below the cap. The queue therefore never holds more than 33. A queued lift is
+still discarded as it leaves the queue if control went off, the share became one app or the `streamSerial` changed;
+the phone lifts the finger itself in each of those cases. `down` uses the normal budget.
+
+**The PC window's left button** (`PhonePointerMapper`, `PhoneWindow`). Pressing on the picture sends `down` at once
+(after the click that only activates the window, which sends nothing); if the `down` is refused the press is
+forgotten and nothing more is sent for it. While the button is held the pointer is captured, a pointer off the
+picture is clamped to its edge, moves go as `move` at most every 33 ms (one that is refused is tried again 33 ms
+later, even if the pointer has not moved since), and a pointer held still repeats its `move`
+every 400 ms so the phone's 1500 ms watchdog keeps the finger down. Releasing sends `up` (or `cancel`, if the picture
+changed shape under it). Losing the pointer capture, the window losing focus or closing, control being paused or
+switched off, the picture going away and the session ending send `cancel`; a `cancel` is the one input the window
+sends while control is paused or the picture and meta disagree, and the service's gate still decides. The left
+button no longer sends `tap`, `longPress` or `swipe`; the other buttons, the wheel, Ctrl+wheel, the navigation
+buttons and keys are unchanged.
 
 **Frame size.** The phone drops any uplink text message over 16,384 bytes of UTF-8 without reading it. The PC cuts
 typed and pasted text so that each piece is at most 4096 units **and** at most 15 KiB once escaped as JSON
@@ -876,6 +902,21 @@ cancels the gesture in flight, and neighbouring queued scrolls at the same point
 `control: true` only when the build switch, `screen_pc_may_control` and the connected service all allow it and the
 capture is the whole screen; `typing` follows `control`. While a live session reports `control: true` the phone's
 notification says the PC is controlling it.
+
+**Live touch on the phone** (`touch` with `phase` `down`, `move`, `up` or `cancel`; RemEx-lycq5.18). `phase` is
+required on a `touch` and refused on every other kind; any other value, a missing `x` or `y`, or any other field
+refuses the input. Every touch message goes through the gate above like a `tap`, `screen_pc_may_control` read fresh
+each time, and never waits for typing. The phone holds one finger (`LiveTouch.kt`, replayed by
+`RemexControlService` as one continued stroke): `down` presses at `x, y` (lifting a finger already down first),
+`move` moves it, `up` moves there and lifts, `cancel` lifts where it is and ignores its point. `move`, `up` and
+`cancel` with no finger down are ignored. The finger advances in 30 ms segments, each starting where the last
+ended and sent only once the last has finished, so a burst of moves goes straight to the latest point; when the
+pointer is still, a segment that holds in place keeps the finger down. The finger is lifted where it is when no
+touch message arrives for 1.5 s, when a touch message is refused because control is off, the phone locked, the
+service is gone, the share is one app, control was not reported or the `streamSerial` is stale, and when the
+switch turns off, the share stops or a new `streamSerial` starts. If Android cancels a segment (the owner touched
+the screen), the finger is dropped and moves and ups are ignored until the next `down`. Any other gesture drops a
+held finger before it runs.
 
 **How a session ends on the PC.** The PC reports one machine code: the phone's reason as above, or its own:
 `timeout` (no live picture before the token expired), `disconnected` (the phone's `/ws` session or its uplink

@@ -215,8 +215,8 @@ The PC only encodes today (`remex.agent/Services/RemoteDesktop/FFmpegH264Encoder
   stdin (`-f h264 -fflags nobuffer -flags low_delay -probesize 32 -analyzeduration 0`) and writing raw BGRA on
   stdout, sized from the caller-supplied width/height. Raw video carries no dimensions, so a size change means a
   restart, driven by `phone_screen_meta`. RemEx-dffoc consumes `IH264Decoder` unchanged.
-- The Windows installer bundles an LGPL FFmpeg (it does not today: `installer/` has no ffmpeg reference) and
-  `FFmpegDetector` looks beside the exe before PATH. Linux keeps the distro package.
+- The Windows installer bundles an LGPL FFmpeg (RemEx-lycq5.5: pinned in `installer/ffmpeg-bundle.psd1`, see
+  `docs/BUILDING.md`) and `FFmpegDetector` looks beside the exe before PATH. Linux keeps the distro package.
 - Rejected: FFmpeg.AutoGen (ships libav binaries), Media Foundation (Windows-only), OpenH264 (native lib plus Cisco
   binary terms). Hardware decode (`-hwaccel d3d11va` / `vaapi`) is later.
 
@@ -295,7 +295,7 @@ Escape) plus `meta`; `text` carries committed characters (max 4096).
 > of them would not fit. `meta` is sent for `key` only. The full contract is `docs/API_CONTRACTS.md` §13.
 
 ### 8.3 Mapping in the window
-Left click tap · press-and-hold long press · drag swipe (sent on release with its duration) · wheel scroll ·
+Left button is a live touch: the phone follows the pointer while the button is held, so a click is a tap, a hold is a long press and a drag is a drag (amended RemEx-lycq5.18; first built as a swipe sent on release) · wheel scroll ·
 Ctrl+wheel pinch · right click Back · middle click Home. Keyboard goes to the phone while the window has focus:
 printable input as `text`, named keys as `key`, Escape as Back. Ctrl+V sends the PC clipboard's text as `text`.
 Ctrl+K is reserved for the app palette (§9.1). Nothing else is intercepted: Alt+Tab, the Windows key and the

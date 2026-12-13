@@ -1382,46 +1382,46 @@ En la página Rutinas puedes verlas, desactivarlas y consultar su historial.</va
     <value>¿Qué hay de nuevo?</value>
   </data>
   <data name="About_WhatsNew_1_Title" xml:space="preserve">
-    <value>Archivos, rediseñado</value>
+    <value>Tu teléfono en una ventana del PC</value>
   </data>
   <data name="About_WhatsNew_1_Body" xml:space="preserve">
-    <value>Tu teléfono y tu PC aparecen ahora en un mismo árbol de carpetas en las dos apps. Abre las carpetas nivel a nivel; el árbol te sigue mientras navegas.</value>
+    <value>Mira la pantalla de tu teléfono en una ventana con forma de teléfono en tu PC.</value>
   </data>
   <data name="About_WhatsNew_2_Title" xml:space="preserve">
-    <value>Vista previa en vivo</value>
+    <value>Usa tu teléfono desde el PC</value>
   </data>
   <data name="About_WhatsNew_2_Body" xml:space="preserve">
-    <value>Elige un archivo para verlo al instante: fotos a calidad completa con zoom, y texto, código y registros en color. Activa En vivo para seguir un registro mientras crece.</value>
+    <value>Cuando lo actives, podrás controlar el teléfono con el ratón y el teclado del PC, y viene desactivado de forma predeterminada.</value>
   </data>
   <data name="About_WhatsNew_3_Title" xml:space="preserve">
-    <value>Huellas SHA-256</value>
+    <value>El teléfono sigue tu ratón</value>
   </data>
   <data name="About_WhatsNew_3_Body" xml:space="preserve">
-    <value>Una transferencia ahora indica Verificado cuando se comprobó su huella. Copia la huella de un archivo, compárala con una que pegues o compruébala con una copia en el otro dispositivo.</value>
+    <value>El teléfono sigue tu ratón en directo mientras mantienes pulsado el botón, el clic derecho es una pulsación larga y puedes cambiar lo que hace cada botón del ratón.</value>
   </data>
   <data name="About_WhatsNew_4_Title" xml:space="preserve">
-    <value>Envía archivos entre dispositivos</value>
+    <value>Botones, escritura y solo pantalla</value>
   </data>
   <data name="About_WhatsNew_4_Body" xml:space="preserve">
-    <value>Envía archivos del teléfono a una carpeta de tu PC o guarda archivos del PC en una carpeta del teléfono. En el PC también puedes arrastrar archivos de un dispositivo a otro.</value>
+    <value>Atrás, Inicio y Aplicaciones recientes están bajo la pantalla, puedes escribir con el teclado del PC y un modo de solo pantalla oculta todo lo demás.</value>
   </data>
   <data name="About_WhatsNew_5_Title" xml:space="preserve">
-    <value>Carpetas del teléfono que tú eliges</value>
+    <value>Momentos de bienvenida</value>
   </data>
   <data name="About_WhatsNew_5_Body" xml:space="preserve">
-    <value>Añade carpetas de tu teléfono para verlas y previsualizarlas en RemEx. Tu PC solo ve una si activas Compartir con el PC.</value>
+    <value>Cuando tu PC vuelve tras un tiempo, el teléfono brilla y vibra, y cuando vuelve tu teléfono, el PC muestra un aviso de bienvenida.</value>
   </data>
   <data name="About_WhatsNew_6_Title" xml:space="preserve">
-    <value>Una barra de herramientas más sencilla</value>
+    <value>Bloquea el PC cuando tu teléfono se va</value>
   </data>
   <data name="About_WhatsNew_6_Body" xml:space="preserve">
-    <value>Cada pantalla de archivos tiene ahora un botón principal y el resto en Más opciones; además, tocar un archivo de la lista abre su vista previa.</value>
+    <value>Si lo activas, RemEx ofrece un botón Bloquear PC un minuto después de que se desconecte tu último teléfono, y nunca bloquea el PC por sí solo.</value>
   </data>
   <data name="About_WhatsNew_7_Title" xml:space="preserve">
-    <value>Escanea para obtener la app del teléfono</value>
+    <value>Un vistazo en directo a tu PC</value>
   </data>
   <data name="About_WhatsNew_7_Body" xml:space="preserve">
-    <value>En la página de inicio del PC, la tarjeta Obtener la aplicación de teléfono muestra ahora un código QR. Apunta la cámara del teléfono para abrir RemEx en Google Play.</value>
+    <value>Tu teléfono muestra una imagen pequeña en directo de la pantalla del PC, y el PC te avisa siempre que un teléfono la está viendo.</value>
   </data>
 
   <data name="Faq_Q1_Question" xml:space="preserve">
@@ -4882,5 +4882,14 @@ Para que las rutinas no empiecen solas, haz clic en Pausar todo en la página Ru
   </data>
   <data name="PhoneWindow_MouseReset" xml:space="preserve">
     <value>Restablecer valores predeterminados</value>
+  </data>
+  <data name="About_ThirdParty_Title" xml:space="preserve">
+    <value>Software de terceros</value>
+  </data>
+  <data name="About_FFmpegNotice" xml:space="preserve">
+    <value>RemEx incluye FFmpeg (ffmpeg.org) para mostrar la pantalla de tu teléfono. FFmpeg es software libre con licencia GNU LGPL versión 3 o posterior. Su licencia, la versión exacta y dónde obtener su código fuente están en la carpeta licenses de la instalación de RemEx.</value>
+  </data>
+  <data name="About_FFmpegLicenseButton" xml:space="preserve">
+    <value>Licencia de FFmpeg</value>
   </data>
 </root>

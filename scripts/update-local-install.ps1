@@ -125,6 +125,10 @@ if ($SkipPublish) {
     }
 }
 
+# The phone window's ffmpeg.exe and its licences (RemEx-lycq5.5). Re-run even with -SkipPublish: it is
+# cheap once the verified download is cached, and a publish made before the bundle existed lacks it.
+& (Join-Path $PSScriptRoot "stage-bundled-ffmpeg.ps1") -PublishDir $PublishDir
+
 # ─────────────────────────────────────────────────────────────────────────────
 # 3. Copy the WHOLE publish folder over the install directory.
 # ─────────────────────────────────────────────────────────────────────────────

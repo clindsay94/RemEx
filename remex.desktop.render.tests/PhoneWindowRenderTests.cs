@@ -266,7 +266,7 @@ public sealed class PhoneWindowRenderTests : IDisposable
         Click(window, phoneBody, new Point(3, phoneBody.Bounds.Height / 2));
         moves.Should().Be(1);
         Click(window, video, PictureFraction(video, 0.5, 0.5));
-        _host.Inputs.Should().ContainSingle().Which.Kind.Should().Be(PhoneScreenInputKinds.Tap);
+        _host.Inputs.Select(i => i.Phase).Should().Equal(PhoneScreenTouchPhases.Down, PhoneScreenTouchPhases.Up);
 
         Click(window, restore, new Point(restore.Bounds.Width / 2, restore.Bounds.Height / 2));
         Dispatcher.UIThread.RunJobs();
@@ -500,7 +500,7 @@ public sealed class PhoneWindowRenderTests : IDisposable
     }
 
     [AvaloniaFact]
-    public void AClickOnThePictureSendsATap()
+    public void AClickOnThePictureIsATouchDownThenUp()
     {
         var presenter = Presenter();
         var window = Open(presenter);
@@ -508,11 +508,193 @@ public sealed class PhoneWindowRenderTests : IDisposable
 
         Click(window, video, PictureFraction(video, 0.25, 0.75));
 
-        var tap = _host.Inputs.Should().ContainSingle().Subject;
-        tap.Kind.Should().Be(PhoneScreenInputKinds.Tap);
-        tap.X.Should().BeApproximately(0.25f, 0.01f);
-        tap.Y.Should().BeApproximately(0.75f, 0.01f);
+        _host.Inputs.Select(i => (i.Kind, i.Phase)).Should().Equal(
+            (PhoneScreenInputKinds.Touch, PhoneScreenTouchPhases.Down), (PhoneScreenInputKinds.Touch, PhoneScreenTouchPhases.Up));
+        foreach (var touch in _host.Inputs)
+        {
+            touch.X.Should().BeApproximately(0.25f, 0.01f);
+            touch.Y.Should().BeApproximately(0.75f, 0.01f);
+        }
+
         video.IsFocused.Should().BeTrue("a click on the picture gives it the keyboard");
+        window.Close();
+    }
+
+    /// <summary>A clock the test moves by hand, far past the window's activation guard.</summary>
+    private static Action<long> HandClock(PhoneWindow window)
+    {
+        var now = Environment.TickCount64 + 1_000_000;
+        window.NowMs = () => now;
+        return ms => now += ms;
+    }
+
+    [AvaloniaFact]
+    public void ThePhoneFollowsADragWhileTheButtonIsHeld()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+        var advance = HandClock(window);
+        var start = video.TranslatePoint(PictureFraction(video, 0.5, 0.3), window)!.Value;
+        var middle = video.TranslatePoint(PictureFraction(video, 0.5, 0.5), window)!.Value;
+        var end = video.TranslatePoint(PictureFraction(video, 0.5, 0.8), window)!.Value;
+
+        window.MouseDown(start, MouseButton.Left, RawInputModifiers.None);
+        _host.Inputs.Should().ContainSingle().Which.Phase.Should().Be(PhoneScreenTouchPhases.Down, "the finger goes down at once");
+
+        advance(PhonePointerMapper.TouchMoveIntervalMs);
+        window.MouseMove(middle, RawInputModifiers.LeftMouseButton);
+        advance(PhonePointerMapper.TouchMoveIntervalMs);
+        window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+        _host.Inputs.Select(i => i.Phase).Should().Equal(
+            [PhoneScreenTouchPhases.Down, PhoneScreenTouchPhases.Move, PhoneScreenTouchPhases.Move], "moves go before the release");
+        _host.Inputs[1].Y.Should().BeApproximately(0.5f, 0.01f);
+        _host.Inputs[2].Y.Should().BeApproximately(0.8f, 0.01f);
+
+        // Off the window's edge: still captured, clamped to the picture.
+        advance(PhonePointerMapper.TouchMoveIntervalMs);
+        window.MouseMove(new Point(end.X, window.ClientSize.Height + 200), RawInputModifiers.LeftMouseButton);
+        _host.Inputs[^1].Y.Should().Be(1f);
+
+        window.MouseUp(new Point(end.X, window.ClientSize.Height + 200), MouseButton.Left, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        _host.Inputs[^1].Phase.Should().Be(PhoneScreenTouchPhases.Up);
+        _host.Inputs[^1].Y.Should().Be(1f);
+        _host.Inputs.Should().OnlyContain(i => i.Kind == PhoneScreenInputKinds.Touch, "no tap or swipe is sent for the left button");
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void ARefusedDownSendsNothingMoreForThatPress()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+        var advance = HandClock(window);
+        var start = video.TranslatePoint(PictureFraction(video, 0.5, 0.3), window)!.Value;
+        var end = video.TranslatePoint(PictureFraction(video, 0.5, 0.8), window)!.Value;
+
+        _host.InputResult = PhoneScreenInputResult.Throttled;
+        window.MouseDown(start, MouseButton.Left, RawInputModifiers.None);
+        _host.InputResult = PhoneScreenInputResult.Queued;
+        advance(1000);
+        window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+        window.MouseUp(end, MouseButton.Left, RawInputModifiers.None);
+        RaisePlatform(window, "Deactivated");
+        Dispatcher.UIThread.RunJobs();
+
+        _host.Inputs.Should().BeEmpty();
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void PausingControlMidDragLiftsTheFinger()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+        HandClock(window);
+        var start = video.TranslatePoint(PictureFraction(video, 0.5, 0.3), window)!.Value;
+
+        window.MouseDown(start, MouseButton.Left, RawInputModifiers.None);
+        presenter.ViewModel.IsControlPaused = true;
+        Dispatcher.UIThread.RunJobs();
+        _host.Inputs.Select(i => i.Phase).Should().Equal([PhoneScreenTouchPhases.Down, PhoneScreenTouchPhases.Cancel], "at once, not at the release");
+        window.MouseUp(start, MouseButton.Left, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+
+        _host.Inputs.Select(i => i.Phase).Should().Equal(PhoneScreenTouchPhases.Down, PhoneScreenTouchPhases.Cancel);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void ClosingMidDragLiftsTheFinger()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+        HandClock(window);
+
+        window.MouseDown(video.TranslatePoint(PictureFraction(video, 0.5, 0.3), window)!.Value, MouseButton.Left, RawInputModifiers.None);
+        window.Close();
+        Dispatcher.UIThread.RunJobs();
+
+        _host.Inputs.Select(i => i.Phase).Should().Equal(PhoneScreenTouchPhases.Down, PhoneScreenTouchPhases.Cancel);
+        _host.Stops.Should().Equal("closed");
+    }
+
+    [AvaloniaFact]
+    public void HidingThePictureMidDragLiftsTheFinger()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+        HandClock(window);
+        var start = video.TranslatePoint(PictureFraction(video, 0.5, 0.3), window)!.Value;
+
+        window.MouseDown(start, MouseButton.Left, RawInputModifiers.None);
+        // The phone shown is streaming this PC: the window swaps the picture for the mirror notice.
+        presenter.ViewModel.OnDesktopViewersChanged(
+            [new DesktopViewer(HostDouble.Phone.ClientId, HostDouble.Phone.DisplayName, Remex.Core.Models.DesktopCaptureMode.VirtualDesktop, [])]);
+        Dispatcher.UIThread.RunJobs();
+        presenter.ViewModel.ShowVideo.Should().BeFalse("the test is blind unless the picture went away");
+        _host.Inputs.Select(i => i.Phase).Should().Equal([PhoneScreenTouchPhases.Down, PhoneScreenTouchPhases.Cancel], "at once, not at the release");
+        window.MouseUp(start, MouseButton.Left, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+
+        _host.Inputs.Select(i => i.Phase).Should().Equal(PhoneScreenTouchPhases.Down, PhoneScreenTouchPhases.Cancel);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void AnUpRefusedAfterARotationIsSentAsACancel()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+        HandClock(window);
+        var start = video.TranslatePoint(PictureFraction(video, 0.5, 0.3), window)!.Value;
+        window.MouseDown(start, MouseButton.Left, RawInputModifiers.None);
+
+        // Turned mid-press, landscape meta and frame, the portrait picture still painted (as in the tap test above).
+        video.Mailbox = new FrameMailbox();
+        _host.SetMeta(2160, 1080);
+        presenter.ViewModel.Frames.Offer(8, 4, 32, new byte[8 * 4 * 4], sequence: 2).Should().BeTrue();
+        Dispatcher.UIThread.RunJobs();
+        Avalonia.Headless.AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        Dispatcher.UIThread.RunJobs();
+        video.PresentedSize.Should().Be(new PixelSize(4, 8), "the test is blind unless the old picture is still on screen");
+        presenter.ViewModel.ControlState.Should().Be(PhoneControlState.Active);
+
+        window.MouseUp(start, MouseButton.Left, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+
+        _host.Inputs.Select(i => i.Phase).Should().Equal(PhoneScreenTouchPhases.Down, PhoneScreenTouchPhases.Cancel);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void AMoveTheServiceRefusedIsSentAgainFromTheSamePoint()
+    {
+        var presenter = Presenter();
+        var window = Open(presenter);
+        var video = LiveWithControl(presenter, window);
+        var advance = HandClock(window);
+        var start = video.TranslatePoint(PictureFraction(video, 0.5, 0.3), window)!.Value;
+        var end = video.TranslatePoint(PictureFraction(video, 0.5, 0.8), window)!.Value;
+
+        window.MouseDown(start, MouseButton.Left, RawInputModifiers.None);
+        advance(PhonePointerMapper.TouchMoveIntervalMs);
+        _host.InputResult = PhoneScreenInputResult.Throttled;
+        window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+        _host.InputResult = PhoneScreenInputResult.Queued;
+
+        // The pointer has not moved since, but the phone never heard of that point.
+        advance(PhonePointerMapper.TouchMoveIntervalMs);
+        window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+
+        _host.Inputs.Select(i => i.Phase).Should().Equal(PhoneScreenTouchPhases.Down, PhoneScreenTouchPhases.Move);
+        _host.Inputs[^1].Y.Should().BeApproximately(0.8f, 0.01f);
         window.Close();
     }
 
@@ -579,7 +761,7 @@ public sealed class PhoneWindowRenderTests : IDisposable
 
         now += 150;
         Click(window, video, PictureFraction(video, 0.5, 0.5));
-        _host.Inputs.Should().ContainSingle().Which.Kind.Should().Be(PhoneScreenInputKinds.Tap);
+        _host.Inputs.Select(i => i.Phase).Should().Equal(PhoneScreenTouchPhases.Down, PhoneScreenTouchPhases.Up);
         window.Close();
     }
 
@@ -602,11 +784,11 @@ public sealed class PhoneWindowRenderTests : IDisposable
         video.RaiseEvent(new PointerReleasedEventArgs(
             video, press!.Pointer, window, point, 0, properties, KeyModifiers.None, MouseButton.Right));
         Dispatcher.UIThread.RunJobs();
-        _host.Inputs.Should().BeEmpty("the left press is still down");
+        _host.Inputs.Select(i => i.Phase).Should().Equal([PhoneScreenTouchPhases.Down], "the left press is still down");
 
         window.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
         Dispatcher.UIThread.RunJobs();
-        _host.Inputs.Should().ContainSingle().Which.Kind.Should().Be(PhoneScreenInputKinds.Tap);
+        _host.Inputs.Select(i => i.Phase).Should().Equal(PhoneScreenTouchPhases.Down, PhoneScreenTouchPhases.Up);
         window.Close();
     }
 
@@ -616,12 +798,14 @@ public sealed class PhoneWindowRenderTests : IDisposable
         var presenter = Presenter();
         var window = Open(presenter);
         var video = LiveWithControl(presenter, window);
+        var advance = HandClock(window);
         IPointer? pointer = null;
         video.AddHandler(InputElement.PointerPressedEvent, (_, e) => pointer = e.Pointer, RoutingStrategies.Bubble, handledEventsToo: true);
         var start = video.TranslatePoint(PictureFraction(video, 0.5, 0.3), window)!.Value;
         var end = video.TranslatePoint(PictureFraction(video, 0.5, 0.8), window)!.Value;
 
         window.MouseDown(start, MouseButton.Left, RawInputModifiers.None);
+        advance(PhonePointerMapper.TouchMoveIntervalMs);
         window.MouseMove(end, RawInputModifiers.LeftMouseButton);
         pointer.Should().NotBeNull();
         pointer!.Captured.Should().BeSameAs(video);
@@ -629,7 +813,9 @@ public sealed class PhoneWindowRenderTests : IDisposable
         window.MouseUp(end, MouseButton.Left, RawInputModifiers.None);
         Dispatcher.UIThread.RunJobs();
 
-        _host.Inputs.Should().BeEmpty();
+        _host.Inputs.Select(i => i.Phase).Should().Equal(
+            PhoneScreenTouchPhases.Down, PhoneScreenTouchPhases.Move, PhoneScreenTouchPhases.Cancel);
+        _host.Inputs[^1].Y.Should().BeApproximately(0.8f, 0.01f);
         window.Close();
     }
 
@@ -639,17 +825,21 @@ public sealed class PhoneWindowRenderTests : IDisposable
         var presenter = Presenter();
         var window = Open(presenter);
         var video = LiveWithControl(presenter, window);
+        var advance = HandClock(window);
         var start = video.TranslatePoint(PictureFraction(video, 0.5, 0.3), window)!.Value;
         var end = video.TranslatePoint(PictureFraction(video, 0.5, 0.8), window)!.Value;
 
         window.MouseDown(start, MouseButton.Left, RawInputModifiers.None);
+        advance(PhonePointerMapper.TouchMoveIntervalMs);
         window.MouseMove(end, RawInputModifiers.LeftMouseButton);
         RaisePlatform(window, "Deactivated");
+        advance(PhonePointerMapper.TouchMoveIntervalMs);
         window.MouseMove(start, RawInputModifiers.LeftMouseButton);
         window.MouseUp(start, MouseButton.Left, RawInputModifiers.None);
         Dispatcher.UIThread.RunJobs();
 
-        _host.Inputs.Should().BeEmpty();
+        _host.Inputs.Select(i => i.Phase).Should().Equal(
+            PhoneScreenTouchPhases.Down, PhoneScreenTouchPhases.Move, PhoneScreenTouchPhases.Cancel);
         window.Close();
     }
 
@@ -1087,6 +1277,10 @@ public sealed class PhoneWindowRenderTests : IDisposable
 
         public PhoneScreenInputResult SendInput(PhoneScreenInput input)
         {
+            // As the real service: once stopped, nothing more is sent.
+            if (State.Phase != PhoneScreenPhase.Live)
+                return PhoneScreenInputResult.NotLive;
+
             if (InputResult == PhoneScreenInputResult.Queued)
                 Inputs.Add(input);
 
