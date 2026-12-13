@@ -212,9 +212,9 @@ All four share one shader on Android and the PC, and Original Scan, Cosmic Zoom 
 
 | Platform | Download | Size |
 |---|---|---|
-| **Windows** | `RemEx-v4.0.0-Setup.exe` (Inno Setup, installs to run elevated for input and power control, includes FFmpeg) | — |
-| **Android** | `RemEx-V4.0.0-release.apk` (sideload) | — |
-| **Linux x64** | `remex-agent-v4.0.0-linux-x64.tar.gz`, see [Linux install](docs/LINUX_INSTALL.md); install your distro's `ffmpeg` package for the phone window | — |
+| **Windows** | `RemEx-v4.0.0-Setup.exe` (Inno Setup, installs to run elevated for input and power control, includes FFmpeg) | 97 MB |
+| **Android** | `RemEx-V4.0.0-release.apk` (sideload) | 43 MB |
+| **Linux x64** | `remex-agent-v4.0.0-linux-x64.tar.gz`, see [Linux install](docs/LINUX_INSTALL.md); install your distro's `ffmpeg` package for the phone window | 71 MB |
 
 **Requires:** Android 14 or newer on the phone, a Windows or Linux PC, and both on the same network. To reach your PC from elsewhere, run [Tailscale](https://tailscale.com) on both ends, because RemEx has no relay of its own.
 

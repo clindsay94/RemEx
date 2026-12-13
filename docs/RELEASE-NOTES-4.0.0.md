@@ -82,8 +82,8 @@ This release covers everything since 3.1.0. The complete list is in [`docs/CHANG
 
 | Platform | File | Size |
 |---|---|---|
-| **Windows** | `RemEx-v4.0.0-Setup.exe` | — |
-| **Android** | `RemEx-V4.0.0-release.apk` (sideload) | — |
-| **Linux (x64)** | `remex-agent-v4.0.0-linux-x64.tar.gz` | — |
+| **Windows** | `RemEx-v4.0.0-Setup.exe` | 97 MB |
+| **Android** | `RemEx-V4.0.0-release.apk` (sideload) | 43 MB |
+| **Linux (x64)** | `remex-agent-v4.0.0-linux-x64.tar.gz` | 71 MB |
 
 Full detail is in [`docs/CHANGELOG.md`](https://github.com/clindsay94/RemEx/blob/main/docs/CHANGELOG.md).
