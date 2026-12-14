@@ -345,7 +345,6 @@ public sealed class PairingV2Tests
     {
         using var factory = NewHost();
         var pairing = factory.Services.GetRequiredService<PairingService>();
-        var sessions = factory.Services.GetRequiredService<ClientSessionRegistry>();
         var state = await pairing.StartPairingAsync(CancellationToken.None);
 
         using (var ws = await ConnectAsync(factory))
@@ -358,12 +357,15 @@ public sealed class PairingV2Tests
             Assert.Equal(MessageTypes.PairingResponse, released.Message?.Type);
             Assert.Null(released.Message!.PairingResponse);
 
-            Assert.True(pairing.IsPairingActive);
-            Assert.Equal(state.Pin, pairing.GetActivePin());
+            // The server sends its Close frame only after HandleAsync's pairing cleanup has run, so
+            // the session is checked after it rather than racing it.
+            using var budget = new CancellationTokenSource(Budget);
+            while ((await ReceiveRawAsync(ws, budget.Token)).Text is not null)
+            {
+            }
         }
 
         // After the server has torn the connection down, the PC user's session is still there.
-        await PollUntil.TrueAsync(() => !sessions.Snapshot().Any(), "the refused connection never ended");
         Assert.True(pairing.IsPairingActive);
         Assert.Equal(state.Pin, pairing.GetActivePin());
     }
