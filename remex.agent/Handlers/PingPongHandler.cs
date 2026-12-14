@@ -124,6 +124,8 @@ public sealed class PingPongHandler(
         // connection is already authenticated via pairing / reconnect proof before any gated handler runs.
         string? connectionClientId = null;
 
+        CancellationTokenSource? searchCts = null;
+
         // WHY it ended, defaulting to the clean case: falling out of the receive loop without an
         // exception IS the peer closing. Each catch below overwrites it with what it knows.
         var disconnectReason = "closed";
@@ -1167,9 +1169,17 @@ public sealed class PingPongHandler(
                         await fileTransferHandler.HandleFileManageRequestAsync(message, webSocket, ct);
                         break;
 
+                    // Detached like file_manifest_request: hashing a multi-GB file on a slow drive outlasts the
+                    // phone's keep-alive, which aborts the whole control socket (RemEx-ctcxv.6).
                     case MessageTypes.FileHashRequest:
-                        await fileTransferHandler.HandleFileHashRequestAsync(message, webSocket, connectionClientId, ct);
+                    {
+                        var hashMsg = message;
+                        var hashClientId = connectionClientId;
+                        _ = RunDetachedAsync(
+                            () => fileTransferHandler.HandleFileHashRequestAsync(hashMsg, webSocket, hashClientId, ct),
+                            "file_hash_request");
                         break;
+                    }
 
                     case MessageTypes.FileRootManageRequest:
                         await fileTransferHandler.HandleFileRootManageRequestAsync(message, webSocket, ct);
@@ -1191,9 +1201,32 @@ public sealed class PingPongHandler(
                     }
 
                     // ── 2.1 File Sharing Overhaul (protocolVersion 3) — WP3 ──
+                    // Detached for the same reason as the hash, and on the pool because the walk is synchronous.
+                    // The phone reads only its latest search, so a new one cancels the walk it supersedes.
                     case MessageTypes.FileSearchRequest:
-                        await fileTransferHandler.HandleFileSearchRequestAsync(message, webSocket, connectionClientId, ct);
+                    {
+                        var searchMsg = message;
+                        var searchClientId = connectionClientId;
+                        var searchSource = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                        var superseded = Interlocked.Exchange(ref searchCts, searchSource);
+                        try { superseded?.Cancel(); }
+                        catch (ObjectDisposedException) { }
+
+                        _ = RunDetachedAsync(async () =>
+                        {
+                            try
+                            {
+                                await Task.Run(() => fileTransferHandler.HandleFileSearchRequestAsync(
+                                    searchMsg, webSocket, searchClientId, searchSource.Token));
+                            }
+                            finally
+                            {
+                                Interlocked.CompareExchange(ref searchCts, null, searchSource);
+                                searchSource.Dispose();
+                            }
+                        }, "file_search_request");
                         break;
+                    }
 
                     // Detached like file_volumes_request: enumerating a large subtree can take a while
                     // and it must not stall the control socket's read loop behind it (RemEx-q3twg).
