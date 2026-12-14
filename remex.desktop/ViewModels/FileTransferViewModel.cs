@@ -1433,6 +1433,11 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
             return;
         }
 
+        // The destination is read before the walk: the user can open another folder or source while it runs.
+        var remotePath = RemotePath;
+        var client = _client;
+        var phoneId = SelectedPhoneId;
+
         LocalFolderScan scan;
         try
         {
@@ -1457,7 +1462,7 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
         var localFiles = scan.Files;
 
         var folderName = SanitizeLocalName(new DirectoryInfo(localRoot).Name);
-        var targetFolder = CombineRemotePath(RemotePath, folderName);
+        var targetFolder = CombineRemotePath(remotePath, folderName);
 
         // THE REMOTE DIRECTORIES HAVE TO EXIST BEFORE THE FIRST FILE IS ENQUEUED, and nothing else
         // creates them. The download direction says so out loud - EnqueueSubtreeDownloads calls
@@ -1468,12 +1473,10 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
         // (AndroidFileTransferHost.handleTransferStart, FileHostHandler at the v3 path), so a phone
         // destination failed EVERY file in the folder. Uploading a folder to a phone could not work
         // at all. (RemEx-0xves)
-        if (!await EnsureRemoteFolderShapeAsync(root, targetFolder, localRoot, scan.Directories, localFiles))
+        if (!await EnsureRemoteFolderShapeAsync(client, root, targetFolder, localRoot, scan.Directories, localFiles))
             return;
 
         var queued = 0;
-        var client = _client;
-        var phoneId = SelectedPhoneId;
 
         foreach (var localPath in localFiles)
         {
@@ -1522,7 +1525,7 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
     /// </para>
     /// </remarks>
     private async Task<bool> EnsureRemoteFolderShapeAsync(
-        FileSharedRoot root, string targetFolder, string localRoot, IReadOnlyList<string> localDirectories, IReadOnlyList<string> localFiles)
+        FileTransferClient client, FileSharedRoot root, string targetFolder, string localRoot, IReadOnlyList<string> localDirectories, IReadOnlyList<string> localFiles)
     {
         foreach (var remoteFolder in PlanRemoteFolderCreation(localRoot, localDirectories, localFiles, targetFolder))
         {
@@ -1534,7 +1537,7 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
 
             try
             {
-                await _client.MakeDirectoryRemoteAsync(root.RootId, parent, name, CancellationToken.None);
+                await client.MakeDirectoryRemoteAsync(root.RootId, parent, name, CancellationToken.None);
             }
             catch (FileTransferHostException ex)
             {
