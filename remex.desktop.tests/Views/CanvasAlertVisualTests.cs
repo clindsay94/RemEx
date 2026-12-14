@@ -58,8 +58,9 @@ public class CanvasAlertVisualTests
     [Fact]
     public void AlertActivePulseAnimationRunsForever()
     {
+        // ".window-visible" on the CanvasView root pauses the pulse while hidden or minimized (RemEx-ctcxv.13).
         var animatedStyle = ExtractStyleBlock(
-            "ctrl|DraggableCard.alert-active:not(.reduced-motion) /template/ Border#PART_AlertGlow");
+            ":is(UserControl).window-visible ctrl|DraggableCard.alert-active:not(.reduced-motion) /template/ Border#PART_AlertGlow");
         animatedStyle.Should().Contain("IterationCount=\"Infinite\"",
             "the live pulse must loop for as long as the card is hot, not play once");
         animatedStyle.Should().Contain("<Style.Animations>",

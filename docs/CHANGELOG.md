@@ -60,6 +60,8 @@ Fixes from a readiness check of the PC app and the phone app before 4.0 ships. (
 - The phone window remembers where you put it when it was minimized, or the screens changed while it was minimized.
   (RemEx-ctcxv.11)
 - **Keep on top** is remembered for a phone even before its window has been moved. (RemEx-ctcxv.12)
+- The glow around a Canvas card with a sensor alert stops pulsing while the window is hidden to the tray or minimized,
+  so the app no longer keeps redrawing with nothing on screen. (RemEx-ctcxv.13)
 
 ### Changed (RemEx-ctcxv): faster with large folders
 

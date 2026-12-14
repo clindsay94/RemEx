@@ -30,6 +30,9 @@ public partial class CanvasDashboardViewModel : ObservableObject, IDisposable, I
     /// </remarks>
     public bool IsReducedMotion => _shell.IsReducedMotion;
 
+    /// <summary>Forwards <see cref="ShellViewModel.IsWindowVisible"/> so the alert glow stops while the window is hidden or minimized.</summary>
+    public bool IsWindowVisible => _shell.IsWindowVisible;
+
     private DashboardProfile _profile = new();
     private int _nextZIndex = 1;
     private bool _isInitialized;
@@ -542,6 +545,16 @@ public partial class CanvasDashboardViewModel : ObservableObject, IDisposable, I
         // _alertStore.Changed is deliberately NOT subscribed here — see InitializeAsync, which
         // subscribes it once the load path's restore work is done (RemEx-8wpvr.2, HIGH).
         _alertTracker.TrippedChanged += OnTrippedChanged;
+
+        // Null only where a test builds the canvas without a shell.
+        if (shell is System.ComponentModel.INotifyPropertyChanged notifying)
+            notifying.PropertyChanged += OnShellPropertyChanged;
+    }
+
+    private void OnShellPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ShellViewModel.IsWindowVisible))
+            OnPropertyChanged(nameof(IsWindowVisible));
     }
 
     private void OnConnectionPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -1957,6 +1970,8 @@ public partial class CanvasDashboardViewModel : ObservableObject, IDisposable, I
         SelectedCards.CollectionChanged -= OnSelectedCardsChanged;
         _alertStore.Changed -= OnAlertStoreChanged;
         _alertTracker.TrippedChanged -= OnTrippedChanged;
+        if (_shell is not null)
+            _shell.PropertyChanged -= OnShellPropertyChanged;
 
         // Every card's PropertyChanged mirror onto its (session-lived) Sensor, unsubscribed
         // (RemEx-8wpvr.2, MEDIUM) — same reasoning as every Cards.Remove call site above.
