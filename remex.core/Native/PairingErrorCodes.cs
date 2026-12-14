@@ -67,7 +67,9 @@ internal static class PairingErrorCodes
 
     /// <summary>
     /// The host turned the pairing request away before any PIN: phone-opened pairing is blocked after
-    /// repeated wrong PINs, or the slot is taken. Opening pairing on the PC fixes it (RemEx-i9r99).
+    /// repeated wrong PINs, or another device holds the pairing slot. Opening pairing on the PC clears
+    /// the wrong-PIN block; a slot held by another device frees only when that device disconnects or
+    /// the session expires (RemEx-i9r99).
     /// </summary>
     internal const string PairRefused = "PAIR_REFUSED";
 

@@ -227,7 +227,7 @@ public sealed class PairingHandler
     /// site and passed in as <paramref name="isTrustedForPinAutoFetch"/>), it only ever
     /// <em>reads</em> an already-active PIN via <see cref="PairingService.TryGetActivePinInfo"/> — it
     /// never creates, extends, or mutates a session (it does not touch
-    /// <c>AcquirePairingSessionAsync</c>).
+    /// <c>AcquireNetworkPairingSessionAsync</c>).
     /// </summary>
     /// <returns>
     /// A <c>pairing_pin_response</c> whose payload is the active PIN when trusted, or null when the
@@ -245,7 +245,7 @@ public sealed class PairingHandler
         {
             // TryGetActivePinInfo is a non-blocking _lock.Wait(0) snapshot that can transiently miss
             // under contention (why the old HTTP path retried). By the time a client asks, the session
-            // is already active (AcquirePairingSessionAsync ran during pairing_request), so only lock
+            // is already active (AcquireNetworkPairingSessionAsync ran during pairing_request), so only lock
             // contention — not session absence — should cause a miss. A short retry covers it.
             for (var attempt = 0; attempt < 3; attempt++)
             {

@@ -164,7 +164,8 @@ internal object PairingErrors {
                 "PAIRING_ABORTED" -> R.string.pairing_error_timeout
                 "PAIR_MALFORMED" -> R.string.pairing_error_malformed_response
                 // The PC turned the request away before any PIN (RemEx-i9r99): blocked after wrong
-                // PINs, or another device holds the slot. Opening pairing on the PC clears both.
+                // PINs, or another device holds the slot. Opening pairing on the PC clears the block;
+                // a held slot frees only when that device disconnects or the session expires.
                 "PAIR_REFUSED" -> R.string.pairing_error_refused
                 // Dead session, but its own message ahead of the group arm: the PIN was fine, the
                 // answering device failed to prove it is the PC, and nothing was saved.

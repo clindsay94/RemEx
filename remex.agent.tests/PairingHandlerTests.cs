@@ -111,8 +111,8 @@ public sealed class PairingHandlerTests : IClassFixture<RemexHostFactory>, IAsyn
         await MessageSerializer.SendAsync(ws, pairingRequest, CancellationToken.None);
 
         // Abort the socket immediately without reading the response. The server will see
-        // the connection drop while still inside HandleAsync; the cleanup at lines 304-308
-        // must fire to call CancelActivePairing.
+        // the connection drop while still inside HandleAsync; the disconnect cleanup must fire to
+        // call CancelPairingSession, which ends this connection's own session via CancelPairingIfCurrent.
         ws.Abort();
         ws.Dispose();
 
