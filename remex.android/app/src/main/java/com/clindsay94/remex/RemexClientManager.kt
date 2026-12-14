@@ -105,6 +105,15 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
      */
     private const val SeekConfirmWindowMs = 2_500L
 
+    /** mDNS self-heal trusts a discovered PC only when its pin is the saved PC's pin, not just any pin. */
+    internal fun selfHealAccepts(
+        savedPin: String?,
+        discoveredPinByName: String?,
+        discoveredPinByAddress: String?,
+    ): Boolean =
+        com.clindsay94.remex.security.HostIdentity.isSameHost(savedPin, discoveredPinByName) ||
+            com.clindsay94.remex.security.HostIdentity.isSameHost(savedPin, discoveredPinByAddress)
+
     private val managerScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     @Volatile private var settingsManager: SettingsManager? = null
 
@@ -641,25 +650,20 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
                         if (discovered != null) {
                             Log.i("RemexManager", "Self-healing discovered host: ${discovered.serviceName} at ${discovered.host}:${discovered.port}")
                             val context = settings.context
-                            val hasPin = com.clindsay94.remex.security.PinnedHostStore.getPin(context, discovered.serviceName)?.isNotBlank() == true ||
-                                         com.clindsay94.remex.security.PinnedHostStore.getPin(context, discovered.host)?.isNotBlank() == true
-                            
-                            if (hasPin) {
-                                val currentPreferences = settings.connectionPreferencesFlow.first()
-                                val currentMac = currentPreferences.macAddress
-                                val currentBroadcast = currentPreferences.broadcastIp
-                                val currentSubnet = currentPreferences.subnetMask
+                            val sameHost = selfHealAccepts(
+                                savedPin = com.clindsay94.remex.security.PinnedHostStore.getPin(context, host),
+                                discoveredPinByName = com.clindsay94.remex.security.PinnedHostStore.getPin(context, discovered.serviceName),
+                                discoveredPinByAddress = com.clindsay94.remex.security.PinnedHostStore.getPin(context, discovered.host),
+                            )
+
+                            if (sameHost) {
                                 // Read before the save below overwrites it (perf audit P1-1).
                                 val savedPort = settings.portFlow.first()
 
                                 Log.i("RemexManager", "Discovered host is verified and trusted. Updating saved address to: ${discovered.host}:${discovered.port}")
-                                settings.saveConnectionSettings(
-                                    host = discovered.host,
-                                    port = discovered.port,
-                                    mac = currentMac,
-                                    broadcast = currentBroadcast,
-                                    subnetMask = currentSubnet
-                                )
+                                // Host and port only, so the old address's manual MAC is not re-stamped
+                                // onto the new one (3.0 mac-leak, RemEx-ctcxv.16).
+                                settings.saveConnectionHost(discovered.host, discovered.port)
                                 // Perf audit P1-1: reset failures and connect immediately only when the
                                 // address actually changed. The same address means the PC answers mDNS
                                 // but refuses the connection, so the backoff keeps climbing instead.
