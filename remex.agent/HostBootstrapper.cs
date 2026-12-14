@@ -84,6 +84,7 @@ public static class HostBootstrapper
         {
             EnablePerMonitorV2DpiAwareness();
             ConfigureWindowsEventLog(builder.Logging);
+            RemoveConsoleLoggerProvider(builder.Services);
         }
 
         builder.Services.AddSingleton<Remex.Core.Services.Network.IWakeOnLanService, Remex.Core.Services.Network.WakeOnLanService>();
@@ -1409,6 +1410,15 @@ public static class HostBootstrapper
     }
 
     [SupportedOSPlatform("windows")]
+    // Same reason as the P3-50 note in the certificate logger factory: a WinExe's stdout goes nowhere.
+    private static void RemoveConsoleLoggerProvider(IServiceCollection services)
+    {
+        var console = services.FirstOrDefault(s => s.ServiceType == typeof(ILoggerProvider)
+            && s.ImplementationType == typeof(Microsoft.Extensions.Logging.Console.ConsoleLoggerProvider));
+        if (console is not null)
+            services.Remove(console);
+    }
+
     private static void EnablePerMonitorV2DpiAwareness()
     {
         try
