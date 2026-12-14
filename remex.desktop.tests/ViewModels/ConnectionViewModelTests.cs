@@ -436,8 +436,8 @@ internal sealed class FakePairingService : IPairingService
         return Task.FromResult(new PairingState(string.Empty, _pin, _expiresAtUnixMs));
     }
 
-    public Task<string> DeriveSessionKeyAsync(string clientPublicKeyBase64, CancellationToken ct) =>
-        Task.FromResult(string.Empty);
+    public Task DeriveSessionKeyAsync(string clientPublicKeyBase64, CancellationToken ct) =>
+        Task.CompletedTask;
 
     public string GetActivePin() => _pin;
 

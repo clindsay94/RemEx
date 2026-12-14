@@ -94,6 +94,9 @@ Fixes from a readiness check of the PC app and the phone app before 4.0 ships. (
   pairing. (RemEx-ctcxv.7)
 - A file search that is still running stops when the phone that asked for it disconnects, instead of carrying on
   through the disk for nobody. (RemEx-ctcxv.7)
+- When a phone asks to pair, the PC's first reply no longer contains anything worked out from the PIN, so a device
+  that listens in can no longer try every PIN on its own until one fits. The PC sends its own proof of the PIN only
+  after the phone has proved it knows the PIN. (RemEx-i9r99)
 
 **Android**
 - Pairing uses the new steps: the phone proves the PIN first and saves nothing about the PC until the PC has proved

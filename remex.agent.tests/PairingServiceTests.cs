@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using Remex.Core.Models;
 using Remex.Core.Services.Security;
 using Remex.Agent.Services.Security;
 
@@ -166,7 +167,7 @@ public sealed class PairingServiceTests
         var clientPubBase64 = Convert.ToBase64String(
             clientEcdh.PublicKey.ExportSubjectPublicKeyInfo());
 
-        var hostHmacBase64 = await svc.DeriveSessionKeyAsync(clientPubBase64, CancellationToken.None);
+        await svc.DeriveSessionKeyAsync(clientPubBase64, CancellationToken.None);
 
         // Derive the same session key client-side
         using var hostPeer = ECDiffieHellman.Create();
@@ -181,19 +182,37 @@ public sealed class PairingServiceTests
             salt: certSpkiHash,
             info: Encoding.UTF8.GetBytes("remex-pair-v1"));
 
-        // Verify host HMAC: HMAC(sessionKey, PIN)
-        var expectedHostHmac = Convert.ToBase64String(
-            HMACSHA256.HashData(clientSessionKey, Encoding.UTF8.GetBytes(state.Pin)));
-        Assert.Equal(expectedHostHmac, hostHmacBase64);
-
         // Client computes ack HMAC: HMAC(sessionKey, "ack:" + PIN)
         var clientHmac = Convert.ToBase64String(
             HMACSHA256.HashData(clientSessionKey, Encoding.UTF8.GetBytes("ack:" + state.Pin)));
 
-        var verified = await svc.VerifyClientHmacAsync(clientHmac, CancellationToken.None);
+        var result = await svc.VerifyClientHmacAndCaptureSecretAsync(clientHmac, CancellationToken.None);
 
-        Assert.True(verified);
+        Assert.True(result.Verified);
+        Assert.Equal(clientSessionKey, result.ReconnectSecret);
+        // The host's proof comes from verification, under its own label, and only on success.
+        var expectedHostProof = Convert.ToBase64String(HMACSHA256.HashData(
+            clientSessionKey, Encoding.UTF8.GetBytes(PairingProtocol.HostProofLabel + state.Pin)));
+        Assert.Equal(expectedHostProof, result.HostProofBase64);
         Assert.False(svc.IsPairingActive);
+    }
+
+    [Fact]
+    public async Task VerifyClientHmacAndCapture_WithWrongProof_ReturnsNoHostProof()
+    {
+        var svc = CreateService();
+        await svc.StartPairingAsync(CancellationToken.None);
+
+        using var clientEcdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        await svc.DeriveSessionKeyAsync(
+            Convert.ToBase64String(clientEcdh.PublicKey.ExportSubjectPublicKeyInfo()), CancellationToken.None);
+
+        var result = await svc.VerifyClientHmacAndCaptureSecretAsync(
+            Convert.ToBase64String(new byte[32]), CancellationToken.None);
+
+        Assert.False(result.Verified);
+        Assert.Null(result.HostProofBase64);
+        Assert.Empty(result.ReconnectSecret);
     }
 
     [Fact]
@@ -225,18 +244,30 @@ public sealed class PairingServiceTests
     }
 
     [Fact]
-    public async Task DeriveSessionKey_WithSameClientPublicKey_ReturnsExistingHostHmac()
+    public async Task DeriveSessionKey_WithSameClientPublicKey_KeepsTheSameSessionKey()
     {
         var svc = CreateService();
-        await svc.StartPairingAsync(CancellationToken.None);
+        var state = await svc.StartPairingAsync(CancellationToken.None);
 
         using var clientEcdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
         var clientPubBase64 = Convert.ToBase64String(clientEcdh.PublicKey.ExportSubjectPublicKeyInfo());
 
-        var firstHmac = await svc.DeriveSessionKeyAsync(clientPubBase64, CancellationToken.None);
-        var secondHmac = await svc.DeriveSessionKeyAsync(clientPubBase64, CancellationToken.None);
+        await svc.DeriveSessionKeyAsync(clientPubBase64, CancellationToken.None);
+        await svc.DeriveSessionKeyAsync(clientPubBase64, CancellationToken.None);
 
-        Assert.Equal(firstHmac, secondHmac);
+        // A repeated request must not re-key: the proof made with the first key still verifies.
+        using var hostPeer = ECDiffieHellman.Create();
+        hostPeer.ImportSubjectPublicKeyInfo(Convert.FromBase64String(state.HostPublicKeyBase64), out _);
+        var clientSessionKey = HKDF.DeriveKey(
+            HashAlgorithmName.SHA256,
+            clientEcdh.DeriveRawSecretAgreement(hostPeer.PublicKey),
+            outputLength: 32,
+            salt: Convert.FromBase64String(_fakeSpkiBase64),
+            info: Encoding.UTF8.GetBytes("remex-pair-v1"));
+        var clientHmac = Convert.ToBase64String(
+            HMACSHA256.HashData(clientSessionKey, Encoding.UTF8.GetBytes("ack:" + state.Pin)));
+
+        Assert.True(await svc.VerifyClientHmacAsync(clientHmac, CancellationToken.None));
     }
 
     [Fact]

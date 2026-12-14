@@ -451,10 +451,13 @@ public sealed class PairingHandlerTests : IClassFixture<RemexHostFactory>, IAsyn
 
             var pairingResponse = await ReceiveOfTypeAsync(ws, MessageTypes.PairingResponse);
             Assert.NotNull(pairingResponse?.PairingResponse);
+            // v2 (RemEx-i9r99): nothing PIN-derived before the phone's proof.
+            Assert.Null(pairingResponse!.PairingResponse!.PinHmacBase64);
+            Assert.Equal(PairingProtocol.CurrentVersion, pairingResponse.PairingResponse.PairingVersion);
 
             using var hostPeer = ECDiffieHellman.Create();
             hostPeer.ImportSubjectPublicKeyInfo(
-                Convert.FromBase64String(pairingResponse!.PairingResponse!.HostPublicKeyBase64), out _);
+                Convert.FromBase64String(pairingResponse.PairingResponse.HostPublicKeyBase64), out _);
 
             sessionKey = HKDF.DeriveKey(
                 HashAlgorithmName.SHA256,
@@ -463,6 +466,7 @@ public sealed class PairingHandlerTests : IClassFixture<RemexHostFactory>, IAsyn
                 salt: Convert.FromBase64String(pairingResponse.PairingResponse.CertificateSpkiHashBase64),
                 info: System.Text.Encoding.UTF8.GetBytes("remex-pair-v1"));
 
+            var pin = pairingService.GetActivePin();
             await MessageSerializer.SendAsync(ws, new RemexMessage
             {
                 Type = MessageTypes.PairingComplete,
@@ -472,12 +476,16 @@ public sealed class PairingHandlerTests : IClassFixture<RemexHostFactory>, IAsyn
                     ClientId = clientId,
                     ClientPinHmacBase64 = Convert.ToBase64String(HMACSHA256.HashData(
                         sessionKey,
-                        System.Text.Encoding.UTF8.GetBytes("ack:" + pairingService.GetActivePin()))),
+                        System.Text.Encoding.UTF8.GetBytes("ack:" + pin))),
                 },
             }, CancellationToken.None);
 
             var complete = await ReceiveOfTypeAsync(ws, MessageTypes.PairingComplete);
             Assert.True(complete?.CommandSuccess);
+            Assert.Equal(
+                Convert.ToBase64String(HMACSHA256.HashData(
+                    sessionKey, System.Text.Encoding.UTF8.GetBytes(PairingProtocol.HostProofLabel + pin))),
+                complete!.PairingResult?.HostProofBase64);
         }
 
         // The name outlived the connection that carried it. Everything below depends on this.

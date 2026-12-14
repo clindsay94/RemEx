@@ -2,23 +2,26 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Logging;
 using Remex.Core.Guards;
+using Remex.Core.Models;
 using Remex.Core.Services.Security;
 
 namespace Remex.Agent.Services.Security;
 
 /// <summary>
-/// Implements the 2.0 pairing protocol with ECDH P-256:
+/// Implements pairing protocol v2 (RemEx-i9r99) with ECDH P-256:
 /// 1. Client sends PairingRequest with its ECDH public key.
-/// 2. Host generates ephemeral ECDH keypair, derives shared secret via P-256.
-/// 3. Host generates 6-digit PIN, computes pinHmac = HMAC-SHA256(sessionKey, PIN).
-/// 4. Host responds with PairingResponse (host pub key, pinHmac, certSpki).
-/// 5. User enters PIN on client; client verifies pinHmac, sends PairingComplete with clientPinHmac.
-/// 6. Host verifies clientPinHmac, records client as paired.
+/// 2. Host derives the session key, HKDF(ECDH secret, salt = SPKI hash, info "remex-pair-v1"),
+///    and answers with its own public key and certificate hash. Nothing in that reply depends on the PIN.
+/// 3. The user types the PIN on the phone; the phone sends HMAC(sessionKey, "ack:" + PIN).
+/// 4. Only when that proof is correct does the host return its own proof,
+///    HMAC(sessionKey, <see cref="PairingProtocol.HostProofLabel"/> + PIN), which the phone checks
+///    before it keeps anything. The different labels keep either proof from standing in for the other.
 /// </summary>
 public sealed class PairingService : IPairingService
 {
     private readonly ILogger<PairingService> _logger;
     private readonly ICertificateService _certificateService;
+    private readonly TimeProvider _timeProvider;
     private readonly SemaphoreSlim _lock = new(1, 1);
 
     // Pairing session state (only one active session at a time).
@@ -53,14 +56,16 @@ public sealed class PairingService : IPairingService
 
     public PairingService(
         ILogger<PairingService> logger,
-        ICertificateService certificateService)
+        ICertificateService certificateService,
+        TimeProvider? timeProvider = null)
     {
         _logger = Guard.NotNull(logger);
         _certificateService = Guard.NotNull(certificateService);
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     public bool IsPairingActive =>
-        _activePin is not null && DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() < _expiresAtUnixMs;
+        _activePin is not null && _timeProvider.GetUtcNow().ToUnixTimeMilliseconds() < _expiresAtUnixMs;
 
     public async Task<PairingState> StartPairingAsync(CancellationToken ct)
     {
@@ -154,9 +159,12 @@ public sealed class PairingService : IPairingService
         }
     }
 
-    public Task<bool> VerifyClientHmacAsync(string clientHmacBase64, CancellationToken ct)
+    // Delegates so failure accounting lives in one place.
+    public async Task<bool> VerifyClientHmacAsync(string clientHmacBase64, CancellationToken ct)
     {
-        return VerifyClientHmacCoreAsync(clientHmacBase64, ct);
+        var result = await VerifyClientHmacAndCaptureSecretAsync(clientHmacBase64, ct);
+        CryptographicOperations.ZeroMemory(result.ReconnectSecret);
+        return result.Verified;
     }
 
     // Constant-time comparison of the client-supplied acknowledgement HMAC against the expected
@@ -210,9 +218,11 @@ public sealed class PairingService : IPairingService
                 // the per-client reconnect secret persisted by the registry — the client derives the
                 // identical key during pairing, so no secret is ever transmitted over the wire.
                 var reconnectSecret = (byte[])_sessionKey.Clone();
+                var hostProof = Convert.ToBase64String(HMACSHA256.HashData(
+                    _sessionKey, Encoding.UTF8.GetBytes(PairingProtocol.HostProofLabel + _activePin)));
                 _logger.LogInformation("Pairing verification successful; reconnect secret captured.");
                 CancelPairingCore(); // Consume the session.
-                return new PairingVerificationResult(true, reconnectSecret);
+                return new PairingVerificationResult(true, reconnectSecret, hostProof);
             }
 
             _failedHmacAttempts++;
@@ -234,62 +244,6 @@ public sealed class PairingService : IPairingService
         {
             _logger.LogError(ex, "Error during pairing verification.");
             return new PairingVerificationResult(false, []);
-        }
-        finally
-        {
-            _lock.Release();
-        }
-    }
-
-    private async Task<bool> VerifyClientHmacCoreAsync(string clientHmacBase64, CancellationToken ct)
-    {
-        await _lock.WaitAsync(ct);
-        try
-        {
-            if (_activePin is null || !IsPairingActive)
-            {
-                _logger.LogWarning("Pairing verification attempted but no active session or session expired.");
-                return false;
-            }
-
-            if (_sessionKey is null)
-            {
-                _logger.LogWarning("Pairing verification attempted but session key not yet derived (client public key not received).");
-                return false;
-            }
-
-            // Compute expected HMAC: HMAC-SHA256(sessionKey, "ack:" + PIN)
-            var ackMessage = Encoding.UTF8.GetBytes("ack:" + _activePin);
-            var expectedHmac = HMACSHA256.HashData(_sessionKey, ackMessage);
-            var match = HmacMatches(expectedHmac, clientHmacBase64);
-
-            if (match)
-            {
-                _logger.LogInformation("Pairing verification successful.");
-                CancelPairingCore(); // Consume the session
-            }
-            else
-            {
-                _failedHmacAttempts++;
-                _logger.LogWarning(
-                    "Pairing verification failed — HMAC mismatch ({Attempts}/{Max}).",
-                    _failedHmacAttempts,
-                    MaxFailedHmacAttempts);
-
-                if (_failedHmacAttempts >= MaxFailedHmacAttempts)
-                {
-                    _logger.LogWarning(
-                        "Maximum failed PIN attempts reached — burning the pairing session. A fresh PIN must be generated to retry.");
-                    CancelPairingCore(); // Burns the session and forces a brand-new PIN.
-                }
-            }
-
-            return match;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error during pairing verification.");
-            return false;
         }
         finally
         {
@@ -338,8 +292,9 @@ public sealed class PairingService : IPairingService
     /// <summary>
     /// Derives the session key from the client's public key and the host's private key.
     /// Must be called after receiving the client's PairingRequest and before sending PairingResponse.
+    /// Returns nothing: under v2 the response carries no PIN-derived value.
     /// </summary>
-    public async Task<string> DeriveSessionKeyAsync(string clientPublicKeyBase64, CancellationToken ct)
+    public async Task DeriveSessionKeyAsync(string clientPublicKeyBase64, CancellationToken ct)
     {
         await _lock.WaitAsync(ct);
         try
@@ -353,8 +308,8 @@ public sealed class PairingService : IPairingService
                 {
                     if (_sessionKey is not null)
                     {
-                        _logger.LogInformation("Pairing request reused the active client binding; returning existing host HMAC.");
-                        return ComputeHostHmac();
+                        _logger.LogInformation("Pairing request reused the active client binding.");
+                        return;
                     }
                 }
                 else
@@ -393,27 +348,11 @@ public sealed class PairingService : IPairingService
             _sessionKey = sessionKeyBytes;
 
             _logger.LogInformation("Session key derived from ECDH P-256.");
-            return ComputeHostHmac();
         }
         finally
         {
             _lock.Release();
         }
-    }
-
-    /// <summary>
-    /// Compute the host-side HMAC for the PairingResponse.
-    /// Uses the ECDH-derived session key and the PIN.
-    /// </summary>
-    public string ComputeHostHmac()
-    {
-        if (_activePin is null || _sessionKey is null)
-            throw new InvalidOperationException("No active pairing session or session key not derived.");
-
-        // Compute HMAC-SHA256(sessionKey, PIN)
-        var pinBytes = Encoding.UTF8.GetBytes(_activePin);
-        var hmac = HMACSHA256.HashData(_sessionKey, pinBytes);
-        return Convert.ToBase64String(hmac);
     }
 
     private static string GeneratePin()
@@ -444,7 +383,7 @@ public sealed class PairingService : IPairingService
         _hostPublicKeyBase64 = Convert.ToBase64String(hostPubDer);
 
         _activePin = GeneratePin();
-        _expiresAtUnixMs = DateTimeOffset.UtcNow.AddSeconds(PairingTimeoutSeconds).ToUnixTimeMilliseconds();
+        _expiresAtUnixMs = _timeProvider.GetUtcNow().AddSeconds(PairingTimeoutSeconds).ToUnixTimeMilliseconds();
         _failedHmacAttempts = 0;
 
         _clientPublicKeyBase64 = null;

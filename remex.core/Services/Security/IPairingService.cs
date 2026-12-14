@@ -4,7 +4,7 @@ public interface IPairingService
 {
     Task<PairingState> StartPairingAsync(CancellationToken ct);
     Task<PairingState> GetOrStartPairingAsync(CancellationToken ct);
-    Task<string> DeriveSessionKeyAsync(string clientPublicKeyBase64, CancellationToken ct);
+    Task DeriveSessionKeyAsync(string clientPublicKeyBase64, CancellationToken ct);
     string GetActivePin();
     bool TryGetActivePinInfo(out string pin, out long expiresAtUnixMs);
     bool IsPairingActive { get; }
@@ -29,6 +29,8 @@ public sealed record PairingState(string HostPublicKeyBase64, string Pin, long E
 /// <summary>
 /// Result of a PIN-HMAC verification that also captures the reconnect secret on success.
 /// <see cref="ReconnectSecret"/> is the ECDH/HKDF-derived session key (32 bytes) bound to the
-/// paired client; it is empty when <see cref="Verified"/> is false.
+/// paired client; it is empty when <see cref="Verified"/> is false. <see cref="HostProofBase64"/> is
+/// the host's v2 proof, HMAC(sessionKey, host label + PIN), and is set only when the client's proof
+/// was correct.
 /// </summary>
-public sealed record PairingVerificationResult(bool Verified, byte[] ReconnectSecret);
+public sealed record PairingVerificationResult(bool Verified, byte[] ReconnectSecret, string? HostProofBase64 = null);

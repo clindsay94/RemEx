@@ -35,7 +35,8 @@ public sealed class PairingHandler
 
     /// <summary>
     /// Handles an incoming pairing_request message.
-    /// Starts a pairing session and responds with the host's public key and HMAC.
+    /// Starts or joins a pairing session and responds with the host's public key and certificate
+    /// hash, and nothing derived from the PIN.
     /// </summary>
     public async Task<RemexMessage?> HandlePairingRequestAsync(RemexMessage message, CancellationToken ct)
     {
@@ -65,9 +66,11 @@ public sealed class PairingHandler
             // the catch below must call CancelPairing only when this request created the
             // session. Reused desktop-generated sessions must remain intact for the real
             // operator-visible pairing flow.
-            var pinHmacBase64 = await _pairingService.DeriveSessionKeyAsync(
+            await _pairingService.DeriveSessionKeyAsync(
                 message.PairingRequest.ClientPublicKeyBase64, ct);
 
+            // No pinHmac (RemEx-i9r99): HMAC(sessionKey, PIN) handed to an unproven peer let it test
+            // every PIN offline. The host's proof goes out only on the success reply.
             var response = new RemexMessage
             {
                 Type = MessageTypes.PairingResponse,
@@ -78,7 +81,7 @@ public sealed class PairingHandler
                     HostId = HostBootstrapper.HostId,
                     HostName = Environment.MachineName,
                     CertificateSpkiHashBase64 = _certificateService.GetSpkiSha256Base64(),
-                    PinHmacBase64 = pinHmacBase64,
+                    PairingVersion = PairingProtocol.CurrentVersion,
                     // Advertise that this host can relay the active PIN over /ws (pairing_pin_request).
                     // New apps only auto-fetch when they see this flag; older apps ignore it.
                     SupportsPinAutoFetch = true,
@@ -113,7 +116,7 @@ public sealed class PairingHandler
 
     /// <summary>
     /// Handles an incoming pairing_complete message.
-    /// Verifies the client's HMAC against the expected value.
+    /// Verifies the client's proof; only a correct one gets the host's proof back.
     /// </summary>
     public async Task<RemexMessage?> HandlePairingCompleteAsync(RemexMessage message, CancellationToken ct)
     {
@@ -157,6 +160,7 @@ public sealed class PairingHandler
                     CorrelationId = message.CorrelationId,
                     CommandSuccess = true,
                     CommandMessage = "Pairing verified.",
+                    PairingResult = new PairingResult { HostProofBase64 = verification.HostProofBase64 },
                 };
             }
             else
