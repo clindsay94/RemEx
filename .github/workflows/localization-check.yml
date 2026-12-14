@@ -27,13 +27,22 @@ on:
       - 'scripts/localization-baseline.json'
   workflow_dispatch:
 
+# A second push to a pull request stops the run for the first one. Runs on main always finish.
+concurrency:
+  group: localization-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
 jobs:
   check:
     name: Keys are complete, current and declared
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Check out the repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           # The freshness detector compares the commit that last touched each key's line in the
           # English file against the same line in every translation, so it needs real history.

@@ -18,6 +18,27 @@ features and fixes, plus first-visit tips for the screens people tend to miss. (
 
 It also reorganises where things live on both apps, so each page is grouped by what you are doing. (RemEx-172ba)
 
+### Fixed (RemEx-j88pp): the automatic checks on GitHub
+
+Nothing in the apps changes. "Build and test" had failed on every push since October, for two reasons that had
+nothing to do with the code being checked.
+
+- **Linux check.** GitHub's Linux machine has an Android SDK but not the .NET Android tools, so the shared library
+  tried to build its Android half and stopped. That check covers the PC side only, and now says so.
+- **Windows check.** Four tests confirm that a program started from RemEx opens with normal permissions. GitHub's
+  Windows machine has User Account Control switched off, so nothing on it has normal permissions to compare with.
+  Those four now skip there, with the reason, and still run on a PC with User Account Control on.
+
+The checks were also tidied up while they were open:
+
+- **A failed check now says which test failed.** The run's Summary page lists the totals for each test project and
+  every failing test with its message, instead of leaving it in several thousand lines of log.
+- **A newer push cancels the older run** on the same pull request, so two runs no longer race to report.
+- **Each check has a time limit**, so a test that hangs stops after minutes instead of hours.
+- **Downloaded packages are kept between runs**, and the building blocks GitHub had marked as out of date are current.
+- **A change to a shared build file now starts the checks.** Before, changing only `Directory.Packages.props` (the
+  list of library versions) ran nothing.
+
 ### Added (RemEx-lycq5.5): FFmpeg comes with RemEx on Windows
 
 **PC**

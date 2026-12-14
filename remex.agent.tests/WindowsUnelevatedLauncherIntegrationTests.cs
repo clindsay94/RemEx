@@ -114,6 +114,21 @@ public sealed class WindowsUnelevatedLauncherIntegrationTests : IDisposable
         Assert.Equal(UnelevatedLaunchResult.ElevationRequired, result);
     }
 
+    [WindowsOnlyFact("Reads a Windows access token.")]
+    public void ThisProcessReportsAnElevationTypeThatAgreesWithWhetherItIsElevated()
+    {
+        // ElevatedWindowsOnlyFact skips on this reading, so a wrong one would switch the tests above off
+        // without a failure anywhere. 1 Default, 2 Full, 3 Limited (TOKEN_ELEVATION_TYPE).
+        var token = new NativeShellAccess().QueryShellToken(Environment.ProcessId);
+
+        Assert.NotNull(token);
+        Assert.InRange(token.Value.ElevationType, 1, 3);
+        if (token.Value.ElevationType == ShellTokenInfo.TokenElevationTypeFull)
+            Assert.True(Environment.IsPrivilegedProcess, "A Full token is the elevated half of a split token.");
+        if (token.Value.ElevationType == 3)
+            Assert.False(Environment.IsPrivilegedProcess, "A Limited token is the normal half of a split token.");
+    }
+
     /// <summary>Polls until the probe's output file is complete (whoami writes it in one go and exits).</summary>
     private static string ReadWhenWritten(string path)
     {
@@ -185,13 +200,16 @@ public sealed class WindowsUnelevatedLauncherIntegrationTests : IDisposable
 }
 
 /// <summary>
-/// Runs only on Windows from an elevated (administrator) test process; skips with the reason
+/// Runs only on Windows from a test process that User Account Control elevated; skips with the reason
 /// otherwise. xUnit honours <see cref="FactAttribute.Skip"/> set in a derived attribute's constructor,
 /// same as <see cref="WindowsOnlyFactAttribute"/>.
 /// </summary>
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false)]
 public sealed class ElevatedWindowsOnlyFactAttribute : FactAttribute
 {
+    // TOKEN_ELEVATION_TYPE Default: the account has one token, not a normal/administrator pair.
+    private const int TokenElevationTypeDefault = 1;
+
     public ElevatedWindowsOnlyFactAttribute()
     {
         if (!OperatingSystem.IsWindows())
@@ -200,5 +218,12 @@ public sealed class ElevatedWindowsOnlyFactAttribute : FactAttribute
             Skip = "Needs an elevated test run: this process is not running as administrator, so there is "
                 + "no administrator token to drop and the launcher correctly answers NotNeeded. Run the "
                 + "tests from an elevated terminal to exercise it.";
+        // GitHub's hosted Windows runner is the case this exists for (RemEx-j88pp). An unreadable
+        // token is deliberately NOT a skip: the tests then run and fail loudly.
+        else if (new NativeShellAccess().QueryShellToken(Environment.ProcessId) is { ElevationType: TokenElevationTypeDefault })
+            Skip = "Needs User Account Control: this account has a single administrator token (UAC is off, "
+                + "or it is the built-in Administrator), so the desktop shell runs as administrator too and "
+                + "no normal-permission token exists to drop to. Run the tests from an elevated terminal on "
+                + "a machine with UAC on to exercise it.";
     }
 }

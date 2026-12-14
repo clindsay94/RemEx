@@ -1,0 +1,41 @@
+name: Test summary
+description: Puts the test totals and every failing test on the run's Summary page.
+
+# Without this, finding out which test failed means opening the Test step and scrolling several
+# thousand log lines. It reads the .trx files that `dotnet test --logger trx` writes into TestResults.
+# It only reports: whether the job passes or fails is still decided by `dotnet test` itself.
+
+runs:
+  using: composite
+  steps:
+    - shell: pwsh
+      run: |
+        $files = @(Get-ChildItem -Path TestResults -Filter *.trx -Recurse -ErrorAction SilentlyContinue)
+        if ($files.Count -eq 0) {
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Value @(
+            '### Tests', '',
+            'No test results were written, so the tests did not run. The error is in the Build step.')
+          exit 0
+        }
+
+        $table = @('### Tests', '', '| Test project | Passed | Failed | Skipped |', '|---|---:|---:|---:|')
+        $failures = @()
+        foreach ($file in $files) {
+          [xml]$trx = Get-Content -Raw -LiteralPath $file.FullName
+          $counts = $trx.TestRun.ResultSummary.Counters
+          $assembly = @($trx.TestRun.TestDefinitions.UnitTest)[0].TestMethod.codeBase
+          $project = if ($assembly) { [IO.Path]::GetFileNameWithoutExtension($assembly) } else { $file.BaseName }
+          $skipped = [int]$counts.total - [int]$counts.executed
+          $table += "| $project | $($counts.passed) | $($counts.failed) | $skipped |"
+
+          foreach ($result in @($trx.TestRun.Results.UnitTestResult | Where-Object { $_.outcome -eq 'Failed' })) {
+            $message = ([string]$result.Output.ErrorInfo.Message -replace '\s+', ' ').Trim()
+            if ($message.Length -gt 400) { $message = $message.Substring(0, 400) + ' ...' }
+            $failures += "- ``$($result.testName)``"
+            if ($message) { $failures += "  - $($message -replace '`', "'")" }
+          }
+        }
+
+        $report = $table
+        if ($failures.Count -gt 0) { $report += @('', '#### Failing tests', '') + $failures }
+        Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Value $report
