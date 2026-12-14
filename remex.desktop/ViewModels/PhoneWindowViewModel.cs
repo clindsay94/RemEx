@@ -820,8 +820,11 @@ public sealed partial class PhoneWindowViewModel : ObservableObject, IDisposable
         if (_applyingSettings || CurrentPhoneId() is not { } id)
             return;
 
-        if (_settings.Phones.TryGetValue(id, out var bounds))
-            SaveBoundsFor(id, bounds with { IsPinned = value });
+        // With no spot saved yet, a zero size keeps the pin: Resolve falls back for it and carries IsPinned over.
+        // Not NaN, which System.Text.Json refuses, and that would lose every setting.
+        SaveBoundsFor(id, _settings.Phones.TryGetValue(id, out var bounds)
+            ? bounds with { IsPinned = value }
+            : new PhoneWindowBounds(0, 0, 0, 0, value));
     }
 
     private void SaveBoundsFor(string clientId, PhoneWindowBounds bounds)
