@@ -340,12 +340,12 @@ public sealed class PreAuthDisclosureTests
 
     /// <summary>
     /// A real pairing through the real <c>/ws</c> endpoint on a non-loopback connection: nothing but
-    /// pairing traffic before it, then the reply, then one launcher list, then telemetry (K10).
+    /// host_info and pairing traffic before it, even after a sampler tick, then the reply, then one launcher list, then telemetry (K10).
     /// </summary>
     [Fact]
     public async Task AFreshPairingGetsTheReplyFirstThenOneLauncherListThenTelemetry()
     {
-        var factory = new RemexHostFactory().WithServices(services =>
+        using var factory = new RemexHostFactory().WithServices(services =>
         {
             services.AddSingleton<IStartupFilter, NonLoopbackStartupFilter>();
             services.AddSingleton<ITelemetryService, StubTelemetryService>();
@@ -356,6 +356,10 @@ public sealed class PreAuthDisclosureTests
         using var bounded = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         var wsClient = factory.Server.CreateWebSocketClient();
         using var ws = await wsClient.ConnectAsync(new Uri("ws://localhost/ws"), bounded.Token);
+
+        // Sit unpaired for longer than one sampler tick, so a socket that was streamed to before
+        // pairing would have a telemetry frame queued ahead of the pairing_response.
+        await Task.Delay(TelemetryBackgroundService.SamplePeriod + TimeSpan.FromMilliseconds(500), bounded.Token);
 
         using var clientEcdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
         await MessageSerializer.SendAsync(ws, new RemexMessage
@@ -382,6 +386,7 @@ public sealed class PreAuthDisclosureTests
         }
 
         Assert.Contains(beforePairing, m => m.Type == MessageTypes.HostInfo);
+        Assert.DoesNotContain(beforePairing, m => m.Type == MessageTypes.Telemetry);
         Assert.DoesNotContain(beforePairing, m => m.Type is MessageTypes.LauncherSync or MessageTypes.Telemetry or MessageTypes.MediaState);
 
         using var hostPeer = ECDiffieHellman.Create();
