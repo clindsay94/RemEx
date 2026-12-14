@@ -1850,8 +1850,11 @@ so neither proof replays as the other.
   initializer: an absent field must read as 0, never 2 (`NonV2Request_…` theory, K8 test).
 - **A `pairing_complete` counts only against the session this connection's own request was answered
   for** (`PingPongHandler.cs:1029`, the host key passed to `HandlePairingCompleteAsync`); the disconnect
-  cleanup cancels only that session (`:1451`). Pinned by `K2_ProofsFromASocketThatNeverAskedToPair_…`.
-- **The phone keeps nothing until the host proof matches** (`PairingClient.cs:199`, constant time in
+  cleanup cancels only that session (`:1451`). Pinned by `K2_ProofsFromASocketThatNeverAskedToPair_…`
+  (never asked) and `K2_ASocketAnsweredForAnEarlierSession_…` (asked for a session that lapsed: its
+  proofs and its disconnect leave the next one alone).
+- **The phone keeps nothing the answering device sent until the host proof matches** (a scanned QR's
+  certificate hash is stored on scan; it comes from the PC's screen) (`PairingClient.cs:199`, constant time in
   `HostProofMatches`, `:277`). A response without `pairingVersion: 2` runs the legacy branch (`:134`),
   which needs `pinHmac` and verifies it before sending a proof, so it is no downgrade. Pinned by
   `PairingClientTests.Complete_V2Host_…`.

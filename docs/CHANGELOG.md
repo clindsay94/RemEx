@@ -109,9 +109,10 @@ Fixes from a readiness check of the PC app and the phone app before 4.0 ships. (
   (RemEx-i9r99)
 
 **Android**
-- Pairing uses the new steps: the phone proves the PIN first and saves nothing about the PC until the PC has proved
-  the PIN back. If that proof is missing or wrong, pairing stops with nothing saved. The phone still pairs with a PC
-  that has not been updated yet, in the old way. (RemEx-i9r99)
+- Pairing uses the new steps: the phone proves the PIN first and keeps nothing the answering device sent until the
+  PC has proved the PIN back. If that proof is missing or wrong, pairing stops with nothing from that device saved.
+  A scanned QR code's certificate fingerprint is still saved on scan, as before, since it comes from the PC's
+  screen. The phone still pairs with a PC that has not been updated yet, in the old way. (RemEx-i9r99)
 - If the PC turns a pairing request away, the phone says so straight away and tells you to open "Pair a phone" on
   the PC, instead of waiting a minute for a PIN. If the PC cannot prove the PIN back, the phone says it could not
   confirm the device is your PC and that nothing was saved. Both messages are in English in every language until

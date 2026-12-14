@@ -94,7 +94,9 @@ from v1; it becomes the reconnect secret.
    `pairingResult.hostProof` = `HMAC-SHA256(SessionKey, "remex-pair-v2-host:" + PIN)`. On a wrong one,
    `pairing_error` ("PIN verification failed. Please try again."). The two labels keep either proof from
    standing in for the other; both sides compare in constant time.
-   - The client keeps no trust, reconnect secret or certificate pin until the host proof matches.
+   - The client keeps nothing the answering device sent (trust, reconnect secret, the response's certificate
+     hash) until the host proof matches. A scanned QR code's certificate hash is stored on scan: it comes from
+     the PC's screen, not from the peer.
    - Every 5th wrong proof, counted across sessions, burns the session and blocks phone-opened pairing for
      30 s, doubling per strike to 15 min. A correct proof, or the PC user creating a session, resets it.
 

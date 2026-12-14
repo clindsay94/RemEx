@@ -136,8 +136,9 @@ The order matters (pairing protocol v2, RemEx 4.0). The **phone proves the PIN f
 with its own proof only after the phone's proof is correct. Before 4.0 the PC's first reply already
 contained a keyed check of the PIN, so any device on the network could start a pairing, take that reply
 home and try all million PINs on its own in seconds. Now nothing the PC sends before a correct PIN is
-worth anything to a guesser, and the phone saves nothing about the PC until the PC has proved the PIN
-back.
+worth anything to a guesser, and the phone keeps nothing the answering device sent until the PC has
+proved the PIN back. (A QR code's certificate fingerprint is saved when you scan it, because it comes
+from the PC's own screen rather than from whatever answers on the network.)
 
 ### Why brute-forcing the PIN fails
 
