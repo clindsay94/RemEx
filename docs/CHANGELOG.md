@@ -92,6 +92,8 @@ Fixes from a readiness check of the PC app and the phone app before 4.0 ships. (
   trimming those is tracked separately. Phones on app 2.3.0 or older show readings only once you first use a
   screen, and a phone on app 3.0 or newer that this PC has forgotten can take about 20 seconds to say it needs
   pairing. (RemEx-ctcxv.7)
+- A file search that is still running stops when the phone that asked for it disconnects, instead of carrying on
+  through the disk for nobody. (RemEx-ctcxv.7)
 
 **Android**
 - Files the PC uploads to the phone can only go into folders shared by name, never into a whole-device drive, and an

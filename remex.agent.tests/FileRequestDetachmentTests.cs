@@ -154,6 +154,34 @@ public class FileRequestDetachmentTests
         }
     }
 
+    // A graceful close does not cancel the handler's token, so only the connection teardown can stop a
+    // walk that is still running for a socket nobody reads any more.
+    [Fact]
+    public async Task ARunningSearch_IsCancelled_WhenItsConnectionCloses()
+    {
+        var files = NewFiles();
+        var searchToken = new TaskCompletionSource<CancellationToken>();
+        files.Setup(f => f.SearchAsync(RootId, It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .Returns<string, string, string, int, CancellationToken>((_, _, _, _, ct) =>
+            {
+                searchToken.TrySetResult(ct);
+                ct.WaitHandle.WaitOne(TimeSpan.FromSeconds(10));
+                ct.ThrowIfCancellationRequested();
+                return Task.FromResult<IReadOnlyList<FileSearchEntry>>([]);
+            });
+
+        var close = new TaskCompletionSource();
+        var socket = new ScriptedWebSocket(Search("s1")) { CloseWhen = close.Task };
+
+        await RunAsync(socket, files.Object, async () =>
+        {
+            var token = await searchToken.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            close.TrySetResult();
+            Assert.True(await WaitUntilAsync(() => token.IsCancellationRequested, TimeSpan.FromSeconds(3)),
+                "closing the connection must cancel the search still running on it");
+        });
+    }
+
     private static async Task RunAsync(ScriptedWebSocket socket, IFileTransferService files, Func<Task> assertWhileOpen)
     {
         var handler = NewHandler(files);
@@ -259,6 +287,9 @@ public class FileRequestDetachmentTests
         /// <summary>Awaited after a send is recorded, with the token the sender passed.</summary>
         public Func<RemexMessage, CancellationToken, Task>? OnSend { get; init; }
 
+        /// <summary>When set, the peer closes the socket once the script is done and this completes.</summary>
+        public Task? CloseWhen { get; init; }
+
         public bool HasSent(string type)
         {
             lock (_sent) return _sent.Any(m => m.Type == type);
@@ -285,6 +316,12 @@ public class FileRequestDetachmentTests
         {
             if (_next >= script.Length)
             {
+                if (CloseWhen is not null)
+                {
+                    await CloseWhen.WaitAsync(c);
+                    return new WebSocketReceiveResult(0, WebSocketMessageType.Close, true);
+                }
+
                 await Task.Delay(Timeout.Infinite, c);
             }
 
