@@ -40,9 +40,11 @@ public sealed class HostDownloadSourceDisposalTests : IDisposable
         var channelLoop = mgr.RunChannelAsync(ClientId, new IdleSocket(), channelCts.Token);
         try
         {
+            var control = new ThrowingControlSocket(_filePath);
             await Assert.ThrowsAnyAsync<WebSocketException>(
-                () => mgr.HandleOfferAsync(ClientId, DownloadOffer(), new ThrowingControlSocket(), CancellationToken.None));
+                () => mgr.HandleOfferAsync(ClientId, DownloadOffer(), control, CancellationToken.None));
 
+            Assert.True(control.SourceHeldAtSend, "the source was not open when the ready send failed");
             Assert.True(IsUnlocked(_filePath), "the download source was left open after the ready send failed");
         }
         finally
@@ -61,7 +63,9 @@ public sealed class HostDownloadSourceDisposalTests : IDisposable
         try
         {
             using var controlCts = new CancellationTokenSource();
-            await mgr.HandleOfferAsync(ClientId, DownloadOffer(), new CancellingControlSocket(controlCts), controlCts.Token);
+            var control = new CancellingControlSocket(controlCts, _filePath);
+            await mgr.HandleOfferAsync(ClientId, DownloadOffer(), control, controlCts.Token);
+            Assert.True(control.SourceHeldAtSend, "the source was not open when the ready reply went out");
 
             // The streaming task disposes the source asynchronously, so give it a moment.
             var deadline = DateTime.UtcNow.AddSeconds(5);
@@ -146,18 +150,38 @@ public sealed class HostDownloadSourceDisposalTests : IDisposable
         }
     }
 
-    private sealed class ThrowingControlSocket : StubSocket
+    // Records whether the source was open when the reply went out, so a decline before the open
+    // (which also ends with an unlocked file) cannot pass for the path these tests guard.
+    private sealed class ThrowingControlSocket(string sourcePath) : StubSocket
     {
+        private bool _sent;
+
+        public bool SourceHeldAtSend { get; private set; }
+
+        // Only the first send is the ready; the decline the host sends after it failed comes once the source is closed.
         public override Task SendAsync(ArraySegment<byte> buffer, WebSocketMessageType type, bool end, CancellationToken ct)
-            => throw new WebSocketException(WebSocketError.ConnectionClosedPrematurely);
+        {
+            if (!_sent)
+            {
+                _sent = true;
+                SourceHeldAtSend = !IsUnlocked(sourcePath);
+            }
+            throw new WebSocketException(WebSocketError.ConnectionClosedPrematurely);
+        }
     }
 
     /// <summary>Lets the ready reply through, then drops the connection, as a phone leaving Wi-Fi does.</summary>
-    private sealed class CancellingControlSocket(CancellationTokenSource controlCts) : StubSocket
+    private sealed class CancellingControlSocket(CancellationTokenSource controlCts, string sourcePath) : StubSocket
     {
+        public bool SourceHeldAtSend { get; private set; }
+
         public override Task SendAsync(ArraySegment<byte> buffer, WebSocketMessageType type, bool end, CancellationToken ct)
         {
-            if (end) controlCts.Cancel();
+            if (end)
+            {
+                SourceHeldAtSend = !IsUnlocked(sourcePath);
+                controlCts.Cancel();
+            }
             return Task.CompletedTask;
         }
     }
