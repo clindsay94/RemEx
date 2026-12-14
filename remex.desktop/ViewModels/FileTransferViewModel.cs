@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Globalization;
 using System.Collections.ObjectModel;
+using System.IO.Enumeration;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -1372,6 +1373,44 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
         await EnqueueFolderUploadAsync(localRoot!, FileTransferQueueKind.Upload);
     }
 
+    internal sealed record LocalFolderScan(List<string> Files, List<string> Directories, bool TooLarge);
+
+    internal Func<string, LocalFolderScan> ScanLocalFolder { get; set; } =
+        localRoot => ScanLocalFolderTree(localRoot, FileTransferLimits.ManifestMaxTotalEntries);
+
+    /// <summary>
+    /// Walks <paramref name="localRoot"/> once for both its files and its folders. Empty folders are kept on purpose:
+    /// a file list cannot imply them, and losing them silently is the same shape of bug the download side calls out.
+    /// </summary>
+    internal static LocalFolderScan ScanLocalFolderTree(string localRoot, int maxFiles)
+    {
+        var options = new EnumerationOptions
+        {
+            RecurseSubdirectories = true,
+            // Symlinked directories are not followed, for the same reason the host does not follow
+            // them: one loop turns a folder upload into an unbounded one.
+            AttributesToSkip = FileAttributes.ReparsePoint,
+            IgnoreInaccessible = true,
+        };
+        var entries = new FileSystemEnumerable<(string Path, bool IsDirectory)>(
+            localRoot, (ref FileSystemEntry entry) => (entry.ToFullPath(), entry.IsDirectory), options);
+
+        List<string> files = [];
+        List<string> directories = [];
+        foreach (var (path, isDirectory) in entries)
+        {
+            if (isDirectory)
+                directories.Add(path);
+            else
+            {
+                files.Add(path);
+                if (files.Count > maxFiles)
+                    return new LocalFolderScan(files, directories, TooLarge: true);
+            }
+        }
+        return new LocalFolderScan(files, directories, TooLarge: false);
+    }
+
     /// <summary>
     /// Enqueues an upload of every file under <paramref name="localRoot"/>, preserving the folder shape
     /// under the current remote folder. Shared by the upload-folder button and folder drag-drop.
@@ -1394,17 +1433,13 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
             return;
         }
 
-        List<string> localFiles;
+        LocalFolderScan scan;
         try
         {
-            localFiles = [.. Directory.EnumerateFiles(localRoot, "*", new EnumerationOptions
-            {
-                RecurseSubdirectories = true,
-                // Symlinked directories are not followed, for the same reason the host does not follow
-                // them: one loop turns a folder upload into an unbounded one.
-                AttributesToSkip = FileAttributes.ReparsePoint,
-                IgnoreInaccessible = true,
-            })];
+            var scanFolder = ScanLocalFolder;
+            // Off the UI thread: a big or slow folder used to freeze the window for the whole walk. The
+            // continuation still comes back here, so the status below is set on the UI thread.
+            scan = await Task.Run(() => scanFolder(localRoot));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -1414,11 +1449,12 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
             return;
         }
 
-        if (localFiles.Count > FileTransferLimits.ManifestMaxTotalEntries)
+        if (scan.TooLarge)
         {
             SetStatus(() => LocalizationService.Instance["FileTransfer_FolderTooLarge"]);
             return;
         }
+        var localFiles = scan.Files;
 
         var folderName = SanitizeLocalName(new DirectoryInfo(localRoot).Name);
         var targetFolder = CombineRemotePath(RemotePath, folderName);
@@ -1432,7 +1468,7 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
         // (AndroidFileTransferHost.handleTransferStart, FileHostHandler at the v3 path), so a phone
         // destination failed EVERY file in the folder. Uploading a folder to a phone could not work
         // at all. (RemEx-0xves)
-        if (!await EnsureRemoteFolderShapeAsync(root, targetFolder, localRoot, localFiles))
+        if (!await EnsureRemoteFolderShapeAsync(root, targetFolder, localRoot, scan.Directories, localFiles))
             return;
 
         var queued = 0;
@@ -1486,17 +1522,8 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
     /// </para>
     /// </remarks>
     private async Task<bool> EnsureRemoteFolderShapeAsync(
-        FileSharedRoot root, string targetFolder, string localRoot, IReadOnlyList<string> localFiles)
+        FileSharedRoot root, string targetFolder, string localRoot, IReadOnlyList<string> localDirectories, IReadOnlyList<string> localFiles)
     {
-        // Empty directories are included deliberately: a file list cannot imply them, and losing
-        // them silently is the same shape of bug the download side calls out.
-        var localDirectories = Directory.EnumerateDirectories(localRoot, "*", new EnumerationOptions
-        {
-            RecurseSubdirectories = true,
-            AttributesToSkip = FileAttributes.ReparsePoint,
-            IgnoreInaccessible = true,
-        });
-
         foreach (var remoteFolder in PlanRemoteFolderCreation(localRoot, localDirectories, localFiles, targetFolder))
         {
             var trimmed = remoteFolder.Trim('/');
