@@ -44,6 +44,9 @@ public sealed class PairingHandlerTests : IClassFixture<RemexHostFactory>, IAsyn
         // that rather than for a fixed time.
         var pairingService = _factory.Services.GetRequiredService<PairingService>();
         await PollUntil.TrueAsync(() => !pairingService.IsPairingActive, "the previous test's pairing session never ended");
+        // The wrong-PIN throttle is host-wide and this host is shared, so one test's wrong proofs
+        // would block the next one's pairing_request. Opening pairing on the PC is the real reset.
+        await pairingService.StartPairingAsync(CancellationToken.None);
         pairingService.CancelPairing();
     }
 
@@ -100,6 +103,7 @@ public sealed class PairingHandlerTests : IClassFixture<RemexHostFactory>, IAsyn
                 ClientPublicKeyBase64 = Convert.ToBase64String(clientEcdh.PublicKey.ExportSubjectPublicKeyInfo()),
                 ClientName = "Race Test Client",
                 ClientVersion = "2.0.0",
+                PairingVersion = PairingProtocol.CurrentVersion,
                 ClientId = "race-test-client",
             },
         };
@@ -155,6 +159,7 @@ public sealed class PairingHandlerTests : IClassFixture<RemexHostFactory>, IAsyn
                     ClientPublicKeyBase64 = Convert.ToBase64String(clientEcdh.PublicKey.ExportSubjectPublicKeyInfo()),
                     ClientName = "Reuse Test Client",
                     ClientVersion = "2.0.0",
+                    PairingVersion = PairingProtocol.CurrentVersion,
                     ClientId = "reuse-test-client",
                 },
             };
@@ -207,6 +212,7 @@ public sealed class PairingHandlerTests : IClassFixture<RemexHostFactory>, IAsyn
                         ClientPublicKeyBase64 = "this-is-not-a-public-key",
                         ClientName = "Bad Reuse Client",
                         ClientVersion = "2.0.0",
+                        PairingVersion = PairingProtocol.CurrentVersion,
                         ClientId = "bad-reuse-client",
                     },
                 },
@@ -233,6 +239,7 @@ public sealed class PairingHandlerTests : IClassFixture<RemexHostFactory>, IAsyn
                         ClientPublicKeyBase64 = Convert.ToBase64String(clientEcdh.PublicKey.ExportSubjectPublicKeyInfo()),
                         ClientName = "Good Reuse Client",
                         ClientVersion = "2.0.0",
+                        PairingVersion = PairingProtocol.CurrentVersion,
                         ClientId = "good-reuse-client",
                     },
                 },
@@ -276,6 +283,7 @@ public sealed class PairingHandlerTests : IClassFixture<RemexHostFactory>, IAsyn
                 ClientPublicKeyBase64 = "this-is-not-a-public-key",
                 ClientName = "Bad Public Key Client",
                 ClientVersion = "2.0.0",
+                PairingVersion = PairingProtocol.CurrentVersion,
                 ClientId = "malformed-key-test-client",
             },
         };
@@ -338,6 +346,7 @@ public sealed class PairingHandlerTests : IClassFixture<RemexHostFactory>, IAsyn
                 ClientPublicKeyBase64 = Convert.ToBase64String(clientEcdh.PublicKey.ExportSubjectPublicKeyInfo()),
                 ClientName = "Test Client",
                 ClientVersion = "2.0.0",
+                PairingVersion = PairingProtocol.CurrentVersion,
                 ClientId = "test-client",
             },
         };
@@ -445,6 +454,7 @@ public sealed class PairingHandlerTests : IClassFixture<RemexHostFactory>, IAsyn
                     ClientPublicKeyBase64 = Convert.ToBase64String(clientEcdh.PublicKey.ExportSubjectPublicKeyInfo()),
                     ClientName = deviceName,
                     ClientVersion = "2.0.0",
+                    PairingVersion = PairingProtocol.CurrentVersion,
                     ClientId = clientId,
                 },
             }, CancellationToken.None);
@@ -585,6 +595,7 @@ public sealed class PairingHandlerTests : IClassFixture<RemexHostFactory>, IAsyn
                     ClientPublicKeyBase64 = Convert.ToBase64String(clientEcdh.PublicKey.ExportSubjectPublicKeyInfo()),
                     ClientName = "Reconnect Ack Client",
                     ClientVersion = "2.0.0",
+                    PairingVersion = PairingProtocol.CurrentVersion,
                     ClientId = clientId,
                 },
             }, CancellationToken.None);
@@ -711,6 +722,7 @@ public sealed class PairingHandlerTests : IClassFixture<RemexHostFactory>, IAsyn
                     ClientPublicKeyBase64 = Convert.ToBase64String(clientEcdh.PublicKey.ExportSubjectPublicKeyInfo()),
                     ClientName = "Reconnect Bad Proof Client",
                     ClientVersion = "2.0.0",
+                    PairingVersion = PairingProtocol.CurrentVersion,
                     ClientId = clientId,
                 },
             }, CancellationToken.None);
@@ -1041,6 +1053,7 @@ public sealed class PairingHandlerTests : IClassFixture<RemexHostFactory>, IAsyn
                     ClientPublicKeyBase64 = clientPubBase64,
                     ClientName = "Integration Test Client",
                     ClientVersion = "2.0.0",
+                    PairingVersion = PairingProtocol.CurrentVersion,
                     ClientId = "integration-test-client-1"
                 }
             };

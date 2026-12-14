@@ -112,6 +112,12 @@ public sealed class PingPongHandler(
         // We also check the registry to see if this client (by ID) has previously paired.
         bool isPaired = isLoopback;
         bool pairingStarted = false;
+        // The host key of the session THIS connection's pairing_request was answered for. A
+        // pairing_complete counts only against that session (K2), and the disconnect cleanup
+        // cancels only that session.
+        string? pairingSessionHostKey = null;
+        // Set by an arm that has sent its last frame; a break inside the switch only leaves the switch.
+        bool endReceiveLoop = false;
 
         // PAIR-1 proof-of-possession reconnect state. When a known paired client reconnects we
         // send a one-time random nonce and require HMAC-SHA256(reconnectSecret, nonce) back before
@@ -983,6 +989,22 @@ public sealed class PingPongHandler(
                         reportedDeviceName = message.PairingRequest?.ClientName;
                         sessionRegistry.Identify(session, message.ClientId, reportedDeviceName);
 
+                        if (!PairingHandler.IsSupportedPairingRequest(message.PairingRequest))
+                        {
+                            // K8: refuse before touching the session, so a PC-opened session survives
+                            // this socket. The payload-less pairing_response is what lets a released
+                            // client's start loop (it waits for that type only) stop waiting; then the
+                            // exchange ends.
+                            await MessageSerializer.SendAsync(
+                                webSocket, PairingHandler.MakeRefusal(message.CorrelationId), ct);
+                            await MessageSerializer.SendAsync(
+                                webSocket,
+                                new RemexMessage { Type = MessageTypes.PairingResponse, CorrelationId = message.CorrelationId },
+                                ct);
+                            endReceiveLoop = true;
+                            break;
+                        }
+
                         var pairingResponse = await pairingHandler.HandlePairingRequestAsync(message, ct);
                         if (pairingResponse is not null)
                         {
@@ -992,22 +1014,34 @@ public sealed class PingPongHandler(
                             // throws (socket aborted mid-send). Previously the assignment lived
                             // after SendAsync, so a mid-send failure left the session live for
                             // the full 120-second pairing timeout and blocked retries.
-                            if (pairingResponse.Type == MessageTypes.PairingResponse)
+                            if (pairingResponse is { Type: MessageTypes.PairingResponse, PairingResponse: { } answered })
                             {
                                 pairingStarted = true;
+                                pairingSessionHostKey = answered.HostPublicKeyBase64;
                             }
                             await MessageSerializer.SendAsync(webSocket, pairingResponse, ct);
                         }
                         break;
 
                     case MessageTypes.PairingComplete:
-                        var completeResponse = await pairingHandler.HandlePairingCompleteAsync(message, ct);
+                        if (!pairingStarted || pairingSessionHostKey is null)
+                        {
+                            // K2: this connection was never answered for a session, so its proof is
+                            // not checked and counts nothing. Same text as a wrong PIN.
+                            await MessageSerializer.SendAsync(
+                                webSocket, PairingHandler.MakeVerificationFailure(message.CorrelationId), ct);
+                            break;
+                        }
+
+                        var completeResponse = await pairingHandler.HandlePairingCompleteAsync(
+                            message, pairingSessionHostKey, ct);
                         if (completeResponse is not null)
                             await MessageSerializer.SendAsync(webSocket, completeResponse, ct);
                         if (completeResponse is { Type: MessageTypes.PairingComplete, CommandSuccess: true })
                         {
                             isPaired = true;
                             pairingStarted = false;
+                            pairingSessionHostKey = null;
                             // Only now is this connection allowed to be counted, found or sent to —
                             // and only now is the name it claimed on pairing_request safe to keep.
                             //
@@ -1359,6 +1393,9 @@ public sealed class PingPongHandler(
                         logger.LogWarning("Unknown message type: {Type}", message.Type);
                         break;
                 }
+
+                if (endReceiveLoop)
+                    break;  // The finally block closes the socket.
             }
         }
         catch (OperationCanceledException)
@@ -1409,9 +1446,9 @@ public sealed class PingPongHandler(
             // Clean up any active file transfers for this connection
             await fileTransferHandler.CleanupAllTransfersAsync();
 
-            if (pairingStarted)
+            if (pairingStarted && pairingSessionHostKey is not null)
             {
-                pairingHandler.CancelActivePairing();
+                pairingHandler.CancelPairingSession(pairingSessionHostKey);
                 logger.LogInformation("Cancelled interrupted pairing session for disconnected client.");
             }
 

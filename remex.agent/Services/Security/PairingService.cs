@@ -222,8 +222,17 @@ public sealed class PairingService : IPairingService
         return CryptographicOperations.FixedTimeEquals(expectedHmac, clientHmac);
     }
 
+    public Task<PairingVerificationResult> VerifyClientHmacAndCaptureSecretAsync(
+        string clientHmacBase64, CancellationToken ct) =>
+        VerifyClientHmacAndCaptureSecretAsync(clientHmacBase64, expectedHostPublicKeyBase64: null, ct);
+
+    /// <summary>
+    /// As above, but when <paramref name="expectedHostPublicKeyBase64"/> is set the proof is checked
+    /// only if it names the active session; a proof from a connection answered for an older session
+    /// is refused and not counted (K2).
+    /// </summary>
     public async Task<PairingVerificationResult> VerifyClientHmacAndCaptureSecretAsync(
-        string clientHmacBase64, CancellationToken ct)
+        string clientHmacBase64, string? expectedHostPublicKeyBase64, CancellationToken ct)
     {
         await _lock.WaitAsync(ct);
         try
@@ -231,6 +240,13 @@ public sealed class PairingService : IPairingService
             if (_activePin is null || !IsPairingActive)
             {
                 _logger.LogWarning("Pairing verification attempted but no active session or session expired.");
+                return new PairingVerificationResult(false, []);
+            }
+
+            if (expectedHostPublicKeyBase64 is not null
+                && !string.Equals(expectedHostPublicKeyBase64, _hostPublicKeyBase64, StringComparison.Ordinal))
+            {
+                _logger.LogWarning("Pairing verification refused: the proof came from a connection answered for another session.");
                 return new PairingVerificationResult(false, []);
             }
 
@@ -297,6 +313,21 @@ public sealed class PairingService : IPairingService
         try
         {
             CancelPairingCore();
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
+    /// <summary>Cancels the active session only if it is the one with this host key.</summary>
+    public void CancelPairingIfCurrent(string hostPublicKeyBase64)
+    {
+        _lock.Wait();
+        try
+        {
+            if (string.Equals(_hostPublicKeyBase64, hostPublicKeyBase64, StringComparison.Ordinal))
+                CancelPairingCore();
         }
         finally
         {

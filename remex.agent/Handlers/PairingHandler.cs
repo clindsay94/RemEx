@@ -46,6 +46,17 @@ public sealed class PairingHandler
             return MakeError("Missing pairing request payload.");
         }
 
+        // Before any session access: a v1 client would read a v2 reply as a PIN mismatch, and an
+        // absent version reads as 0, never as 2.
+        if (!IsSupportedPairingRequest(message.PairingRequest))
+        {
+            _logger.LogWarning(
+                "Pairing request refused: pairing version {Version} is not supported (this PC needs {Required}).",
+                message.PairingRequest.PairingVersion,
+                PairingProtocol.CurrentVersion);
+            return MakeRefusal(message.CorrelationId);
+        }
+
         var pairingSessionStarted = false;
         try
         {
@@ -60,7 +71,7 @@ public sealed class PairingHandler
             var acquisition = await _pairingService.AcquireNetworkPairingSessionAsync(ct);
             if (acquisition is null)
             {
-                return MakeError(PairingRefusedText);
+                return MakeRefusal(message.CorrelationId);
             }
 
             var state = acquisition.State;
@@ -122,8 +133,11 @@ public sealed class PairingHandler
     /// <summary>
     /// Handles an incoming pairing_complete message.
     /// Verifies the client's proof; only a correct one gets the host's proof back.
+    /// <paramref name="sessionHostPublicKeyBase64"/> names the session this connection was answered
+    /// for; a proof aimed at any other session is refused and not counted.
     /// </summary>
-    public async Task<RemexMessage?> HandlePairingCompleteAsync(RemexMessage message, CancellationToken ct)
+    public async Task<RemexMessage?> HandlePairingCompleteAsync(
+        RemexMessage message, string sessionHostPublicKeyBase64, CancellationToken ct)
     {
         if (message.PairingComplete is null)
         {
@@ -134,7 +148,7 @@ public sealed class PairingHandler
         try
         {
             var verification = await _pairingService.VerifyClientHmacAndCaptureSecretAsync(
-                message.PairingComplete.ClientPinHmacBase64, ct);
+                message.PairingComplete.ClientPinHmacBase64, sessionHostPublicKeyBase64, ct);
 
             if (verification.Verified)
             {
@@ -171,7 +185,7 @@ public sealed class PairingHandler
             else
             {
                 _logger.LogWarning("Pairing verification failed.");
-                return MakeError("PIN verification failed. Please try again.");
+                return MakeVerificationFailure(message.CorrelationId);
             }
         }
         catch (Exception ex)
@@ -179,9 +193,29 @@ public sealed class PairingHandler
             _logger.LogError(ex, "Failed to handle pairing complete.");
             // Same generic message as the wrong-PIN path (line above) so a crypto/parse error can't
             // be distinguished from an incorrect PIN by the peer (PAIR-7 / RemEx-xk9).
-            return MakeError("PIN verification failed. Please try again.");
+            return MakeVerificationFailure(message.CorrelationId);
         }
     }
+
+    /// <summary>True only for a v2 request; an older client's missing version reads as 0.</summary>
+    public static bool IsSupportedPairingRequest(PairingRequest? request) =>
+        request is not null && request.PairingVersion == PairingProtocol.CurrentVersion;
+
+    /// <summary>The one refusal sent before a session exists (wrong version, or blocked).</summary>
+    public static RemexMessage MakeRefusal(string? correlationId) => new()
+    {
+        Type = MessageTypes.PairingError,
+        CorrelationId = correlationId,
+        ErrorText = PairingRefusedText,
+    };
+
+    /// <summary>The one failure sent for any proof that did not pair, whatever the reason.</summary>
+    public static RemexMessage MakeVerificationFailure(string? correlationId) => new()
+    {
+        Type = MessageTypes.PairingError,
+        CorrelationId = correlationId,
+        ErrorText = "PIN verification failed. Please try again.",
+    };
 
     /// <summary>
     /// Handles an incoming <c>pairing_pin_request</c>: relays the currently-active pairing PIN over
@@ -251,5 +285,7 @@ public sealed class PairingHandler
         ErrorText = errorText,
     };
 
-    public void CancelActivePairing() => _pairingService.CancelPairing();
+    /// <summary>Ends the session this connection was answered for, and leaves any newer one alone.</summary>
+    public void CancelPairingSession(string sessionHostPublicKeyBase64) =>
+        _pairingService.CancelPairingIfCurrent(sessionHostPublicKeyBase64);
 }

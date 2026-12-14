@@ -371,6 +371,7 @@ public sealed class PreAuthDisclosureTests
                 ClientPublicKeyBase64 = Convert.ToBase64String(clientEcdh.PublicKey.ExportSubjectPublicKeyInfo()),
                 ClientName = "Pre-auth phone",
                 ClientVersion = "2.0.0",
+                PairingVersion = PairingProtocol.CurrentVersion,
                 ClientId = ClientId,
             },
         }, bounded.Token);

@@ -154,6 +154,7 @@ public sealed class ConnectionBecomesRegistryVisibleTests
                 ClientPublicKeyBase64 = Convert.ToBase64String(clientEcdh.PublicKey.ExportSubjectPublicKeyInfo()),
                 ClientName = clientId,
                 ClientVersion = "2.1.0",
+                PairingVersion = PairingProtocol.CurrentVersion,
                 ClientId = clientId,
             },
         }, CancellationToken.None);
