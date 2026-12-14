@@ -21,6 +21,13 @@ class EncoderFormatSpecTest {
     }
 
     @Test
+    fun tunedBitrateCap_survivesANewCodec_butNeverRaisesTheConfig() {
+        assertEquals(4_000_000, encoderFormatSpec(config, bitrateCapKbps = 0)[MediaFormat.KEY_BIT_RATE])
+        assertEquals(1_500_000, encoderFormatSpec(config, bitrateCapKbps = 1500)[MediaFormat.KEY_BIT_RATE])
+        assertEquals(4_000_000, encoderFormatSpec(config, bitrateCapKbps = 9000)[MediaFormat.KEY_BIT_RATE])
+    }
+
+    @Test
     fun sizeRateAndLatency_comeFromTheConfig() {
         val spec = encoderFormatSpec(config)
 

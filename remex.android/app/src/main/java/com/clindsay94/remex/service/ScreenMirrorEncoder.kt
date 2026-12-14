@@ -14,6 +14,7 @@ import android.view.Surface
 import com.clindsay94.remex.screenmirror.FpsGate
 import com.clindsay94.remex.screenmirror.MIRROR_MIME_AVC
 import com.clindsay94.remex.screenmirror.MirrorStreamConfig
+import com.clindsay94.remex.screenmirror.effectiveBitrateKbps
 import com.clindsay94.remex.screenmirror.encoderFormatSpec
 import com.clindsay94.remex.ui.screens.hasNalType
 import com.clindsay94.remex.ui.screens.scanNalTypes
@@ -79,6 +80,7 @@ internal class ScreenMirrorEncoder(
     private var sequence = 0L
     private var gate = FpsGate(30)
     private var fpsCap = 0
+    private var bitrateCapKbps = 0
     private var paused = false
     private var gateHolding = false
     private var released = false
@@ -111,9 +113,10 @@ internal class ScreenMirrorEncoder(
     fun tune(fps: Int, bitrateKbps: Int) =
         post {
             val c = config ?: return@post
-            val kbps = if (bitrateKbps <= 0) c.bitrateKbps else minOf(bitrateKbps, c.bitrateKbps)
+            val kbps = effectiveBitrateKbps(c, bitrateKbps)
             codec?.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, kbps * 1000) })
             fpsCap = fps
+            bitrateCapKbps = bitrateKbps
             gate.setCap(fps)
             handler.removeCallbacks(tick)
             tick.run()
@@ -143,7 +146,7 @@ internal class ScreenMirrorEncoder(
         if (released) return
         try {
             val format = MediaFormat.createVideoFormat(MIRROR_MIME_AVC, c.width, c.height)
-            for ((key, value) in encoderFormatSpec(c)) {
+            for ((key, value) in encoderFormatSpec(c, bitrateCapKbps)) {
                 when (value) {
                     is Int -> format.setInteger(key, value)
                     is Long -> format.setLong(key, value)

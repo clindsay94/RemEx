@@ -24,16 +24,19 @@ private const val PRIORITY_REALTIME = 0
 /** A static screen still sends a frame this often (µs), so the PC never sits on a stale picture. */
 private const val REPEAT_PREVIOUS_FRAME_AFTER_US = 250_000L
 
+/** A `phone_screen_tune` bitrate cap (0 or less means none) never raises the config's own. */
+fun effectiveBitrateKbps(c: MirrorStreamConfig, capKbps: Int): Int = if (capKbps <= 0) c.bitrateKbps else minOf(capKbps, c.bitrateKbps)
+
 /**
  * The `MediaFormat` for the screen mirror encoder (spec §5): surface input, VBR, an IDR every 2 s,
  * no B-frames, lowest latency, realtime priority, SPS/PPS on every sync frame.
  */
-fun encoderFormatSpec(c: MirrorStreamConfig): Map<String, Any> =
+fun encoderFormatSpec(c: MirrorStreamConfig, bitrateCapKbps: Int = 0): Map<String, Any> =
     linkedMapOf(
         KEY_MIME to MIRROR_MIME_AVC,
         KEY_WIDTH to c.width,
         KEY_HEIGHT to c.height,
-        KEY_BIT_RATE to c.bitrateKbps * 1000,
+        KEY_BIT_RATE to effectiveBitrateKbps(c, bitrateCapKbps) * 1000,
         KEY_BITRATE_MODE to BITRATE_MODE_VBR,
         KEY_FRAME_RATE to c.fps,
         KEY_COLOR_FORMAT to COLOR_FORMAT_SURFACE,
