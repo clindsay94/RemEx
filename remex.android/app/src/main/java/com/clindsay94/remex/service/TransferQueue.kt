@@ -127,18 +127,33 @@ class TransferQueueStore(private val dir: File) {
     private val tmp = File(dir, "$FILE_NAME.tmp")
     private val lock = Any()
 
+    /**
+     * The last [load] dropped something it could not read (RemEx-8ekkp). The caller must not sweep
+     * staged copies that run: a row that owned one may be among what was lost.
+     */
+    @Volatile
+    var lastLoadIncomplete = false
+        private set
+
     fun load(): List<QueuedTransfer> =
         synchronized(lock) {
+            lastLoadIncomplete = false
             if (!file.exists()) return emptyList()
-            return try {
-                val arr = JSONArray(file.readText())
-                buildList {
-                    for (i in 0 until arr.length()) {
-                        add(QueuedTransfer.fromJson(arr.getJSONObject(i)))
-                    }
+            val arr =
+                try {
+                    JSONArray(file.readText())
+                } catch (e: Exception) {
+                    // Moved aside so the next save cannot overwrite what might still be recovered.
+                    file.renameTo(File(dir, "$FILE_NAME.corrupt-${System.currentTimeMillis()}"))
+                    lastLoadIncomplete = true
+                    return emptyList()
                 }
-            } catch (e: Exception) {
-                emptyList()
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i)
+                    val row = obj?.let { runCatching { QueuedTransfer.fromJson(it) }.getOrNull() }
+                    if (row != null) add(row) else lastLoadIncomplete = true
+                }
             }
         }
 

@@ -106,8 +106,9 @@ object FileTransferEngine {
         // the drain never picks: park it as Paused so the user can resume it (or cancel it).
         controller.recoverInterrupted()
         // Live-check C6: delete partials and staged share copies that no row owns any more (a cancel
-        // or pruned row from an earlier run). Rows that can still resume keep theirs.
-        scope.launch { sweepLocalFiles() }
+        // or pruned row from an earlier run). Rows that can still resume keep theirs. Not after an
+        // unreadable queue, whose lost rows may own them (RemEx-8ekkp).
+        if (!queueStore.lastLoadIncomplete) scope.launch { sweepLocalFiles() }
 
         scope.launch {
             RemexClientManager.fileTransferMessages.collect { json -> onControlMessage(json) }
