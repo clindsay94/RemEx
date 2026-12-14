@@ -11,6 +11,13 @@ Jump to: [Unreleased](#unreleased) · [4.0.0](#400--2026-12-13) · [3.1.0](#310-
 
 ## [Unreleased]
 
+## [4.0.0] — 2026-12-13
+
+A polish pass over the parts of the PC app and the phone app that had been touched the least: about sixty small
+features and fixes, plus first-visit tips for the screens people tend to miss. (RemEx-flmfi)
+
+It also reorganises where things live on both apps, so each page is grouped by what you are doing. (RemEx-172ba)
+
 Fixes from a readiness check of the PC app and the phone app before 4.0 ships. (RemEx-ctcxv)
 
 ### Fixed (RemEx-ctcxv): phone window and screen sharing
@@ -84,13 +91,6 @@ Fixes from a readiness check of the PC app and the phone app before 4.0 ships. (
   upload can no longer replace a folder that has the same name. (RemEx-ctcxv.20)
 - If the saved PC's address changes, the app only follows it to the same PC, checked against the one you paired
   with, and keeps that PC's Wake details. (RemEx-ctcxv.16)
-
-## [4.0.0] — 2026-12-13
-
-A polish pass over the parts of the PC app and the phone app that had been touched the least: about sixty small
-features and fixes, plus first-visit tips for the screens people tend to miss. (RemEx-flmfi)
-
-It also reorganises where things live on both apps, so each page is grouped by what you are doing. (RemEx-172ba)
 
 ### Fixed (RemEx-j88pp): the automatic checks on GitHub
 
