@@ -13,14 +13,26 @@ class MirrorFrameQueueTest {
     private fun drain(): List<Int> = generateSequence { queue.poll() }.map { it[0].toInt() }.toList()
 
     @Test
-    fun overflow_dropsOldest() {
+    fun overflow_dropsQueuedDeltasWhoseReferenceWentWithIt() {
         queue.offer(frame(0), keyFrame = true)
         queue.offer(frame(1), keyFrame = false)
         queue.offer(frame(2), keyFrame = false)
 
         assertEquals(MirrorFrameQueue.OfferResult.NeedKeyframe, queue.offer(frame(3), keyFrame = false))
 
-        assertEquals(listOf(1, 2), drain())
+        assertEquals(emptyList<Int>(), drain())
+    }
+
+    @Test
+    fun overflowWithKeyframe_sendsOnlyTheKeyframe() {
+        queue.offer(frame(0), keyFrame = true)
+        queue.offer(frame(1), keyFrame = false)
+        queue.offer(frame(2), keyFrame = false)
+
+        assertEquals(MirrorFrameQueue.OfferResult.Queued, queue.offer(frame(3), keyFrame = true))
+
+        assertEquals(listOf(3), drain())
+        assertEquals(1, queue.overflowsInLast5s())
     }
 
     @Test
@@ -29,7 +41,7 @@ class MirrorFrameQueueTest {
         queue.offer(frame(1), keyFrame = false)
         queue.offer(frame(2), keyFrame = false)
         queue.offer(frame(3), keyFrame = false)
-        assertEquals(listOf(1, 2), drain())
+        assertEquals(emptyList<Int>(), drain())
 
         assertEquals(MirrorFrameQueue.OfferResult.Discarded, queue.offer(frame(4), keyFrame = false))
         assertEquals(MirrorFrameQueue.OfferResult.Discarded, queue.offer(frame(5), keyFrame = false))
@@ -42,25 +54,23 @@ class MirrorFrameQueueTest {
 
     @Test
     fun threeOverflowsIn5s_reported() {
-        repeat(3) { queue.offer(frame(it), keyFrame = true) }
-        now = 0
-        queue.offer(frame(10), keyFrame = true)
-        now = 1_000
-        queue.offer(frame(11), keyFrame = true)
-        now = 2_000
-        queue.offer(frame(12), keyFrame = true)
+        for (t in listOf(0L, 1_000L, 2_000L)) {
+            now = t
+            drain()
+            repeat(4) { queue.offer(frame(it), keyFrame = true) }
+        }
 
         assertEquals(3, queue.overflowsInLast5s())
-        assertEquals(listOf(10, 11, 12), drain())
+        assertEquals(listOf(3), drain())
     }
 
     @Test
     fun overflowsOlderThan5s_forgotten() {
-        repeat(3) { queue.offer(frame(it), keyFrame = true) }
         now = 1_000
-        queue.offer(frame(10), keyFrame = true)
+        repeat(4) { queue.offer(frame(it), keyFrame = true) }
         now = 3_000
-        queue.offer(frame(11), keyFrame = true)
+        drain()
+        repeat(4) { queue.offer(frame(it), keyFrame = true) }
 
         now = 6_000
         assertEquals(1, queue.overflowsInLast5s())

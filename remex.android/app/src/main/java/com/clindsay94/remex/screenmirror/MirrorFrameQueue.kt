@@ -3,7 +3,7 @@ package com.clindsay94.remex.screenmirror
 /**
  * The bounded hand-off between the encoder and the uplink (plan B-T3). Holds wrapped RPXF frames.
  *
- * On overflow the oldest frame goes, and every delta after it is discarded until a keyframe arrives:
+ * On overflow everything queued goes, and every delta after it is discarded until a keyframe arrives:
  * a delta that follows a gap only paints garbage on the PC. [OfferResult.NeedKeyframe] tells the
  * encoder to ask for one. Thread-safe: the encoder offers, the uplink polls.
  */
@@ -29,7 +29,7 @@ class MirrorFrameQueue(
                 awaitingKeyframe = false
             }
             if (frames.size >= capacity) {
-                frames.removeFirst()
+                frames.clear()
                 overflowTimes.addLast(clock())
                 if (!keyFrame) {
                     awaitingKeyframe = true
