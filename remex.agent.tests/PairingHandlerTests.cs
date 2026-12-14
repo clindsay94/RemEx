@@ -162,9 +162,10 @@ public sealed class PairingHandlerTests : IClassFixture<RemexHostFactory>, IAsyn
             await MessageSerializer.SendAsync(ws, pairingRequest, CancellationToken.None);
 
             RemexMessage? response = null;
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             for (var i = 0; i < 16; i++)
             {
-                response = await MessageSerializer.ReceiveAsync(ws, CancellationToken.None);
+                response = await MessageSerializer.ReceiveAsync(ws, timeout.Token);
                 if (response?.Type is MessageTypes.PairingResponse or MessageTypes.PairingError)
                 {
                     break;
@@ -281,13 +282,14 @@ public sealed class PairingHandlerTests : IClassFixture<RemexHostFactory>, IAsyn
 
         await MessageSerializer.SendAsync(ws, malformedRequest, CancellationToken.None);
 
-        // The server emits host_info / launcher_sync proactively on connect,
-        // before any handshake response, so drain until the PairingError (or PairingResponse,
-        // which would mean the fix failed and DeriveSessionKeyAsync didn't throw).
+        // The server sends host_info on connect, before any handshake response, so drain until the
+        // PairingError (or PairingResponse, which would mean the fix failed and DeriveSessionKeyAsync
+        // didn't throw).
         RemexMessage? response = null;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         for (var i = 0; i < 16; i++)
         {
-            response = await MessageSerializer.ReceiveAsync(ws, CancellationToken.None);
+            response = await MessageSerializer.ReceiveAsync(ws, timeout.Token);
             if (response is null) break;
             if (response.Type == MessageTypes.PairingError ||
                 response.Type == MessageTypes.PairingResponse)
@@ -342,9 +344,10 @@ public sealed class PairingHandlerTests : IClassFixture<RemexHostFactory>, IAsyn
 
         await MessageSerializer.SendAsync(ws, pairingRequest, CancellationToken.None);
 
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         while (true)
         {
-            var response = await MessageSerializer.ReceiveAsync(ws, CancellationToken.None);
+            var response = await MessageSerializer.ReceiveAsync(ws, timeout.Token);
             Assert.NotNull(response);
 
             if (response!.Type == MessageTypes.PairingResponse)
@@ -361,9 +364,10 @@ public sealed class PairingHandlerTests : IClassFixture<RemexHostFactory>, IAsyn
 
     private static async Task<RemexMessage?> ReadHandshakeResponseAsync(WebSocket socket)
     {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         for (var i = 0; i < 16; i++)
         {
-            var response = await MessageSerializer.ReceiveAsync(socket, CancellationToken.None);
+            var response = await MessageSerializer.ReceiveAsync(socket, timeout.Token);
             if (response?.Type is MessageTypes.PairingResponse or MessageTypes.PairingError)
             {
                 return response;
@@ -652,9 +656,10 @@ public sealed class PairingHandlerTests : IClassFixture<RemexHostFactory>, IAsyn
             // command_response) shows up on the way — that would mean the gated theme_sync above
             // was treated as unpaired despite the ack.
             RemexMessage? pong = null;
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             for (var i = 0; i < 12; i++)
             {
-                var msg = await MessageSerializer.ReceiveAsync(ws, CancellationToken.None);
+                var msg = await MessageSerializer.ReceiveAsync(ws, timeout.Token);
                 if (msg is null) break;
                 if (msg.Type == MessageTypes.CommandResponse && msg.CommandSuccess == false)
                 {
@@ -772,9 +777,10 @@ public sealed class PairingHandlerTests : IClassFixture<RemexHostFactory>, IAsyn
                 ws, new RemexMessage { Type = MessageTypes.Ping, ClientId = clientId }, CancellationToken.None);
 
             RemexMessage? pong = null;
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             for (var i = 0; i < 12; i++)
             {
-                var msg = await MessageSerializer.ReceiveAsync(ws, CancellationToken.None);
+                var msg = await MessageSerializer.ReceiveAsync(ws, timeout.Token);
                 if (msg is null) break;
                 if (msg.Type == MessageTypes.ReconnectResult)
                 {
@@ -956,9 +962,10 @@ public sealed class PairingHandlerTests : IClassFixture<RemexHostFactory>, IAsyn
     /// <summary>Reads until the wanted type arrives; the host also pushes host_info and syncs.</summary>
     private static async Task<RemexMessage?> ReceiveOfTypeAsync(WebSocket socket, string type)
     {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         for (var i = 0; i < 12; i++)
         {
-            var message = await MessageSerializer.ReceiveAsync(socket, CancellationToken.None);
+            var message = await MessageSerializer.ReceiveAsync(socket, timeout.Token);
             if (message is null) return null;
             if (message.Type == type) return message;
         }
@@ -991,10 +998,11 @@ public sealed class PairingHandlerTests : IClassFixture<RemexHostFactory>, IAsyn
             await MessageSerializer.SendAsync(wsUnpaired, unpairedRequest, CancellationToken.None);
 
             RemexMessage? response = null;
-            // Loop because host sends host_info, launcher_sync on connect
+            // Loop because the host sends host_info on connect
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             for (int i = 0; i < 10; i++)
             {
-                var msg = await MessageSerializer.ReceiveAsync(wsUnpaired, CancellationToken.None);
+                var msg = await MessageSerializer.ReceiveAsync(wsUnpaired, timeout.Token);
                 if (msg?.Type == MessageTypes.CommandResponse && msg.CorrelationId == "unpaired-req-id")
                 {
                     response = msg;
@@ -1031,9 +1039,10 @@ public sealed class PairingHandlerTests : IClassFixture<RemexHostFactory>, IAsyn
             await MessageSerializer.SendAsync(wsPairing, pairingRequest, CancellationToken.None);
 
             RemexMessage? pairingResponse = null;
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             for (int i = 0; i < 10; i++)
             {
-                var msg = await MessageSerializer.ReceiveAsync(wsPairing, CancellationToken.None);
+                var msg = await MessageSerializer.ReceiveAsync(wsPairing, timeout.Token);
                 if (msg?.Type == MessageTypes.PairingResponse)
                 {
                     pairingResponse = msg;
@@ -1079,9 +1088,10 @@ public sealed class PairingHandlerTests : IClassFixture<RemexHostFactory>, IAsyn
             await MessageSerializer.SendAsync(wsPairing, pairingComplete, CancellationToken.None);
 
             RemexMessage? completeResponse = null;
+            using var completeTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             for (int i = 0; i < 10; i++)
             {
-                var msg = await MessageSerializer.ReceiveAsync(wsPairing, CancellationToken.None);
+                var msg = await MessageSerializer.ReceiveAsync(wsPairing, completeTimeout.Token);
                 if (CompleteResponseIsPairingCompleteSuccess(msg))
                 {
                     completeResponse = msg;
@@ -1129,9 +1139,10 @@ public sealed class PairingHandlerTests : IClassFixture<RemexHostFactory>, IAsyn
             // telemetry pushes while the host enumerates processes.
             RemexMessage? response = null;
             var seen = new List<string?>();
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             for (int i = 0; i < 64; i++)
             {
-                var msg = await MessageSerializer.ReceiveAsync(wsSecond, CancellationToken.None);
+                var msg = await MessageSerializer.ReceiveAsync(wsSecond, timeout.Token);
                 seen.Add(msg?.Type);
                 if (msg is null) break;
                 if (msg.Type == MessageTypes.ProcessListSync)
@@ -1157,9 +1168,10 @@ public sealed class PairingHandlerTests : IClassFixture<RemexHostFactory>, IAsyn
             await MessageSerializer.SendAsync(wsThird, processListRequest, CancellationToken.None);
 
             RemexMessage? response = null;
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             for (int i = 0; i < 10; i++)
             {
-                var msg = await MessageSerializer.ReceiveAsync(wsThird, CancellationToken.None);
+                var msg = await MessageSerializer.ReceiveAsync(wsThird, timeout.Token);
                 if (msg?.Type == MessageTypes.CommandResponse && msg.CorrelationId == "unregistered-req-id")
                 {
                     response = msg;
