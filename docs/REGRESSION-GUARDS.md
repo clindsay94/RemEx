@@ -1462,6 +1462,28 @@ by `remex.core.tests/CardThemeMergeTests.cs`. Do not "simplify" the call site ba
 **`PairedClientRegistry` is the ONLY authentication path in production** (non-loopback). Breaking it
 silently bricks all device pairing with no clear error on either end.
 
+### The launcher list, telemetry and now-playing go out only after a `/ws` connection authenticates
+
+`PingPongHandler.HandleAsync` sends `host_info` on connect and nothing else until the connection is
+proven. `launcher_sync`, the telemetry stream and the `media_state` stream all start from one
+once-only step, `StartAuthenticatedOutputsAsync` (`remex.agent/Handlers/PingPongHandler.cs:203`),
+which has exactly three callers: the loopback seed (`:239`, launcher list only, no streams to the
+PC's own UI), a verified `pairing_complete` (`:1069`,
+after the success reply is sent) and a verified reconnect proof (`:1149`). Before RemEx-ctcxv.7 they
+started on connect, so any device on the network that opened `/ws` was handed every launcher entry
+and a live sensor feed without pairing. Do not move any of them back ahead of authentication, and do
+not add a fourth caller.
+
+- **Pre-auth `host_info` must keep `supportsHomePinsSync`** (`HostCapabilitiesProvider.cs:198`). The
+  phone only watches for a missing reconnect ack from a PC whose `host_info` advertises it
+  (`RemexClientManager.kt` `ackingHost`, `PairingAckWatch`). Drop it from the pre-auth `host_info` and
+  a 3.0+ phone the PC no longer knows never shows "needs pairing". `host_info` itself still carries
+  the PC name, version and network card address before pairing; trimming that is RemEx-35new.
+- **Pinned by** `PreAuthDisclosureTests` (unpaired, unanswered-challenge and wrong-proof sockets get
+  `host_info` and nothing else across two sampler ticks; a valid proof and a real pairing over `/ws`
+  get one `launcher_sync` then telemetry, after the ack; a source pin on the three call sites) and
+  `LoopbackTelemetryStreamTests` (remote sockets authenticate first, then still stream).
+
 ### Never regenerate or rotate the host certificate silently
 
 Android pins the host's SPKI hash at pairing time. **If the host cert changes without a re-pair, the
