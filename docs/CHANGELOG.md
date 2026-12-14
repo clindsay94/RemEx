@@ -35,7 +35,9 @@ The checks were also tidied up while they were open:
   every failing test with its message, instead of leaving it in several thousand lines of log.
 - **A newer push cancels the older run** on the same pull request, so two runs no longer race to report.
 - **Each check has a time limit**, so a test that hangs stops after minutes instead of hours.
-- **Downloaded packages are kept between runs**, and the building blocks GitHub had marked as out of date are current.
+- **Downloaded packages are kept between runs on the Windows check**, which halves its build time (140 s to 68 s).
+  The Linux check goes without, because there it cost more time than it saved. The building blocks GitHub had marked
+  as out of date are current.
 - **A change to a shared build file now starts the checks.** Before, changing only `Directory.Packages.props` (the
   list of library versions) ran nothing.
 
