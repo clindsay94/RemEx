@@ -86,6 +86,13 @@ Fixes from a readiness check of the PC app and the phone app before 4.0 ships. (
 
 ### Security (RemEx-ctcxv)
 
+**PC**
+- Something that connects to the PC no longer gets the list of programs, live readings or what is playing until it
+  has proved it is paired. The PC's name, version and network card address are still sent when it connects;
+  trimming those is tracked separately. Phones on app 2.3.0 or older show readings only once you first use a
+  screen, and a phone on app 3.0 or newer that this PC has forgotten can take about 20 seconds to say it needs
+  pairing. (RemEx-ctcxv.7)
+
 **Android**
 - Files the PC uploads to the phone can only go into folders shared by name, never into a whole-device drive, and an
   upload can no longer replace a folder that has the same name. (RemEx-ctcxv.20)

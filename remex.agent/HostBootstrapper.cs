@@ -687,8 +687,9 @@ public static class HostBootstrapper
 
         // Minimal, unauthenticated health-check / discovery handshake. Deliberately does NOT expose
         // host capabilities or the remote-desktop diagnostic report (OS, capture backend, capability
-        // and failure detail) to anonymous callers — that detail aids targeting and is delivered to
-        // paired clients over the authenticated /ws channel instead (VULN-6, RemEx-s032.6).
+        // and failure detail) to anonymous callers — that detail aids targeting (VULN-6, RemEx-s032.6).
+        // On /ws the launcher list, telemetry and now-playing wait for authentication (RemEx-ctcxv.7),
+        // but host_info, which carries this detail, still goes out on connect until RemEx-35new trims it.
         app.MapGet("/", () => Results.Ok(new
         {
             service = "Remex.Agent",

@@ -175,27 +175,7 @@ public sealed class PingPongHandler(
             logger.LogWarning(ex, "Failed to send host capability metadata on connect (invalid state).");
         }
 
-        // Sync launchers on connect
-        try
-        {
-            var entries = await launcherStorage.LoadEntriesAsync();
-            var syncMsg = new RemexMessage { Type = MessageTypes.LauncherSync, LauncherEntries = entries };
-            await MessageSerializer.SendAsync(webSocket, syncMsg, ct);
-        }
-        catch (IOException ex)
-        {
-            logger.LogWarning(ex, "Failed to sync launchers on connect (I/O error).");
-        }
-        catch (WebSocketException ex)
-        {
-            logger.LogWarning(ex, "Failed to sync launchers on connect (WebSocket error).");
-        }
-        catch (System.Text.Json.JsonException ex)
-        {
-            logger.LogWarning(ex, "Failed to sync launchers on connect (JSON error).");
-        }
-
-        // Start background telemetry stream — but NOT for the PC's own UI. That connection is this
+        // Telemetry streams to remote clients only — NOT to the PC's own UI. That connection is this
         // same process talking to itself over loopback TLS, so streaming to it meant serializing the
         // payload, encrypting it, sending it through the loopback adapter, decrypting it and rebuilding
         // the whole record graph, once a second, forever, to hand a component in this process data it
@@ -212,13 +192,51 @@ public sealed class PingPongHandler(
         // below, read only by this connection's stream. A local, so one phone pausing cannot silence
         // any other client, and a reconnect always starts unpaused.
         var telemetryPause = new TelemetryPauseGate();
-        var streamTask = isLoopback ? Task.CompletedTask : StreamTelemetryAsync(webSocket, telemetryPause, streamCts.Token);
+        var streamTask = Task.CompletedTask;
+        var mediaTask = Task.CompletedTask;
+        var authenticatedOutputsStarted = false;
 
-        // What the PC is playing, on the same terms as telemetry: pushed, not polled, and not to the
-        // PC's own UI (RemEx-xx6xf). A SEPARATE LOOP RATHER THAN A BRANCH INSIDE THE TELEMETRY ONE,
-        // because the two have unrelated cadences — telemetry ticks every second by construction while
-        // this sends only when the reading actually changes, which on a quiet machine is never.
-        var mediaTask = isLoopback ? Task.CompletedTask : StreamMediaStateAsync(webSocket, streamCts.Token);
+        // The launcher list, telemetry and now-playing wait until this connection has authenticated
+        // (RemEx-ctcxv.7); host_info above still goes out on connect. Once per connection: a socket
+        // that authenticated by reconnect proof can still complete a pairing, and a second start
+        // would overwrite the tasks the finally awaits and double every frame.
+        async Task StartAuthenticatedOutputsAsync()
+        {
+            if (authenticatedOutputsStarted) return;
+            authenticatedOutputsStarted = true;
+
+            try
+            {
+                var entries = await launcherStorage.LoadEntriesAsync();
+                var syncMsg = new RemexMessage { Type = MessageTypes.LauncherSync, LauncherEntries = entries };
+                await MessageSerializer.SendAsync(webSocket, syncMsg, ct);
+            }
+            catch (IOException ex)
+            {
+                logger.LogWarning(ex, "Failed to sync launchers after authentication (I/O error).");
+            }
+            catch (WebSocketException ex)
+            {
+                logger.LogWarning(ex, "Failed to sync launchers after authentication (WebSocket error).");
+            }
+            catch (System.Text.Json.JsonException ex)
+            {
+                logger.LogWarning(ex, "Failed to sync launchers after authentication (JSON error).");
+            }
+
+            if (isLoopback) return;
+
+            streamTask = StreamTelemetryAsync(webSocket, telemetryPause, streamCts.Token);
+            // What the PC is playing, on the same terms as telemetry: pushed, not polled, and not to the
+            // PC's own UI (RemEx-xx6xf). A SEPARATE LOOP RATHER THAN A BRANCH INSIDE THE TELEMETRY ONE,
+            // because the two have unrelated cadences — telemetry ticks every second by construction
+            // while this sends only when the reading actually changes, which on a quiet machine is never.
+            mediaTask = StreamMediaStateAsync(webSocket, streamCts.Token);
+        }
+
+        // Loopback is authenticated from the first line, so the PC's UI still gets host_info then
+        // launcher_sync before its first receive.
+        if (isLoopback) await StartAuthenticatedOutputsAsync();
 
         // Input runs on its own dedicated thread, off the receive loop (perf audit P1-4, Linux-only
         // in practice: xdotool is the one input backend that can hang). DispatchInput used to run
@@ -457,7 +475,7 @@ public sealed class PingPongHandler(
                 // Loopback is the PC's own UI talking to its embedded host, which is the only
                 // sender that legitimately writes this list. Android never sends these types; it
                 // only ever asks with launcher_sync_request. Note this restricts the INBOUND
-                // direction only - the host still emits launcher_sync to clients on connect.
+                // direction only - the host still emits launcher_sync to a client once it authenticates.
                 if (!isLoopback && RequiresLoopback(message.Type))
                 {
                     logger.LogWarning(
@@ -530,8 +548,8 @@ public sealed class PingPongHandler(
 
                     // The read counterpart to the three mutating launcher types above, and the only
                     // launcher message Android sends (pull-to-refresh on the App Launcher screen).
-                    // Deliberately not loopback-gated: re-reading a list the host already pushes on
-                    // connect grants nothing extra.
+                    // Deliberately not loopback-gated: re-reading a list the host already pushes once
+                    // the connection authenticates grants nothing extra.
                     case MessageTypes.LauncherSyncRequest:
                         var reqEntries = await launcherStorage.LoadEntriesAsync();
                         await MessageSerializer.SendAsync(webSocket, new RemexMessage { Type = MessageTypes.LauncherSync, LauncherEntries = reqEntries }, ct);
@@ -1048,6 +1066,7 @@ public sealed class PingPongHandler(
                             // After pairing_complete has gone out, so the phone already knows it is
                             // paired by the time the list arrives.
                             homePinsLink = await AttachHomePinsAsync(homePinsLink, webSocket, isLoopback, ct);
+                            await StartAuthenticatedOutputsAsync();
                         }
                         break;
 
@@ -1127,6 +1146,7 @@ public sealed class PingPongHandler(
 
                             // After the ack, for the same reason as the pairing path above.
                             homePinsLink = await AttachHomePinsAsync(homePinsLink, webSocket, isLoopback, ct);
+                            await StartAuthenticatedOutputsAsync();
                         }
                         else
                         {
