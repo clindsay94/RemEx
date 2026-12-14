@@ -61,6 +61,9 @@ with a reconnect secret like any phone. One additive field marks it as a PC (§5
 
 ## 3. Discovery and pairing
 
+> This section describes the v1 pairing flow and its `PairingClient` line numbers. Pairing is v2 since
+> RemEx 4.0 (RemEx-i9r99); see `docs/API_CONTRACTS.md` §2.
+
 - **Discovery.** Run `MdnsDiscoveryService` from the viewing PC; list instances with name, address,
   port. Manual entry reuses the address box that exists at `RemoteDesktopView.axaml:172`, moved into
   the new "Another PC" panel (§9). Exclude this machine's own instance (compare `HostId` after a

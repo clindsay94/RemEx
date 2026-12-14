@@ -95,12 +95,12 @@ Fixes from a readiness check of the PC app and the phone app before 4.0 ships. (
 - A file search that is still running stops when the phone that asked for it disconnects, instead of carrying on
   through the disk for nobody. (RemEx-ctcxv.7)
 - When a phone asks to pair, the PC's first reply no longer contains anything worked out from the PIN, so a device
-  that listens in can no longer try every PIN on its own until one fits. The PC sends its own proof of the PIN only
+  on the network that asks to pair can no longer try every PIN on its own until one fits. The PC sends its own proof of the PIN only
   after the phone has proved it knows the PIN. (RemEx-i9r99)
 - Wrong PINs are now counted across pairing attempts, not reset each time a phone reconnects. After every fifth
   wrong PIN the PC throws that PIN away and refuses pairing started from a phone for 30 seconds, doubling each time
-  up to 15 minutes, so an hour of guessing gets at most 40 tries. Opening pairing on the PC still works at any time
-  and clears the count, and so does a correct PIN. The count starts again when RemEx restarts. (RemEx-i9r99)
+  up to 15 minutes, so an hour of guessing gets at most 40 tries. The limit never stops you opening pairing on the
+  PC, and opening it there when no pairing is open clears the count, as does a correct PIN. The count starts again when RemEx restarts. (RemEx-i9r99)
 - The PC only pairs with a phone app that uses the new pairing steps. An older phone app is turned away before
   anything changes on the PC, so a pairing you opened on the PC stays open; update the phone app first, then pair.
   Phones that are already paired keep reconnecting as before. (RemEx-i9r99)

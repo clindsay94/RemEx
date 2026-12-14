@@ -43,6 +43,7 @@ All messages exchanged over the WebSocket use the `RemexMessage` JSON envelope.
 | `pairingRequest` | `PairingRequest?` | Payload for the pairing handshake. |
 | `pairingResponse` | `PairingResponse?` | Payload for the pairing handshake. |
 | `pairingComplete` | `PairingComplete?` | Payload for the pairing handshake. |
+| `pairingResult` | `PairingResult?` | The host's proof of the PIN, on the v2 success reply only. |
 | `fileTransferStart` | `FileTransferStart?` | Payload for file transfer initiation. |
 | `fileTransferChunk` | `FileTransferChunk?` | Payload for file transfer data. |
 | `fileTransferEnd` | `FileTransferEnd?` | Payload for file transfer completion. |
@@ -52,9 +53,10 @@ All messages exchanged over the WebSocket use the `RemexMessage` JSON envelope.
 
 ### Message Types (New in 2.0)
 
-- `pairing_request`: Initiate ECDH pairing.
-- `pairing_response`: Host ephemeral key + PIN HMAC.
-- `pairing_complete`: Client PIN HMAC acknowledgement.
+- `pairing_request`: Initiate ECDH pairing (`pairingVersion: 2`).
+- `pairing_response`: Host ephemeral key and certificate hash; nothing derived from the PIN.
+- `pairing_complete`: Client proof of the PIN; the host's success reply carries its own proof in `pairingResult`.
+- `pairing_error`: The host refused the request or the proof.
 - `file_browse_request`: Request a directory listing.
 - `file_browse_response`: Directory listing response.
 - `file_transfer_start`: Initiate an upload/download.
@@ -66,15 +68,40 @@ All messages exchanged over the WebSocket use the `RemexMessage` JSON envelope.
 
 ## 2. Pairing Protocol (Handshake)
 
-RemEx 2.0 uses an ECDH (NIST P-256) key exchange with a 6-digit PIN out-of-band binding.
+An ECDH (NIST P-256) key exchange with a 6-digit PIN out-of-band binding. This is pairing protocol
+v2 (RemEx-i9r99, PC 4.0): the phone proves the PIN first, and the PC proves it back only once the
+phone's proof is correct, so nothing an unpaired peer receives lets it test PIN guesses offline. The
+one exception is deliberate: `pairing_pin_request` still hands the PIN to a peer when both socket ends
+are Tailscale addresses, for any session (`docs/REGRESSION-GUARDS.md`, TransportTrust).
+`SessionKey` = HKDF-SHA256(ECDH secret, salt = certificate SPKI hash, info `remex-pair-v1`), unchanged
+from v1; it becomes the reconnect secret.
 
-1. **Client → Host:** `pairing_request` with `ClientPublicKeyBase64` and `clientId`.
-2. **Host → Client:** `pairing_response` with `HostPublicKeyBase64`, `HostId`, `HostName`, `CertificateSpkiHashBase64`, and `PinHmacBase64`.
-   - Host displays 6-digit PIN to the user.
-   - `PinHmac` is `HMAC-SHA256(SessionKey, PIN)`.
+1. **Client → Host:** `pairing_request` with `ClientPublicKeyBase64`, `clientId` and `pairingVersion: 2`.
+   - A request whose `pairingVersion` is not 2 (an absent field reads as 0) gets `pairing_error`, then a
+     `pairing_response` with no payload, and the host closes the socket. It never opens or changes a
+     session, so a pairing opened on the PC survives it. The bare `pairing_response` is what makes a
+     released client's start loop stop waiting.
+   - While wrong PINs have phone-opened pairing blocked, a request that would open a new session gets
+     `pairing_error` with the same text and opens nothing.
+2. **Host → Client:** `pairing_response` with `HostPublicKeyBase64`, `HostId`, `HostName`,
+   `CertificateSpkiHashBase64`, `supportsPinAutoFetch` and `pairingVersion: 2`. No `pinHmac`.
+   - Host displays the 6-digit PIN to the user.
 3. **Client → Host:** `pairing_complete` with `ClientPinHmacBase64` and the same `clientId`.
    - `ClientPinHmac` is `HMAC-SHA256(SessionKey, "ack:" + PIN)`.
-4. **Host → Client:** `command_response` with `Success=true` if pairing is accepted.
+   - The host checks it only when this connection's own `pairing_request` was answered for the active
+     session; otherwise the reply is the generic `pairing_error` and nothing is counted.
+4. **Host → Client:** on a correct proof, `pairing_complete` with `commandSuccess: true` and
+   `pairingResult.hostProof` = `HMAC-SHA256(SessionKey, "remex-pair-v2-host:" + PIN)`. On a wrong one,
+   `pairing_error` ("PIN verification failed. Please try again."). The two labels keep either proof from
+   standing in for the other; both sides compare in constant time.
+   - The client keeps no trust, reconnect secret or certificate pin until the host proof matches.
+   - Every 5th wrong proof, counted across sessions, burns the session and blocks phone-opened pairing for
+     30 s, doubling per strike to 15 min. A correct proof, or the PC user creating a session, resets it.
+
+**Older hosts.** A `pairing_response` without `pairingVersion: 2` is the v1 shape: it carries
+`pinHmac` = `HMAC-SHA256(SessionKey, PIN)`, and the client verifies it before sending its own proof, as
+before. An updated phone therefore still pairs with a PC that has not updated; an older phone cannot pair
+afresh with an updated PC, though it keeps reconnecting.
 
 Once paired, the client pins the `CertificateSpkiHashBase64` and uses it to validate the host in future TLS handshakes. The client must also keep sending the same top-level `clientId` on subsequent WebSocket messages so the host can recognize a fresh session socket as belonging to the paired client.
 

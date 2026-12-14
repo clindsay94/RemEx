@@ -1466,10 +1466,10 @@ silently bricks all device pairing with no clear error on either end.
 
 `PingPongHandler.HandleAsync` sends `host_info` on connect and nothing else until the connection is
 proven. `launcher_sync`, the telemetry stream and the `media_state` stream all start from one
-once-only step, `StartAuthenticatedOutputsAsync` (`remex.agent/Handlers/PingPongHandler.cs:203`),
-which has exactly three callers: the loopback seed (`:239`, launcher list only, no streams to the
-PC's own UI), a verified `pairing_complete` (`:1069`,
-after the success reply is sent) and a verified reconnect proof (`:1149`). Before RemEx-ctcxv.7 they
+once-only step, `StartAuthenticatedOutputsAsync` (`remex.agent/Handlers/PingPongHandler.cs:209`),
+which has exactly three callers: the loopback seed (`:245`, launcher list only, no streams to the
+PC's own UI), a verified `pairing_complete` (`:1103`,
+after the success reply is sent) and a verified reconnect proof (`:1183`). Before RemEx-ctcxv.7 they
 started on connect, so any device on the network that opened `/ws` was handed every launcher entry
 and a live sensor feed without pairing. Do not move any of them back ahead of authentication, and do
 not add a fourth caller.
@@ -1512,6 +1512,15 @@ Host `TransportTrust.IsTrustedForPinAutoFetch(remote, local)` and Android
   `TransportTrustPinAutoFetchTest` (Android) fail if the loopback branch comes back. Note this is only
   the PIN gate: loopback still satisfies the `/ws` pairing gate (`isLoopback` at the map site), which
   is a separate decision (RemEx-4215 / RemEx-4u0d).
+- **The relay serves phone-opened sessions too — do not gate it on who opened the session (Connor,
+  2026-12-14, RemEx-i9r99).** A gate that relayed the PIN only for sessions opened on the PC was
+  designed and declined. Connor re-pairs his phone remotely over Tailscale with nobody at the PC (for
+  example after clearing the app's data while away from home): the phone opens the pairing and the PIN
+  must fill in by itself. The consequence is accepted and documented in `SECURITY_EXPLAINED.md`: a
+  device on the tailnet can pair without the PIN, so the tailnet is the trust boundary, and "no
+  PIN-derived value before a correct proof" holds for every transport except this relay. Session
+  origin (`PairingSessionOrigin`) exists for the wrong-PIN throttle only. Pinned by
+  `PairingV2Tests.Tailscale_APhoneOpenedPairing_StillGetsItsPinRelayedAndPairsWithNoActionOnThePc`.
 
 `requiresLocalNetworkAccess(host)` returns `false` for loopback/Tailscale/`*.ts.net` targets, gating
 the `NEARBY_WIFI_DEVICES` / `ACCESS_LOCAL_NETWORK` runtime permission requests. Changes here silently
@@ -1822,13 +1831,49 @@ key and goes red (defect-injected 2026-10-08 with exactly that union).
 must have a paired `clientId` (`PairedClientRegistry`) AND `protocolVersion >= 2`. Unknown or missing
 clientId → 401/403. Old protocol → 400. Newer-than-host → 200 (forward compat).
 
+### Pairing v2: `pairing_response` carries nothing derived from the PIN
+
+Before RemEx-i9r99 the host's `pairing_response` carried `pinHmac = HMAC(sessionKey, PIN)`. Any
+device that sent a `pairing_request` held the session key, so that one reply let it test all million
+PINs offline in seconds; no throttle could help. Under v2 (`PairingHandler.cs:88`) the response has no
+PIN-derived field, the phone proves the PIN first, and the host's own proof,
+`HMAC(sessionKey, "remex-pair-v2-host:" + PIN)`, goes out only on the success reply (`:182`, computed
+in `PairingService.VerifyClientHmacAndCaptureSecretAsync`). The labels differ from the phone's `"ack:"`
+so neither proof replays as the other.
+
+- **Never put a PIN-derived value back in `pairing_response` or any `pairing_error`**, under any label.
+  `PairingV2Tests.Attacker_NothingReceivedBeforeACorrectProof_LetsItTestPinGuesses` plays the client with
+  its own ECDH key and fails on the bare, `ack:` and host labels.
+- **Refuse non-v2 before touching the session** (`PairingHandler.cs:51`, `PingPongHandler.cs:992`):
+  `pairing_error`, a payload-less `pairing_response` (releases the start loop of apps 2.1.0 to 3.0.0),
+  then close, with `pairingStarted` left false so a PC-opened session survives. `pairingVersion` has no
+  initializer: an absent field must read as 0, never 2 (`NonV2Request_…` theory, K8 test).
+- **A `pairing_complete` counts only against the session this connection's own request was answered
+  for** (`PingPongHandler.cs:1029`, the host key passed to `HandlePairingCompleteAsync`); the disconnect
+  cleanup cancels only that session (`:1451`). Pinned by `K2_ProofsFromASocketThatNeverAskedToPair_…`.
+- **The phone keeps nothing until the host proof matches** (`PairingClient.cs:199`, constant time in
+  `HostProofMatches`, `:277`). A response without `pairingVersion: 2` runs the legacy branch (`:134`),
+  which needs `pinHmac` and verifies it before sending a proof, so it is no downgrade. Pinned by
+  `PairingClientTests.Complete_V2Host_…`.
+
 ### Pairing brute-force defense
 
-`PairingService` caps failed HMAC attempts at 5 per session with a ~120s session timeout. **This is
-the active protection.** The former `PairingThrottle` per-IP sliding-window class was removed in
-RemEx-0xp0: its only call site was the deleted `/start-pairing` endpoint and it was never
-DI-registered, so `GetService` always returned null and it never actually ran. A real per-IP
-cross-session throttle on the `/ws` pairing path is tracked as a follow-up bead.
+`PairingService` (`:49`) keeps a **host-wide** count of wrong proofs, a strike count and a
+network-block deadline. Every 5th wrong proof burns the session (new PIN) and blocks phone-opened
+pairing (`AcquireNetworkPairingSessionAsync`, `:128`) for `min(30 s × 2^(strikes−1), 900 s)`: at most
+40 guesses in the first hour. Only a correct proof (`:273`) or the PC user **creating** a session
+(`StartPairingCore(PairingSessionOrigin.Pc)`, `:450`) resets them.
+
+- **Do not reset the count in `CancelPairingCore` or `StartPairingCore`.** That is what the old
+  per-session cap did, and a peer simply disconnected after four guesses and started again.
+- **A PC click that joins a phone-opened session resets nothing (K4).** Otherwise a peer's four guesses
+  on a live PIN are forgiven the moment the PC user presses Show PIN, which the PIN popup invites.
+- **PC-side opening never consults the block**, so the wrong-PIN limit never blocks the PC user. Its only callers,
+  `ConnectionViewModel.RevealPairingPinAsync` and `GenerateQrCodeAsync`, run on user commands only;
+  the expiry timer never restarts pairing. Keep it that way, or a timer becomes a throttle reset.
+- The throttle is in memory and resets when the agent restarts.
+- Pinned by `PairingServiceTests.Throttle_*` (fake `TimeProvider`). The former `PairingThrottle`
+  per-IP class (removed in RemEx-0xp0) never ran.
 
 ### `CoordinateValidation` — float sanitization
 
