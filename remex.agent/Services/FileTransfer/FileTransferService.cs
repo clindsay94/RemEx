@@ -1130,7 +1130,12 @@ public sealed class FileTransferService : IFileTransferService, IStagedFilePromo
         string rootId, string relativePath, string query, int maxResults, CancellationToken ct)
     {
         var root = GetConfiguredRoot(rootId);
-        return SearchCore(Path.GetFullPath(root.AbsolutePath), root.DisplayName, relativePath, query, maxResults, ct);
+        var task = SearchCore(Path.GetFullPath(root.AbsolutePath), root.DisplayName, relativePath, query, maxResults, out var finished, ct);
+        if (!finished)
+            _logger.LogInformation(
+                "Search in root {RootId} stopped after {Budget} entries; results may be incomplete.",
+                rootId, FileTransferLimits.ManifestCountBudgetEntries);
+        return task;
     }
 
     /// <summary>Volume-mode counterpart of <see cref="SearchAsync"/>. See <see cref="OpenVolumeForReadAsync"/>.</summary>
@@ -1138,12 +1143,18 @@ public sealed class FileTransferService : IFileTransferService, IStagedFilePromo
         string volumeAbsolutePath, string relativePath, string query, int maxResults, CancellationToken ct)
     {
         var rootPath = Path.GetFullPath(volumeAbsolutePath);
-        return SearchCore(rootPath, volumeAbsolutePath, relativePath, query, maxResults, ct);
+        var task = SearchCore(rootPath, volumeAbsolutePath, relativePath, query, maxResults, out var finished, ct);
+        if (!finished)
+            _logger.LogInformation(
+                "Search in volume {Volume} stopped after {Budget} entries; results may be incomplete.",
+                volumeAbsolutePath, FileTransferLimits.ManifestCountBudgetEntries);
+        return task;
     }
 
     private static Task<IReadOnlyList<FileSearchEntry>> SearchCore(
-        string rootPath, string rootDisplay, string relativePath, string query, int maxResults, CancellationToken ct)
+        string rootPath, string rootDisplay, string relativePath, string query, int maxResults, out bool finished, CancellationToken ct)
     {
+        finished = true;
         var baseDir = FilePathValidation.ResolveWithinRoot(rootPath, relativePath, rootDisplay);
 
         var cap = maxResults <= 0
@@ -1152,7 +1163,7 @@ public sealed class FileTransferService : IFileTransferService, IStagedFilePromo
 
         var results = new List<FileSearchEntry>(Math.Min(cap, 64));
         if (!string.IsNullOrWhiteSpace(query) && Directory.Exists(baseDir))
-            SearchSubtree(rootPath, baseDir, query, cap, FileTransferLimits.ManifestCountBudgetEntries, results, ct);
+            finished = SearchSubtree(rootPath, baseDir, query, cap, FileTransferLimits.ManifestCountBudgetEntries, results, ct);
 
         return Task.FromResult<IReadOnlyList<FileSearchEntry>>(results);
     }
@@ -1640,9 +1651,10 @@ public sealed class FileTransferService : IFileTransferService, IStagedFilePromo
     /// <paramref name="baseDir"/>, stopping once <paramref name="cap"/> results are gathered or
     /// <paramref name="visitBudget"/> entries have been looked at. Restricted system paths are skipped and
     /// unreadable subtrees are ignored rather than aborting the whole search. Iterative, and never walks
-    /// into a reparse point, for the same reasons as <see cref="CountSubtree"/> (RemEx-ctcxv.5).
+    /// into a link, for the same reasons as <see cref="CountSubtree"/> (RemEx-ctcxv.5). Returns false
+    /// when the visit budget, not the walk or the cap, ended the search.
     /// </summary>
-    internal static void SearchSubtree(
+    internal static bool SearchSubtree(
         string rootPath, string baseDir, string query, int cap, long visitBudget, List<FileSearchEntry> results, CancellationToken ct)
     {
         long visited = 0;
@@ -1665,8 +1677,10 @@ public sealed class FileTransferService : IFileTransferService, IStagedFilePromo
 
             foreach (var child in children)
             {
-                if (results.Count >= cap || ++visited > visitBudget)
-                    return;
+                if (results.Count >= cap)
+                    return true;
+                if (++visited > visitBudget)
+                    return false;
 
                 if (FilePathValidation.IsRestrictedSystemPath(child.FullName))
                     continue;
@@ -1685,11 +1699,22 @@ public sealed class FileTransferService : IFileTransferService, IStagedFilePromo
                 }
 
                 // A link is still a hit by its own name, but it is not walked into.
-                if (child is DirectoryInfo subdirectory && (child.Attributes & FileAttributes.ReparsePoint) == 0)
-                    pending.Push(subdirectory);
+                if (child is DirectoryInfo subdirectory)
+                {
+                    var attributes = child.Attributes;
+                    var linkTarget = (attributes & FileAttributes.ReparsePoint) != 0 ? child.LinkTarget : null;
+                    if (IsWalkableSearchDirectory(attributes, linkTarget))
+                        pending.Push(subdirectory);
+                }
             }
         }
+
+        return true;
     }
+
+    // OneDrive Files On-Demand folders carry ReparsePoint with no LinkTarget; only real links are skipped.
+    internal static bool IsWalkableSearchDirectory(FileAttributes attributes, string? linkTarget) =>
+        (attributes & FileAttributes.ReparsePoint) == 0 || linkTarget is null;
 
     /// <summary>Returns a forward-slash path relative to the root so both PC and Android can re-navigate it.</summary>
     private static string ToRootRelative(string rootPath, string fullPath)

@@ -47,13 +47,24 @@ public sealed class FileSearchWalkBoundsTests : IDisposable
             await File.WriteAllTextAsync(Path.Combine(_base, $"f{i:D2}.bin"), "");
 
         var results = new List<FileSearchEntry>();
-        FileTransferService.SearchSubtree(_base, _base, "target", cap: 200, visitBudget: 10, results, default);
+        Assert.False(FileTransferService.SearchSubtree(_base, _base, "target", cap: 200, visitBudget: 10, results, default));
 
         Assert.Empty(results);
 
         // The same walk with room to finish does find it, so the empty result above is the budget.
-        FileTransferService.SearchSubtree(_base, _base, "target", cap: 200, visitBudget: 1000, results, default);
+        Assert.True(FileTransferService.SearchSubtree(_base, _base, "target", cap: 200, visitBudget: 1000, results, default));
         Assert.Single(results);
+    }
+
+    // OneDrive Files On-Demand folders are reparse points with no link target and must still be walked.
+    [Theory]
+    [InlineData(FileAttributes.Directory, null, true)]
+    [InlineData(FileAttributes.Directory, "C:\\elsewhere", true)]
+    [InlineData(FileAttributes.Directory | FileAttributes.ReparsePoint, null, true)]
+    [InlineData(FileAttributes.Directory | FileAttributes.ReparsePoint, "C:\\elsewhere", false)]
+    public void OnlyARealLinkIsNotWalkedInto(FileAttributes attributes, string? linkTarget, bool walkable)
+    {
+        Assert.Equal(walkable, FileTransferService.IsWalkableSearchDirectory(attributes, linkTarget));
     }
 
     private FileTransferService NewService()
