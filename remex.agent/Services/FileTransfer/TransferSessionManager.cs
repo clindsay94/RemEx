@@ -2149,7 +2149,7 @@ public sealed class TransferSessionManager : IDisposable
         var hostRelativePath = string.IsNullOrWhiteSpace(offer.DestRelativePath)
             ? offer.FileName
             : offer.DestRelativePath;
-        Stream source;
+        Stream? source;
         try
         {
             source = await OpenDownloadSourceAsync(clientId, offer.DestRoot!, hostRelativePath, ct);
@@ -2160,31 +2160,41 @@ public sealed class TransferSessionManager : IDisposable
             return;
         }
 
-        var size = source.CanSeek ? source.Length : offer.Size;
+        try
+        {
+            var size = source.CanSeek ? source.Length : offer.Size;
 
-        // Host-side download resume is not applicable (the receiver-side partial lives on the peer), so we
-        // always stream from 0. See the WP4 notes: the client re-requests to resume a download.
-        await SendReadyAsync(controlWs, offer.TransferId, accepted: true, startOffset: 0, declineReason: null, ct);
+            // Host-side download resume is not applicable (the receiver-side partial lives on the peer), so we
+            // always stream from 0. See the WP4 notes: the client re-requests to resume a download.
+            await SendReadyAsync(controlWs, offer.TransferId, accepted: true, startOffset: 0, declineReason: null, ct);
 
-        var sendSession = new SendSession(offer.TransferId, clientId);
-        _sendSessions[offer.TransferId] = sendSession;
+            var sendSession = new SendSession(offer.TransferId, clientId);
+            _sendSessions[offer.TransferId] = sendSession;
 
-        // offer.Mode is "download" on this path by construction (HandleOfferAsync routes here on it),
-        // so DirectionOf reads Outbound. Recorded after the ready has been accepted and the source
-        // opened, for the same reason as the inbound side: nothing above this line can still decline.
-        RecordQueueStart(
-            offer.TransferId,
-            FileTransferModes.Download,
-            clientId,
-            offer.FileName,
-            size,
-            offer.DestRoot,
-            hostRelativePath,
-            sourcePath: null,
-            bytesTransferred: 0);
+            // offer.Mode is "download" on this path by construction (HandleOfferAsync routes here on it),
+            // so DirectionOf reads Outbound. Recorded after the ready has been accepted and the source
+            // opened, for the same reason as the inbound side: nothing above this line can still decline.
+            RecordQueueStart(
+                offer.TransferId,
+                FileTransferModes.Download,
+                clientId,
+                offer.FileName,
+                size,
+                offer.DestRoot,
+                hostRelativePath,
+                sourcePath: null,
+                bytesTransferred: 0);
 
-        // Detach the streaming loop; it outlives the synchronous handling of this offer message.
-        _ = Task.Run(() => StreamSenderAsync(channel, sendSession, source, size, controlWs, ct), ct);
+            // Handed off as on the push path: the streaming task disposes the stream in its finally, so it
+            // must run even when ct is already cancelled (RemEx-ctcxv.3).
+            var streaming = source;
+            source = null;
+            _ = Task.Run(() => StreamSenderAsync(channel, sendSession, streaming, size, controlWs, ct), CancellationToken.None);
+        }
+        finally
+        {
+            source?.Dispose();
+        }
     }
 
     // internal, not private, so HostSendDrainTests can drive the send path directly and assert the one
