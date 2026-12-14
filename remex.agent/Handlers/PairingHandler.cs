@@ -57,7 +57,12 @@ public sealed class PairingHandler
             // Reuse any desktop-generated active PIN session so QR/manual pairing and the
             // subsequent pairing_request are talking about the same host-side cryptographic
             // state. Only brand-new sessions are cancelled on failure recovery below.
-            var acquisition = await _pairingService.AcquirePairingSessionAsync(ct);
+            var acquisition = await _pairingService.AcquireNetworkPairingSessionAsync(ct);
+            if (acquisition is null)
+            {
+                return MakeError(PairingRefusedText);
+            }
+
             var state = acquisition.State;
             pairingSessionStarted = acquisition.StartedNewSession;
 
@@ -236,6 +241,9 @@ public sealed class PairingHandler
             PairingPin = pinInfo,
         };
     }
+
+    // One text for every refusal before a session exists, so a peer cannot tell a block from a version mismatch.
+    internal const string PairingRefusedText = "This PC isn't accepting pairing from the phone right now. Open pairing on the PC and try again.";
 
     private static RemexMessage MakeError(string errorText) => new()
     {

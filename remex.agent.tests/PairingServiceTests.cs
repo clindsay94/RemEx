@@ -2,7 +2,10 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using Moq;
+using Remex.Agent.Handlers;
+using Remex.Core.Messages;
 using Remex.Core.Models;
 using Remex.Core.Services.Security;
 using Remex.Agent.Services.Security;
@@ -355,5 +358,222 @@ public sealed class PairingServiceTests
         svc.CancelPairing();
 
         Assert.True(cleared);
+    }
+
+    // ── Wrong-PIN throttle (RemEx-i9r99) ──────────────────────────────────────
+    // Sessions are opened the way a phone opens them, through PairingHandler's pairing_request, so
+    // the network path is the one under test. The PC paths are the service's own Start/GetOrStart.
+
+    private static readonly DateTimeOffset ThrottleEpoch = new(2026, 12, 14, 0, 0, 0, TimeSpan.Zero);
+
+    private (PairingService Svc, PairingHandler Handler, FakeTimeProvider Time) CreateThrottleRig()
+    {
+        var time = new FakeTimeProvider(ThrottleEpoch);
+        var svc = new PairingService(NullLogger<PairingService>.Instance, _certSvc.Object, time);
+        var registry = new PairedClientRegistry(
+            NullLogger<PairedClientRegistry>.Instance,
+            Path.Combine(Path.GetTempPath(), $"remex-throttle-test-{Guid.NewGuid():N}.json"));
+        var handler = new PairingHandler(NullLogger<PairingHandler>.Instance, svc, _certSvc.Object, registry);
+        return (svc, handler, time);
+    }
+
+    // A phone's pairing_request with a fresh key. Returns the session key, or null when refused.
+    private async Task<byte[]?> PhoneOpensAsync(PairingHandler handler)
+    {
+        using var ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        var reply = await handler.HandlePairingRequestAsync(new RemexMessage
+        {
+            Type = MessageTypes.PairingRequest,
+            PairingRequest = new PairingRequest
+            {
+                ClientPublicKeyBase64 = Convert.ToBase64String(ecdh.PublicKey.ExportSubjectPublicKeyInfo()),
+                ClientName = "Throttle Test",
+                ClientVersion = "4.0.0",
+                PairingVersion = PairingProtocol.CurrentVersion,
+            },
+        }, CancellationToken.None);
+
+        if (reply?.Type != MessageTypes.PairingResponse)
+            return null;
+
+        using var hostPeer = ECDiffieHellman.Create();
+        hostPeer.ImportSubjectPublicKeyInfo(Convert.FromBase64String(reply.PairingResponse!.HostPublicKeyBase64), out _);
+        return HKDF.DeriveKey(
+            HashAlgorithmName.SHA256,
+            ecdh.DeriveRawSecretAgreement(hostPeer.PublicKey),
+            outputLength: 32,
+            salt: Convert.FromBase64String(_fakeSpkiBase64),
+            info: Encoding.UTF8.GetBytes("remex-pair-v1"));
+    }
+
+    private static Task<bool> GuessWrongAsync(PairingService svc) =>
+        svc.VerifyClientHmacAsync(Convert.ToBase64String(new byte[32]), CancellationToken.None);
+
+    private static Task<bool> ProveAsync(PairingService svc, byte[] sessionKey, string pin) =>
+        svc.VerifyClientHmacAsync(
+            Convert.ToBase64String(HMACSHA256.HashData(sessionKey, Encoding.UTF8.GetBytes("ack:" + pin))),
+            CancellationToken.None);
+
+    private static async Task BurnAsync(PairingService svc, int guesses = 5)
+    {
+        for (var i = 0; i < guesses; i++)
+            Assert.False(await GuessWrongAsync(svc));
+    }
+
+    [Fact]
+    public async Task Throttle_FifthWrongProof_BurnsTheSessionAndBlocksPhoneOpenedPairing()
+    {
+        var (svc, handler, _) = CreateThrottleRig();
+        Assert.NotNull(await PhoneOpensAsync(handler));
+        var pin = svc.GetActivePin();
+
+        await BurnAsync(svc, 4);
+        Assert.True(svc.IsPairingActive);
+        Assert.Equal(pin, svc.GetActivePin());
+
+        Assert.False(await GuessWrongAsync(svc));
+        Assert.False(svc.IsPairingActive);
+
+        // Blocked: the refusal opens nothing, so no PIN pops up on the PC.
+        var shown = 0;
+        svc.PinDisplayed += (_, _) => shown++;
+        Assert.Null(await PhoneOpensAsync(handler));
+        Assert.False(svc.IsPairingActive);
+        Assert.Equal(0, shown);
+    }
+
+    [Fact]
+    public async Task Throttle_FailuresSurviveADisconnect_SoTheFirstWrongProofOnTheNextSessionBurnsIt()
+    {
+        var (svc, handler, _) = CreateThrottleRig();
+        Assert.NotNull(await PhoneOpensAsync(handler));
+        await BurnAsync(svc, 4);
+
+        // What a socket's disconnect cleanup does.
+        svc.CancelPairing();
+
+        Assert.NotNull(await PhoneOpensAsync(handler));
+        Assert.False(await GuessWrongAsync(svc));
+        Assert.False(svc.IsPairingActive);
+        Assert.Null(await PhoneOpensAsync(handler));
+    }
+
+    [Fact]
+    public async Task Throttle_BlockDoublesWithEachStrike_UpToFifteenMinutes()
+    {
+        var (svc, handler, time) = CreateThrottleRig();
+        int[] expectedSeconds = [30, 60, 120, 240, 480, 900, 900];
+
+        foreach (var seconds in expectedSeconds)
+        {
+            Assert.NotNull(await PhoneOpensAsync(handler));
+            await BurnAsync(svc);
+
+            time.Advance(TimeSpan.FromSeconds(seconds - 1));
+            Assert.Null(await PhoneOpensAsync(handler));
+
+            time.Advance(TimeSpan.FromSeconds(1));
+            Assert.NotNull(await PhoneOpensAsync(handler));
+            svc.CancelPairing();
+        }
+    }
+
+    [Fact]
+    public async Task Throttle_StartPairingOnThePc_WorksWhileBlocked_AndResetsTheThrottle()
+    {
+        var (svc, handler, _) = CreateThrottleRig();
+        Assert.NotNull(await PhoneOpensAsync(handler));
+        await BurnAsync(svc);
+        Assert.Null(await PhoneOpensAsync(handler));
+
+        await svc.StartPairingAsync(CancellationToken.None);
+        Assert.True(svc.IsPairingActive);
+        svc.CancelPairing();
+
+        // Block lifted and count zeroed: four wrong proofs do not burn the next session.
+        Assert.NotNull(await PhoneOpensAsync(handler));
+        await BurnAsync(svc, 4);
+        Assert.True(svc.IsPairingActive);
+    }
+
+    [Fact]
+    public async Task Throttle_GetOrStartPairingOnThePc_WorksWhileBlocked_AndResetsTheThrottle()
+    {
+        var (svc, handler, _) = CreateThrottleRig();
+        Assert.NotNull(await PhoneOpensAsync(handler));
+        await BurnAsync(svc);
+        Assert.Null(await PhoneOpensAsync(handler));
+
+        await svc.GetOrStartPairingAsync(CancellationToken.None);
+        Assert.True(svc.IsPairingActive);
+        svc.CancelPairing();
+
+        Assert.NotNull(await PhoneOpensAsync(handler));
+        await BurnAsync(svc, 4);
+        Assert.True(svc.IsPairingActive);
+    }
+
+    [Fact]
+    public async Task Throttle_APcClickThatJoinsAPhoneOpenedSession_ForgivesNothing()
+    {
+        // K4: a peer opens a session and guesses four times; the PC user then clicks Show PIN.
+        var (svc, handler, _) = CreateThrottleRig();
+        Assert.NotNull(await PhoneOpensAsync(handler));
+        var pin = svc.GetActivePin();
+        await BurnAsync(svc, 4);
+
+        var joined = await svc.GetOrStartPairingAsync(CancellationToken.None);
+        Assert.Equal(pin, joined.Pin);
+
+        Assert.False(await GuessWrongAsync(svc));
+        Assert.False(svc.IsPairingActive);
+        Assert.Null(await PhoneOpensAsync(handler));
+    }
+
+    [Fact]
+    public async Task Throttle_ACorrectProof_ResetsTheCountAndTheStrikes()
+    {
+        var (svc, handler, time) = CreateThrottleRig();
+        Assert.NotNull(await PhoneOpensAsync(handler));
+        await BurnAsync(svc);
+        time.Advance(TimeSpan.FromSeconds(30));
+
+        var key = await PhoneOpensAsync(handler);
+        Assert.NotNull(key);
+        await BurnAsync(svc, 4);
+        Assert.True(await ProveAsync(svc, key!, svc.GetActivePin()));
+
+        // Count zeroed: four more wrong proofs leave the session alive.
+        Assert.NotNull(await PhoneOpensAsync(handler));
+        await BurnAsync(svc, 4);
+        Assert.True(svc.IsPairingActive);
+
+        // Strikes zeroed: the next burn blocks for 30 s again, not 60 s.
+        Assert.False(await GuessWrongAsync(svc));
+        time.Advance(TimeSpan.FromSeconds(30));
+        Assert.NotNull(await PhoneOpensAsync(handler));
+    }
+
+    [Fact]
+    public async Task Throttle_AnHourOfContinuousGuessing_GetsAtMostFortyGuesses()
+    {
+        var (svc, handler, time) = CreateThrottleRig();
+        var end = ThrottleEpoch.AddHours(1);
+        var guesses = 0;
+
+        while (time.GetUtcNow() < end)
+        {
+            if (!svc.IsPairingActive && await PhoneOpensAsync(handler) is null)
+            {
+                time.Advance(TimeSpan.FromSeconds(1));
+                continue;
+            }
+
+            await GuessWrongAsync(svc);
+            guesses++;
+            Assert.True(guesses <= 40, $"{guesses} guesses inside the first hour.");
+        }
+
+        Assert.Equal(40, guesses);
     }
 }

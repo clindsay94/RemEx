@@ -39,12 +39,19 @@ public sealed class PairingService : IPairingService
     private string? _hostPublicKeyBase64;
     private string? _clientPublicKeyBase64;
 
-    // PIN brute-force throttle: a 6-digit PIN has only 1,000,000 possibilities, so an
-    // attacker who can submit pairing_complete repeatedly within a single live session can
-    // grind it down. We cap failed PIN attempts per session and burn the session (forcing a
-    // brand-new PIN) once the cap is hit. Reset whenever a new session is started/consumed.
-    private int _failedHmacAttempts;
+    // PIN guessing throttle (RemEx-i9r99). The count, strikes and block are host-wide and survive
+    // CancelPairingCore and StartPairingCore: when they reset with every session, a peer could
+    // disconnect after four guesses and start again at once. Every 5th wrong proof burns the
+    // session (new PIN) and blocks phone-opened pairing for 30 s, doubling per strike to 15 min.
+    // Only a correct proof or the PC user CREATING a session resets them (K4): a PC click that
+    // joins a phone-opened session resets nothing, or a peer's four guesses on a live PIN would
+    // be forgiven.
+    private int _failedProofCount;
+    private int _strikes;
+    private DateTimeOffset _networkBlockedUntil = DateTimeOffset.MinValue;
     private const int MaxFailedHmacAttempts = 5;
+    private static readonly TimeSpan FirstBlock = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan MaxBlock = TimeSpan.FromMinutes(15);
 
     // Short session lifetime limits the window for online brute-force. A legitimate user
     // receiving the PIN out-of-band and entering it on Android comfortably fits in ~2 minutes;
@@ -86,7 +93,7 @@ public sealed class PairingService : IPairingService
                     "Wait for the current session to complete or expire before starting a new one.");
             }
 
-            return StartPairingCore();
+            return StartPairingCore(PairingSessionOrigin.Pc);
         }
         finally
         {
@@ -94,13 +101,31 @@ public sealed class PairingService : IPairingService
         }
     }
 
+    // PC side only (Show PIN / QR). Never consults the block, so the PC user cannot be locked out.
     public async Task<PairingState> GetOrStartPairingAsync(CancellationToken ct)
     {
-        var acquisition = await AcquirePairingSessionAsync(ct);
-        return acquisition.State;
+        if (!await _lock.WaitAsync(1000, ct))
+        {
+            throw new InvalidOperationException(
+                "A pairing session is already in progress. " +
+                "Only one pairing session is permitted at a time.");
+        }
+
+        try
+        {
+            return IsPairingActive ? GetActiveStateCore() : StartPairingCore(PairingSessionOrigin.Pc);
+        }
+        finally
+        {
+            _lock.Release();
+        }
     }
 
-    public async Task<PairingSessionAcquisition> AcquirePairingSessionAsync(CancellationToken ct)
+    /// <summary>
+    /// Joins the active session, or opens one for a phone's <c>pairing_request</c>. Returns null,
+    /// and creates nothing, while too many wrong PINs keep phone-opened pairing blocked.
+    /// </summary>
+    public async Task<PairingSessionAcquisition?> AcquireNetworkPairingSessionAsync(CancellationToken ct)
     {
         if (!await _lock.WaitAsync(1000, ct))
         {
@@ -116,7 +141,15 @@ public sealed class PairingService : IPairingService
                 return new PairingSessionAcquisition(GetActiveStateCore(), StartedNewSession: false);
             }
 
-            return new PairingSessionAcquisition(StartPairingCore(), StartedNewSession: true);
+            if (_timeProvider.GetUtcNow() < _networkBlockedUntil)
+            {
+                _logger.LogWarning(
+                    "Pairing request refused: phone-opened pairing is blocked until {Until} after repeated wrong PINs.",
+                    _networkBlockedUntil);
+                return null;
+            }
+
+            return new PairingSessionAcquisition(StartPairingCore(PairingSessionOrigin.Network), StartedNewSession: true);
         }
         finally
         {
@@ -221,20 +254,27 @@ public sealed class PairingService : IPairingService
                 var hostProof = Convert.ToBase64String(HMACSHA256.HashData(
                     _sessionKey, Encoding.UTF8.GetBytes(PairingProtocol.HostProofLabel + _activePin)));
                 _logger.LogInformation("Pairing verification successful; reconnect secret captured.");
+                ResetThrottleCore();
                 CancelPairingCore(); // Consume the session.
                 return new PairingVerificationResult(true, reconnectSecret, hostProof);
             }
 
-            _failedHmacAttempts++;
+            _failedProofCount++;
             _logger.LogWarning(
                 "Pairing verification failed — HMAC mismatch ({Attempts}/{Max}).",
-                _failedHmacAttempts,
+                _failedProofCount,
                 MaxFailedHmacAttempts);
 
-            if (_failedHmacAttempts >= MaxFailedHmacAttempts)
+            if (_failedProofCount >= MaxFailedHmacAttempts)
             {
+                _failedProofCount = 0;
+                _strikes++;
+                var block = BlockFor(_strikes);
+                _networkBlockedUntil = _timeProvider.GetUtcNow() + block;
                 _logger.LogWarning(
-                    "Maximum failed PIN attempts reached — burning the pairing session. A fresh PIN must be generated to retry.");
+                    "Maximum failed PIN attempts reached — burning the pairing session and blocking phone-opened pairing for {Seconds} s (strike {Strike}). Opening pairing on the PC still works.",
+                    (int)block.TotalSeconds,
+                    _strikes);
                 CancelPairingCore();
             }
 
@@ -264,10 +304,23 @@ public sealed class PairingService : IPairingService
         }
     }
 
+    private static TimeSpan BlockFor(int strikes)
+    {
+        var seconds = FirstBlock.TotalSeconds * (1L << Math.Clamp(strikes - 1, 0, 30));
+        return TimeSpan.FromSeconds(Math.Min(seconds, MaxBlock.TotalSeconds));
+    }
+
+    private void ResetThrottleCore()
+    {
+        _failedProofCount = 0;
+        _strikes = 0;
+        _networkBlockedUntil = DateTimeOffset.MinValue;
+    }
+
+    // Does not touch the throttle: a burned or abandoned session must not forgive its guesses.
     private void CancelPairingCore()
     {
         _activePin = null;
-        _failedHmacAttempts = 0;
         if (_sharedSecret != null)
         {
             CryptographicOperations.ZeroMemory(_sharedSecret);
@@ -362,8 +415,12 @@ public sealed class PairingService : IPairingService
         return pin.ToString("D6");
     }
 
-    private PairingState StartPairingCore()
+    // The origin is fixed here (K12): a PC click that later joins a phone-opened session leaves it Network.
+    private PairingState StartPairingCore(PairingSessionOrigin origin)
     {
+        if (origin == PairingSessionOrigin.Pc)
+            ResetThrottleCore();
+
         if (_sharedSecret != null)
         {
             CryptographicOperations.ZeroMemory(_sharedSecret);
@@ -384,7 +441,6 @@ public sealed class PairingService : IPairingService
 
         _activePin = GeneratePin();
         _expiresAtUnixMs = _timeProvider.GetUtcNow().AddSeconds(PairingTimeoutSeconds).ToUnixTimeMilliseconds();
-        _failedHmacAttempts = 0;
 
         _clientPublicKeyBase64 = null;
 
@@ -411,3 +467,10 @@ public sealed class PairingService : IPairingService
 }
 
 public sealed record PairingSessionAcquisition(PairingState State, bool StartedNewSession);
+
+/// <summary>Who created a pairing session: the PC user (Show PIN, QR) or a phone's pairing_request.</summary>
+public enum PairingSessionOrigin
+{
+    Pc,
+    Network,
+}
