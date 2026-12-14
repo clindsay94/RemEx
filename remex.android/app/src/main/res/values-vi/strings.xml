@@ -568,6 +568,8 @@
     <string name="pairing_error_malformed_response">PC của bạn đã phản hồi, nhưng không thể đọc được phản hồi đó. Hãy kiểm tra xem PC có đang chạy cùng phiên bản RemEx với điện thoại của bạn không, sau đó thử ghép nối lại.</string>
     <string name="pairing_error_empty_response">PC của bạn không gửi mã PIN. Hãy kiểm tra xem RemEx đã mở trên PC và đang hiển thị mã PIN ghép nối chưa, sau đó thử lại.</string>
     <string name="pairing_error_reach_failed">Không thể kết nối với PC của bạn. Kiểm tra xem cả hai thiết bị có cùng mạng Wi-Fi và địa chỉ PC có chính xác không, sau đó thử lại.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
     <string name="pairing_error_verify_failed">Không thể hoàn tất ghép nối. Hãy nhấn Hủy, lấy mã PIN mới từ PC của bạn, sau đó ghép nối lại.</string>
     <string name="pairing_error_save_failed">Không thể lưu PC đã ghim một cách an toàn.</string>
     <string name="qr_error_missing_hash">Mã QR thiếu mã băm chứng chỉ máy tính</string>

@@ -577,6 +577,8 @@
     <string name="pairing_error_malformed_response">آپ کے پی سی نے جواب دیا، لیکن جواب پڑھا نہیں جا سکا۔ چیک کریں کہ پی سی آپ کے فون جیسا ہی RemEx ورژن چلا رہا ہے، پھر دوبارہ جوڑا بنانے کی کوشش کریں۔</string>
     <string name="pairing_error_empty_response">آپ کے PC نے PIN نہیں بھیجا۔ چیک کریں کہ RemEx PC پر کھلا ہے اور پیئرنگ PIN دکھا رہا ہے، پھر دوبارہ کوشش کریں۔</string>
     <string name="pairing_error_reach_failed">آپ کے پی سی تک رسائی حاصل نہیں ہو سکی۔ چیک کریں کہ دونوں ڈیوائسز ایک ہی وائی فائی نیٹ ورک پر ہیں اور پی سی کا ایڈریس درست ہے، پھر دوبارہ کوشش کریں۔</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
     <string name="pairing_error_verify_failed">پیئرنگ مکمل نہیں ہو سکی۔ منسوخ کریں پر ٹیپ کریں، اپنے پی سی سے نیا PIN حاصل کریں، پھر دوبارہ پیئر کریں۔</string>
     <string name="pairing_error_save_failed">پن کیے گئے پی سی کو محفوظ طریقے سے محفوظ کرنے میں ناکامی۔</string>
     <string name="qr_error_missing_hash">QR کوڈ میں PC سرٹیفکیٹ ہیش غائب ہے</string>

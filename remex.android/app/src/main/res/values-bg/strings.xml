@@ -577,6 +577,8 @@
     <string name="pairing_error_malformed_response">Вашият компютър отговори, но отговорът не можа да бъде прочетен. Проверете дали компютърът използва същата версия на RemEx като телефона ви, след което опитайте да сдвоите отново.</string>
     <string name="pairing_error_empty_response">Вашият компютър не изпрати ПИН код. Проверете дали RemEx е отворен на компютъра и показва ПИН за сдвояване, след което опитайте отново.</string>
     <string name="pairing_error_reach_failed">Компютърът не е достъпен. Уверете се, че двете устройства са в една и съща Wi-Fi мрежа и че адресът на компютъра е правилен, след което опитайте отново.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
     <string name="pairing_error_verify_failed">Сдвояването не можа да бъде завършено. Докоснете „Отказ“, вземете нов ПИН код от компютъра си и опитайте отново.</string>
     <string name="pairing_error_save_failed">Неуспешно защитено запазване на закачения компютър.</string>
     <string name="qr_error_missing_hash">В QR кода липсва хешът на сертификата на компютъра</string>

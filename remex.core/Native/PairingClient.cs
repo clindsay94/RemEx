@@ -26,6 +26,9 @@ public class PairingClient
     /// </summary>
     public string? LastReconnectSecretBase64 { get; private set; }
 
+    /// <summary>Why the last start or completion failed, for the native layer's error code.</summary>
+    public PairingClientFailure LastFailure { get; private set; }
+
     // Constructor intentionally avoids any dependency on Microsoft.Extensions.Logging
     // because this type is invoked from the Android NativeAOT entrypoints
     // (AndroidNativeExports), which load before any DI container is built and
@@ -61,10 +64,12 @@ public class PairingClient
                 ClientName = clientName,
                 ClientVersion = clientVersion,
                 ClientPublicKeyBase64 = clientPublicKeyBase64,
-                ClientId = ClientId
+                ClientId = ClientId,
+                PairingVersion = PairingProtocol.CurrentVersion,
             }
         };
 
+        LastFailure = PairingClientFailure.None;
         await MessageSerializer.SendAsync(_webSocket, req);
         _log?.Invoke("Sent PairingRequest with client ECDH P-256 public key to host.");
 
@@ -75,6 +80,15 @@ public class PairingClient
             if (IsClosed(response))
             {
                 _log?.Invoke("Pairing socket closed before a PairingResponse arrived.");
+                return null;
+            }
+
+            if (response?.Type == MessageTypes.PairingError)
+            {
+                // A v2 host refuses with pairing_error and keeps the socket open, so waiting on
+                // would run out the whole handshake budget.
+                _log?.Invoke($"Host refused the pairing request: {response.ErrorText}");
+                LastFailure = PairingClientFailure.Refused;
                 return null;
             }
 
@@ -116,24 +130,32 @@ public class PairingClient
             _sessionKey = HKDF.DeriveKey(HashAlgorithmName.SHA256, ss, outputLength: 32, salt: certSpkiHash, info: info);
             CryptographicOperations.ZeroMemory(ss);
 
-            // Verify host's PIN HMAC
-            var expectedHostHmac = HMACSHA256.HashData(_sessionKey, Encoding.UTF8.GetBytes(pin));
-            var expectedHostHmacBase64 = Convert.ToBase64String(expectedHostHmac);
+            LastFailure = PairingClientFailure.None;
+            var isV2Host = pairingResponse.PairingVersion == PairingProtocol.CurrentVersion;
 
-            if (pairingResponse.PinHmacBase64 is null)
+            if (!isV2Host)
             {
-                _log?.Invoke("Host response carried no PIN HMAC; refusing to send a proof.");
-                return false;
-            }
+                // Legacy host (no pairingVersion): it proves the PIN first, and an unproven host
+                // never sees our proof. Forging this needs the PIN, so it is no downgrade path.
+                var expectedHostHmac = HMACSHA256.HashData(_sessionKey, Encoding.UTF8.GetBytes(pin));
 
-            var receivedHostHmac = Convert.FromBase64String(pairingResponse.PinHmacBase64);
-            if (!CryptographicOperations.FixedTimeEquals(expectedHostHmac, receivedHostHmac))
-            {
-                _log?.Invoke("PIN verification failed - computed HMAC does not match host's HMAC.");
-                return false;
-            }
+                if (pairingResponse.PinHmacBase64 is null)
+                {
+                    _log?.Invoke("Host response carried no PIN HMAC; refusing to send a proof.");
+                    LastFailure = PairingClientFailure.PinRejected;
+                    return false;
+                }
 
-            _log?.Invoke("PIN verified successfully.");
+                var receivedHostHmac = Convert.FromBase64String(pairingResponse.PinHmacBase64);
+                if (!CryptographicOperations.FixedTimeEquals(expectedHostHmac, receivedHostHmac))
+                {
+                    _log?.Invoke("PIN verification failed - computed HMAC does not match host's HMAC.");
+                    LastFailure = PairingClientFailure.PinRejected;
+                    return false;
+                }
+
+                _log?.Invoke("PIN verified successfully.");
+            }
 
             // Compute client acknowledgment HMAC
             var ackMessage = "ack:" + pin;
@@ -172,6 +194,15 @@ public class PairingClient
 
             if (confirm != null && confirm.Type == MessageTypes.PairingComplete && confirm.CommandSuccess == true)
             {
+                // v2: nothing is kept until the host has proved the PIN too, so a device that merely
+                // answered on the PC's address cannot become trusted.
+                if (isV2Host && !HostProofMatches(confirm.PairingResult?.HostProofBase64, pin))
+                {
+                    _log?.Invoke("Host proof missing or wrong; nothing saved.");
+                    LastFailure = PairingClientFailure.HostProofInvalid;
+                    return false;
+                }
+
                 // Capture the reconnect secret (session key) for the caller to persist BEFORE the
                 // finally block zeroes the field. This is the proof-of-possession material (PAIR-1).
                 if (_sessionKey is not null)
@@ -183,6 +214,7 @@ public class PairingClient
             }
 
             _log?.Invoke($"Host rejected PairingComplete: {confirm?.ErrorText ?? confirm?.CommandMessage}");
+            LastFailure = PairingClientFailure.PinRejected;
             return false;
         }
         finally
@@ -242,6 +274,26 @@ public class PairingClient
         return null;
     }
 
+    private bool HostProofMatches(string? hostProofBase64, string pin)
+    {
+        if (hostProofBase64 is null || _sessionKey is null)
+            return false;
+
+        byte[] received;
+        try
+        {
+            received = Convert.FromBase64String(hostProofBase64);
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+
+        var expected = HMACSHA256.HashData(
+            _sessionKey, Encoding.UTF8.GetBytes(PairingProtocol.HostProofLabel + pin));
+        return CryptographicOperations.FixedTimeEquals(expected, received);
+    }
+
     private async Task<RemexMessage?> ReceiveMessageAsync(CancellationToken ct)
     {
         return await MessageSerializer.ReceiveAsync(_webSocket, ct);
@@ -249,4 +301,15 @@ public class PairingClient
 
     // ReceiveAsync yields null for a Close frame and for a malformed frame alike; only the former ends a handshake.
     private bool IsClosed(RemexMessage? message) => message is null && _webSocket.State != WebSocketState.Open;
+}
+
+public enum PairingClientFailure
+{
+    None,
+    /// <summary>The host answered the pairing request with pairing_error.</summary>
+    Refused,
+    /// <summary>The PIN did not check out: the legacy host's HMAC, or the host's error reply.</summary>
+    PinRejected,
+    /// <summary>The host accepted our proof but its own was missing or wrong.</summary>
+    HostProofInvalid,
 }

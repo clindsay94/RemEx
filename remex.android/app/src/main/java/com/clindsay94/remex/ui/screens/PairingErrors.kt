@@ -103,6 +103,7 @@ internal object PairingErrors {
                     "PIN_CONFIRM_TIMEOUT",
                     "PAIRING_ABORTED_SESSION_LOST",
                     "PIN_FETCH_TIMEOUT",
+                    "HOST_PROOF_INVALID",
             )
 
     /**
@@ -132,9 +133,9 @@ internal object PairingErrors {
      * rather than surfacing the raw diagnostic, which is what lets new codes be added natively
      * without a coordinated release.
      *
-     * NOTE ON THE DEAD-SESSION GROUP: for those six causes the native session is unusable, though
-     * NOT all for the same reason — PIN_REJECTED, PIN_CONFIRM_TIMEOUT, PAIRING_ABORTED_SESSION_LOST
-     * and PIN_FETCH_TIMEOUT have had ClearActivePairingState() called on them, whereas
+     * NOTE ON THE DEAD-SESSION GROUP: for those seven causes the native session is unusable, though
+     * NOT all for the same reason — PIN_REJECTED, PIN_CONFIRM_TIMEOUT, PAIRING_ABORTED_SESSION_LOST,
+     * PIN_FETCH_TIMEOUT and HOST_PROOF_INVALID have had ClearActivePairingState() called on them, whereas
      * NO_SESSION and SESSION_KEY_LOST are bare guard returns where the session was already absent or
      * its key already gone (and for SESSION_KEY_LOST the socket stays non-null, so resubmitting
      * returns it again indefinitely).
@@ -162,6 +163,12 @@ internal object PairingErrors {
                 // keeps a surfaced abort from rendering as "unknown".
                 "PAIRING_ABORTED" -> R.string.pairing_error_timeout
                 "PAIR_MALFORMED" -> R.string.pairing_error_malformed_response
+                // The PC turned the request away before any PIN (RemEx-i9r99): blocked after wrong
+                // PINs, or another device holds the slot. Opening pairing on the PC clears both.
+                "PAIR_REFUSED" -> R.string.pairing_error_refused
+                // Dead session, but its own message ahead of the group arm: the PIN was fine, the
+                // answering device failed to prove it is the PC, and nothing was saved.
+                "HOST_PROOF_INVALID" -> R.string.pairing_error_host_unverified
                 // The native session is unusable for all of these — see the note above. The advice
                 // has to match the recovery the surface actually offers.
                 // Derived from DEAD_SESSION_CAUSES rather than restated, so this arm and

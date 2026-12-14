@@ -96,6 +96,13 @@ Fixes from a readiness check of the PC app and the phone app before 4.0 ships. (
   through the disk for nobody. (RemEx-ctcxv.7)
 
 **Android**
+- Pairing uses the new steps: the phone proves the PIN first and saves nothing about the PC until the PC has proved
+  the PIN back. If that proof is missing or wrong, pairing stops with nothing saved. The phone still pairs with a PC
+  that has not been updated yet, in the old way. (RemEx-i9r99)
+- If the PC turns a pairing request away, the phone says so straight away and tells you to open "Pair a phone" on
+  the PC, instead of waiting a minute for a PIN. If the PC cannot prove the PIN back, the phone says it could not
+  confirm the device is your PC and that nothing was saved. Both messages are in English in every language until
+  the next translation update. (RemEx-i9r99)
 - Files the PC uploads to the phone can only go into folders shared by name, never into a whole-device drive, and an
   upload can no longer replace a folder that has the same name. (RemEx-ctcxv.20)
 - If the saved PC's address changes, the app only follows it to the same PC, checked against the one you paired

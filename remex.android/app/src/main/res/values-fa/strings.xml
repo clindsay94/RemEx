@@ -577,6 +577,8 @@
     <string name="pairing_error_malformed_response">رایانه شما پاسخ داد، اما پاسخ قابل خواندن نبود. بررسی کنید که رایانه همان نسخه RemEx گوشی شما را اجرا می‌کند، سپس دوباره برای جفت‌سازی تلاش کنید.</string>
     <string name="pairing_error_empty_response">رایانه شما کد PIN ارسال نکرد. بررسی کنید که RemEx روی رایانه باز باشد و کد PIN جفت‌سازی را نشان دهد، سپس دوباره تلاش کنید.</string>
     <string name="pairing_error_reach_failed">امکان دسترسی به رایانه شما وجود ندارد. بررسی کنید که هر دو دستگاه به یک شبکه وای‌فای متصل باشند و آدرس رایانه صحیح باشد، سپس دوباره تلاش کنید.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
     <string name="pairing_error_verify_failed">جفت‌سازی کامل نشد. لغو را بزنید، یک پین جدید از کامپیوتر خود بگیرید و دوباره جفت کنید.</string>
     <string name="pairing_error_save_failed">ذخیره ایمن رایانه سنجاق‌شده انجام نشد.</string>
     <string name="qr_error_missing_hash">کد QR فاقد هش گواهی کامپیوتر است</string>

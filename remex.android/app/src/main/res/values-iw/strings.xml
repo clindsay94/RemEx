@@ -586,6 +586,8 @@
     <string name="pairing_error_malformed_response">המחשב שלך השיב, אך לא ניתן היה לקרוא את התשובה. ודא שהמחשב מריץ את אותה גרסה של RemEx כמו הטלפון שלך, ואז נסה לבצע צימוד שוב.</string>
     <string name="pairing_error_empty_response">המחשב שלך לא שלח קוד PIN. ודא ש-RemEx פתוח במחשב ומציג קוד PIN לצימוד, ואז נסה שוב.</string>
     <string name="pairing_error_reach_failed">לא ניתן היה להגיע למחשב שלך. בדוק ששני המכשירים נמצאים באותה רשת Wi-Fi ושהכתובת של המחשב נכונה, ואז נסה שוב.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
     <string name="pairing_error_verify_failed">לא ניתן היה לסיים את הזיווג. הקש על ביטול, קבל PIN חדש מהמחשב שלך, ואז זוג שוב.</string>
     <string name="pairing_error_save_failed">שמירת המחשב המוצמד נכשלה.</string>
     <string name="qr_error_missing_hash">בקוד ה-QR חסר ה-hash של אישור המחשב</string>

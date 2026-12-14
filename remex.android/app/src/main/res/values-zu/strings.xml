@@ -577,6 +577,8 @@
     <string name="pairing_error_malformed_response">I-PC yakho iphendulile, kodwa impendulo ayikwazanga ukufundwa. Qinisekisa ukuthi i-PC isebenzisa inguqulo efanayo ye-RemEx nefoni yakho, bese uzama ukubhangqa futhi.</string>
     <string name="pairing_error_empty_response">I-PC yakho ayithumelanga i-PIN. Hlola ukuthi i-RemEx ivuliwe ku-PC futhi ikhombisa i-PIN yokubhangqa, bese uzama futhi.</string>
     <string name="pairing_error_reach_failed">Kuhlulekile ukufinyelela ku-PC yakho. Hlola ukuthi womabili amadivayisi akwinethiwekhi efanayo ye-Wi-Fi nokuthi ikheli le-PC lilungile, bese uzama futhi.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
     <string name="pairing_error_verify_failed">Ayikwazanga ukuqeda ukubhangqa. Thepha okuthi Khansela, thola i-PIN entsha ku-PC yakho, bese ubhangqa futhi.</string>
     <string name="pairing_error_save_failed">Ukulondoloza i-PC ephiniwe ngokuphepha kwehlulekile.</string>
     <string name="qr_error_missing_hash">Ikhodi ye-QR ayinawo u-hash wesitifiketi se-PC</string>

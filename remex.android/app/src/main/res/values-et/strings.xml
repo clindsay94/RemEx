@@ -577,6 +577,8 @@
     <string name="pairing_error_malformed_response">Teie arvuti vastas, kuid vastust ei saanud lugeda. Kontrollige, kas arvutis töötab sama RemExi versioon mis telefonis, ja proovige uuesti siduda.</string>
     <string name="pairing_error_empty_response">Sinu arvuti ei saatnud PIN-koodi. Kontrolli, kas RemEx on arvutis avatud ja kuvab sidumise PIN-koodi, seejärel proovi uuesti.</string>
     <string name="pairing_error_reach_failed">Sinu arvutini ei õnnestunud jõuda. Kontrolli, kas mõlemad seadmed on samas Wi-Fi-võrgus ja kas arvuti aadress on õige, seejärel proovi uuesti.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
     <string name="pairing_error_verify_failed">Sidumist ei saanud lõpetada. Puuduta Loobu, küsi arvutist uus PIN-kood ja proovi uuesti siduda.</string>
     <string name="pairing_error_save_failed">Kinnitatud arvuti turvaline salvestamine ebaõnnestus.</string>
     <string name="qr_error_missing_hash">QR-koodist puudub arvuti sertifikaadi räsi</string>

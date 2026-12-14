@@ -595,6 +595,8 @@
     <string name="pairing_error_malformed_response">Ваш ПК ответил, но ответ не удалось прочитать. Убедитесь, что на ПК установлена та же версия RemEx, что и на телефоне, а затем попробуйте выполнить сопряжение снова.</string>
     <string name="pairing_error_empty_response">Ваш ПК не отправил PIN-код. Убедитесь, что RemEx открыт на ПК и отображает PIN-код для сопряжения, затем попробуйте снова.</string>
     <string name="pairing_error_reach_failed">Не удалось связаться с вашим ПК. Убедитесь, что оба устройства находятся в одной сети Wi-Fi и адрес ПК указан верно, затем попробуйте снова.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
     <string name="pairing_error_verify_failed">Не удалось завершить сопряжение. Нажмите «Отмена», получите новый PIN-код на ПК, а затем попробуйте выполнить сопряжение снова.</string>
     <string name="pairing_error_save_failed">Не удалось безопасно сохранить закрепленный ПК.</string>
     <string name="qr_error_missing_hash">В QR-коде отсутствует хеш сертификата ПК</string>

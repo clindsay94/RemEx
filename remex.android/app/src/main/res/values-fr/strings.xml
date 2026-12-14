@@ -578,6 +578,8 @@
     <string name="pairing_error_malformed_response">Votre PC a répondu, mais la réponse est illisible. Vérifiez que le PC utilise la même version de RemEx que votre téléphone, puis relancez le couplage.</string>
     <string name="pairing_error_empty_response">Votre PC n\'a pas envoyé de code PIN. Vérifiez que RemEx est ouvert sur le PC et affiche un code PIN de couplage, puis réessayez.</string>
     <string name="pairing_error_reach_failed">Impossible de joindre votre PC. Vérifiez que les deux appareils sont sur le même réseau Wi-Fi et que l\'adresse du PC est correcte, puis réessayez.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
     <string name="pairing_error_verify_failed">Le couplage n\'a pas pu être terminé. Appuyez sur Annuler, obtenez un nouveau code PIN sur le PC, puis couplez à nouveau.</string>
     <string name="pairing_error_save_failed">Échec de l\'enregistrement sécurisé du PC épinglé.</string>
     <string name="qr_error_missing_hash">Le code QR ne contient pas le hachage du certificat du PC</string>

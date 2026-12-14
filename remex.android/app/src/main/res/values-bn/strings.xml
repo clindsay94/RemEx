@@ -577,6 +577,8 @@
     <string name="pairing_error_malformed_response">আপনার পিসি উত্তর দিয়েছে, কিন্তু উত্তরটি পড়া সম্ভব হয়নি। পিসিতে আপনার ফোনের মতোই RemEx-এর একই সংস্করণ চলছে কিনা তা পরীক্ষা করুন, তারপর আবার পেয়ার করার চেষ্টা করুন।</string>
     <string name="pairing_error_empty_response">আপনার পিসি কোনো পিন পাঠায়নি। পিসিতে RemEx খোলা আছে কিনা এবং পেয়ারিং পিন দেখাচ্ছে কিনা তা পরীক্ষা করুন, তারপর আবার চেষ্টা করুন।</string>
     <string name="pairing_error_reach_failed">আপনার পিসিতে পৌঁছানো যায়নি। উভয় ডিভাইস একই ওয়াই-ফাই নেটওয়ার্কে আছে কিনা এবং পিসির ঠিকানা সঠিক কিনা তা পরীক্ষা করুন, তারপর আবার চেষ্টা করুন।</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
     <string name="pairing_error_verify_failed">পেয়ারিং সম্পন্ন করা যায়নি। বাতিল করুন ট্যাপ করুন, আপনার পিসি থেকে একটি নতুন পিন নিন, তারপর আবার পেয়ার করুন।</string>
     <string name="pairing_error_save_failed">পিন করা পিসি নিরাপদে সংরক্ষণ করা ব্যর্থ হয়েছে।</string>
     <string name="qr_error_missing_hash">QR কোডে পিসি সার্টিফিকেট হ্যাশ নেই</string>

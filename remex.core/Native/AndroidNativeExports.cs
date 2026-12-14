@@ -1051,7 +1051,7 @@ public static class AndroidNativeExports
                     OnNativePairingProgress(PairingPhases.AwaitingHost);
 
                     // Phase 2: pairing handshake (send PairingRequest, await PairingResponse).
-                    // Generous budget — host generates PIN, derives ECDH session key, computes HMAC, and sends back.
+                    // Generous budget — host generates PIN, derives the ECDH session key, and sends back.
                     // Should be fast (<1s) but allow margin for first-time TLS sessions, slow hardware, etc.
                     using (var handshakeCts = CancellationTokenSource.CreateLinkedTokenSource(abort))
                     {
@@ -1080,7 +1080,9 @@ public static class AndroidNativeExports
                     {
                         _activePairingClient = null;
                         try { ws.Dispose(); } catch { /* as above */ }
-                        return $"ERROR: {PairingErrorCodes.PairMalformed}: Host responded but PairingResponse payload was missing";
+                        return client.LastFailure == PairingClientFailure.Refused
+                            ? $"ERROR: {PairingErrorCodes.PairRefused}: The PC turned the pairing request away"
+                            : $"ERROR: {PairingErrorCodes.PairMalformed}: Host responded but PairingResponse payload was missing";
                     }
 
                     _activePairingClient = client;
@@ -1185,6 +1187,8 @@ public static class AndroidNativeExports
 
                     // PIN HMAC mismatch or host rejected — tear down so the user can retry cleanly.
                     ClearActivePairingState();
+                    if (client.LastFailure == PairingClientFailure.HostProofInvalid)
+                        return $"ERROR: {PairingErrorCodes.HostProofInvalid}: The PC's proof of the PIN was missing or wrong; nothing was saved";
                     return $"ERROR: {PairingErrorCodes.PinRejected}: Pairing verification failed (incorrect PIN or session expired)";
                 }
                 catch (Exception ex)

@@ -595,6 +595,8 @@
     <string name="pairing_error_malformed_response">Váš počítač odpovedal, ale odpoveď nebolo možné prečítať. Skontrolujte, či v počítači beží rovnaká verzia RemEx ako v telefóne, a potom skúste párovanie znova.</string>
     <string name="pairing_error_empty_response">Váš počítač neodoslal kód PIN. Skontrolujte, či je v počítači otvorený program RemEx a či sa zobrazuje kód PIN na párovanie, a potom to skúste znova.</string>
     <string name="pairing_error_reach_failed">Nepodarilo sa spojiť s vaším PC. Skontrolujte, či sú obe zariadenia v rovnakej Wi-Fi sieti a či je adresa PC správna, potom to skúste znova.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
     <string name="pairing_error_verify_failed">Párovanie sa nepodarilo dokončiť. Klepnite na Zrušiť, získajte nový PIN z počítača a skúste to znova.</string>
     <string name="pairing_error_save_failed">Nepodarilo sa bezpečne uložiť pripnutý počítač.</string>
     <string name="qr_error_missing_hash">QR kód neobsahuje hash certifikátu PC</string>

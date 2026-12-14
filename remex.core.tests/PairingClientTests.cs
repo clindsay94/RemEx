@@ -107,8 +107,15 @@ public sealed class PairingClientTests
             };
         }
 
+        // A v2 host's reply: a version, and nothing worked out from the PIN.
+        public PairingResponse RespondToV2(PairingRequest request) =>
+            RespondTo(request) with { PinHmacBase64 = null, PairingVersion = PairingProtocol.CurrentVersion };
+
         public byte[] ExpectedAck(string pin = Pin) =>
             HMACSHA256.HashData(SessionKey!, Encoding.UTF8.GetBytes("ack:" + pin));
+
+        public string HostProof(string pin = Pin) => Convert.ToBase64String(
+            HMACSHA256.HashData(SessionKey!, Encoding.UTF8.GetBytes(PairingProtocol.HostProofLabel + pin)));
     }
 
     private static RemexMessage Msg(string type, Action<Builder>? configure = null)
@@ -122,6 +129,7 @@ public sealed class PairingClientTests
             CommandSuccess = b.Success,
             ErrorText = b.Error,
             PairingPin = b.PinInfo,
+            PairingResult = b.HostResult,
         };
     }
 
@@ -131,18 +139,24 @@ public sealed class PairingClientTests
         public bool? Success { get; set; }
         public string? Error { get; set; }
         public PairingPinInfo? PinInfo { get; set; }
+        public PairingResult? HostResult { get; set; }
     }
 
     private static Task<T> Bounded<T>(Task<T> task) => task.WaitAsync(Budget);
 
-    /// <summary>Runs Start against a host that answers with a correct response; returns the pieces.</summary>
+    /// <summary>
+    /// Runs Start against a host that answers with a correct response; returns the pieces. The
+    /// default host is a legacy (v1-shaped) one; <paramref name="v2"/> answers as a v2 host.
+    /// </summary>
     private static async Task<(PairingClient Client, HostSocket Socket, FakeHost Host, PairingResponse Response)>
-        StartedAsync(string pin = Pin)
+        StartedAsync(string pin = Pin, bool v2 = false)
     {
         var host = new FakeHost();
         var socket = new HostSocket();
         socket.OnSend = sent => sent.Type == MessageTypes.PairingRequest
-            ? [Msg(MessageTypes.PairingResponse, b => b.Response = host.RespondTo(sent.PairingRequest!, pin))]
+            ? [Msg(MessageTypes.PairingResponse, b => b.Response = v2
+                ? host.RespondToV2(sent.PairingRequest!)
+                : host.RespondTo(sent.PairingRequest!, pin))]
             : [];
         var client = new PairingClient(socket) { ClientId = "phone-1" };
 
@@ -163,6 +177,7 @@ public sealed class PairingClientTests
         Assert.Equal("phone-1", request.ClientId);
         Assert.Equal("Pixel", request.PairingRequest!.ClientName);
         Assert.Equal("phone-1", request.PairingRequest.ClientId);
+        Assert.Equal(PairingProtocol.CurrentVersion, request.PairingRequest.PairingVersion);
         using var key = ECDiffieHellman.Create();
         key.ImportSubjectPublicKeyInfo(Convert.FromBase64String(request.PairingRequest.ClientPublicKeyBase64), out _);
         Assert.Equal(256, key.KeySize);
@@ -193,7 +208,7 @@ public sealed class PairingClientTests
         socket.OnSend = sent =>
         {
             socket.EnqueueRaw("{ not json");
-            socket.Enqueue(Msg(MessageTypes.PairingError));
+            socket.Enqueue(Msg(MessageTypes.HostInfo));
             return [Msg(MessageTypes.PairingResponse, b => b.Response = host.RespondTo(sent.PairingRequest!))];
         };
         var client = new PairingClient(socket);
@@ -247,13 +262,28 @@ public sealed class PairingClientTests
         socket.OnSend = _ =>
         {
             socket.EnqueueRaw("{ not json");
-            return [Msg(MessageTypes.PairingError)];
+            return [Msg(MessageTypes.HostInfo)];
         };
 
         var response = await Bounded(new PairingClient(socket).StartPairingAsync("Pixel", "1.0", CancellationToken.None));
 
         Assert.Null(response);
         Assert.Equal(3, socket.ReceiveCalls);
+    }
+
+    [Fact]
+    public async Task Start_HostAnswersWithPairingError_ReportsARefusalWithoutWaitingForCancellation()
+    {
+        // A v2 host keeps the socket open after refusing, so the client must stop on the error itself.
+        var socket = new HostSocket { HangWhenEmpty = true };
+        socket.OnSend = _ => [Msg(MessageTypes.PairingError, b => b.Error = "not accepting pairing")];
+        var client = new PairingClient(socket);
+
+        var response = await Bounded(client.StartPairingAsync("Pixel", "1.0", CancellationToken.None));
+
+        Assert.Null(response);
+        Assert.Equal(PairingClientFailure.Refused, client.LastFailure);
+        Assert.Equal(1, socket.ReceiveCalls);
     }
 
     // ── CompletePairingAsync ─────────────────────────────────────────────
@@ -436,6 +466,76 @@ public sealed class PairingClientTests
 
         Assert.False(again);
         Assert.Equal(sentBefore, socket.Sent.Count);
+    }
+
+    // ── CompletePairingAsync against a v2 host (RemEx-i9r99) ─────────────
+
+    [Fact]
+    public async Task Complete_V2Host_CorrectPinAndValidHostProof_PairsAndExposesTheSecret()
+    {
+        var (client, socket, host, response) = await StartedAsync(v2: true);
+        socket.OnSend = sent => sent.Type == MessageTypes.PairingComplete
+            ? [Msg(MessageTypes.PairingComplete, b =>
+            {
+                b.Success = true;
+                b.HostResult = new PairingResult { HostProofBase64 = host.HostProof() };
+            })]
+            : [];
+
+        var ok = await Bounded(client.CompletePairingAsync(Pin, response, CancellationToken.None));
+
+        Assert.True(ok);
+        Assert.Equal(PairingClientFailure.None, client.LastFailure);
+        Assert.Equal(Convert.ToBase64String(host.SessionKey!), client.LastReconnectSecretBase64);
+        Assert.Equal(host.ExpectedAck(), Convert.FromBase64String(socket.Sent.Last().PairingComplete!.ClientPinHmacBase64));
+    }
+
+    public enum BadHostProof { Missing, Malformed, WrongPin, ReflectedClientProof }
+
+    [Theory]
+    [InlineData(BadHostProof.Missing)]
+    [InlineData(BadHostProof.Malformed)]
+    [InlineData(BadHostProof.WrongPin)]
+    [InlineData(BadHostProof.ReflectedClientProof)]
+    public async Task Complete_V2Host_SuccessWithoutAValidHostProof_IsNotPairedAndKeepsNoSecret(BadHostProof kind)
+    {
+        var (client, socket, host, response) = await StartedAsync(v2: true);
+        socket.OnSend = sent => sent.Type == MessageTypes.PairingComplete
+            ? [Msg(MessageTypes.PairingComplete, b =>
+            {
+                b.Success = true;
+                b.HostResult = kind switch
+                {
+                    BadHostProof.Missing => null,
+                    BadHostProof.Malformed => new PairingResult { HostProofBase64 = "***not-base64***" },
+                    BadHostProof.WrongPin => new PairingResult { HostProofBase64 = host.HostProof("000000") },
+                    _ => new PairingResult { HostProofBase64 = Convert.ToBase64String(host.ExpectedAck()) },
+                };
+            })]
+            : [];
+
+        var ok = await Bounded(client.CompletePairingAsync(Pin, response, CancellationToken.None));
+
+        Assert.False(ok);
+        Assert.Null(client.LastReconnectSecretBase64);
+        Assert.Equal(PairingClientFailure.HostProofInvalid, client.LastFailure);
+    }
+
+    [Fact]
+    public async Task Complete_V2Host_WrongPin_SendsTheProofAndFailsOnTheHostsError()
+    {
+        var (client, socket, host, response) = await StartedAsync(v2: true);
+        socket.OnSend = sent => sent.Type == MessageTypes.PairingComplete
+            ? [Msg(MessageTypes.PairingError, b => b.Error = "PIN verification failed. Please try again.")]
+            : [];
+
+        var ok = await Bounded(client.CompletePairingAsync("000000", response, CancellationToken.None));
+
+        Assert.False(ok);
+        Assert.Null(client.LastReconnectSecretBase64);
+        Assert.Equal(PairingClientFailure.PinRejected, client.LastFailure);
+        // A v2 host cannot be checked first, so the (wrong) proof does go out.
+        Assert.Equal(host.ExpectedAck("000000"), Convert.FromBase64String(socket.Sent.Last().PairingComplete!.ClientPinHmacBase64));
     }
 
     // ── RequestPinAsync ──────────────────────────────────────────────────

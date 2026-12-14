@@ -577,6 +577,8 @@
     <string name="pairing_error_malformed_response">ನಿಮ್ಮ PC ಉತ್ತರಿಸಿದೆ, ಆದರೆ ಉತ್ತರವನ್ನು ಓದಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ನಿಮ್ಮ PC ನಿಮ್ಮ ಫೋನ್‌ನಂತೆಯೇ ಅದೇ RemEx ಆವೃತ್ತಿಯನ್ನು ಚಲಾಯಿಸುತ್ತಿದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಿ, ನಂತರ ಮತ್ತೆ ಜೋಡಿಸಲು ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="pairing_error_empty_response">ನಿಮ್ಮ PC PIN ಅನ್ನು ಕಳುಹಿಸಿಲ್ಲ. PC ಯಲ್ಲಿ RemEx ತೆರೆದಿದೆಯೇ ಮತ್ತು ಪೇರಿಂಗ್ PIN ಅನ್ನು ತೋರಿಸುತ್ತಿದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="pairing_error_reach_failed">ನಿಮ್ಮ PC ಅನ್ನು ತಲುಪಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಎರಡೂ ಸಾಧನಗಳು ಒಂದೇ Wi-Fi ನೆಟ್‌ವರ್ಕ್‌ನಲ್ಲಿವೆಯೇ ಮತ್ತು PC ವಿಳಾಸ ಸರಿಯಾಗಿದೆಯೇ ಎಂದು ಪರಿಶೀಲಿಸಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
     <string name="pairing_error_verify_failed">ಜೋಡಣೆಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. Cancel ಟ್ಯಾಪ್ ಮಾಡಿ, ನಿಮ್ಮ ಪಿಸಿಯಿಂದ ಹೊಸ PIN ಪಡೆಯಿರಿ, ನಂತರ ಮತ್ತೆ ಜೋಡಿಸಿ.</string>
     <string name="pairing_error_save_failed">ಪಿನ್ ಮಾಡಿದ PCಯನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಉಳಿಸಲು ವಿಫಲವಾಗಿದೆ.</string>
     <string name="qr_error_missing_hash">QR ಕೋಡ್‌ನಲ್ಲಿ PC ಪ್ರಮಾಣಪತ್ರದ ಹ್ಯಾಶ್ ಕಾಣೆಯಾಗಿದೆ</string>

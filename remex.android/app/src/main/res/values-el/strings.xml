@@ -577,6 +577,8 @@
     <string name="pairing_error_malformed_response">Ο υπολογιστής σας απάντησε, αλλά η απάντηση δεν ήταν δυνατό να αναγνωστεί. Βεβαιωθείτε ότι ο υπολογιστής εκτελεί την ίδια έκδοση του RemEx με το τηλέφωνό σας και δοκιμάστε ξανά την αντιστοίχιση.</string>
     <string name="pairing_error_empty_response">Ο υπολογιστής σας δεν έστειλε PIN. Βεβαιωθείτε ότι το RemEx είναι ανοιχτό στον υπολογιστή και εμφανίζει ένα PIN σύζευξης, και μετά δοκιμάστε ξανά.</string>
     <string name="pairing_error_reach_failed">Δεν ήταν δυνατή η επικοινωνία με τον υπολογιστή σας. Βεβαιωθείτε ότι και οι δύο συσκευές βρίσκονται στο ίδιο δίκτυο Wi-Fi και ότι η διεύθυνση του υπολογιστή είναι σωστή, και δοκιμάστε ξανά.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
     <string name="pairing_error_verify_failed">Δεν ήταν δυνατή η ολοκλήρωση της σύζευξης. Πατήστε Άκυρο, λάβετε έναν νέο κωδικό PIN από τον υπολογιστή σας και δοκιμάστε ξανά.</string>
     <string name="pairing_error_save_failed">Αποτυχία ασφαλούς αποθήκευσης του συνδεδεμένου υπολογιστή.</string>
     <string name="qr_error_missing_hash">Από τον κωδικό QR λείπει το hash του πιστοποιητικού του υπολογιστή</string>

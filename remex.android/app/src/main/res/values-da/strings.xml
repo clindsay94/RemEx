@@ -577,6 +577,8 @@
     <string name="pairing_error_malformed_response">Din pc svarede, men svaret kunne ikke læses. Kontroller, at pc\'en kører den samme version af RemEx som din telefon, og prøv derefter at parre igen.</string>
     <string name="pairing_error_empty_response">Din pc sendte ikke en pinkode. Kontrollér, at RemEx er åben på pc\'en og viser en parringskode, og prøv derefter igen.</string>
     <string name="pairing_error_reach_failed">Kunne ikke få kontakt med din pc. Kontroller, at begge enheder er på det samme Wi-Fi-netværk, og at pc-adressen er korrekt, og prøv derefter igen.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
     <string name="pairing_error_verify_failed">Kunne ikke fuldføre parring. Tryk på Annuller, hent en ny pinkode fra din pc, og par derefter igen.</string>
     <string name="pairing_error_save_failed">Kunne ikke gemme den fastgjorte pc sikkert.</string>
     <string name="qr_error_missing_hash">QR-koden mangler PC-certifikat-hash</string>

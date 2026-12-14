@@ -34,6 +34,19 @@ class PairingErrorParseTest {
     }
 
     @Test
+    fun `the two v2 pairing causes parse with their underscores intact`() {
+        // RemEx-i9r99. Both strings are exactly what AndroidNativeExports returns.
+        val refused = vm.parsePairingError("ERROR: PAIR_REFUSED: The PC turned the pairing request away")
+        assertEquals("PAIR_REFUSED", refused.code)
+        assertEquals("The PC turned the pairing request away", refused.detail)
+
+        val unverified = vm.parsePairingError(
+            "ERROR: HOST_PROOF_INVALID: The PC's proof of the PIN was missing or wrong; nothing was saved")
+        assertEquals("HOST_PROOF_INVALID", unverified.code)
+        assertEquals("The PC's proof of the PIN was missing or wrong; nothing was saved", unverified.detail)
+    }
+
+    @Test
     fun `a diagnostic containing colons does not confuse the split`() {
         // This is the case a naive lastIndexOf or split(":") gets wrong.
         val f = vm.parsePairingError("ERROR: TCP_TIMEOUT: TCP probe to 192.168.1.42:5005 timed out after 10s")

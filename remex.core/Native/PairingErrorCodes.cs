@@ -66,6 +66,18 @@ internal static class PairingErrorCodes
     internal const string PinRejected = "PIN_REJECTED";
 
     /// <summary>
+    /// The host turned the pairing request away before any PIN: phone-opened pairing is blocked after
+    /// repeated wrong PINs, or the slot is taken. Opening pairing on the PC fixes it (RemEx-i9r99).
+    /// </summary>
+    internal const string PairRefused = "PAIR_REFUSED";
+
+    /// <summary>
+    /// The host accepted the PIN but its own proof was missing or wrong, so the device answering may
+    /// not be the PC. Nothing was saved, and the session is gone (RemEx-i9r99).
+    /// </summary>
+    internal const string HostProofInvalid = "HOST_PROOF_INVALID";
+
+    /// <summary>
     /// Fetching the PIN from the host timed out, AND the session died with it.
     /// </summary>
     /// <remarks>

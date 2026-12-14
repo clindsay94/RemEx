@@ -577,6 +577,8 @@
     <string name="pairing_error_malformed_response">നിങ്ങളുടെ പിസി മറുപടി നൽകി, എന്നാൽ മറുപടി വായിക്കാൻ കഴിഞ്ഞില്ല. നിങ്ങളുടെ ഫോണിലെ അതേ പതിപ്പാണ് പിസിയിൽ പ്രവർത്തിക്കുന്നതെന്ന് ഉറപ്പാക്കുക, തുടർന്ന് വീണ്ടും പെയർ ചെയ്യാൻ ശ്രമിക്കുക.</string>
     <string name="pairing_error_empty_response">നിങ്ങളുടെ പിസി ഒരു പിൻ (PIN) അയച്ചില്ല. പിസി-യിൽ റെമെക്സ് (RemEx) തുറന്ന് പേയറിംഗ് പിൻ കാണിക്കുന്നുണ്ടോ എന്ന് പരിശോധിക്കുക, ശേഷം വീണ്ടും ശ്രമിക്കുക.</string>
     <string name="pairing_error_reach_failed">നിങ്ങളുടെ പിസിയിലേക്ക് കണക്ട് ചെയ്യാൻ സാധിച്ചില്ല. രണ്ട് ഉപകരണങ്ങളും ഒരേ വൈ-ഫൈ നെറ്റ്‌വർക്കിലാണെന്നും പിസി വിലാസം ശരിയാണെന്നും ഉറപ്പാക്കിയ ശേഷം വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
     <string name="pairing_error_verify_failed">പെയറിംഗ് പൂർത്തിയാക്കാൻ കഴിഞ്ഞില്ല. Cancel ടാപ്പ് ചെയ്യുക, നിങ്ങളുടെ PC-യിൽ നിന്ന് പുതിയൊരു PIN നേടുക, തുടർന്ന് വീണ്ടും പെയർ ചെയ്യുക.</string>
     <string name="pairing_error_save_failed">പിൻ ചെയ്ത PC സുരക്ഷിതമായി സേവ് ചെയ്യാൻ പരാജയപ്പെട്ടു.</string>
     <string name="qr_error_missing_hash">ക്യുആർ കോഡിൽ പിസി സർട്ടിഫിക്കറ്റ് ഹാഷ് ലഭ്യമല്ല</string>

@@ -586,6 +586,8 @@
     <string name="pairing_error_malformed_response">PC-ul tău a răspuns, dar răspunsul nu a putut fi citit. Verifică dacă PC-ul rulează aceeași versiune de RemEx ca telefonul tău, apoi încearcă din nou asocierea.</string>
     <string name="pairing_error_empty_response">PC-ul tău nu a trimis un cod PIN. Verifică dacă RemEx este deschis pe PC și afișează un cod PIN de asociere, apoi încearcă din nou.</string>
     <string name="pairing_error_reach_failed">Nu am putut accesa PC-ul. Verifică dacă ambele dispozitive sunt în aceeași rețea Wi-Fi și dacă adresa PC-ului este corectă, apoi încearcă din nou.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
     <string name="pairing_error_verify_failed">Nu s-a putut finaliza asocierea. Atingeți Anulare, obțineți un cod PIN nou de pe PC, apoi asociați din nou.</string>
     <string name="pairing_error_save_failed">Salvarea securizată a PC-ului fixat a eșuat.</string>
     <string name="qr_error_missing_hash">Codului QR îi lipsește hash-ul certificatului PC-ului</string>
