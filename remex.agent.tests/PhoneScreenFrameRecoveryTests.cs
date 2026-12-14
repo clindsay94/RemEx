@@ -13,13 +13,33 @@ public sealed class PhoneScreenFrameRecoveryTests
         using var f = new Fixture();
         var (_, _, uplink, _, _) = await f.GoLiveAsync();
 
-        foreach (var (sequence, key) in new[] { (1L, true), (2L, false), (4L, false), (5L, false), (6L, true), (7L, false) })
+        foreach (var (sequence, key) in new[] { (1L, true), (2L, false), (4L, false) })
+            uplink.DeliverBinary(Frame(serial: 1, sequence, key));
+        await WaitForAsync(() => uplink.SentOfType(MessageTypes.PhoneScreenKeyframe).Count == 1, "no keyframe was asked for");
+
+        // Past the throttle, so a second ask during the same hold would be sent and seen.
+        f.Now += 1_000;
+        foreach (var (sequence, key) in new[] { (5L, false), (6L, true), (7L, false) })
             uplink.DeliverBinary(Frame(serial: 1, sequence, key));
         await WaitForAsync(() => f.Decoder.Submitted.Any(s => s.Sequence == 7), "the last frame was not decoded");
 
         Assert.Equal([1L, 2L, 6L, 7L], f.Decoder.Submitted.Select(s => s.Sequence));
-        await WaitForAsync(() => uplink.SentOfType(MessageTypes.PhoneScreenKeyframe).Count >= 1, "no keyframe was asked for");
         Assert.Single(uplink.SentOfType(MessageTypes.PhoneScreenKeyframe));
+    }
+
+    [Fact]
+    public async Task ANewSerialClearsTheHoldLeftByTheOldStream()
+    {
+        using var f = new Fixture();
+        var (_, _, uplink, requestId, _) = await f.GoLiveAsync(serial: 1);
+
+        foreach (var (sequence, key) in new[] { (1L, true), (2L, false), (4L, false) })
+            uplink.DeliverBinary(Frame(serial: 1, sequence, key));
+        uplink.DeliverText(Meta(requestId, 1280, 720, serial: 2));
+        await WaitForAsync(() => f.Decoder.Starts.Count == 2, "the decoder was not restarted");
+
+        uplink.DeliverBinary(Frame(serial: 2, sequence: 9, keyFrame: false));
+        await WaitForAsync(() => f.Decoder.Submitted.Any(s => s.Sequence == 9), "the new stream's delta was held back");
     }
 
     [Fact]
