@@ -15,6 +15,9 @@ public static class PairingProtocol
     /// neither can be replayed as the other.
     /// </summary>
     public const string HostProofLabel = "remex-pair-v2-host:";
+
+    /// <summary><see cref="PairingErrorInfo.Code"/> for a refusal while phone-opened pairing is blocked.</summary>
+    public const string ErrorCodeBlocked = "blocked";
 }
 
 public sealed record PairingRequest
@@ -67,6 +70,20 @@ public sealed record PairingResult
 {
     /// <summary>Base64 HMAC-SHA256(sessionKey, <see cref="PairingProtocol.HostProofLabel"/> + PIN).</summary>
     [JsonPropertyName("hostProof")] public string? HostProofBase64 { get; init; }
+}
+
+/// <summary>
+/// Optional detail on a <c>pairing_error</c> (RemEx-ctcxv.27). Sent only while wrong PINs have blocked
+/// phone-opened pairing; it reveals that a block is active and its remaining whole seconds, nothing else.
+/// A client that gets a <c>pairing_error</c> without it treats the reply as before.
+/// </summary>
+public sealed record PairingErrorInfo
+{
+    /// <summary>Only <see cref="PairingProtocol.ErrorCodeBlocked"/> today; an unknown code means "no detail".</summary>
+    [JsonPropertyName("code")] public string? Code { get; init; }
+
+    // No initializer: an absent value must read as 0, which a client treats as "no block".
+    [JsonPropertyName("retryAfterSeconds")] public int RetryAfterSeconds { get; init; }
 }
 
 /// <summary>

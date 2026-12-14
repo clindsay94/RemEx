@@ -313,7 +313,10 @@ Pairing protocol v2 (RemEx-i9r99):
 
 Throttle: a host-wide count of wrong proofs; every 5th cancels the session and blocks phone-opened sessions
 for `min(30 s × 2^(strikes−1), 900 s)`. Reset by a correct proof or by the PC user creating a session;
-a PC click that joins a phone-opened session resets nothing. In memory only. A v1-shaped response (no
+a PC click that joins a phone-opened session resets nothing. In memory only. The block refusal to a v2
+request and the wrong proof that starts a block carry `pairingErrorInfo` (`code: "blocked"`,
+`retryAfterSeconds`), so the phone can show the wait. The trade-off: an unpaired device can now learn that a
+block is active and when it ends, and nothing else (no count, no strike, nothing about the PIN). A v1-shaped response (no
 `pairingVersion`, with `pinHmac = HMAC-SHA256(sessionKey, PIN)`) is still accepted by the client from an
 older host, verified before the client sends its proof.
 

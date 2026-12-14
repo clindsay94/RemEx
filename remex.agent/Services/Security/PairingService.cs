@@ -86,6 +86,21 @@ public sealed class PairingService : IPairingService
         }
     }
 
+    /// <summary>
+    /// Whole seconds until phone-opened pairing is accepted again (rounded up, 1 to 900), or 0 when
+    /// there is no block. Lock-free; reads the same deadline as <see cref="PhonePairingBlockedUntil"/>.
+    /// </summary>
+    public int GetPhonePairingBlockRemainingSeconds()
+    {
+        var until = NetworkBlockedUntil;
+        var now = _timeProvider.GetUtcNow();
+        if (until.UtcTicks == 0 || now >= until)
+            return 0;
+
+        var seconds = (long)Math.Ceiling((until - now).TotalSeconds);
+        return (int)Math.Clamp(seconds, 1, (long)MaxBlock.TotalSeconds);
+    }
+
     public async Task<PairingState> StartPairingAsync(CancellationToken ct)
     {
         // Acquire the lock, allowing up to 1000ms to resolve any transient background operations
@@ -293,11 +308,13 @@ public sealed class PairingService : IPairingService
                 _failedProofCount,
                 MaxFailedHmacAttempts);
 
+            var blockSeconds = 0;
             if (_failedProofCount >= MaxFailedHmacAttempts)
             {
                 _failedProofCount = 0;
                 _strikes++;
                 var block = BlockFor(_strikes);
+                blockSeconds = (int)block.TotalSeconds;
                 SetNetworkBlockCore(_timeProvider.GetUtcNow() + block);
                 _logger.LogWarning(
                     "Maximum failed PIN attempts reached — burning the pairing session and blocking phone-opened pairing for {Seconds} s (strike {Strike}). Opening pairing on the PC still works.",
@@ -306,7 +323,7 @@ public sealed class PairingService : IPairingService
                 CancelPairingCore();
             }
 
-            return new PairingVerificationResult(false, []);
+            return new PairingVerificationResult(false, [], BlockSeconds: blockSeconds);
         }
         catch (Exception ex)
         {

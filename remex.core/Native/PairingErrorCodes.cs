@@ -74,6 +74,15 @@ internal static class PairingErrorCodes
     internal const string PairRefused = "PAIR_REFUSED";
 
     /// <summary>
+    /// Wrong PINs have blocked pairing from a phone. The detail is the whole seconds left (1 to 900), which
+    /// the phone counts down (RemEx-ctcxv.27).
+    /// </summary>
+    internal const string PairBlocked = "PAIR_BLOCKED";
+
+    internal static string BlockedResult(int seconds) =>
+        $"ERROR: {PairBlocked}: {seconds.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+
+    /// <summary>
     /// The host accepted the PIN but its own proof was missing or wrong, so the device answering may
     /// not be the PC. Nothing was saved, and the session is gone (RemEx-i9r99).
     /// </summary>

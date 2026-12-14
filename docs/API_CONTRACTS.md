@@ -82,7 +82,9 @@ from v1; it becomes the reconnect secret.
      session, so a pairing opened on the PC survives it. The bare `pairing_response` is what makes a
      released client's start loop stop waiting.
    - While wrong PINs have phone-opened pairing blocked, a request that would open a new session gets
-     `pairing_error` with the same text and opens nothing.
+     `pairing_error` with the same text and opens nothing, and the socket stays open. To a v2 request this
+     refusal adds `pairingErrorInfo: { "code": "blocked", "retryAfterSeconds": 1..900 }`, the whole seconds left
+     rounded up. A non-v2 request never gets it.
 2. **Host → Client:** `pairing_response` with `HostPublicKeyBase64`, `HostId`, `HostName`,
    `CertificateSpkiHashBase64`, `supportsPinAutoFetch` and `pairingVersion: 2`. No `pinHmac`.
    - Host displays the 6-digit PIN to the user.
@@ -99,6 +101,11 @@ from v1; it becomes the reconnect secret.
      the PC's screen, not from the peer.
    - Every 5th wrong proof, counted across sessions, cancels the session and blocks phone-opened pairing for
      30 s, doubling per strike to 15 min. A correct proof, or the PC user creating a session, resets it.
+     The wrong proof that starts a block carries the same `pairingErrorInfo` with the full block length. It
+     reveals only that a block is active and when it ends: never the wrong-PIN count, the strike or anything
+     about the session. Every other reply (wrong proofs 1 to 4, an uncounted proof, the error path) has no
+     `pairingErrorInfo`, and a client must treat a `pairing_error` without it, with an unknown `code`, or with
+     `retryAfterSeconds` below 1 exactly as before.
 
 **Older hosts.** A `pairing_response` without `pairingVersion: 2` is the v1 shape: it carries
 `pinHmac` = `HMAC-SHA256(SessionKey, PIN)`, and the client verifies it before sending its own proof, as

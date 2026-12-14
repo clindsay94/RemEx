@@ -578,6 +578,10 @@
     <string name="pairing_error_empty_response">آپ کے PC نے PIN نہیں بھیجا۔ چیک کریں کہ RemEx PC پر کھلا ہے اور پیئرنگ PIN دکھا رہا ہے، پھر دوبارہ کوشش کریں۔</string>
     <string name="pairing_error_reach_failed">آپ کے پی سی تک رسائی حاصل نہیں ہو سکی۔ چیک کریں کہ دونوں ڈیوائسز ایک ہی وائی فائی نیٹ ورک پر ہیں اور پی سی کا ایڈریس درست ہے، پھر دوبارہ کوشش کریں۔</string>
     <string name="pairing_error_refused">Your PC isn’t accepting pairing from this phone right now. This can happen after several wrong PINs. Wait a few minutes, or open RemEx on your PC and choose ‘Pair a phone’, then start pairing again.</string>
+    <string name="pairing_error_blocked">Too many wrong PINs. Pairing from this phone is paused for a while. To pair sooner, open RemEx on your PC and choose ‘Pair a phone’.</string>
+    <string name="pairing_block_countdown">You can try again in %1$s.</string>
+    <string name="pairing_block_ready">You can try again now.</string>
+    <string name="pairing_try_again">Try again</string>
     <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
     <string name="pairing_error_verify_failed">Could not finish pairing. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
     <string name="pairing_error_wrong_pin">That PIN was wrong, or it had expired. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>

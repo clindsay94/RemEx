@@ -1080,6 +1080,8 @@ public static class AndroidNativeExports
                     {
                         _activePairingClient = null;
                         try { ws.Dispose(); } catch { /* as above */ }
+                        if (client.LastFailure == PairingClientFailure.Blocked)
+                            return PairingErrorCodes.BlockedResult(client.LastBlockSeconds);
                         return client.LastFailure == PairingClientFailure.Refused
                             ? $"ERROR: {PairingErrorCodes.PairRefused}: The PC turned the pairing request away"
                             : $"ERROR: {PairingErrorCodes.PairMalformed}: Host responded but PairingResponse payload was missing";
@@ -1187,6 +1189,8 @@ public static class AndroidNativeExports
 
                     // PIN HMAC mismatch or host rejected — tear down so the user can retry cleanly.
                     ClearActivePairingState();
+                    if (client.LastFailure == PairingClientFailure.Blocked)
+                        return PairingErrorCodes.BlockedResult(client.LastBlockSeconds);
                     if (client.LastFailure == PairingClientFailure.HostProofInvalid)
                         return $"ERROR: {PairingErrorCodes.HostProofInvalid}: The PC's proof of the PIN was missing or wrong; nothing was saved";
                     return $"ERROR: {PairingErrorCodes.PinRejected}: Pairing verification failed (incorrect PIN or session expired)";

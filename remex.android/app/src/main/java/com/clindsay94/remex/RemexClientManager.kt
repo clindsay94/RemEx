@@ -1,5 +1,7 @@
 package com.clindsay94.remex
 
+import com.clindsay94.remex.ui.screens.PairingFailure
+import com.clindsay94.remex.ui.screens.PairingBlock
 import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
 import android.content.ComponentName
@@ -1147,6 +1149,29 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
             )
     val connectionError = _connectionError.asSharedFlow()
 
+    // The wrong-PIN wait that belongs to the last emitted error; written before that error is emitted.
+    private val _pairingBlockedUntil = MutableStateFlow<Long?>(null)
+    val pairingBlockedUntil: StateFlow<Long?> = _pairingBlockedUntil.asStateFlow()
+
+    // The only emitter of connectionError, so a block deadline can never outlive its own error.
+    private fun emitConnectionError(message: String, blockedUntilElapsedMs: Long? = null) {
+        _pairingBlockedUntil.value = blockedUntilElapsedMs
+        _connectionError.tryEmit(message)
+    }
+
+    internal fun emitInlinePairingFailure(
+            context: Context,
+            failure: PairingFailure,
+            nowElapsedMs: Long = SystemClock.elapsedRealtime(),
+    ) {
+        emitConnectionError(
+                context.applicationContext.getString(
+                        PairingErrors.messageRes(failure.code, PairingSurface.InlineConnect)
+                ),
+                PairingBlock.secondsFrom(failure)?.let { PairingBlock.deadline(nowElapsedMs, it) },
+        )
+    }
+
     // A file-control message (offer/accept/progress/complete, and a legacy v2 chunk's bytes) is a
     // discrete event that is never safe to drop: losing one hangs a transfer or shortens a file with no
     // error, and the four collectors (AndroidFileTransferHost, FileTransferEngine,
@@ -1436,6 +1461,7 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
     val roundTripMs = _roundTripMs.asStateFlow()
 
     private suspend fun connect(pairingPin: String? = null, isAutoConnect: Boolean = false) {
+        if (!isAutoConnect) _pairingBlockedUntil.value = null
         val settings = settingsManager ?: run {
             _isConnecting.value = false
             return
@@ -1579,14 +1605,7 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
                                         "RemexManager",
                                         "Automatic pairing PIN submission failed [${failure.code ?: "no code"}]: ${failure.detail}"
                                 )
-                                _connectionError.tryEmit(
-                                        context.applicationContext.getString(
-                                                PairingErrors.messageRes(
-                                                        failure.code,
-                                                        PairingSurface.InlineConnect
-                                                )
-                                        )
-                                )
+                                emitInlinePairingFailure(context, failure)
                                 _isConnecting.value = false
                                 return
                             }
@@ -1596,14 +1615,7 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
                                     "RemexManager",
                                     "Automatic pairing start failed [${failure.code ?: "no code"}]: ${failure.detail}"
                             )
-                            _connectionError.tryEmit(
-                                    context.applicationContext.getString(
-                                            PairingErrors.messageRes(
-                                                    failure.code,
-                                                    PairingSurface.InlineConnect
-                                            )
-                                    )
-                            )
+                            emitInlinePairingFailure(context, failure)
                             _isConnecting.value = false
                             return
                         }
@@ -1647,7 +1659,7 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
                             "RemexManager",
                             "InitRemex returned blank — possible native-side failure for $host:$port"
                     )
-                    _connectionError.tryEmit(
+                    emitConnectionError(
                             context.applicationContext.getString(
                                     R.string.connection_error_no_response
                             )
@@ -1665,7 +1677,7 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
                         val res =
                                 if (reason.isBlank()) R.string.connection_error_generic
                                 else ConnectionFailures.messageRes(ConnectionFailures.classify(reason), host)
-                        _connectionError.tryEmit(
+                        emitConnectionError(
                                 res?.let { context.applicationContext.getString(it) } ?: reason
                         )
                         _isConnecting.value = false
@@ -1679,7 +1691,7 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
             // the user card verbatim in any language, so the technical detail stays in the log and
             // the user sees a plain, actionable message instead. (RemEx-hn05)
             Log.e("RemexManager", "JNI link failure during connect", e)
-            _connectionError.tryEmit(
+            emitConnectionError(
                     settings.context.applicationContext.getString(
                             R.string.connection_error_native_missing
                     )
@@ -2150,7 +2162,7 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
                     ConnectionFailures.messageRes(ConnectionFailures.classify(raw), pendingTarget?.first)?.let { res ->
                         settingsManager?.context?.applicationContext?.getString(res)
                     }
-            _connectionError.tryEmit(message ?: raw)
+            emitConnectionError(message ?: raw)
         }
     }
 

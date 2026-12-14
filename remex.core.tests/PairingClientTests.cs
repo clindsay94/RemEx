@@ -617,4 +617,98 @@ public sealed class PairingClientTests
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(act);
     }
+
+    // ── Block detail (RemEx-ctcxv.27) ────────────────────────────────────
+
+    private static RemexMessage BlockedError(string? code, int seconds) => new()
+    {
+        Type = MessageTypes.PairingError,
+        ErrorText = "This PC isn't accepting pairing from the phone right now. Open pairing on the PC and try again.",
+        PairingErrorInfo = new PairingErrorInfo { Code = code, RetryAfterSeconds = seconds },
+    };
+
+    private static async Task<PairingClient> StartAgainstAsync(RemexMessage reply)
+    {
+        var socket = new HostSocket();
+        socket.OnSend = sent => sent.Type == MessageTypes.PairingRequest ? [reply] : [];
+        var client = new PairingClient(socket);
+        Assert.Null(await Bounded(client.StartPairingAsync("Pixel", "1.0", CancellationToken.None)));
+        return client;
+    }
+
+    [Fact]
+    public async Task Start_ABlockedRefusal_ReportsBlockedWithTheSeconds()
+    {
+        var client = await StartAgainstAsync(BlockedError(PairingProtocol.ErrorCodeBlocked, 30));
+
+        Assert.Equal(PairingClientFailure.Blocked, client.LastFailure);
+        Assert.Equal(30, client.LastBlockSeconds);
+    }
+
+    [Theory]
+    [InlineData(null, 0, PairingClientFailure.Refused, 0)]
+    [InlineData("something-else", 30, PairingClientFailure.Refused, 0)]
+    [InlineData("blocked", 0, PairingClientFailure.Refused, 0)]
+    [InlineData("blocked", 5000, PairingClientFailure.Blocked, 900)]
+    public async Task Start_ARefusalWithoutBlockFields_IsAPlainRefusal(
+        string? code, int seconds, PairingClientFailure expected, int expectedSeconds)
+    {
+        var reply = code is null && seconds == 0
+            ? Msg(MessageTypes.PairingError, b => b.Error = "refused")
+            : BlockedError(code, seconds);
+
+        var client = await StartAgainstAsync(reply);
+
+        Assert.Equal(expected, client.LastFailure);
+        Assert.Equal(expectedSeconds, client.LastBlockSeconds);
+    }
+
+    [Fact]
+    public async Task Complete_TheWrongPinThatStartsABlock_ReportsBlockedWithTheSeconds()
+    {
+        var (client, socket, _, response) = await StartedAsync(v2: true);
+        socket.OnSend = sent => sent.Type == MessageTypes.PairingComplete
+            ? [BlockedError(PairingProtocol.ErrorCodeBlocked, 30)]
+            : [];
+
+        Assert.False(await Bounded(client.CompletePairingAsync("000000", response, CancellationToken.None)));
+
+        Assert.Equal(PairingClientFailure.Blocked, client.LastFailure);
+        Assert.Equal(30, client.LastBlockSeconds);
+        Assert.Null(client.LastReconnectSecretBase64);
+    }
+
+    [Fact]
+    public async Task Complete_APlainWrongPin_IsStillPinRejected()
+    {
+        var (client, socket, _, response) = await StartedAsync(v2: true);
+        socket.OnSend = sent => sent.Type == MessageTypes.PairingComplete
+            ? [Msg(MessageTypes.PairingError, b => b.Error = "PIN verification failed. Please try again.")]
+            : [];
+
+        Assert.False(await Bounded(client.CompletePairingAsync("000000", response, CancellationToken.None)));
+
+        Assert.Equal(PairingClientFailure.PinRejected, client.LastFailure);
+        Assert.Equal(0, client.LastBlockSeconds);
+    }
+
+    [Fact]
+    public void PairingErrorInfo_RoundTripsThroughTheSerializer_AndIsAbsentWhenUnset()
+    {
+        var json = Encoding.UTF8.GetString(MessageSerializer.Serialize(BlockedError(PairingProtocol.ErrorCodeBlocked, 30)));
+        Assert.Contains("\"pairingErrorInfo\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"code\":\"blocked\"", json, StringComparison.Ordinal);
+        Assert.Contains("\"retryAfterSeconds\":30", json, StringComparison.Ordinal);
+
+        var back = MessageSerializer.Deserialize(Encoding.UTF8.GetBytes(json))!;
+        Assert.Equal(PairingProtocol.ErrorCodeBlocked, back.PairingErrorInfo?.Code);
+        Assert.Equal(30, back.PairingErrorInfo?.RetryAfterSeconds);
+
+        var bare = Encoding.UTF8.GetString(MessageSerializer.Serialize(Msg(MessageTypes.PairingError, b => b.Error = "x")));
+        Assert.DoesNotContain("pairingErrorInfo", bare, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void BlockedResult_IsTheNativeErrorTextTheAppParses() =>
+        Assert.Equal("ERROR: PAIR_BLOCKED: 30", PairingErrorCodes.BlockedResult(30));
 }

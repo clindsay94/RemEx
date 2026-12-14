@@ -104,6 +104,7 @@ internal object PairingErrors {
                     "PAIRING_ABORTED_SESSION_LOST",
                     "PIN_FETCH_TIMEOUT",
                     "HOST_PROOF_INVALID",
+                    "PAIR_BLOCKED",
             )
 
     /**
@@ -133,7 +134,7 @@ internal object PairingErrors {
      * rather than surfacing the raw diagnostic, which is what lets new codes be added natively
      * without a coordinated release.
      *
-     * NOTE ON THE DEAD-SESSION GROUP: for those seven causes the native session is unusable, though
+     * NOTE ON THE DEAD-SESSION GROUP: for those causes the native session is unusable, though
      * NOT all for the same reason — PIN_REJECTED, PIN_CONFIRM_TIMEOUT, PAIRING_ABORTED_SESSION_LOST,
      * PIN_FETCH_TIMEOUT and HOST_PROOF_INVALID have had ClearActivePairingState() called on them, whereas
      * NO_SESSION and SESSION_KEY_LOST are bare guard returns where the session was already absent or
@@ -168,6 +169,8 @@ internal object PairingErrors {
                 // Dead session, but its own message ahead of the group arm: the PIN was fine, the
                 // answering device failed to prove it is the PC, and nothing was saved.
                 "HOST_PROOF_INVALID" -> R.string.pairing_error_host_unverified
+                // Wrong PINs paused pairing from a phone; the host said for how long (RemEx-ctcxv.27).
+                "PAIR_BLOCKED" -> R.string.pairing_error_blocked
                 // Still a dead session; on the pairing screen it says the PIN itself was wrong.
                 "PIN_REJECTED" ->
                         when (surface) {

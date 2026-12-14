@@ -1835,9 +1835,9 @@ clientId → 401/403. Old protocol → 400. Newer-than-host → 200 (forward com
 
 Before RemEx-i9r99 the host's `pairing_response` carried `pinHmac = HMAC(sessionKey, PIN)`. Any
 device that sent a `pairing_request` held the session key, so that one reply let it test all million
-PINs offline in seconds; no throttle could help. Under v2 (`PairingHandler.cs:88`) the response has no
+PINs offline in seconds; no throttle could help. Under v2 (`PairingHandler.cs:91`) the response has no
 PIN-derived field, the phone proves the PIN first, and the host's own proof,
-`HMAC(sessionKey, "remex-pair-v2-host:" + PIN)`, goes out only on the success reply (`:182`, computed
+`HMAC(sessionKey, "remex-pair-v2-host:" + PIN)`, goes out only on the success reply (`:185`, computed
 in `PairingService.VerifyClientHmacAndCaptureSecretAsync`). The labels differ from the phone's `"ack:"`
 so neither proof replays as the other.
 
@@ -1854,18 +1854,33 @@ so neither proof replays as the other.
   (never asked) and `K2_ASocketAnsweredForAnEarlierSession_…` (asked for a session that lapsed: its
   proofs and its disconnect leave the next one alone).
 - **The phone keeps nothing the answering device sent until the host proof matches** (a scanned QR's
-  certificate hash is stored on scan; it comes from the PC's screen) (`PairingClient.cs:199`, constant time in
-  `HostProofMatches`, `:277`). A response without `pairingVersion: 2` runs the legacy branch (`:134`),
+  certificate hash is stored on scan; it comes from the PC's screen) (`PairingClient.cs:206`, constant time in
+  `HostProofMatches`, `:284`). A response without `pairingVersion: 2` runs the legacy branch (`:141`),
   which needs `pinHmac` and verifies it before sending a proof, so it is no downgrade. Pinned by
   `PairingClientTests.Complete_V2Host_…`.
+- **Block detail goes on exactly two replies** (RemEx-ctcxv.27): the refusal of a v2 `pairing_request`
+  while blocked (`PairingHandler.MakeBlockedRefusal`, only when `GetPhonePairingBlockRemainingSeconds` > 0)
+  and the counted wrong proof that starts a block (`MakeBlockedVerificationFailure`, only when
+  `PairingVerificationResult.BlockSeconds` > 0). `pairingErrorInfo` holds only `code` and
+  `retryAfterSeconds` (ceiling, 1 to 900). The K8 refusal (`PingPongHandler.cs:992`), the K2 reply (`:1032`),
+  wrong proofs 1 to 4 and the error path stay bare. The client trusts it only for code `blocked` with at
+  least 1 s (`PairingClient.RecordBlock`), so a reply without it is PAIR_REFUSED / PIN_REJECTED as before.
+  Pinned by `PairingV2Tests.Block_TheFifthWrongPinCarriesTheWait_…`, `Block_TheSecondStrikeCarriesSixtySeconds_…`,
+  `K8_ANonV2RequestDuringABlock_…`, `K2_AProofThatIsNotCounted_…`, `PairingServiceTests.BlockSeconds_…`,
+  `BlockRemainingSeconds_…` and `PairingClientTests.Start_ABlockedRefusal_…` / `Complete_TheWrongPinThatStartsABlock_…`.
+- **The phone never re-requests pairing on its own after a block.** Only the Try again button
+  (`PairingViewModel.retryPairing`, ignored unless blocked and while a start runs) starts one; on the inline
+  path the countdown deadline is written only together with its error (`RemexClientManager.emitConnectionError`,
+  `ConnectionViewModel.setConnectionError`, each the sole writer). Pinned by `PairingBlockedFlowTest`,
+  `InlinePairingBlockTest` and `PairingBlockWiringGuardTest`.
 
 ### Pairing brute-force defense
 
 `PairingService` (`:50`) keeps a **host-wide** count of wrong proofs, a strike count and a
 network-block deadline. Every 5th wrong proof cancels the session and blocks phone-opened
-pairing (`AcquireNetworkPairingSessionAsync`, `:140`) for `min(30 s × 2^(strikes−1), 900 s)`: at most
-40 guesses in the first hour. Only a correct proof (`:285`) or the PC user **creating** a session
-(`StartPairingCore(PairingSessionOrigin.Pc)`, `:476`) resets them. The origin is only a parameter of
+pairing (`AcquireNetworkPairingSessionAsync`, `:155`) for `min(30 s × 2^(strikes−1), 900 s)`: at most
+40 guesses in the first hour. Only a correct proof (`:300`) or the PC user **creating** a session
+(`StartPairingCore(PairingSessionOrigin.Pc)`, `:496`) resets them. The origin is only a parameter of
 `StartPairingCore`; it is not stored on the session.
 
 - **Do not reset the count in `CancelPairingCore` or `StartPairingCore`.** That is what the old
@@ -1876,7 +1891,7 @@ pairing (`AcquireNetworkPairingSessionAsync`, `:140`) for `min(30 s × 2^(strike
   `ConnectionViewModel.RevealPairingPinAsync` and `GenerateQrCodeAsync`, run on user commands only;
   the expiry timer never restarts pairing. Keep it that way, or a timer becomes a throttle reset.
 - **With the RemEx phone app every wrong PIN ends the session**: the phone disposes its socket
-  (`AndroidNativeExports.cs:1189`) and the disconnect cleanup cancels the session
+  (`AndroidNativeExports.cs:1191`) and the disconnect cleanup cancels the session
   (`PingPongHandler.cs:1449`), so the PC's PIN and QR close after one wrong PIN. The count survives.
 - **Only the block deadline leaves the service**, read-only and in process:
   `IPairingService.PhonePairingBlockedUntil` and `PhonePairingBlockChanged` (one writer,

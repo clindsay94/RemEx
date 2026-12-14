@@ -577,6 +577,38 @@ public sealed class PairingServiceTests
         Assert.Equal(40, guesses);
     }
 
+    [Fact]
+    public async Task BlockSeconds_IsThirtyOnTheFifthWrongProof_AndZeroOnEveryOtherFailure()
+    {
+        var (svc, handler, _) = CreateThrottleRig();
+        Assert.NotNull(await PhoneOpensAsync(handler));
+        var wrong = Convert.ToBase64String(new byte[32]);
+
+        for (var i = 0; i < 4; i++)
+            Assert.Equal(0, (await svc.VerifyClientHmacAndCaptureSecretAsync(wrong, CancellationToken.None)).BlockSeconds);
+        Assert.Equal(30, (await svc.VerifyClientHmacAndCaptureSecretAsync(wrong, CancellationToken.None)).BlockSeconds);
+
+        // No session is left, so this proof is not counted and starts nothing.
+        Assert.Equal(0, (await svc.VerifyClientHmacAndCaptureSecretAsync(wrong, CancellationToken.None)).BlockSeconds);
+    }
+
+    [Fact]
+    public async Task BlockRemainingSeconds_RoundsUp_AndIsZeroAtTheInstant()
+    {
+        var (svc, handler, time) = CreateThrottleRig();
+        Assert.Equal(0, svc.GetPhonePairingBlockRemainingSeconds());
+        Assert.NotNull(await PhoneOpensAsync(handler));
+        await BurnAsync(svc);
+
+        Assert.Equal(30, svc.GetPhonePairingBlockRemainingSeconds());
+        time.Advance(TimeSpan.FromSeconds(10.5));
+        Assert.Equal(20, svc.GetPhonePairingBlockRemainingSeconds());
+        time.Advance(TimeSpan.FromSeconds(18.7));
+        Assert.Equal(1, svc.GetPhonePairingBlockRemainingSeconds());
+        time.Advance(TimeSpan.FromSeconds(0.8));
+        Assert.Equal(0, svc.GetPhonePairingBlockRemainingSeconds());
+    }
+
     private static List<DateTimeOffset?> RecordBlockEvents(PairingService svc)
     {
         var events = new List<DateTimeOffset?>();

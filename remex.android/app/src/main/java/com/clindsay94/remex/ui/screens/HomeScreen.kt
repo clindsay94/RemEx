@@ -146,6 +146,8 @@ data class HomeUiState(
          * say when one fails rather than sit on "Offline".
          */
         val connectionError: String? = null,
+        /** The wrong-PIN wait that came with [connectionError], counted down under it. */
+        val pairingBlockedUntil: Long? = null,
         /** The error is a refusal only the app's settings page can undo; offer it. */
         val errorOpensAppSettings: Boolean = false,
         /** The live picture of the PC's screen on the PC card (RemEx-xxz5f); Hidden draws nothing. */
@@ -211,6 +213,7 @@ fun HomeScreen(
     val cornerRadius by viewModel.cardCornerRadius.collectAsStateWithLifecycle()
     val knownPcRows by connectionViewModel.knownPcRows.collectAsStateWithLifecycle()
     val connectionError by connectionViewModel.connectionError.collectAsStateWithLifecycle()
+    val pairingBlockedUntil by connectionViewModel.pairingBlockedUntil.collectAsStateWithLifecycle()
     val isCertMismatch by connectionViewModel.isCertMismatch.collectAsStateWithLifecycle()
     val errorOpensAppSettings by connectionViewModel.errorOpensAppSettings.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -246,6 +249,7 @@ fun HomeScreen(
                     cornerRadius = cornerRadius,
                     connectionError =
                             connectionError?.takeUnless { isConnected }?.let { if (isCertMismatch) certChangedMessage else it },
+                    pairingBlockedUntil = pairingBlockedUntil?.takeUnless { isConnected || isCertMismatch },
                     errorOpensAppSettings = errorOpensAppSettings,
                     desktopPeek = desktopPeek,
                     pcArrivalPending = isConnected && pcArrivalPending,
@@ -782,6 +786,7 @@ private fun ConnectCard(
                 ) {
                     Column(modifier = Modifier.padding(start = 12.dp, top = 12.dp, end = 4.dp, bottom = 4.dp)) {
                         Text(error, style = MaterialTheme.typography.bodyMedium)
+                        state.pairingBlockedUntil?.let { PairingBlockCountdown(it) }
                         Row(modifier = Modifier.align(Alignment.End)) {
                             if (state.errorOpensAppSettings) {
                                 TextButton(

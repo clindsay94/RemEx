@@ -44,6 +44,8 @@ public sealed record PairingState(string HostPublicKeyBase64, string Pin, long E
 /// <see cref="ReconnectSecret"/> is the ECDH/HKDF-derived session key (32 bytes) bound to the
 /// paired client; it is empty when <see cref="Verified"/> is false. <see cref="HostProofBase64"/> is
 /// the host's v2 proof, HMAC(sessionKey, host label + PIN), and is set only when the client's proof
-/// was correct.
+/// was correct. <see cref="BlockSeconds"/> is the full block length in whole seconds when this wrong
+/// proof started a block, and 0 for every other result.
 /// </summary>
-public sealed record PairingVerificationResult(bool Verified, byte[] ReconnectSecret, string? HostProofBase64 = null);
+public sealed record PairingVerificationResult(
+    bool Verified, byte[] ReconnectSecret, string? HostProofBase64 = null, int BlockSeconds = 0);

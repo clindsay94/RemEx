@@ -199,6 +199,10 @@ public sealed record RemexMessage
     [JsonPropertyName("pairingResult")]
     public PairingResult? PairingResult { get; init; }
 
+    /// <summary>Block code and remaining seconds, set only on the two block-carrying <c>pairing_error</c> replies.</summary>
+    [JsonPropertyName("pairingErrorInfo")]
+    public PairingErrorInfo? PairingErrorInfo { get; init; }
+
     /// <summary>Host → client reconnect challenge (proof-of-possession nonce).</summary>
     [JsonPropertyName("reconnectChallenge")]
     public ReconnectChallenge? ReconnectChallenge { get; init; }

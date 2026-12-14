@@ -29,6 +29,11 @@ public class PairingClient
     /// <summary>Why the last start or completion failed, for the native layer's error code.</summary>
     public PairingClientFailure LastFailure { get; private set; }
 
+    /// <summary>Seconds the host said phone-opened pairing stays blocked; 0 unless <see cref="LastFailure"/> is Blocked.</summary>
+    public int LastBlockSeconds { get; private set; }
+
+    private const int MaxBlockSeconds = 900;
+
     // Constructor intentionally avoids any dependency on Microsoft.Extensions.Logging
     // because this type is invoked from the Android NativeAOT entrypoints
     // (AndroidNativeExports), which load before any DI container is built and
@@ -70,6 +75,7 @@ public class PairingClient
         };
 
         LastFailure = PairingClientFailure.None;
+        LastBlockSeconds = 0;
         await MessageSerializer.SendAsync(_webSocket, req);
         _log?.Invoke("Sent PairingRequest with client ECDH P-256 public key to host.");
 
@@ -88,7 +94,7 @@ public class PairingClient
                 // A v2 host refuses with pairing_error and keeps the socket open, so waiting on
                 // would run out the whole handshake budget.
                 _log?.Invoke($"Host refused the pairing request: {response.ErrorText}");
-                LastFailure = PairingClientFailure.Refused;
+                LastFailure = RecordBlock(response) ? PairingClientFailure.Blocked : PairingClientFailure.Refused;
                 return null;
             }
 
@@ -131,6 +137,7 @@ public class PairingClient
             CryptographicOperations.ZeroMemory(ss);
 
             LastFailure = PairingClientFailure.None;
+            LastBlockSeconds = 0;
             var isV2Host = pairingResponse.PairingVersion == PairingProtocol.CurrentVersion;
 
             if (!isV2Host)
@@ -214,7 +221,7 @@ public class PairingClient
             }
 
             _log?.Invoke($"Host rejected PairingComplete: {confirm?.ErrorText ?? confirm?.CommandMessage}");
-            LastFailure = PairingClientFailure.PinRejected;
+            LastFailure = RecordBlock(confirm) ? PairingClientFailure.Blocked : PairingClientFailure.PinRejected;
             return false;
         }
         finally
@@ -294,6 +301,22 @@ public class PairingClient
         return CryptographicOperations.FixedTimeEquals(expected, received);
     }
 
+    // Only pairing_error with code "blocked" and at least 1 s counts; anything else is handled as before.
+    private bool RecordBlock(RemexMessage? reply)
+    {
+        var info = reply?.PairingErrorInfo;
+        if (reply?.Type != MessageTypes.PairingError
+            || info is null
+            || !string.Equals(info.Code, PairingProtocol.ErrorCodeBlocked, StringComparison.Ordinal)
+            || info.RetryAfterSeconds < 1)
+        {
+            return false;
+        }
+
+        LastBlockSeconds = Math.Min(info.RetryAfterSeconds, MaxBlockSeconds);
+        return true;
+    }
+
     private async Task<RemexMessage?> ReceiveMessageAsync(CancellationToken ct)
     {
         return await MessageSerializer.ReceiveAsync(_webSocket, ct);
@@ -312,4 +335,6 @@ public enum PairingClientFailure
     PinRejected,
     /// <summary>The host accepted our proof but its own was missing or wrong.</summary>
     HostProofInvalid,
+    /// <summary>The host said wrong PINs have blocked pairing from a phone; see <see cref="PairingClient.LastBlockSeconds"/>.</summary>
+    Blocked,
 }

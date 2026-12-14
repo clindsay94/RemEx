@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.WebSockets;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -466,6 +467,102 @@ public sealed class PairingV2Tests
     {
         var attempt = await RealPhoneWrongPinAttemptAsync(factory);
         Assert.True(attempt.Answered);
+    }
+
+    private static JsonElement? ErrorInfoOf(Frame frame)
+    {
+        using var doc = JsonDocument.Parse(frame.Text!);
+        return doc.RootElement.TryGetProperty("pairingErrorInfo", out var info) ? info.Clone() : null;
+    }
+
+    private static void AssertBlockInfo(Frame frame, int seconds)
+    {
+        var info = ErrorInfoOf(frame);
+        Assert.NotNull(info);
+        Assert.Equal(["code", "retryAfterSeconds"], info.Value.EnumerateObject().Select(p => p.Name).Order());
+        Assert.Equal(PairingProtocol.ErrorCodeBlocked, info.Value.GetProperty("code").GetString());
+        Assert.Equal(seconds, info.Value.GetProperty("retryAfterSeconds").GetInt32());
+    }
+
+    private static void AssertNoBlockFields(Frame frame)
+    {
+        Assert.DoesNotContain("pairingErrorInfo", frame.Text!, StringComparison.Ordinal);
+        Assert.DoesNotContain("retryAfterSeconds", frame.Text!, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Block_TheFifthWrongPinCarriesTheWait_AndARefusedRequestCarriesWhatIsLeft()
+    {
+        var time = NewTime();
+        using var factory = NewHost(pairingTime: time);
+        var pairing = factory.Services.GetRequiredService<PairingService>();
+
+        var attempts = await WrongPinAttemptsAsync(factory, pairing, 5);
+        foreach (var attempt in attempts.Take(4))
+            AssertNoBlockFields(attempt.ProofReply!);
+        AssertBlockInfo(attempts[4].ProofReply!, 30);
+
+        time.Advance(TimeSpan.FromSeconds(10.5));
+        var refused = await RealPhoneWrongPinAttemptAsync(factory);
+        Assert.Equal(MessageTypes.PairingError, refused.RequestReply.Message?.Type);
+        AssertBlockInfo(refused.RequestReply, 20);
+        Assert.Equal(Remex.Agent.Handlers.PairingHandler.MakeRefusal(null).ErrorText, refused.RequestReply.Message!.ErrorText);
+
+        time.Advance(TimeSpan.FromSeconds(18.7));
+        AssertBlockInfo((await RealPhoneWrongPinAttemptAsync(factory)).RequestReply, 1);
+    }
+
+    [Fact]
+    public async Task Block_TheSecondStrikeCarriesSixtySeconds_AndAPcClickBringsItBackToThirty()
+    {
+        var time = NewTime();
+        using var factory = NewHost(pairingTime: time);
+        var pairing = factory.Services.GetRequiredService<PairingService>();
+
+        await WrongPinAttemptsAsync(factory, pairing, 5);
+        time.Advance(TimeSpan.FromSeconds(30));
+        AssertBlockInfo((await WrongPinAttemptsAsync(factory, pairing, 5))[4].ProofReply!, 60);
+
+        await pairing.GetOrStartPairingAsync(CancellationToken.None);
+        AssertBlockInfo((await WrongPinAttemptsAsync(factory, pairing, 5))[4].ProofReply!, 30);
+    }
+
+    [Fact]
+    public async Task K8_ANonV2RequestDuringABlock_GetsTheOldRefusalWithNoBlockFields()
+    {
+        var time = NewTime();
+        using var factory = NewHost(pairingTime: time);
+        var pairing = factory.Services.GetRequiredService<PairingService>();
+        await WrongPinAttemptsAsync(factory, pairing, 5);
+
+        using var ws = await ConnectAsync(factory);
+        using var key = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        await SendTextAsync(ws, PairingRequestJson(key, pairingVersion: null, "old-phone"));
+
+        var error = await ReceiveUntilAsync(ws, [], MessageTypes.PairingResponse, MessageTypes.PairingError);
+        Assert.Equal(MessageTypes.PairingError, error.Message?.Type);
+        AssertNoBlockFields(error);
+        using var budget = new CancellationTokenSource(Budget);
+        var bare = await ReceiveRawAsync(ws, budget.Token);
+        Assert.Equal(MessageTypes.PairingResponse, bare.Message?.Type);
+        Assert.Null(bare.Message!.PairingResponse);
+        Assert.Null((await ReceiveRawAsync(ws, budget.Token)).Text);
+    }
+
+    [Fact]
+    public async Task K2_AProofThatIsNotCounted_CarriesNoBlockFields()
+    {
+        var time = NewTime();
+        using var factory = NewHost(pairingTime: time);
+        var pairing = factory.Services.GetRequiredService<PairingService>();
+        await WrongPinAttemptsAsync(factory, pairing, 5);
+
+        using var intruder = await ConnectAsync(factory);
+        await MessageSerializer.SendAsync(intruder, Proof(WrongProof(), "intruder"), CancellationToken.None);
+        var reply = await ReceiveUntilAsync(intruder, [], MessageTypes.PairingComplete, MessageTypes.PairingError);
+
+        Assert.Equal(MessageTypes.PairingError, reply.Message?.Type);
+        AssertNoBlockFields(reply);
     }
 
     private static FakeTimeProvider NewTime() => new(new DateTimeOffset(2026, 12, 14, 12, 0, 0, TimeSpan.Zero));

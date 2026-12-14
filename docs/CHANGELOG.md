@@ -103,7 +103,8 @@ Fixes from a readiness check of the PC app and the phone app before 4.0 ships. (
   PC, and opening it there when no pairing is open clears the count, as does a correct PIN. The count starts again when RemEx restarts. (RemEx-i9r99)
   A wrong PIN from the phone app ends that pairing, so the PIN and QR on the PC close and the next try uses a new
   PIN. (RemEx-ctcxv.27) While pairing from a phone is paused, the pairing card in Settings says so, counts down the
-  wait and says that Pair a phone on the PC still works. (RemEx-ctcxv.27, RemEx-ctcxv.26)
+  wait and says that Pair a phone on the PC still works. (RemEx-ctcxv.27, RemEx-ctcxv.26) When too many wrong PINs
+  have paused pairing from a phone, the PC now tells the phone so and how long is left. (RemEx-ctcxv.27)
 - The PC only pairs with a phone app that uses the new pairing steps. An older phone app is turned away before
   anything changes on the PC, so a pairing you opened on the PC stays open; update the phone app first, then pair.
   Phones that are already paired keep reconnecting as before. (RemEx-i9r99)
@@ -124,6 +125,9 @@ Fixes from a readiness check of the PC app and the phone app before 4.0 ships. (
   being replaced by a wrong-PIN message. A wrong PIN on the pairing screen now says the PIN was wrong. The messages
   no longer tell you to use a PIN the PC has already thrown away. These four messages are in English in every
   language until the next translation update. (RemEx-ctcxv.27)
+- After too many wrong PINs the phone says so and counts down the wait; when it ends you tap Try again. The phone
+  never retries by itself. These messages are in English in every language until the next translation update.
+  (RemEx-ctcxv.27)
 - Files the PC uploads to the phone can only go into folders shared by name, never into a whole-device drive, and an
   upload can no longer replace a folder that has the same name. (RemEx-ctcxv.20)
 - If the saved PC's address changes, the app only follows it to the same PC, checked against the one you paired

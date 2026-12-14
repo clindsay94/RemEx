@@ -71,7 +71,10 @@ public sealed class PairingHandler
             var acquisition = await _pairingService.AcquireNetworkPairingSessionAsync(ct);
             if (acquisition is null)
             {
-                return MakeRefusal(message.CorrelationId);
+                var remaining = _pairingService.GetPhonePairingBlockRemainingSeconds();
+                return remaining > 0
+                    ? MakeBlockedRefusal(message.CorrelationId, remaining)
+                    : MakeRefusal(message.CorrelationId);
             }
 
             var state = acquisition.State;
@@ -185,7 +188,9 @@ public sealed class PairingHandler
             else
             {
                 _logger.LogWarning("Pairing verification failed.");
-                return MakeVerificationFailure(message.CorrelationId);
+                return verification.BlockSeconds > 0
+                    ? MakeBlockedVerificationFailure(message.CorrelationId, verification.BlockSeconds)
+                    : MakeVerificationFailure(message.CorrelationId);
             }
         }
         catch (Exception ex)
@@ -215,6 +220,20 @@ public sealed class PairingHandler
         Type = MessageTypes.PairingError,
         CorrelationId = correlationId,
         ErrorText = "PIN verification failed. Please try again.",
+    };
+
+    /// <summary><see cref="MakeRefusal"/> plus the block code and the whole seconds left (v2 requests only).</summary>
+    public static RemexMessage MakeBlockedRefusal(string? correlationId, int retryAfterSeconds) =>
+        MakeRefusal(correlationId) with { PairingErrorInfo = BlockInfo(retryAfterSeconds) };
+
+    /// <summary><see cref="MakeVerificationFailure"/> plus the block this wrong proof started.</summary>
+    public static RemexMessage MakeBlockedVerificationFailure(string? correlationId, int retryAfterSeconds) =>
+        MakeVerificationFailure(correlationId) with { PairingErrorInfo = BlockInfo(retryAfterSeconds) };
+
+    private static PairingErrorInfo BlockInfo(int retryAfterSeconds) => new()
+    {
+        Code = PairingProtocol.ErrorCodeBlocked,
+        RetryAfterSeconds = retryAfterSeconds,
     };
 
     /// <summary>
@@ -276,7 +295,7 @@ public sealed class PairingHandler
         };
     }
 
-    // One text for every refusal before a session exists, so a peer cannot tell a block from a version mismatch.
+    // One text for every refusal before a session exists; a block now also says so and for how long (pairingErrorInfo).
     internal const string PairingRefusedText = "This PC isn't accepting pairing from the phone right now. Open pairing on the PC and try again.";
 
     private static RemexMessage MakeError(string errorText) => new()

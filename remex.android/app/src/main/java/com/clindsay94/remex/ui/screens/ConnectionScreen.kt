@@ -68,6 +68,7 @@ fun ConnectionScreen(
         val needsPairing by RemexClientManager.needsPairing.collectAsStateWithLifecycle()
         val status by viewModel.connectionStatus.collectAsStateWithLifecycle()
         val connectionError by viewModel.connectionError.collectAsStateWithLifecycle()
+        val pairingBlockedUntil by viewModel.pairingBlockedUntil.collectAsStateWithLifecycle()
         val isCertMismatch by viewModel.isCertMismatch.collectAsStateWithLifecycle()
         val errorOpensAppSettings by viewModel.errorOpensAppSettings.collectAsStateWithLifecycle()
         val isDiscovering by viewModel.isDiscovering.collectAsStateWithLifecycle()
@@ -90,6 +91,7 @@ fun ConnectionScreen(
                 connectedHost = connectedHost,
                 status = status,
                 connectionError = connectionError,
+                pairingBlockedUntil = pairingBlockedUntil,
                 isCertMismatch = isCertMismatch,
                 errorOpensAppSettings = errorOpensAppSettings,
                 onLocalNetworkRefused = { permanently -> viewModel.reportLocalNetworkRefused(permanently) },
@@ -132,6 +134,7 @@ fun ConnectionScreenContent(
         isConnected: Boolean,
         status: String,
         connectionError: String?,
+        pairingBlockedUntil: Long?,
         isCertMismatch: Boolean,
         isDiscovering: Boolean,
         discoveredHost: DiscoveredHost?,
@@ -465,6 +468,9 @@ fun ConnectionScreenContent(
                                                                                 MaterialTheme.colorScheme
                                                                                         .onErrorContainer
                                                                 )
+                                                                if (!isCertMismatch) {
+                                                                        pairingBlockedUntil?.let { PairingBlockCountdown(it) }
+                                                                }
                                                                 if (isCertMismatch) {
                                                                         TextButton(
                                                                                 // Opens the
@@ -1709,6 +1715,7 @@ private fun ConnectionScreenPreview() {
             isConnected = true,
             status = "Connected",
             connectionError = null,
+            pairingBlockedUntil = null,
             isDiscovering = false,
             discoveredHost = null,
             isCertMismatch = false,
