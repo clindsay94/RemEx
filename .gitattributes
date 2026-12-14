@@ -23,6 +23,7 @@
 *.otf  binary
 *.keystore binary
 *.jks  binary
+*.h264 binary
 
 # Append-only files — keep both sides instead of conflicting.
 #

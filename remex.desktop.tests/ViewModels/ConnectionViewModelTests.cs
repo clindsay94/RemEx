@@ -436,8 +436,8 @@ internal sealed class FakePairingService : IPairingService
         return Task.FromResult(new PairingState(string.Empty, _pin, _expiresAtUnixMs));
     }
 
-    public Task<string> DeriveSessionKeyAsync(string clientPublicKeyBase64, CancellationToken ct) =>
-        Task.FromResult(string.Empty);
+    public Task DeriveSessionKeyAsync(string clientPublicKeyBase64, CancellationToken ct) =>
+        Task.CompletedTask;
 
     public string GetActivePin() => _pin;
 
@@ -468,6 +468,28 @@ internal sealed class FakePairingService : IPairingService
 
     public event Action<string, long>? PinDisplayed;
     public event Action? PinCleared;
+
+    public void RaisePinDisplayed(string pin, long expiresAtUnixMs) => PinDisplayed?.Invoke(pin, expiresAtUnixMs);
+
+    public void RaisePinCleared() => PinCleared?.Invoke();
+
+    public DateTimeOffset? PhonePairingBlockedUntil { get; set; }
+
+    private Action<DateTimeOffset?>? _blockChanged;
+
+    public int BlockChangedSubscribers => _blockChanged?.GetInvocationList().Length ?? 0;
+
+    public event Action<DateTimeOffset?>? PhonePairingBlockChanged
+    {
+        add => _blockChanged += value;
+        remove => _blockChanged -= value;
+    }
+
+    public void RaisePhonePairingBlockChanged(DateTimeOffset? until)
+    {
+        PhonePairingBlockedUntil = until;
+        _blockChanged?.Invoke(until);
+    }
 }
 
 internal sealed class FakeCertificateService : ICertificateService

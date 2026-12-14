@@ -229,6 +229,9 @@ public static class AndroidNativeExports
 
     /// <summary>Carries every <c>sensor_alert_*</c> envelope to Kotlin (RemEx-pp4cm.12).</summary>
     private static IntPtr _onSensorAlertMessageMethodId;
+
+    /// <summary>Carries every <c>phone_screen_*</c> envelope to Kotlin (RemEx-lycq5).</summary>
+    private static IntPtr _onPhoneScreenMessageMethodId;
     private static IntPtr _onLinkQualityMethodId;
     private static IntPtr _onConnectionErrorMethodId;
     private static IntPtr _onDesktopStreamDescriptorMethodId;
@@ -241,6 +244,9 @@ public static class AndroidNativeExports
 
     /// <summary>Carries one <c>media_artwork</c> reply to Kotlin, so a cover can be drawn.</summary>
     private static IntPtr _onMediaArtworkMethodId;
+
+    /// <summary>Carries one <c>desktop_peek_response</c> to Kotlin, so the live peek can be drawn.</summary>
+    private static IntPtr _onDesktopPeekMethodId;
 
     /// <summary>Reports which phase of pairing is running, so a long wait can say what it is doing.</summary>
     private static IntPtr _onPairingProgressMethodId;
@@ -380,6 +386,7 @@ public static class AndroidNativeExports
         _onHomePinsMessageMethodId = IntPtr.Zero;
         _onDiagnosticMessageMethodId = IntPtr.Zero;
         _onSensorAlertMessageMethodId = IntPtr.Zero;
+        _onPhoneScreenMessageMethodId = IntPtr.Zero;
         _onLinkQualityMethodId = IntPtr.Zero;
         _onConnectionErrorMethodId = IntPtr.Zero;
         _onDesktopStreamDescriptorMethodId = IntPtr.Zero;
@@ -390,6 +397,7 @@ public static class AndroidNativeExports
         _onPairingProgressMethodId = IntPtr.Zero;
         _onMediaStateMethodId = IntPtr.Zero;
         _onMediaArtworkMethodId = IntPtr.Zero;
+        _onDesktopPeekMethodId = IntPtr.Zero;
     }
 
     private static IntPtr GetRequiredCallbackMethodId(IntPtr env, IntPtr clazz, string name, string signature)
@@ -498,6 +506,10 @@ public static class AndroidNativeExports
                 var onHomePinsMessageMethodId = GetRequiredCallbackMethodId(env, clazz, "onHomePinsMessage", "(Ljava/lang/String;)V");
                 var onDiagnosticMessageMethodId = GetRequiredCallbackMethodId(env, clazz, "onDiagnosticMessage", "(Ljava/lang/String;)V");
                 var onSensorAlertMessageMethodId = GetRequiredCallbackMethodId(env, clazz, "onSensorAlertMessage", "(Ljava/lang/String;)V");
+
+                // Deliberately left out of the all-or-nothing check below: against a Kotlin class that
+                // predates it, only phone-screen requests go unheard instead of every callback.
+                var onPhoneScreenMessageMethodId = GetRequiredCallbackMethodId(env, clazz, "onPhoneScreenMessage", "(Ljava/lang/String;)V");
                 var onLinkQualityMethodId = GetRequiredCallbackMethodId(env, clazz, "onLinkQuality", "(Ljava/lang/String;)V");
                 var onConnectionErrorMethodId = GetRequiredCallbackMethodId(env, clazz, "onConnectionError", "(Ljava/lang/String;)V");
                 var onDesktopStreamDescriptorMethodId = GetRequiredCallbackMethodId(env, clazz, "onDesktopStreamDescriptor", "(Ljava/lang/String;)V");
@@ -508,6 +520,7 @@ public static class AndroidNativeExports
                 var onPairingProgressMethodId = GetRequiredCallbackMethodId(env, clazz, "onPairingProgress", "(Ljava/lang/String;)V");
                 var onMediaStateMethodId = GetRequiredCallbackMethodId(env, clazz, "onMediaState", "(Ljava/lang/String;)V");
                 var onMediaArtworkMethodId = GetRequiredCallbackMethodId(env, clazz, "onMediaArtwork", "(Ljava/lang/String;)V");
+                var onDesktopPeekMethodId = GetRequiredCallbackMethodId(env, clazz, "onDesktopPeek", "(Ljava/lang/String;)V");
 
                 if (onTelemetryUpdateMethodId == IntPtr.Zero
                     || onConnectionStateChangedMethodId == IntPtr.Zero
@@ -534,7 +547,8 @@ public static class AndroidNativeExports
                     || onDesktopCursorShapeMethodId == IntPtr.Zero
                     || onPairingProgressMethodId == IntPtr.Zero
                     || onMediaStateMethodId == IntPtr.Zero
-                    || onMediaArtworkMethodId == IntPtr.Zero)
+                    || onMediaArtworkMethodId == IntPtr.Zero
+                    || onDesktopPeekMethodId == IntPtr.Zero)
                 {
                     return;
                 }
@@ -557,6 +571,7 @@ public static class AndroidNativeExports
                 _onHomePinsMessageMethodId = onHomePinsMessageMethodId;
                 _onDiagnosticMessageMethodId = onDiagnosticMessageMethodId;
                 _onSensorAlertMessageMethodId = onSensorAlertMessageMethodId;
+                _onPhoneScreenMessageMethodId = onPhoneScreenMessageMethodId;
                 _onLinkQualityMethodId = onLinkQualityMethodId;
                 _onConnectionErrorMethodId = onConnectionErrorMethodId;
                 _onDesktopStreamDescriptorMethodId = onDesktopStreamDescriptorMethodId;
@@ -567,6 +582,7 @@ public static class AndroidNativeExports
                 _onPairingProgressMethodId = onPairingProgressMethodId;
                 _onMediaStateMethodId = onMediaStateMethodId;
                 _onMediaArtworkMethodId = onMediaArtworkMethodId;
+                _onDesktopPeekMethodId = onDesktopPeekMethodId;
                 registrationSucceeded = true;
 
                 if (oldCallbackGlobalRef != IntPtr.Zero)
@@ -709,6 +725,19 @@ public static class AndroidNativeExports
     [UnmanagedCallersOnly(EntryPoint = "Java_com_clindsay94_remex_RemexCoreClient_RequestMediaArtworkNative")]
     public static IntPtr RequestMediaArtwork(IntPtr env, IntPtr thiz, IntPtr artworkIdUtf8)
         => Export(env, () => HandleRequestMediaArtwork(JniHelper.ReadJString(env, artworkIdUtf8)));
+
+    /// <summary>
+    /// Asks the host for one small still of its screen (RemEx-xxz5f).
+    /// </summary>
+    /// <param name="maxWidth">Widest image wanted, in pixels; see <c>DesktopPeekValidation</c>.</param>
+    /// <returns>JSON <see cref="AndroidNativeOperationResponse"/> describing the QUEUEING, not the image.</returns>
+    /// <remarks>
+    /// The answer arrives asynchronously on the <c>onDesktopPeek</c> callback as the
+    /// <see cref="DesktopPeekResponse"/> payload, or not at all when the host rate-limits the request.
+    /// </remarks>
+    [UnmanagedCallersOnly(EntryPoint = "Java_com_clindsay94_remex_RemexCoreClient_RequestDesktopPeekNative")]
+    public static IntPtr RequestDesktopPeek(IntPtr env, IntPtr thiz, int maxWidth)
+        => Export(env, () => HandleRequestDesktopPeek(maxWidth));
 
     /// <summary>
     /// Asks the host to move the current track's playback position (RemEx-vtorl).
@@ -1022,7 +1051,7 @@ public static class AndroidNativeExports
                     OnNativePairingProgress(PairingPhases.AwaitingHost);
 
                     // Phase 2: pairing handshake (send PairingRequest, await PairingResponse).
-                    // Generous budget — host generates PIN, derives ECDH session key, computes HMAC, and sends back.
+                    // Generous budget — host generates PIN, derives the ECDH session key, and sends back.
                     // Should be fast (<1s) but allow margin for first-time TLS sessions, slow hardware, etc.
                     using (var handshakeCts = CancellationTokenSource.CreateLinkedTokenSource(abort))
                     {
@@ -1051,7 +1080,11 @@ public static class AndroidNativeExports
                     {
                         _activePairingClient = null;
                         try { ws.Dispose(); } catch { /* as above */ }
-                        return $"ERROR: {PairingErrorCodes.PairMalformed}: Host responded but PairingResponse payload was missing";
+                        if (client.LastFailure == PairingClientFailure.Blocked)
+                            return PairingErrorCodes.BlockedResult(client.LastBlockSeconds);
+                        return client.LastFailure == PairingClientFailure.Refused
+                            ? $"ERROR: {PairingErrorCodes.PairRefused}: The PC turned the pairing request away"
+                            : $"ERROR: {PairingErrorCodes.PairMalformed}: Host responded but PairingResponse payload was missing";
                     }
 
                     _activePairingClient = client;
@@ -1156,6 +1189,10 @@ public static class AndroidNativeExports
 
                     // PIN HMAC mismatch or host rejected — tear down so the user can retry cleanly.
                     ClearActivePairingState();
+                    if (client.LastFailure == PairingClientFailure.Blocked)
+                        return PairingErrorCodes.BlockedResult(client.LastBlockSeconds);
+                    if (client.LastFailure == PairingClientFailure.HostProofInvalid)
+                        return $"ERROR: {PairingErrorCodes.HostProofInvalid}: The PC's proof of the PIN was missing or wrong; nothing was saved";
                     return $"ERROR: {PairingErrorCodes.PinRejected}: Pairing verification failed (incorrect PIN or session expired)";
                 }
                 catch (Exception ex)
@@ -1619,6 +1656,33 @@ public static class AndroidNativeExports
         }
 
         return SerializeOperationSuccess("Artwork request dispatched.");
+    }
+
+    /// <summary>
+    /// Puts one <c>desktop_peek_request</c> on the control socket (RemEx-xxz5f).
+    /// </summary>
+    /// <remarks>
+    /// The width is checked here with the same rule the host applies, so a bad value fails loudly on
+    /// the phone instead of being dropped in silence by the host.
+    /// </remarks>
+    internal static string HandleRequestDesktopPeek(int maxWidth)
+    {
+        var request = new DesktopPeekRequest { MaxWidth = maxWidth };
+        if (!DesktopPeekValidation.IsValidRequest(request))
+        {
+            return SerializeOperationFailure("Peek width is out of range.");
+        }
+
+        if (!EnqueueOutbound(new RemexMessage
+        {
+            Type = MessageTypes.DesktopPeekRequest,
+            DesktopPeekRequest = request,
+        }))
+        {
+            return SerializeOperationFailure("Failed to queue peek request.");
+        }
+
+        return SerializeOperationSuccess("Peek request dispatched.");
     }
 
     /// <summary>
@@ -2171,6 +2235,18 @@ public static class AndroidNativeExports
                 RemexJson.Serialize(msg, RemexJsonSerializerContext.Relaxed.RemexMessage));
         }
 
+        // THE WHOLE phone_screen_ FAMILY, BY PREFIX (RemEx-lycq5). phone_screen_request is the PC asking to
+        // see this phone's screen and phone_screen_stop ends it; without this line the PC waits out its
+        // timeout and tells the user the phone didn't answer - the RemEx-y6x6 failure mode again. The
+        // phone -> PC types match the prefix too but never arrive on this side. The whole envelope, like
+        // the families above, because Kotlin checks `type`. Do NOT narrow it to an explicit type list.
+        if (msg.Type is { } phoneScreenType && phoneScreenType.StartsWith("phone_screen_", StringComparison.Ordinal))
+        {
+            NotifyJavaData(
+                _onPhoneScreenMessageMethodId,
+                RemexJson.Serialize(msg, RemexJsonSerializerContext.Relaxed.RemexMessage));
+        }
+
         // WHAT THE PC IS PLAYING (RemEx-xx6xf). A SINGLE TYPE, SO NEITHER FAMILY FORWARD ABOVE CARRIES
         // IT — this line is the only thing between a host that sends correctly and a phone that never
         // hears, which is the entire RemEx-y6x6 failure mode and looks from either end like the other
@@ -2200,6 +2276,14 @@ public static class AndroidNativeExports
             NotifyJavaData(
                 _onMediaArtworkMethodId,
                 RemexJson.Serialize(msg.MediaArtwork, RemexJsonSerializerContext.Relaxed.MediaArtwork));
+        }
+
+        // Unprefixed like media_artwork, so this line alone carries the peek to Kotlin (RemEx-xxz5f).
+        if (msg.Type == MessageTypes.DesktopPeekResponse && msg.DesktopPeekResponse != null)
+        {
+            NotifyJavaData(
+                _onDesktopPeekMethodId,
+                RemexJson.Serialize(msg.DesktopPeekResponse, RemexJsonSerializerContext.Relaxed.DesktopPeekResponse));
         }
     }
 

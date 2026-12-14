@@ -55,7 +55,12 @@ public class MessageAudienceTests
         (ClientSurface.PcUi,
             ["remex.desktop/ViewModels/ConnectionViewModel.cs", "remex.desktop/Services/FileTransfer/FileTransferClient.cs"],
             "the PC's own UI, over loopback"),
+        (ClientSurface.PhoneScreenUplink, [PhoneScreenUplinkPath], "the phone's /ws/phone-screen uplink"),
     ];
+
+    private const string KotlinRoot = "remex.android/app/src/main/java/com/clindsay94/remex/";
+    private const string PhoneScreenUplinkPath = KotlinRoot + "service/PhoneScreenUplink.kt";
+    private const string PhoneScreenParserPath = KotlinRoot + "screenmirror/PhoneScreenWire.kt";
 
     /// <remarks>
     /// <para>
@@ -129,6 +134,35 @@ public class MessageAudienceTests
         return source[start..end];
     }
 
+    /// <summary>
+    /// The wire values the phone's uplink acts on (RemEx-lycq5): the uplink hands every text frame to
+    /// <c>parsePhoneScreen</c>, and the arms of that parser's <c>when</c> are what it understands.
+    /// </summary>
+    /// <remarks>
+    /// TWO FILES, BECAUSE THE DOOR AND THE DISPATCH ARE IN TWO. Scanning the uplink alone would find no type
+    /// at all; scanning the parser alone would keep passing after the uplink stopped calling it. Each half is
+    /// asserted, and an arm resolves to its wire value through the parser file's own <c>const val</c>s, so a
+    /// renamed constant cannot keep a stale arm alive.
+    /// </remarks>
+    private static List<string> KotlinReceives(string uplinkPath)
+    {
+        var uplink = Read(uplinkPath);
+        Assert.True(
+            Regex.IsMatch(uplink, @"onText\(\s*parsePhoneScreen\("),
+            $"{uplinkPath} no longer hands its text frames to parsePhoneScreen");
+
+        var parser = Read(PhoneScreenParserPath);
+        var constants = Regex.Matches(parser, """const val (\w+) = "(phone_screen_[a-z_]+)"\s*""")
+            .ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value, StringComparer.Ordinal);
+
+        var start = parser.IndexOf("fun parsePhoneScreen(", StringComparison.Ordinal);
+        Assert.True(start >= 0, "parsePhoneScreen was renamed - the uplink's parser has moved");
+        var end = parser.IndexOf("\nprivate fun ", start, StringComparison.Ordinal);
+        Assert.True(end > start, "could not find the end of parsePhoneScreen - has its shape changed?");
+
+        return [.. Matches(parser[start..end], @"PhoneScreenWire\.(\w+)\s*->").Where(constants.ContainsKey).Select(n => constants[n])];
+    }
+
     /// <summary>Which wire values each surface actually receives, as the code stands.</summary>
     private static Dictionary<ClientSurface, HashSet<string>> ActualReceivers(Dictionary<string, string> all)
     {
@@ -138,14 +172,16 @@ public class MessageAudienceTests
             actual[surface] = new HashSet<string>(StringComparer.Ordinal);
             foreach (var path in paths)
             {
-                var names = Matches(Read(path), ReceivePattern).ToList();
+                var wires = path.EndsWith(".kt", StringComparison.Ordinal)
+                    ? KotlinReceives(path)
+                    : Matches(Read(path), ReceivePattern).Where(all.ContainsKey).Select(n => all[n]).ToList();
 
                 // PER-FILE ANTI-VACUITY, NOT PER-SURFACE. A dispatcher that was gutted or whose shape
                 // changed contributes nothing, and every type it covered would then look mis-declared
                 // rather than un-received - which sends the reader to the wrong file. Checked per file
                 // because a surface with two doors would otherwise let one be emptied unnoticed.
-                Assert.True(names.Count > 0, $"{path} ({role}) dispatches no message type at all");
-                foreach (var wire in names.Where(all.ContainsKey).Select(n => all[n])) actual[surface].Add(wire);
+                Assert.True(wires.Count > 0, $"{path} ({role}) dispatches no message type at all");
+                foreach (var wire in wires) actual[surface].Add(wire);
             }
         }
 

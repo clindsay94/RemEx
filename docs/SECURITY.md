@@ -34,7 +34,7 @@ RemEx 2.0+ uses **TLS 1.3 (with TLS 1.2 accepted as fallback) with certificate p
 
 - **Transport Encryption:** All WebSocket connections use `wss://` (TLS 1.3, TLS 1.2 accepted as fallback) with a self-signed **RSA-2048** certificate (SHA-256 signature, 5-year validity) generated on the host's first start
 - **Certificate Pinning:** Clients pin the SHA-256 hash of the host's certificate SPKI (SubjectPublicKeyInfo), preventing man-in-the-middle attacks
-- **Pairing Protocol:** First-time connection requires ECDH NIST P-256 key exchange with a 6-digit PIN displayed on the host (120-second TTL)
+- **Pairing Protocol:** First-time connection requires ECDH NIST P-256 key exchange with a 6-digit PIN displayed on the host (120-second TTL). Protocol v2: the phone proves the PIN before the host sends anything derived from it, and the host proves it back only on success. Every 5th wrong PIN, counted across attempts, discards the PIN and blocks phone-started pairing for 30 s, doubling to 15 min; the limit never stops pairing opened on the PC, and opening it there when none is open resets the count. Over Tailscale the PIN is still relayed to the phone that asks, by design
 - **Session Key Derivation:** HKDF-SHA256 derives a 32-byte session key from the shared secret, using the certificate SPKI hash as salt
 - **Paired Client Storage:**
   - **Host (`remex.agent`):** `paired_clients.json` holds each paired client's 32-byte reconnect secret. It is written machine-wide under an ACL restricted to **LocalSystem + Administrators** (Windows) or `0600` owner-only (Linux/macOS), so no non-elevated local user can read it.

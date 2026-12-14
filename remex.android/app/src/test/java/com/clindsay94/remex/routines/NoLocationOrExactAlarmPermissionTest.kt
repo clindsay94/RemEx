@@ -46,15 +46,24 @@ class NoLocationOrExactAlarmPermissionTest {
         val requested = elements("uses-permission").map { it.getAttributeNS(android, "name") }.toSet()
         assertEquals(true, "android.permission.RECEIVE_BOOT_COMPLETED" in requested)
         val fgs = requested.filter { it.startsWith("android.permission.FOREGROUND_SERVICE_") }.toSet()
-        assertEquals(setOf("android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE"), fgs)
+        // MEDIA_PROJECTION is the screen share's (RemEx-lycq5), not a routine's.
+        assertEquals(
+            setOf("android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE", "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"),
+            fgs,
+        )
         assertEquals(false, requested.any { it.contains("LOCATION") })
     }
 
     @Test
-    fun `the only foreground-service type stays the connection service's`() {
+    fun `the only foreground-service types are the connection service's and the screen share's`() {
         val types =
-            elements("service").mapNotNull { it.getAttributeNS(android, "foregroundServiceType").takeIf(String::isNotEmpty) }.toSet()
-        assertEquals(setOf("connectedDevice"), types)
+            elements("service")
+                .filter { it.getAttributeNS(android, "foregroundServiceType").isNotEmpty() }
+                .associate { it.getAttributeNS(android, "name") to it.getAttributeNS(android, "foregroundServiceType") }
+        assertEquals(
+            mapOf(".service.RemexConnectionService" to "connectedDevice", ".service.ScreenMirrorService" to "mediaProjection"),
+            types,
+        )
     }
 
     @Test

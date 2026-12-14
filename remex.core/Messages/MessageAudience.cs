@@ -55,6 +55,9 @@ public enum ClientSurface
 
     /// <summary>The PC's own UI, talking to its embedded host over loopback.</summary>
     PcUi = 8,
+
+    /// <summary>The phone's <c>/ws/phone-screen</c> uplink (RemEx-lycq5), a Kotlin socket of its own.</summary>
+    PhoneScreenUplink = 16,
 }
 
 /// <summary>The audience of every host → client message type.</summary>
@@ -144,6 +147,9 @@ public static class MessageAudience
         // that is sent and never delivered looks, from the phone, exactly like a host that has no
         // cover for the track.
         [MessageTypes.MediaArtwork] = ClientSurface.AndroidControl,
+        // The phone only (RemEx-xxz5f): the host refuses a peek from loopback. Unprefixed, so its
+        // own route line in OnNativeMessageReceived is what this entry protects.
+        [MessageTypes.DesktopPeekResponse] = ClientSurface.AndroidControl,
         // The phone only (RemEx-xx6xf). The PC's own UI is in the same process as the sampler and
         // would read it by reference if it ever wanted it, so sending it over loopback would be the
         // round trip RemEx-ite8 removed for telemetry — and PingPongHandler does not start this
@@ -175,6 +181,15 @@ public static class MessageAudience
         // declaring them here is what makes that forward impossible to delete in silence.
         [MessageTypes.SensorAlertFired] = ClientSurface.AndroidControl,
         [MessageTypes.SensorAlertRules] = ClientSurface.AndroidControl,
+        // The PC asking a phone to share its screen, and stopping it (RemEx-lycq5). The phone only: the PC
+        // is the asker. Both reach Kotlin through the phone_screen_ prefix forward; declaring them here is
+        // what makes that forward impossible to delete in silence. Keyframe and tune travel the uplink
+        // socket, not /ws, so they are for the uplink alone.
+        [MessageTypes.PhoneScreenRequest] = ClientSurface.AndroidControl,
+        [MessageTypes.PhoneScreenStop] = ClientSurface.AndroidControl,
+        [MessageTypes.PhoneScreenKeyframe] = ClientSurface.PhoneScreenUplink,
+        [MessageTypes.PhoneScreenTune] = ClientSurface.PhoneScreenUplink,
+        [MessageTypes.PhoneScreenInput] = ClientSurface.PhoneScreenUplink,
         [MessageTypes.Telemetry] = ClientSurface.AndroidControl | ClientSurface.PcUi,
     };
 }

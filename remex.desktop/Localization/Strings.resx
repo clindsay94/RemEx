@@ -856,6 +856,15 @@ Linux: ip addr  or  hostname -I</value>
   <data name="Settings_PairingPinExpiresIn" xml:space="preserve">
     <value>Expires in {0}s</value>
   </data>
+  <data name="Settings_PhonePairingPausedTitle" xml:space="preserve">
+    <value>Pairing from a phone is paused</value>
+  </data>
+  <data name="Settings_PhonePairingPausedCountdown" xml:space="preserve">
+    <value>Too many wrong PINs were entered. A phone can ask to pair again in {0}.</value>
+  </data>
+  <data name="Settings_PhonePairingPausedHelp" xml:space="preserve">
+    <value>You can still pair right now: choose Pair a phone on this PC.</value>
+  </data>
   <data name="Close" xml:space="preserve">
     <value>Close</value>
   </data>
@@ -1420,46 +1429,46 @@ You can see them, switch them off and check their history on the Routines page.<
     <value>What's new?</value>
   </data>
   <data name="About_WhatsNew_1_Title" xml:space="preserve">
-    <value>Files, redesigned</value>
+    <value>Your phone in a window on your PC</value>
   </data>
   <data name="About_WhatsNew_1_Body" xml:space="preserve">
-    <value>Your phone and your PC now sit in one folder tree on both apps. Open folders level by level, and the tree follows you as you browse.</value>
+    <value>See your phone's screen in a phone-shaped window on your PC.</value>
   </data>
   <data name="About_WhatsNew_2_Title" xml:space="preserve">
-    <value>Live preview</value>
+    <value>Use your phone from your PC</value>
   </data>
   <data name="About_WhatsNew_2_Body" xml:space="preserve">
-    <value>Pick a file to see it straight away: photos at full quality with zoom, and text, code and logs in color. Turn on Live to follow a log as it grows.</value>
+    <value>Once you turn it on, you can control the phone with your mouse and keyboard from your PC, and it is off by default.</value>
   </data>
   <data name="About_WhatsNew_3_Title" xml:space="preserve">
-    <value>SHA-256 fingerprints</value>
+    <value>The phone follows your mouse</value>
   </data>
   <data name="About_WhatsNew_3_Body" xml:space="preserve">
-    <value>A transfer now says Verified when its fingerprint was checked. Copy a file's fingerprint, compare it with one you paste, or check it against a copy on the other device.</value>
+    <value>The phone follows your mouse live while you hold the button, right click is a long press, and you can change what each mouse button does.</value>
   </data>
   <data name="About_WhatsNew_4_Title" xml:space="preserve">
-    <value>Send files between devices</value>
+    <value>Buttons, typing and screen-only mode</value>
   </data>
   <data name="About_WhatsNew_4_Body" xml:space="preserve">
-    <value>Send phone files to a folder on your PC, or save PC files into a folder on your phone. On the PC you can also drag files from one device to the other.</value>
+    <value>Back, Home and Recent apps sit under the screen, you can type with your PC keyboard, and a screen-only mode hides everything else.</value>
   </data>
   <data name="About_WhatsNew_5_Title" xml:space="preserve">
-    <value>Phone folders you choose</value>
+    <value>Welcome back moments</value>
   </data>
   <data name="About_WhatsNew_5_Body" xml:space="preserve">
-    <value>Add folders from your phone to browse and preview them in RemEx. Your PC only sees one if you turn on Share with PC.</value>
+    <value>When your PC comes back after a while, your phone glows and buzzes, and when your phone comes back, your PC says welcome back.</value>
   </data>
   <data name="About_WhatsNew_6_Title" xml:space="preserve">
-    <value>A simpler toolbar</value>
+    <value>Lock your PC when your phone leaves</value>
   </data>
   <data name="About_WhatsNew_6_Body" xml:space="preserve">
-    <value>Each file screen now has one main button, with the rest under More options, and tapping a file in the list now opens its preview.</value>
+    <value>If you turn it on, RemEx offers a Lock PC button a minute after your last phone disconnects, and it never locks the PC by itself.</value>
   </data>
   <data name="About_WhatsNew_7_Title" xml:space="preserve">
-    <value>Scan to get the phone app</value>
+    <value>A live peek at your PC</value>
   </data>
   <data name="About_WhatsNew_7_Body" xml:space="preserve">
-    <value>On the PC's Home page, the Get the phone app card now shows a QR code. Point your phone's camera at it to open RemEx on Google Play.</value>
+    <value>Your phone shows a small live picture of your PC's screen, and your PC tells you whenever a phone is viewing it.</value>
   </data>
 
   <data name="Faq_Q1_Question" xml:space="preserve">
@@ -4603,5 +4612,287 @@ To stop routines from starting on their own, click Pause all on the Routines pag
   </data>
   <data name="Tray_Send_Partial" xml:space="preserve">
     <value>{0} of {1} files arrived on {2}. Open the Files page to see what went wrong.</value>
+  </data>
+  <data name="Watching_PillSingle" xml:space="preserve">
+    <value>{0} is viewing this screen</value>
+  </data>
+  <data name="Watching_PillUnnamed" xml:space="preserve">
+    <value>A paired phone is viewing this screen</value>
+  </data>
+  <data name="Watching_TrayPeeking" xml:space="preserve">
+    <value>A paired phone is glancing at this screen</value>
+  </data>
+  <data name="Watching_PillMultiple" xml:space="preserve">
+    <value>{0} phones are viewing this screen</value>
+  </data>
+  <data name="Watching_Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="Watching_StopTooltip" xml:space="preserve">
+    <value>Stop this phone from viewing your screen. It stays paired.</value>
+  </data>
+  <data name="A11y_WatchingPill" xml:space="preserve">
+    <value>Screen viewing indicator</value>
+  </data>
+  <data name="A11y_WatchingStop" xml:space="preserve">
+    <value>Stop screen viewing</value>
+  </data>
+  <data name="Tray_Menu_StopViewing" xml:space="preserve">
+    <value>Stop screen viewing</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnly" xml:space="preserve">
+    <value>Show screen viewing in the tray only</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnlyDesc" xml:space="preserve">
+    <value>When a phone is viewing this screen, RemEx shows a small banner at the top of that screen and a border around its edges. Turn this on to show it on the tray icon only. The tray always shows it.</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnlyTooltip" xml:space="preserve">
+    <value>You can make this quieter, but not turn it off.</value>
+  </data>
+  <data name="Custom_ViewingBorder" xml:space="preserve">
+    <value>Screen viewing border</value>
+  </data>
+  <data name="Custom_ViewingBorderDesc" xml:space="preserve">
+    <value>How the border looks while a phone is viewing this screen.</value>
+  </data>
+  <data name="Custom_ViewingBorderAura" xml:space="preserve">
+    <value>Aura</value>
+  </data>
+  <data name="Custom_ViewingBorderAuraDesc" xml:space="preserve">
+    <value>A soft glow that blooms in, then settles to a slow pulse. Looks best, uses more of your graphics card.</value>
+  </data>
+  <data name="Custom_ViewingBorderGlow" xml:space="preserve">
+    <value>Glow</value>
+  </data>
+  <data name="Custom_ViewingBorderGlowDesc" xml:space="preserve">
+    <value>A simple line that draws on and pulses gently. Lighter on older PCs.</value>
+  </data>
+  <data name="Custom_ViewingBorderTrayOnlyTooltip" xml:space="preserve">
+    <value>Turn off 'Show screen viewing in the tray only' to use the border.</value>
+  </data>
+  <data name="Watching_BorderNoticeTitle" xml:space="preserve">
+    <value>New: a border while your screen is viewed</value>
+  </data>
+  <data name="Watching_BorderNoticeBody" xml:space="preserve">
+    <value>RemEx now shows a glowing border while a phone is viewing this screen. For a lighter version, open Personalize, then Layout, and pick Glow.</value>
+  </data>
+  <data name="PresenceMoment_ArrivalTitle" xml:space="preserve">
+    <value>Welcome back</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessage" xml:space="preserve">
+    <value>{0} is connected to this PC again.</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessageGeneric" xml:space="preserve">
+    <value>Your phone is connected to this PC again.</value>
+  </data>
+  <data name="PresenceMoment_DepartureTitle" xml:space="preserve">
+    <value>Your phone has left</value>
+  </data>
+  <data name="PresenceMoment_DepartureMessage" xml:space="preserve">
+    <value>No phone has been connected for a minute. Do you want to lock this PC?</value>
+  </data>
+  <data name="PresenceMoment_LockAction" xml:space="preserve">
+    <value>Lock PC</value>
+  </data>
+  <data name="PresenceMoment_RoutineAction" xml:space="preserve">
+    <value>Open routines</value>
+  </data>
+  <data name="Settings_ArrivalMoments" xml:space="preserve">
+    <value>Say hello when my phone comes back</value>
+  </data>
+  <data name="Settings_ArrivalMomentsHint" xml:space="preserve">
+    <value>Shows a short note when your phone reconnects after being away for 10 minutes or more.</value>
+  </data>
+  <data name="Settings_DepartureLockToast" xml:space="preserve">
+    <value>Offer to lock the PC when my phone leaves</value>
+  </data>
+  <data name="Settings_DepartureLockToastHint" xml:space="preserve">
+    <value>A minute after your last phone disconnects, shows a note with a Lock button. It never locks the PC on its own.</value>
+  </data>
+  <data name="PhoneWindow_Title" xml:space="preserve">
+    <value>Phone window</value>
+  </data>
+  <data name="PhoneWindow_NoPhone" xml:space="preserve">
+    <value>No phone is connected. Open RemEx on your phone.</value>
+  </data>
+  <data name="PhoneWindow_Ready" xml:space="preserve">
+    <value>Your phone's screen can show here.</value>
+  </data>
+  <data name="PhoneWindow_ShowMyPhone" xml:space="preserve">
+    <value>Show my phone</value>
+  </data>
+  <data name="PhoneWindow_TryAgain" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="PhoneWindow_Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="PhoneWindow_Waiting" xml:space="preserve">
+    <value>Waiting for your phone. Tap Start on the phone.</value>
+  </data>
+  <data name="PhoneWindow_LiveName" xml:space="preserve">
+    <value>Your phone's screen</value>
+  </data>
+  <data name="PhoneWindow_FfmpegMissingWindows" xml:space="preserve">
+    <value>RemEx can't show video because FFmpeg is missing. Reinstall RemEx to fix this.</value>
+  </data>
+  <data name="PhoneWindow_FfmpegMissingLinux" xml:space="preserve">
+    <value>RemEx can't show video because FFmpeg is missing. Install the ffmpeg package, then restart RemEx.</value>
+  </data>
+  <data name="PhoneWindow_MirrorLoop" xml:space="preserve">
+    <value>Your phone is viewing this PC right now, so its screen isn't shown here.</value>
+  </data>
+  <data name="PhoneWindow_KeepOnTop" xml:space="preserve">
+    <value>Keep on top</value>
+  </data>
+  <data name="PhoneWindow_PictureQuality" xml:space="preserve">
+    <value>Picture quality</value>
+  </data>
+  <data name="PhoneWindow_PresetSharp" xml:space="preserve">
+    <value>Sharp</value>
+  </data>
+  <data name="PhoneWindow_PresetBalanced" xml:space="preserve">
+    <value>Balanced</value>
+  </data>
+  <data name="PhoneWindow_PresetBatterySaver" xml:space="preserve">
+    <value>Battery saver</value>
+  </data>
+  <data name="PhoneWindow_CardDescription" xml:space="preserve">
+    <value>See your phone's screen in a window on this PC.</value>
+  </data>
+  <data name="PhoneWindow_Open" xml:space="preserve">
+    <value>Open phone window</value>
+  </data>
+  <data name="PhoneWindow_Shortcut" xml:space="preserve">
+    <value>Keyboard shortcut</value>
+  </data>
+  <data name="PhoneWindow_ChangeShortcut" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="PhoneWindow_ShortcutCapture" xml:space="preserve">
+    <value>Press the new shortcut. Use Ctrl, Alt or the Windows key with a letter, number or F key.</value>
+  </data>
+  <data name="PhoneWindow_ShortcutInUse" xml:space="preserve">
+    <value>Another app already uses that shortcut. Pick a different one.</value>
+  </data>
+  <data name="PhoneWindow_ShortcutLinux" xml:space="preserve">
+    <value>Keyboard shortcuts aren't available on Linux yet.</value>
+  </data>
+  <data name="PhoneWindow_PresetHint" xml:space="preserve">
+    <value>Sharpness changes apply the next time you show the phone.</value>
+  </data>
+  <data name="PhoneWindow_EndDeclined" xml:space="preserve">
+    <value>The request was turned down on the phone.</value>
+  </data>
+  <data name="PhoneWindow_EndBusy" xml:space="preserve">
+    <value>Your phone is already sharing its screen.</value>
+  </data>
+  <data name="PhoneWindow_EndUnsupported" xml:space="preserve">
+    <value>This phone can't share its screen. Update RemEx on the phone.</value>
+  </data>
+  <data name="PhoneWindow_EndLocked" xml:space="preserve">
+    <value>Stopped because the phone is locked. Unlock it and try again.</value>
+  </data>
+  <data name="PhoneWindow_EndBattery" xml:space="preserve">
+    <value>The phone's battery is too low to share its screen.</value>
+  </data>
+  <data name="PhoneWindow_EndThermal" xml:space="preserve">
+    <value>The phone got too hot and stopped. Let it cool down, then try again.</value>
+  </data>
+  <data name="PhoneWindow_EndTimeout" xml:space="preserve">
+    <value>The phone didn't answer in time.</value>
+  </data>
+  <data name="PhoneWindow_EndDisconnected" xml:space="preserve">
+    <value>The phone disconnected.</value>
+  </data>
+  <data name="PhoneWindow_EndStoppedOnPhone" xml:space="preserve">
+    <value>Sharing was stopped on the phone.</value>
+  </data>
+  <data name="PhoneWindow_EndIdle" xml:space="preserve">
+    <value>Stopped because this window was hidden for 5 minutes.</value>
+  </data>
+  <data name="PhoneWindow_EndOther" xml:space="preserve">
+    <value>The phone stopped sharing its screen.</value>
+  </data>
+  <data name="PhoneWindow_ChoosePhone" xml:space="preserve">
+    <value>Phone to show</value>
+  </data>
+  <data name="PhoneWindow_Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="PhoneWindow_Home" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="PhoneWindow_Recents" xml:space="preserve">
+    <value>Recent apps</value>
+  </data>
+  <data name="PhoneWindow_Notifications" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="PhoneWindow_ControlToggle" xml:space="preserve">
+    <value>Control the phone</value>
+  </data>
+  <data name="PhoneWindow_ControlPaused" xml:space="preserve">
+    <value>Control is paused.</value>
+  </data>
+  <data name="PhoneWindow_ControlNotEnabled" xml:space="preserve">
+    <value>Control is off. Turn on "Let your PC control this phone" in RemEx on the phone.</value>
+  </data>
+  <data name="PhoneWindow_ControlSingleApp" xml:space="preserve">
+    <value>To control the phone, turn on "Let your PC control this phone" in RemEx on the phone (Settings, Screen sharing), then share the whole screen again.</value>
+  </data>
+  <data name="PhoneWindow_PasteTooLong" xml:space="preserve">
+    <value>That's too much text to paste at once.</value>
+  </data>
+  <data name="PhoneWindow_ScreenOnly" xml:space="preserve">
+    <value>Show only the screen</value>
+  </data>
+  <data name="PhoneWindow_ShowControls" xml:space="preserve">
+    <value>Show the controls</value>
+  </data>
+  <data name="PhoneWindow_Minimize" xml:space="preserve">
+    <value>Minimize</value>
+  </data>
+  <data name="PhoneWindow_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="PhoneWindow_MouseButtons" xml:space="preserve">
+    <value>Mouse buttons</value>
+  </data>
+  <data name="PhoneWindow_MouseLeftHint" xml:space="preserve">
+    <value>The left button always taps, holds and drags.</value>
+  </data>
+  <data name="PhoneWindow_MouseRight" xml:space="preserve">
+    <value>Right button</value>
+  </data>
+  <data name="PhoneWindow_MouseMiddle" xml:space="preserve">
+    <value>Middle button</value>
+  </data>
+  <data name="PhoneWindow_MouseBack" xml:space="preserve">
+    <value>Mouse back button</value>
+  </data>
+  <data name="PhoneWindow_MouseForward" xml:space="preserve">
+    <value>Mouse forward button</value>
+  </data>
+  <data name="PhoneWindow_ActionLongPress" xml:space="preserve">
+    <value>Long press here</value>
+  </data>
+  <data name="PhoneWindow_ActionSearch" xml:space="preserve">
+    <value>Open phone search</value>
+  </data>
+  <data name="PhoneWindow_ActionNothing" xml:space="preserve">
+    <value>Nothing</value>
+  </data>
+  <data name="PhoneWindow_MouseReset" xml:space="preserve">
+    <value>Reset to defaults</value>
+  </data>
+  <data name="About_ThirdParty_Title" xml:space="preserve">
+    <value>Third-party software</value>
+  </data>
+  <data name="About_FFmpegNotice" xml:space="preserve">
+    <value>RemEx includes FFmpeg (ffmpeg.org) to show your phone's screen. FFmpeg is free software under the GNU LGPL version 3 or later. Its license, exact version and where to get its source code are in the licenses folder where RemEx is installed.</value>
+  </data>
+  <data name="About_FFmpegLicenseButton" xml:space="preserve">
+    <value>FFmpeg license</value>
   </data>
 </root>

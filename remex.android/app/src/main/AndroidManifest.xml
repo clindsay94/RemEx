@@ -32,6 +32,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"
         tools:ignore="ForegroundServicesPolicy" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <!-- Screen sharing to the PC (RemEx-lycq5): ScreenMirrorService below. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <!-- File transfers use a User-Initiated Data Transfer job (not a dataSync FGS) per Play policy;
          RUN_USER_INITIATED_JOBS replaces FOREGROUND_SERVICE_DATA_SYNC (RemEx-gvbq). -->
     <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS" />
@@ -160,6 +162,17 @@
             android:exported="true"
             android:label="@string/tile_monitor_off_label"
             android:icon="@drawable/ic_monitor_off"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE"/>
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".tile.RemexShowOnPcTileService"
+            android:exported="true"
+            android:label="@string/tile_show_on_pc_label"
+            android:icon="@drawable/ic_show_on_pc"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE"/>
@@ -347,6 +360,28 @@
             android:name=".service.RemexConnectionService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
+
+        <!-- Screen sharing to the PC (RemEx-lycq5). Separate from the connection service so that
+             stopping the share never touches the connection. -->
+        <service
+            android:name=".service.ScreenMirrorService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+
+        <!-- PC control of the phone while it is shared (phone-window phase 2). Only the system may bind it,
+             and a -Premex.control=false build removes it (src/controlOff/AndroidManifest.xml). -->
+        <service
+            android:name=".service.RemexControlService"
+            android:exported="false"
+            android:label="@string/remex_control_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/remex_control_service" />
+        </service>
 
         <!-- User-Initiated Data Transfer job keeps file transfers alive while the queue drains
              (RemEx-gvbq). Replaces the former dataSync foreground service; see

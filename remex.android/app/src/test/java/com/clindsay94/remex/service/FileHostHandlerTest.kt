@@ -733,6 +733,37 @@ class FileHostHandlerTest {
         }
     }
 
+    private fun offerUpload(h: FileHostHandler, sender: CapturingSender, destRoot: String, fileName: String): JSONObject =
+        runBlocking {
+            h.handleControlMessage(
+                """
+                {"type":"file_transfer_offer","fileTransferOffer":{
+                  "transferId":"up-g","mode":"upload","destRoot":"$destRoot","fileName":"$fileName","size":5}}
+                """.trimIndent()
+            )
+            sender.sent.map { JSONObject(it) }.last { it.optString("type") == "file_transfer_ready" }
+                .getJSONObject("fileTransferReady")
+        }
+
+    /** Uploads follow handleManage's rule: only a folder shared by name is writable (RemEx-ctcxv.20). */
+    @Test
+    fun upload_intoTheWholeDeviceView_isDeclined() {
+        val (h, sender, _) = build(sampleTree(), granted = true, volumeRootId = "vol1")
+        val ready = offerUpload(h, sender, "vol1", "new.txt")
+        assertFalse(ready.getBoolean("accepted"))
+        assertTrue(ready.toString().contains(FULL_BROWSE_READ_ONLY_MESSAGE))
+    }
+
+    /** Replacing a same-named FOLDER would delete its whole tree; it is refused, untouched (RemEx-ctcxv.20). */
+    @Test
+    fun upload_overAFolderOfTheSameName_isDeclined_andTheFolderSurvives() {
+        val tree = sampleTree()
+        val (h, sender, _) = build(tree, granted = true)
+        val ready = offerUpload(h, sender, "root1", "Docs")
+        assertFalse(ready.getBoolean("accepted"))
+        assertEquals(listOf("report.txt"), (tree.children["Docs"] as FakeNode).children.keys.toList())
+    }
+
     /**
      * Before the phone's settings have loaded (AndroidFileTransferHost starts with no shared folders
      * until the DataStore flows emit), every request the PC can relay must still be ANSWERED, with an
@@ -2327,6 +2358,37 @@ class FileHostHandlerTest {
         // just as happily if the offer is rejected outright and nothing ever happens.
         assertNotNull("the upload should still have been written", tree.findChild("pushed.txt"))
         assertTrue(pushArrivals.isEmpty())
+    }
+
+    /** A folder that appears between the offer and the commit is not deleted to make room (RemEx-ctcxv.20). */
+    @Test
+    fun aFolderThatAppearsAfterTheOffer_isNotReplacedAtCommit() = runBlocking {
+        val tree = sampleTree()
+        val (h, sender, _) = build(tree, granted = true)
+        h.handleControlMessage(
+            """
+            {"type":"file_transfer_offer","fileTransferOffer":{
+              "transferId":"up-late","mode":"upload","destRoot":"root1","fileName":"late","size":0}}
+            """.trimIndent()
+        )
+        val ready = sender.sent.map { JSONObject(it) }.last { it.optString("type") == "file_transfer_ready" }
+            .getJSONObject("fileTransferReady")
+        assertTrue("the offer must be accepted while nothing is in the way", ready.getBoolean("accepted"))
+
+        val late = FakeNode("late", true, parent = tree)
+        late.children["inside.txt"] = FakeNode("inside.txt", false, content = "keep".toByteArray(), parent = late)
+        tree.children["late"] = late
+
+        h.handleControlMessage(
+            """{"type":"file_transfer_complete","fileTransferComplete":{"transferId":"up-late"}}"""
+        )
+
+        val result = sender.sent.map { JSONObject(it) }.last { it.optString("type") == "file_transfer_result" }
+            .getJSONObject("fileTransferResult")
+        assertFalse(result.getBoolean("verified"))
+        assertEquals(FOLDER_IN_THE_WAY_MESSAGE, result.getString("error"))
+        assertTrue(tree.children["late"] === late)
+        assertEquals(listOf("inside.txt"), late.children.keys.toList())
     }
 
     /** A finished push cannot be replayed as a fresh one under the same id. */

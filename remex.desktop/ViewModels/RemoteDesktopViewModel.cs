@@ -270,6 +270,9 @@ public partial class RemoteDesktopViewModel : ObservableObject, IDisposable
     /// <summary>Test seam (InternalsVisibleTo): how host events reach the UI thread; tests run them inline.</summary>
     internal Action<Action> PostToUi { get; set; } = work => Dispatcher.UIThread.Post(work);
 
+    /// <summary>The phone window's card above the viewport (RemEx-lycq5); null hides it.</summary>
+    public PhoneWindowCardViewModel? PhoneWindowCard { get; init; }
+
     public RemoteDesktopViewModel(
         ConnectionViewModel connection,
         ShellViewModel shell,

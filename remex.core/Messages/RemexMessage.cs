@@ -195,6 +195,14 @@ public sealed record RemexMessage
     [JsonPropertyName("pairingComplete")]
     public PairingComplete? PairingComplete { get; init; }
 
+    /// <summary>v2 host proof, set only on a successful <c>pairing_complete</c> reply.</summary>
+    [JsonPropertyName("pairingResult")]
+    public PairingResult? PairingResult { get; init; }
+
+    /// <summary>Block code and remaining seconds, set only on the two block-carrying <c>pairing_error</c> replies.</summary>
+    [JsonPropertyName("pairingErrorInfo")]
+    public PairingErrorInfo? PairingErrorInfo { get; init; }
+
     /// <summary>Host → client reconnect challenge (proof-of-possession nonce).</summary>
     [JsonPropertyName("reconnectChallenge")]
     public ReconnectChallenge? ReconnectChallenge { get; init; }
@@ -378,6 +386,21 @@ public sealed record RemexMessage
     public Remex.Core.Models.MediaArtwork? MediaArtwork { get; init; }
 
     /// <summary>
+    /// A phone asking for one small still of the PC screen, for
+    /// <see cref="MessageTypes.DesktopPeekRequest"/> (RemEx-xxz5f). Optional addition; no
+    /// protocolVersion bump.
+    /// </summary>
+    [JsonPropertyName("desktopPeekRequest")]
+    public Remex.Core.Models.DesktopPeekRequest? DesktopPeekRequest { get; init; }
+
+    /// <summary>
+    /// The answer to a peek, for <see cref="MessageTypes.DesktopPeekResponse"/> (RemEx-xxz5f).
+    /// Optional addition; no protocolVersion bump.
+    /// </summary>
+    [JsonPropertyName("desktopPeekResponse")]
+    public Remex.Core.Models.DesktopPeekResponse? DesktopPeekResponse { get; init; }
+
+    /// <summary>
     /// A client asking the host to move the playback position, for
     /// <see cref="MessageTypes.MediaSeek"/> (RemEx-vtorl). Optional addition; no protocolVersion
     /// bump.
@@ -519,6 +542,58 @@ public sealed record RemexMessage
     [JsonPropertyName("sensorAlertRemoval")]
     [JsonConverter(typeof(Remex.Core.Messages.Routines.LenientRoutinePayloadConverter<Remex.Core.Models.SensorAlertRemoval>))]
     public Remex.Core.Models.SensorAlertRemoval? SensorAlertRemoval { get; init; }
+
+    // ── The phone's screen on the PC (RemEx-lycq5, spec §3.3). Optional additions; no protocolVersion bump. ──
+    //
+    // LENIENT LIKE THE SLOTS ABOVE: a wrong-typed field nulls its own slot and the handler drops the
+    // message, instead of nulling the envelope and dropping the session. Every slot must be declared
+    // here even when only Kotlin reads it: HandleDispatchMessage round-trips through this type and drops
+    // an undeclared payload in silence.
+
+    /// <summary>For <see cref="MessageTypes.PhoneScreenRequest"/> (host → phone, on <c>/ws</c>).</summary>
+    [JsonPropertyName("phoneScreenRequest")]
+    [JsonConverter(typeof(Remex.Core.Messages.Routines.LenientRoutinePayloadConverter<Remex.Core.Messages.PhoneScreen.PhoneScreenRequestPayload>))]
+    public Remex.Core.Messages.PhoneScreen.PhoneScreenRequestPayload? PhoneScreenRequest { get; init; }
+
+    /// <summary>For <see cref="MessageTypes.PhoneScreenStop"/> (host → phone, on <c>/ws</c>).</summary>
+    [JsonPropertyName("phoneScreenStop")]
+    [JsonConverter(typeof(Remex.Core.Messages.Routines.LenientRoutinePayloadConverter<Remex.Core.Messages.PhoneScreen.PhoneScreenStopPayload>))]
+    public Remex.Core.Messages.PhoneScreen.PhoneScreenStopPayload? PhoneScreenStop { get; init; }
+
+    /// <summary>For <see cref="MessageTypes.PhoneScreenOffer"/> (phone → host, on <c>/ws</c>).</summary>
+    [JsonPropertyName("phoneScreenOffer")]
+    [JsonConverter(typeof(Remex.Core.Messages.Routines.LenientRoutinePayloadConverter<Remex.Core.Messages.PhoneScreen.PhoneScreenOfferPayload>))]
+    public Remex.Core.Messages.PhoneScreen.PhoneScreenOfferPayload? PhoneScreenOffer { get; init; }
+
+    /// <summary>For <see cref="MessageTypes.PhoneScreenResponse"/> (phone → host, on <c>/ws</c>).</summary>
+    [JsonPropertyName("phoneScreenResponse")]
+    [JsonConverter(typeof(Remex.Core.Messages.Routines.LenientRoutinePayloadConverter<Remex.Core.Messages.PhoneScreen.PhoneScreenResponsePayload>))]
+    public Remex.Core.Messages.PhoneScreen.PhoneScreenResponsePayload? PhoneScreenResponse { get; init; }
+
+    /// <summary>For <see cref="MessageTypes.PhoneScreenState"/> (phone → host, on <c>/ws</c>).</summary>
+    [JsonPropertyName("phoneScreenState")]
+    [JsonConverter(typeof(Remex.Core.Messages.Routines.LenientRoutinePayloadConverter<Remex.Core.Messages.PhoneScreen.PhoneScreenStatePayload>))]
+    public Remex.Core.Messages.PhoneScreen.PhoneScreenStatePayload? PhoneScreenState { get; init; }
+
+    /// <summary>For <see cref="MessageTypes.PhoneScreenMeta"/> (phone → host, on <c>/ws/phone-screen</c>).</summary>
+    [JsonPropertyName("phoneScreenMeta")]
+    [JsonConverter(typeof(Remex.Core.Messages.Routines.LenientRoutinePayloadConverter<Remex.Core.Messages.PhoneScreen.PhoneScreenMetaPayload>))]
+    public Remex.Core.Messages.PhoneScreen.PhoneScreenMetaPayload? PhoneScreenMeta { get; init; }
+
+    /// <summary>For <see cref="MessageTypes.PhoneScreenKeyframe"/> (host → phone, on <c>/ws/phone-screen</c>).</summary>
+    [JsonPropertyName("phoneScreenKeyframe")]
+    [JsonConverter(typeof(Remex.Core.Messages.Routines.LenientRoutinePayloadConverter<Remex.Core.Messages.PhoneScreen.PhoneScreenKeyframePayload>))]
+    public Remex.Core.Messages.PhoneScreen.PhoneScreenKeyframePayload? PhoneScreenKeyframe { get; init; }
+
+    /// <summary>For <see cref="MessageTypes.PhoneScreenTune"/> (host → phone, on <c>/ws/phone-screen</c>).</summary>
+    [JsonPropertyName("phoneScreenTune")]
+    [JsonConverter(typeof(Remex.Core.Messages.Routines.LenientRoutinePayloadConverter<Remex.Core.Messages.PhoneScreen.PhoneScreenTunePayload>))]
+    public Remex.Core.Messages.PhoneScreen.PhoneScreenTunePayload? PhoneScreenTune { get; init; }
+
+    /// <summary>For <see cref="MessageTypes.PhoneScreenInput"/> (host → phone, on <c>/ws/phone-screen</c>).</summary>
+    [JsonPropertyName("phoneScreenInput")]
+    [JsonConverter(typeof(Remex.Core.Messages.Routines.LenientRoutinePayloadConverter<Remex.Core.Messages.PhoneScreen.PhoneScreenInputPayload>))]
+    public Remex.Core.Messages.PhoneScreen.PhoneScreenInputPayload? PhoneScreenInput { get; init; }
 }
 
 /// <summary>
@@ -729,6 +804,21 @@ public static class MessageTypes
     public const string MediaArtwork = "media_artwork";
 
     /// <summary>
+    /// A phone asking for one small still of the PC screen, CLIENT -> HOST (RemEx-xxz5f).
+    /// Pairing-gated; needs no audience entry.
+    /// </summary>
+    public const string DesktopPeekRequest = "desktop_peek_request";
+
+    /// <summary>
+    /// The answer to a peek, HOST -> CLIENT (RemEx-xxz5f).
+    /// </summary>
+    /// <remarks>
+    /// Unprefixed, so it needs its own line in <c>AndroidNativeExports.OnNativeMessageReceived</c>,
+    /// exactly like <see cref="MediaArtwork"/>.
+    /// </remarks>
+    public const string DesktopPeekResponse = "desktop_peek_response";
+
+    /// <summary>
     /// A client asking the host to move the playback position, CLIENT -> HOST (RemEx-vtorl).
     /// </summary>
     /// <remarks>
@@ -854,4 +944,37 @@ public static class MessageTypes
 
     /// <summary>Phone -> host: remove a sensor's rule. The reply is <see cref="SensorAlertRules"/>.</summary>
     public const string SensorAlertRemove = "sensor_alert_remove";
+
+    // ── The phone's screen on the PC (RemEx-lycq5, spec §3.3) ──
+    //
+    // NAMING RULE, LIKE sensor_alert_ ABOVE: every type starts with "phone_screen_", so the single prefix
+    // forward in AndroidNativeExports.OnNativeMessageReceived carries the host -> phone ones on /ws to
+    // RemexCallback.onPhoneScreenMessage. Do not add a phone-screen type outside the prefix.
+
+    /// <summary>Host -> phone on /ws: share your screen. The phone answers <see cref="PhoneScreenResponse"/>.</summary>
+    public const string PhoneScreenRequest = "phone_screen_request";
+
+    /// <summary>Host -> phone on /ws: stop sharing.</summary>
+    public const string PhoneScreenStop = "phone_screen_stop";
+
+    /// <summary>Phone -> host on /ws: the owner started sharing from the phone. The PC answers with a <see cref="PhoneScreenRequest"/>.</summary>
+    public const string PhoneScreenOffer = "phone_screen_offer";
+
+    /// <summary>Phone -> host on /ws: the answer to <see cref="PhoneScreenRequest"/>.</summary>
+    public const string PhoneScreenResponse = "phone_screen_response";
+
+    /// <summary>Phone -> host on /ws: the session started or stopped.</summary>
+    public const string PhoneScreenState = "phone_screen_state";
+
+    /// <summary>Phone -> host on /ws/phone-screen: stream size and settings, before the first frame and on every change.</summary>
+    public const string PhoneScreenMeta = "phone_screen_meta";
+
+    /// <summary>Host -> phone on /ws/phone-screen: send a keyframe now.</summary>
+    public const string PhoneScreenKeyframe = "phone_screen_keyframe";
+
+    /// <summary>Host -> phone on /ws/phone-screen: change frame rate and bitrate (glance mode).</summary>
+    public const string PhoneScreenTune = "phone_screen_tune";
+
+    /// <summary>Host -> phone on /ws/phone-screen: one tap, gesture, key or piece of text. Sent only while the phone reports control.</summary>
+    public const string PhoneScreenInput = "phone_screen_input";
 }

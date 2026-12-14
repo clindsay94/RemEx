@@ -65,6 +65,11 @@ There's no RemEx account, no company server in the middle, and no data leaving y
 phone connects **straight to your PC**. If you want to use RemEx away from home, you add a private,
 encrypted network of your own (like **Tailscale** or **WireGuard**) — RemEx never does that silently.
 
+The phone window (RemEx 4.0) works the same way: your phone opens the connection, proves its pairing key and shows a
+one-time code from the PC before a single frame is accepted. Using the phone from the PC is off by default, needs
+your agreement on the phone and Android's accessibility permission, and works only while you share your whole
+screen. The PC sends nothing until the phone says control is on, and the phone checks every input again.
+
 ### Routines: RemEx acting on its own
 
 Routines (RemEx 3.0) let RemEx do things without you pressing a button: wake your PC when you get home,
@@ -127,14 +132,37 @@ pair, exchange the public halves, and independently compute the same shared secr
 then used to confirm — via a keyed check (**HMAC**) — that both sides really do hold the same secret and
 that the human approved it. If the check fails, pairing is rejected.
 
+The order matters (pairing protocol v2, RemEx 4.0). The **phone proves the PIN first**; the PC answers
+with its own proof only after the phone's proof is correct. Before 4.0 the PC's first reply already
+contained a keyed check of the PIN, so any device on the network could start a pairing, take that reply
+home and try all million PINs on its own in seconds. Now nothing the PC sends before a correct PIN is
+worth anything to a guesser, and the phone keeps nothing the answering device sent until the PC has
+proved the PIN back. (A QR code's certificate fingerprint is saved when you scan it, because it comes
+from the PC's own screen rather than from whatever answers on the network.)
+
 ### Why brute-forcing the PIN fails
 
-Two independent defenses:
+A guesser has to ask the PC for every single guess, and the PC limits how often it answers:
 
-1. **Short life:** the PIN is valid for **120 seconds**, then it's discarded and regenerated.
-2. **Throttling:** repeated pairing attempts from the same device are rate-limited with an **escalating
-   back-off** (each failure makes the next attempt wait longer, with a little randomness added). An
-   attacker can't fire off thousands of guesses in the two-minute window.
+1. **Short life:** the PIN is valid for **120 seconds**, then it's discarded.
+2. **Five wrong PINs and the PIN is gone:** wrong PINs are counted across attempts (reconnecting does not
+   reset the count). Every fifth one throws the PIN away, and pairing started *from a phone* is refused
+   for 30 seconds, then 60, 120 and so on up to 15 minutes. That is at most 40 guesses in the first hour
+   and 20 an hour after that, each a one-in-a-million chance. With the RemEx phone app each wrong PIN
+   already ends that pairing attempt and the next attempt gets a new PIN, while the count carries over.
+3. **The limit never blocks the PC:** opening pairing on the PC ("Pair a phone") is never refused, and when no pairing is open it clears the
+   count, and so does a correct PIN. The count also starts again when RemEx restarts.
+
+What this does not stop: a device that pretends to be your PC *while you are pairing* (for example on a
+hostile Wi-Fi network) receives your phone's proof, can find the PIN from it offline in seconds, and can
+then answer with a valid proof of its own. v2 stops a device on your network pairing *with your PC*
+without the PIN; it does not stop an impostor PC during pairing. Pair on a network you trust.
+
+**Over Tailscale, the PIN still fills in by itself.** When both ends of the pairing connection are
+Tailscale addresses, the PC hands the PIN to the phone that asks for it, even when the phone started the
+pairing and nobody is at the PC. This is deliberate: it lets you re-pair remotely. It means a device on
+your tailnet can pair without the PIN, so the tailnet is the trust boundary. "Nothing worked out from the
+PIN before a correct proof" holds for every connection except that Tailscale relay.
 
 ### Reconnecting safely
 
@@ -245,7 +273,7 @@ takes the PC away from its user.
 | Certificate pin | **SHA-256** over the certificate's `SubjectPublicKeyInfo` (SPKI), base64-encoded |
 | Key agreement | **ECDH** on **NIST P-256** (`nistP256`), ephemeral host key pair per pairing session |
 | Session-key KDF | **HKDF-SHA256** → 32-byte key. IKM = ECDH raw shared secret; **salt = certificate SPKI SHA-256 hash**; **info = `"remex-pair-v1"`** (domain separation) |
-| PIN confirmation | **HMAC-SHA256** keyed by the derived session key (see below); constant-time comparison |
+| PIN confirmation | **HMAC-SHA256** keyed by the derived session key, phone first (`"ack:"` label), host second (`"remex-pair-v2-host:"` label, success reply only); constant-time comparison on both sides |
 | At-rest (Android) | **Tink AES-256-GCM AEAD**; keyset sealed by an **Android Keystore** master key |
 | Integrity (file transfer) | **SHA-256** over the full file, verified end-to-end |
 | Wire envelope | `RemexMessage` JSON, `protocolVersion: 2`; mismatched majors are rejected (fail-loud) |
@@ -268,13 +296,31 @@ takes the PC away from its user.
 
 ECDH P-256 with an out-of-band 6-digit PIN binding. See [API_CONTRACTS.md §2](API_CONTRACTS.md#2-pairing-protocol-handshake).
 
-1. **Client → Host** `pairing_request`: `ClientPublicKeyBase64`, `clientId`.
+Pairing protocol v2 (RemEx-i9r99):
+
+1. **Client → Host** `pairing_request`: `ClientPublicKeyBase64`, `clientId`, `pairingVersion: 2`. Any
+   other version (absent reads as 0) gets `pairing_error`, a payload-less `pairing_response` and a closed
+   socket, and touches no session.
 2. **Host → Client** `pairing_response`: `HostPublicKeyBase64`, `HostId`, `HostName`,
-   `CertificateSpkiHashBase64`, `PinHmacBase64`. Host displays the 6-digit PIN on screen.
-   - `PinHmac = HMAC-SHA256(sessionKey, PIN)`.
+   `CertificateSpkiHashBase64`, `pairingVersion: 2`. No PIN-derived value. Host displays the 6-digit PIN.
 3. **Client → Host** `pairing_complete`: `ClientPinHmacBase64`, same `clientId`.
-   - `ClientPinHmac = HMAC-SHA256(sessionKey, "ack:" + PIN)`.
-4. **Host → Client** response with `Success=true` iff the client HMAC verifies (constant-time).
+   - `ClientPinHmac = HMAC-SHA256(sessionKey, "ack:" + PIN)`. Checked only against the session this
+     connection's own request was answered for.
+4. **Host → Client** `pairing_complete` with `commandSuccess: true` and
+   `pairingResult.hostProof = HMAC-SHA256(sessionKey, "remex-pair-v2-host:" + PIN)` iff the client proof
+   verifies (constant-time); otherwise `pairing_error`. The client checks the host proof (constant-time)
+   before it stores anything.
+
+Throttle: a host-wide count of wrong proofs; every 5th cancels the session and blocks phone-opened sessions
+for `min(30 s × 2^(strikes−1), 900 s)`. Reset by a correct proof or by the PC user creating a session;
+a PC click that joins a phone-opened session resets nothing. In memory only. The block refusal to a v2
+request and the wrong proof that starts a block carry `pairingErrorInfo` (`code: "blocked"`,
+`retryAfterSeconds`), so the phone can show the wait. The trade-off: an unpaired device can now learn that a
+block is active and when it ends, and nothing else (no count, no strike, nothing about the PIN). The full wait
+the block-starting reply gives (30, 60, 120 s …) does show how many blocks came before; timing refusals
+already showed that, so it is no new capability. A v1-shaped response (no
+`pairingVersion`, with `pinHmac = HMAC-SHA256(sessionKey, PIN)`) is still accepted by the client from an
+older host, verified before the client sends its proof.
 
 ### Session-key derivation (exact)
 

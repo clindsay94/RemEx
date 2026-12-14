@@ -60,6 +60,14 @@ public sealed record DesktopClientCapabilities
     /// </summary>
     [JsonPropertyName("supportsBinaryCursor")]
     public bool SupportsBinaryCursor { get; init; }
+
+    /// <summary>
+    /// Client treats a <c>stopped_by_host</c> <c>desktop_error</c> as final and does not retry. The host
+    /// then tells the stream in-band when the PC user presses Stop, and skips the one-minute hold it keeps
+    /// for clients that would retry. (RemEx-vvzv5)
+    /// </summary>
+    [JsonPropertyName("supportsStopNotice")]
+    public bool SupportsStopNotice { get; init; }
 }
 
 /// <summary>One monitor, as the host sees it.</summary>

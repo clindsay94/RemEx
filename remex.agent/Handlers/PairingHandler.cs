@@ -35,7 +35,8 @@ public sealed class PairingHandler
 
     /// <summary>
     /// Handles an incoming pairing_request message.
-    /// Starts a pairing session and responds with the host's public key and HMAC.
+    /// Starts or joins a pairing session and responds with the host's public key and certificate
+    /// hash, and nothing derived from the PIN.
     /// </summary>
     public async Task<RemexMessage?> HandlePairingRequestAsync(RemexMessage message, CancellationToken ct)
     {
@@ -43,6 +44,17 @@ public sealed class PairingHandler
         {
             _logger.LogWarning("Received pairing_request with null payload.");
             return MakeError("Missing pairing request payload.");
+        }
+
+        // Before any session access: a v1 client would read a v2 reply as a PIN mismatch, and an
+        // absent version reads as 0, never as 2.
+        if (!IsSupportedPairingRequest(message.PairingRequest))
+        {
+            _logger.LogWarning(
+                "Pairing request refused: pairing version {Version} is not supported (this PC needs {Required}).",
+                message.PairingRequest.PairingVersion,
+                PairingProtocol.CurrentVersion);
+            return MakeRefusal(message.CorrelationId);
         }
 
         var pairingSessionStarted = false;
@@ -56,7 +68,15 @@ public sealed class PairingHandler
             // Reuse any desktop-generated active PIN session so QR/manual pairing and the
             // subsequent pairing_request are talking about the same host-side cryptographic
             // state. Only brand-new sessions are cancelled on failure recovery below.
-            var acquisition = await _pairingService.AcquirePairingSessionAsync(ct);
+            var acquisition = await _pairingService.AcquireNetworkPairingSessionAsync(ct);
+            if (acquisition is null)
+            {
+                var remaining = _pairingService.GetPhonePairingBlockRemainingSeconds();
+                return remaining > 0
+                    ? MakeBlockedRefusal(message.CorrelationId, remaining)
+                    : MakeRefusal(message.CorrelationId);
+            }
+
             var state = acquisition.State;
             pairingSessionStarted = acquisition.StartedNewSession;
 
@@ -65,9 +85,11 @@ public sealed class PairingHandler
             // the catch below must call CancelPairing only when this request created the
             // session. Reused desktop-generated sessions must remain intact for the real
             // operator-visible pairing flow.
-            var pinHmacBase64 = await _pairingService.DeriveSessionKeyAsync(
+            await _pairingService.DeriveSessionKeyAsync(
                 message.PairingRequest.ClientPublicKeyBase64, ct);
 
+            // No pinHmac (RemEx-i9r99): HMAC(sessionKey, PIN) handed to an unproven peer let it test
+            // every PIN offline. The host's proof goes out only on the success reply.
             var response = new RemexMessage
             {
                 Type = MessageTypes.PairingResponse,
@@ -78,7 +100,7 @@ public sealed class PairingHandler
                     HostId = HostBootstrapper.HostId,
                     HostName = Environment.MachineName,
                     CertificateSpkiHashBase64 = _certificateService.GetSpkiSha256Base64(),
-                    PinHmacBase64 = pinHmacBase64,
+                    PairingVersion = PairingProtocol.CurrentVersion,
                     // Advertise that this host can relay the active PIN over /ws (pairing_pin_request).
                     // New apps only auto-fetch when they see this flag; older apps ignore it.
                     SupportsPinAutoFetch = true,
@@ -113,9 +135,12 @@ public sealed class PairingHandler
 
     /// <summary>
     /// Handles an incoming pairing_complete message.
-    /// Verifies the client's HMAC against the expected value.
+    /// Verifies the client's proof; only a correct one gets the host's proof back.
+    /// <paramref name="sessionHostPublicKeyBase64"/> names the session this connection was answered
+    /// for; a proof aimed at any other session is refused and not counted.
     /// </summary>
-    public async Task<RemexMessage?> HandlePairingCompleteAsync(RemexMessage message, CancellationToken ct)
+    public async Task<RemexMessage?> HandlePairingCompleteAsync(
+        RemexMessage message, string sessionHostPublicKeyBase64, CancellationToken ct)
     {
         if (message.PairingComplete is null)
         {
@@ -126,7 +151,7 @@ public sealed class PairingHandler
         try
         {
             var verification = await _pairingService.VerifyClientHmacAndCaptureSecretAsync(
-                message.PairingComplete.ClientPinHmacBase64, ct);
+                message.PairingComplete.ClientPinHmacBase64, sessionHostPublicKeyBase64, ct);
 
             if (verification.Verified)
             {
@@ -157,12 +182,15 @@ public sealed class PairingHandler
                     CorrelationId = message.CorrelationId,
                     CommandSuccess = true,
                     CommandMessage = "Pairing verified.",
+                    PairingResult = new PairingResult { HostProofBase64 = verification.HostProofBase64 },
                 };
             }
             else
             {
                 _logger.LogWarning("Pairing verification failed.");
-                return MakeError("PIN verification failed. Please try again.");
+                return verification.BlockSeconds > 0
+                    ? MakeBlockedVerificationFailure(message.CorrelationId, verification.BlockSeconds)
+                    : MakeVerificationFailure(message.CorrelationId);
             }
         }
         catch (Exception ex)
@@ -170,9 +198,43 @@ public sealed class PairingHandler
             _logger.LogError(ex, "Failed to handle pairing complete.");
             // Same generic message as the wrong-PIN path (line above) so a crypto/parse error can't
             // be distinguished from an incorrect PIN by the peer (PAIR-7 / RemEx-xk9).
-            return MakeError("PIN verification failed. Please try again.");
+            return MakeVerificationFailure(message.CorrelationId);
         }
     }
+
+    /// <summary>True only for a v2 request; an older client's missing version reads as 0.</summary>
+    public static bool IsSupportedPairingRequest(PairingRequest? request) =>
+        request is not null && request.PairingVersion == PairingProtocol.CurrentVersion;
+
+    /// <summary>The one refusal sent before a session exists (wrong version, or blocked).</summary>
+    public static RemexMessage MakeRefusal(string? correlationId) => new()
+    {
+        Type = MessageTypes.PairingError,
+        CorrelationId = correlationId,
+        ErrorText = PairingRefusedText,
+    };
+
+    /// <summary>The one failure sent for any proof that did not pair, whatever the reason.</summary>
+    public static RemexMessage MakeVerificationFailure(string? correlationId) => new()
+    {
+        Type = MessageTypes.PairingError,
+        CorrelationId = correlationId,
+        ErrorText = "PIN verification failed. Please try again.",
+    };
+
+    /// <summary><see cref="MakeRefusal"/> plus the block code and the whole seconds left (v2 requests only).</summary>
+    public static RemexMessage MakeBlockedRefusal(string? correlationId, int retryAfterSeconds) =>
+        MakeRefusal(correlationId) with { PairingErrorInfo = BlockInfo(retryAfterSeconds) };
+
+    /// <summary><see cref="MakeVerificationFailure"/> plus the block this wrong proof started.</summary>
+    public static RemexMessage MakeBlockedVerificationFailure(string? correlationId, int retryAfterSeconds) =>
+        MakeVerificationFailure(correlationId) with { PairingErrorInfo = BlockInfo(retryAfterSeconds) };
+
+    private static PairingErrorInfo BlockInfo(int retryAfterSeconds) => new()
+    {
+        Code = PairingProtocol.ErrorCodeBlocked,
+        RetryAfterSeconds = retryAfterSeconds,
+    };
 
     /// <summary>
     /// Handles an incoming <c>pairing_pin_request</c>: relays the currently-active pairing PIN over
@@ -184,7 +246,7 @@ public sealed class PairingHandler
     /// site and passed in as <paramref name="isTrustedForPinAutoFetch"/>), it only ever
     /// <em>reads</em> an already-active PIN via <see cref="PairingService.TryGetActivePinInfo"/> — it
     /// never creates, extends, or mutates a session (it does not touch
-    /// <c>AcquirePairingSessionAsync</c>).
+    /// <c>AcquireNetworkPairingSessionAsync</c>).
     /// </summary>
     /// <returns>
     /// A <c>pairing_pin_response</c> whose payload is the active PIN when trusted, or null when the
@@ -202,7 +264,7 @@ public sealed class PairingHandler
         {
             // TryGetActivePinInfo is a non-blocking _lock.Wait(0) snapshot that can transiently miss
             // under contention (why the old HTTP path retried). By the time a client asks, the session
-            // is already active (AcquirePairingSessionAsync ran during pairing_request), so only lock
+            // is already active (AcquireNetworkPairingSessionAsync ran during pairing_request), so only lock
             // contention — not session absence — should cause a miss. A short retry covers it.
             for (var attempt = 0; attempt < 3; attempt++)
             {
@@ -233,11 +295,16 @@ public sealed class PairingHandler
         };
     }
 
+    // One text for every refusal before a session exists; a block now also says so and for how long (pairingErrorInfo).
+    internal const string PairingRefusedText = "This PC isn't accepting pairing from the phone right now. Open pairing on the PC and try again.";
+
     private static RemexMessage MakeError(string errorText) => new()
     {
         Type = MessageTypes.PairingError,
         ErrorText = errorText,
     };
 
-    public void CancelActivePairing() => _pairingService.CancelPairing();
+    /// <summary>Ends the session this connection was answered for, and leaves any newer one alone.</summary>
+    public void CancelPairingSession(string sessionHostPublicKeyBase64) =>
+        _pairingService.CancelPairingIfCurrent(sessionHostPublicKeyBase64);
 }

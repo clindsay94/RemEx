@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.clindsay94.remex.screenmirror.MirrorPreset
 import com.clindsay94.remex.ui.screens.DashboardShapes
 import com.clindsay94.remex.ui.screens.sensors.GridWidth
 import com.clindsay94.remex.ui.theme.AppFonts
@@ -198,6 +199,8 @@ class SettingsManager(val context: Context) {
                 // "Alerts from your PC" (RemEx-pp4cm.12): whether the PC's sensor alerts show as notifications.
                 // On unless switched off. Not exported: it is how this phone behaves, not a layout to carry over.
                 val PC_ALERTS_ENABLED_KEY = booleanPreferencesKey("pc_alerts_enabled")
+                // Home's "your PC is back" pulse and buzz (RemEx-d1od5). On unless switched off; this phone only, not synced.
+                val ARRIVAL_MOMENTS_ENABLED_KEY = booleanPreferencesKey("arrival_moments_enabled")
 
                 /** Sensors grid column count: 0 = Auto, else 2, 3 or 4 (RemEx-pp4cm.16). */
                 val SENSOR_GRID_COLUMNS_KEY = intPreferencesKey("sensor_grid_columns")
@@ -396,6 +399,16 @@ class SettingsManager(val context: Context) {
 
         suspend fun setPcAlertsEnabled(enabled: Boolean) {
                 context.dataStore.edit { it[PC_ALERTS_ENABLED_KEY] = enabled }
+        }
+
+        /** Whether Home pulses the PC card and buzzes when the PC comes back after a while; true until switched off. */
+        val arrivalMomentsEnabledFlow: Flow<Boolean> =
+                context.dataStore.data.map { preferences ->
+                        preferences[ARRIVAL_MOMENTS_ENABLED_KEY] ?: true
+                }
+
+        suspend fun setArrivalMomentsEnabled(enabled: Boolean) {
+                context.dataStore.edit { it[ARRIVAL_MOMENTS_ENABLED_KEY] = enabled }
         }
 
         // First-run Home Base coach marks; false (unseen) until markDashboardCoachSeen (RemEx-km0i.10).
@@ -942,6 +955,64 @@ class SettingsManager(val context: Context) {
 
         suspend fun setPcMayChangeFiles(enabled: Boolean) {
                 context.dataStore.edit { prefs -> prefs[pcMayChangeFilesKey] = enabled }
+        }
+
+        // Screen sharing to the PC (RemEx-lycq5). The preset is stored by MirrorPreset name; an unknown
+        // or missing one reads as Balanced, the spec's default.
+        private val screenDefaultPresetKey = stringPreferencesKey("screen_default_preset")
+        private val screenPickOneAppKey = booleanPreferencesKey("screen_pick_one_app")
+        private val screenKeepOnKey = booleanPreferencesKey("screen_keep_on")
+
+        val screenDefaultPresetFlow: Flow<MirrorPreset> =
+                context.dataStore.data.map { prefs ->
+                        MirrorPreset.entries.firstOrNull { it.name == prefs[screenDefaultPresetKey] } ?: MirrorPreset.BALANCED
+                }
+
+        suspend fun setScreenDefaultPreset(preset: MirrorPreset) {
+                context.dataStore.edit { prefs -> prefs[screenDefaultPresetKey] = preset.name }
+        }
+
+        val screenPickOneAppFlow: Flow<Boolean> =
+                context.dataStore.data.map { prefs -> prefs[screenPickOneAppKey] ?: false }
+
+        suspend fun setScreenPickOneApp(enabled: Boolean) {
+                context.dataStore.edit { prefs -> prefs[screenPickOneAppKey] = enabled }
+        }
+
+        val screenKeepOnFlow: Flow<Boolean> =
+                context.dataStore.data.map { prefs -> prefs[screenKeepOnKey] ?: true }
+
+        suspend fun setScreenKeepOn(enabled: Boolean) {
+                context.dataStore.edit { prefs -> prefs[screenKeepOnKey] = enabled }
+        }
+
+        // "Let your PC control this phone" (phone-window phase 2). Off by default.
+        private val screenPcMayControlKey = booleanPreferencesKey("screen_pc_may_control")
+
+        val pcMayControlFlow: Flow<Boolean> =
+                context.dataStore.data.map { prefs -> prefs[screenPcMayControlKey] ?: false }
+
+        /** Read fresh for every PC input: the phone is the trust boundary, so never a collected snapshot. */
+        suspend fun pcMayControlNow(): Boolean {
+                return context.dataStore.data.first()[screenPcMayControlKey] ?: false
+        }
+
+        // Never stored on without the disclosure's recorded consent, whatever a caller passes.
+        suspend fun setPcMayControl(enabled: Boolean) {
+                context.dataStore.edit { prefs ->
+                        prefs[screenPcMayControlKey] = enabled && prefs[screenPcControlConsentedKey] == true
+                }
+        }
+
+        // Set only by "Agree and continue" on the control disclosure. settings.preferences_pb is excluded from
+        // backup, so a reinstall or cleared data shows the disclosure again.
+        private val screenPcControlConsentedKey = booleanPreferencesKey("screen_pc_control_consented")
+
+        val pcControlConsentedFlow: Flow<Boolean> =
+                context.dataStore.data.map { prefs -> prefs[screenPcControlConsentedKey] ?: false }
+
+        suspend fun recordPcControlConsent() {
+                context.dataStore.edit { prefs -> prefs[screenPcControlConsentedKey] = true }
         }
 
         // Home's Disconnect, kept across process death (RemEx-172ba). Not exported: it is this phone's

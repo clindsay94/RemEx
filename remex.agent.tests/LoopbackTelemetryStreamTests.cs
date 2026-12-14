@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Net.WebSockets;
+using System.Security.Cryptography;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Remex.Agent.Handlers;
@@ -7,6 +8,7 @@ using Remex.Agent.Services;
 using Remex.Agent.Services.Security;
 using Remex.Agent.Services.Telemetry;
 using Remex.Core.Messages;
+using Remex.Core.Models;
 using Remex.Core.Services;
 using Xunit;
 
@@ -34,28 +36,77 @@ namespace Remex.Agent.Tests;
 /// <para>
 /// Collaborators are mocked, real, or <c>null!</c> according to whether this path reaches them — a
 /// primary constructor only captures what it uses. The file-transfer handler had to be real: teardown
-/// calls it on every exit path. The others stay null only because this fake socket sends NO messages —
-/// <c>pairedClientRegistry</c> in particular is dereferenced for any inbound message carrying a client
-/// id, so making the fake talk would NRE. Same technique as the destructive-action tests (RemEx-w9ui).
+/// calls it on every exit path. A remote run gets a real <c>pairedClientRegistry</c> with one client
+/// registered, because telemetry now starts only once the connection has authenticated by reconnect
+/// proof (RemEx-ctcxv.7). Same technique as the destructive-action tests (RemEx-w9ui).
 /// </para>
 /// </remarks>
 public class LoopbackTelemetryStreamTests
 {
-    /// <summary>Accepts messages for <paramref name="holdMs"/>, then reports Close so <c>HandleAsync</c> unwinds.</summary>
-    private sealed class OneShotWebSocket(int holdMs = 400) : WebSocket
+    private const string RemoteClientId = "telemetry-phone";
+
+    /// <summary>
+    /// A clientId-bearing ping, then the proof for the challenge it drew, so a remote run is
+    /// authenticated before its hold starts. Does nothing without a secret (loopback runs).
+    /// </summary>
+    private sealed class AuthPrelude(byte[]? secret)
     {
+        private int _step;
+        private string? _nonceBase64;
+
+        public void Observe(RemexMessage message)
+        {
+            if (message.Type == MessageTypes.ReconnectChallenge)
+                Volatile.Write(ref _nonceBase64, message.ReconnectChallenge?.NonceBase64);
+        }
+
+        public WebSocketReceiveResult? TryNext(ArraySegment<byte> buffer)
+        {
+            if (secret is null || _step >= 2) return null;
+
+            var message = _step++ == 0
+                ? new RemexMessage { Type = MessageTypes.Ping, ClientId = RemoteClientId, Timestamp = 1 }
+                : new RemexMessage
+                {
+                    Type = MessageTypes.ReconnectProof,
+                    ClientId = RemoteClientId,
+                    ReconnectProof = new ReconnectProof
+                    {
+                        ClientId = RemoteClientId,
+                        ProofHmacBase64 = Convert.ToBase64String(HMACSHA256.HashData(
+                            secret, Convert.FromBase64String(Volatile.Read(ref _nonceBase64)!))),
+                    },
+                };
+
+            var json = System.Text.Encoding.UTF8.GetString(MessageSerializer.Serialize(message));
+            var payload = System.Text.Encoding.UTF8.GetBytes(json);
+            payload.AsSpan().CopyTo(buffer.AsSpan());
+            return new WebSocketReceiveResult(payload.Length, WebSocketMessageType.Text, true);
+        }
+    }
+
+    /// <summary>Accepts messages for <paramref name="holdMs"/>, then reports Close so <c>HandleAsync</c> unwinds.</summary>
+    private sealed class OneShotWebSocket(int holdMs = 400, byte[]? secret = null) : WebSocket
+    {
+        private readonly AuthPrelude _prelude = new(secret);
+
         public List<RemexMessage> Received { get; } = [];
 
         public override Task SendAsync(ArraySegment<byte> buffer, WebSocketMessageType t, bool e, CancellationToken c)
         {
             var message = MessageSerializer.Deserialize(buffer.AsSpan());
             if (message is not null)
+            {
+                _prelude.Observe(message);
                 lock (Received) Received.Add(message);
+            }
             return Task.CompletedTask;
         }
 
         public override async Task<WebSocketReceiveResult> ReceiveAsync(ArraySegment<byte> b, CancellationToken c)
         {
+            if (_prelude.TryNext(b) is { } authStep) return authStep;
+
             // Hold the connection open long enough for a telemetry tick to be due, then close it.
             await Task.Delay(TimeSpan.FromMilliseconds(holdMs), c);
             return new WebSocketReceiveResult(0, WebSocketMessageType.Close, true);
@@ -80,8 +131,9 @@ public class LoopbackTelemetryStreamTests
     /// the latter is the one exception the loop treats as fatal, so it would end the stream and prove
     /// nothing about retry pacing.
     /// </remarks>
-    private sealed class TelemetryFailingWebSocket(int holdMs) : WebSocket
+    private sealed class TelemetryFailingWebSocket(int holdMs, byte[] secret) : WebSocket
     {
+        private readonly AuthPrelude _prelude = new(secret);
         private int _telemetryAttempts;
 
         public int TelemetryAttempts => Volatile.Read(ref _telemetryAttempts);
@@ -89,6 +141,7 @@ public class LoopbackTelemetryStreamTests
         public override Task SendAsync(ArraySegment<byte> buffer, WebSocketMessageType t, bool e, CancellationToken c)
         {
             var message = MessageSerializer.Deserialize(buffer.AsSpan());
+            if (message is not null) _prelude.Observe(message);
             if (message?.Type != MessageTypes.Telemetry)
                 return Task.CompletedTask;
 
@@ -98,6 +151,8 @@ public class LoopbackTelemetryStreamTests
 
         public override async Task<WebSocketReceiveResult> ReceiveAsync(ArraySegment<byte> b, CancellationToken c)
         {
+            if (_prelude.TryNext(b) is { } authStep) return authStep;
+
             await Task.Delay(TimeSpan.FromMilliseconds(holdMs), c);
             return new WebSocketReceiveResult(0, WebSocketMessageType.Close, true);
         }
@@ -143,15 +198,22 @@ public class LoopbackTelemetryStreamTests
     private static async Task<List<RemexMessage>> RunConnectionAsync(
         bool isLoopback, ClientSessionRegistry? sessionRegistry = null, int holdMs = 400)
     {
-        var socket = new OneShotWebSocket(holdMs);
-        await RunHandlerAsync(socket, isLoopback, sessionRegistry);
+        var secret = isLoopback ? null : RandomNumberGenerator.GetBytes(32);
+        var socket = new OneShotWebSocket(holdMs, secret);
+        await RunHandlerAsync(socket, isLoopback, sessionRegistry, secret);
         lock (socket.Received) return [.. socket.Received];
     }
 
     /// <summary>Drives one whole connection over <paramref name="socket"/> and returns when it closes.</summary>
     private static async Task RunHandlerAsync(
-        WebSocket socket, bool isLoopback, ClientSessionRegistry? sessionRegistry = null)
+        WebSocket socket, bool isLoopback, ClientSessionRegistry? sessionRegistry = null, byte[]? secret = null)
     {
+        var dir = Directory.CreateTempSubdirectory("remex-loopback-telemetry-");
+        var registry = new PairedClientRegistry(
+            NullLogger<PairedClientRegistry>.Instance, Path.Combine(dir.FullName, "paired_clients.json"));
+        if (secret is not null)
+            registry.RegisterClient(RemoteClientId, secret);
+
         var sampler = new TelemetryBackgroundService(
             new StubTelemetryService(), NullLogger<TelemetryBackgroundService>.Instance);
         await sampler.StartAsync(CancellationToken.None);
@@ -176,7 +238,7 @@ public class LoopbackTelemetryStreamTests
             null!,
             NewFileTransferHandler(),
             null!,
-            null!,
+            registry,
             null!,  // FilePushOriginator: this test never pushes
             sessionRegistry ?? new ClientSessionRegistry(),
             NewNameStore(),
@@ -196,6 +258,7 @@ public class LoopbackTelemetryStreamTests
         {
             handler.Dispose();
             await sampler.StopAsync(CancellationToken.None);
+            try { dir.Delete(recursive: true); } catch { /* best-effort */ }
         }
     }
 
@@ -237,8 +300,8 @@ public class LoopbackTelemetryStreamTests
     {
         // THE REGRESSION GUARD, and the reason this file exists. A phone has no in-process anything;
         // if the skip condition is ever inverted or widened, its dashboard silently stops updating
-        // while the connection stays healthy. No integration test can cover this — they run against a
-        // TestServer whose remote IP is null, which reads as loopback.
+        // while the connection stays healthy. The socket authenticates by reconnect proof first, because
+        // telemetry waits for authentication (RemEx-ctcxv.7).
         var sent = await RunConnectionAsync(isLoopback: false);
 
         Assert.Contains(sent, m => m.Type == MessageTypes.Telemetry && m.Telemetry is not null);
@@ -282,10 +345,11 @@ public class LoopbackTelemetryStreamTests
         // precisely the per-iteration resilience the bead warns a redesign must preserve (only
         // WebSocket-state failures may end the stream). Nothing else in the repo covers it, because
         // OneShotWebSocket never throws. Changing the generic catch to `return` would have passed.
-        var socket = new TelemetryFailingWebSocket(holdMs: 2500);
+        var secret = RandomNumberGenerator.GetBytes(32);
+        var socket = new TelemetryFailingWebSocket(holdMs: 2500, secret);
 
         var elapsed = Stopwatch.StartNew();
-        await RunHandlerAsync(socket, isLoopback: false);
+        await RunHandlerAsync(socket, isLoopback: false, secret: secret);
         elapsed.Stop();
 
         Assert.True(

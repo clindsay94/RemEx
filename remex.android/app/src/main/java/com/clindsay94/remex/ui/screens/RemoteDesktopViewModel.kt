@@ -65,7 +65,23 @@ private object DesktopErrorCodes {
      * keep it off the fatal error path entirely.
      */
     const val INPUT_UNAVAILABLE = "input_unavailable"
+
+    /**
+     * The PC user pressed Stop (RemEx-vvzv5). Final: matched by [isStoppedByHostError] before the
+     * reconnecting path. Because we advertise `supportsStopNotice`, the PC tells us in-band and does
+     * not hold our next start.
+     */
+    const val STOPPED_BY_HOST = "stopped_by_host"
 }
+
+/**
+ * True when the PC stopped the screen view on purpose (RemEx-vvzv5). The generic error path retries
+ * with backoff, which would undo the PC user's Stop and then loop on the PC's refusals, so this one
+ * must end streaming instead. Top-level so it is testable without an Android runtime; the code is a
+ * cross-language contract with `DesktopErrorCodes.StoppedByHost`, pinned on both sides.
+ */
+internal fun isStoppedByHostError(errorText: String?): Boolean =
+        errorText?.substringBefore(ERROR_CODE_DELIMITER) == DesktopErrorCodes.STOPPED_BY_HOST
 
 /**
  * True when a coded desktop error is the advisory "the PC is discarding your input" (RemEx-iaxc).
@@ -898,6 +914,7 @@ class RemoteDesktopViewModel(application: Application) : AndroidViewModel(applic
                     app.getString(R.string.rd_err_target_switch_unsupported)
             DesktopErrorCodes.RUNTIME_UNAVAILABLE -> app.getString(R.string.rd_err_runtime_unavailable)
             DesktopErrorCodes.INPUT_UNAVAILABLE -> app.getString(R.string.rd_err_input_unavailable)
+            DesktopErrorCodes.STOPPED_BY_HOST -> app.getString(R.string.rd_err_stopped_by_host)
             // Raised client-side rather than by the host (RemEx-nl0z). Both take host:port as the
             // arg, and both are kept distinct because the next step differs: a connect timeout means
             // the PC was never reached, while a handshake timeout means it WAS reached and the
@@ -1120,6 +1137,17 @@ class RemoteDesktopViewModel(application: Application) : AndroidViewModel(applic
                 if (isInputUnavailableError(errorText)) {
                     Log.w(TAG, "Host is discarding our input: $errorText")
                     _inputUnavailable.value = localizeDesktopError(errorText)
+                    return@collect
+                }
+
+                // The PC user pressed Stop (RemEx-vvzv5). Retrying would undo that, so end exactly as
+                // a manual stop does: no reconnect, and the native stop flag keeps input from quietly
+                // reopening the stream. The message is set AFTER stopStreaming so the stop cannot clear
+                // it; the next manual start clears it and resets the reconnect budget as usual.
+                if (isStoppedByHostError(errorText)) {
+                    Log.i(TAG, "The PC stopped the screen view.")
+                    stopStreaming()
+                    _desktopError.value = localizeDesktopError(errorText)
                     return@collect
                 }
 
@@ -2377,6 +2405,9 @@ class RemoteDesktopViewModel(application: Application) : AndroidViewModel(applic
                         put("supportsCursorShape", true)
                         // RD-E: receive cursor position as a binary packet (no JSON/GC at 60–90 Hz).
                         put("supportsBinaryCursor", true)
+                        // We treat stopped_by_host as final (isStoppedByHostError), so the PC tells us
+                        // in-band and skips the one-minute hold it keeps for retrying clients (RemEx-vvzv5).
+                        put("supportsStopNotice", true)
                     }
             )
             val option = selectedDisplayOption()

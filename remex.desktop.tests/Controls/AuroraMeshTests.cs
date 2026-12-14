@@ -178,6 +178,78 @@ public class AuroraMeshTests
         }
     }
 
+    /// <summary>
+    /// The one-shot swell a phone's arrival plays over the mesh (RemEx-d1od5). Found by name, and the
+    /// find is asserted first so a renamed or removed element fails here instead of comparing nothing.
+    /// </summary>
+    private static XElement Swell()
+    {
+        var swell = AuroraPanel().Descendants()
+            .Where(e => e.Attribute("Name")?.Value == "AuroraSwell")
+            .ToArray();
+        swell.Should().ContainSingle("the arrival swell is one element named AuroraSwell inside the Aurora panel");
+        return swell[0];
+    }
+
+    [Fact]
+    public void TheSwellIsNotOneOfTheMeshLayers()
+    {
+        Swell();
+        Layers().Select(l => l.Attribute("Name")!.Value).Should().Equal(
+            new[] { "AuroraLayer1", "AuroraLayer2", "AuroraLayer3" },
+            "the swell must not answer to the AuroraLayer prefix the mesh guards scan");
+    }
+
+    [Fact]
+    public void TheSwellRestsInvisible_AtItsFirstKeyframe()
+    {
+        var swell = Swell();
+
+        var staticOpacity = double.Parse(swell.Attribute("Opacity")!.Value, CultureInfo.InvariantCulture);
+        var keyFrames = swell.Descendants(XName.Get("KeyFrame", Avalonia)).ToArray();
+        keyFrames.Should().NotBeEmpty("the swell is an animation");
+
+        var first = keyFrames[0].Elements(XName.Get("Setter", Avalonia)).Single(s => s.Attribute("Property")?.Value == "Opacity");
+        var firstOpacity = double.Parse(first.Attribute("Value")!.Value, CultureInfo.InvariantCulture);
+
+        staticOpacity.Should().Be(0, "between arrivals the swell must paint nothing");
+        firstOpacity.Should().Be(staticOpacity, "the animation starts where the element rests, so it cannot pop");
+    }
+
+    [Fact]
+    public void TheSwellAnimatesOpacityOnly_AndPlaysOnce()
+    {
+        var swell = Swell();
+
+        var animation = swell.Descendants(XName.Get("Animation", Avalonia)).Should().ContainSingle().Subject;
+        (animation.Attribute("IterationCount")?.Value ?? "1").Should().Be("1", "a swell is one-shot, not a loop");
+
+        var properties = swell.Descendants(XName.Get("KeyFrame", Avalonia))
+            .SelectMany(k => k.Elements(XName.Get("Setter", Avalonia)))
+            .Select(s => s.Attribute("Property")?.Value)
+            .ToArray();
+        properties.Should().NotBeEmpty().And.OnlyContain(p => p == "Opacity",
+            "a keyframed RenderTransform is outside the Aurora guard; the swell animates Opacity only");
+    }
+
+    [Fact]
+    public void TheSwellAnimation_IsGatedByAClassBoundToShowAuroraSwell()
+    {
+        var swell = Swell();
+
+        var gates = swell.Attributes()
+            .Where(a => a.Name.LocalName.StartsWith("Classes.", StringComparison.Ordinal)
+                        && a.Value.Contains("ShowAuroraSwell", StringComparison.Ordinal))
+            .ToArray();
+        gates.Should().ContainSingle("the swell plays only while ShowAuroraSwell sets its class");
+        var gateClass = gates[0].Name.LocalName["Classes.".Length..];
+
+        var style = swell.Descendants(XName.Get("Style", Avalonia)).Should().ContainSingle().Subject;
+        style.Attribute("Selector")!.Value.Should().Contain("." + gateClass,
+            "an ungated style would play the swell on every load");
+        style.Descendants(XName.Get("Animation", Avalonia)).Should().ContainSingle();
+    }
+
     private static string ControlPath() =>
         Path.Combine(RepoRoot(), "remex.desktop", "Controls", "DashboardBackgroundControl.axaml");
 

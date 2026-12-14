@@ -66,6 +66,29 @@ internal static class PairingErrorCodes
     internal const string PinRejected = "PIN_REJECTED";
 
     /// <summary>
+    /// The host turned the pairing request away before any PIN: phone-opened pairing is blocked after
+    /// repeated wrong PINs, or another device holds the pairing slot. Opening pairing on the PC clears
+    /// the wrong-PIN block; a slot held by another device frees only when that device disconnects or
+    /// the session expires (RemEx-i9r99).
+    /// </summary>
+    internal const string PairRefused = "PAIR_REFUSED";
+
+    /// <summary>
+    /// Wrong PINs have blocked pairing from a phone. The detail is the whole seconds left (1 to 900), which
+    /// the phone counts down (RemEx-ctcxv.27).
+    /// </summary>
+    internal const string PairBlocked = "PAIR_BLOCKED";
+
+    internal static string BlockedResult(int seconds) =>
+        $"ERROR: {PairBlocked}: {seconds.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+
+    /// <summary>
+    /// The host accepted the PIN but its own proof was missing or wrong, so the device answering may
+    /// not be the PC. Nothing was saved, and the session is gone (RemEx-i9r99).
+    /// </summary>
+    internal const string HostProofInvalid = "HOST_PROOF_INVALID";
+
+    /// <summary>
     /// Fetching the PIN from the host timed out, AND the session died with it.
     /// </summary>
     /// <remarks>

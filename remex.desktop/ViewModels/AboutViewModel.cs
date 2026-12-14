@@ -378,14 +378,24 @@ public partial class AboutViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>
+    /// Only the Windows installer ships FFmpeg (RemEx-lycq5.5); Linux uses the distribution's package, whose
+    /// licence is the package's business.
+    /// </summary>
+    public bool ShowsBundledFFmpegNotice { get; } = OperatingSystem.IsWindows();
+
     [RelayCommand]
-    private void OpenGitHub()
+    private void OpenGitHub() => OpenLink("https://github.com/clindsay94/remex");
+
+    [RelayCommand]
+    private void OpenFFmpegLicense() => OpenLink("https://ffmpeg.org/legal.html");
+
+    private static void OpenLink(string url)
     {
         try
         {
             // Normal user permissions for the browser, not this elevated host's (RemEx-pp4cm.2).
-            UserLauncher.LaunchOrNotify(EmbeddedHostServiceLocator.TryResolve<IUnelevatedLauncher>(),
-                "https://github.com/clindsay94/remex");
+            UserLauncher.LaunchOrNotify(EmbeddedHostServiceLocator.TryResolve<IUnelevatedLauncher>(), url);
         }
         catch (Exception ex)
         {

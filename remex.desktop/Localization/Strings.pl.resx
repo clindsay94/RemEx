@@ -747,6 +747,15 @@ Linux: ip addr  lub  hostname -I</value>
   <data name="Settings_PairingPinExpiresIn" xml:space="preserve">
     <value>Wygasa za {0}s</value>
   </data>
+  <data name="Settings_PhonePairingPausedTitle" xml:space="preserve">
+    <value>Parowanie z telefonu jest wstrzymane</value>
+  </data>
+  <data name="Settings_PhonePairingPausedCountdown" xml:space="preserve">
+    <value>Wpisano zbyt wiele błędnych kodów PIN. Telefon będzie mógł ponownie poprosić o parowanie za {0}.</value>
+  </data>
+  <data name="Settings_PhonePairingPausedHelp" xml:space="preserve">
+    <value>Nadal możesz sparować teraz: wybierz Sparuj telefon na tym komputerze.</value>
+  </data>
   <data name="Close" xml:space="preserve">
     <value>Zamknij</value>
   </data>
@@ -1171,46 +1180,46 @@ Linux: ip addr  lub  hostname -I</value>
 
   
   <data name="About_WhatsNew_1_Title" xml:space="preserve">
-    <value>Pliki w nowej odsłonie</value>
+    <value>Telefon w oknie na komputerze</value>
   </data>
   <data name="About_WhatsNew_1_Body" xml:space="preserve">
-    <value>Telefon i komputer są teraz w jednym drzewie folderów w obu aplikacjach. Otwieraj foldery poziom po poziomie, a drzewo podąża za tobą.</value>
+    <value>Zobacz ekran telefonu w oknie w kształcie telefonu na swoim komputerze.</value>
   </data>
   <data name="About_WhatsNew_2_Title" xml:space="preserve">
-    <value>Podgląd na żywo</value>
+    <value>Używaj telefonu z komputera</value>
   </data>
   <data name="About_WhatsNew_2_Body" xml:space="preserve">
-    <value>Wybierz plik, aby od razu go zobaczyć: zdjęcia w pełnej jakości z powiększeniem oraz tekst, kod i logi w kolorze. Włącz Na żywo, aby śledzić rosnący log.</value>
+    <value>Po włączeniu możesz sterować telefonem myszą i klawiaturą komputera, a domyślnie ta funkcja jest wyłączona.</value>
   </data>
   <data name="About_WhatsNew_3_Title" xml:space="preserve">
-    <value>Odciski SHA-256</value>
+    <value>Telefon podąża za myszą</value>
   </data>
   <data name="About_WhatsNew_3_Body" xml:space="preserve">
-    <value>Przesyłanie pokazuje teraz Zweryfikowano, gdy sprawdzono jego odcisk. Skopiuj odcisk pliku, porównaj go z wklejonym albo sprawdź z kopią na drugim urządzeniu.</value>
+    <value>Telefon podąża za myszą na żywo, gdy trzymasz przycisk, prawy klik to długie naciśnięcie, a funkcję każdego przycisku myszy możesz zmienić.</value>
   </data>
   <data name="About_WhatsNew_4_Title" xml:space="preserve">
-    <value>Przesyłaj pliki między urządzeniami</value>
+    <value>Przyciski, pisanie i tryb samego ekranu</value>
   </data>
   <data name="About_WhatsNew_4_Body" xml:space="preserve">
-    <value>Wysyłaj pliki z telefonu do folderu na komputerze albo zapisuj pliki z komputera w folderze na telefonie. Na komputerze możesz też przeciągać pliki między urządzeniami.</value>
+    <value>Wstecz, Ekran główny i Ostatnie aplikacje są pod ekranem, możesz pisać na klawiaturze komputera, a tryb samego ekranu ukrywa całą resztę.</value>
   </data>
   <data name="About_WhatsNew_5_Title" xml:space="preserve">
-    <value>Wybrane przez ciebie foldery telefonu</value>
+    <value>Powitanie po powrocie</value>
   </data>
   <data name="About_WhatsNew_5_Body" xml:space="preserve">
-    <value>Dodaj foldery z telefonu, aby przeglądać je w RemEx. Komputer widzi folder tylko wtedy, gdy włączysz Udostępnij komputerowi.</value>
+    <value>Gdy komputer wróci po jakimś czasie, telefon rozbłyska i wibruje, a gdy wróci telefon, komputer pokazuje powitanie.</value>
   </data>
   <data name="About_WhatsNew_6_Title" xml:space="preserve">
-    <value>Prostszy pasek narzędzi</value>
+    <value>Zablokuj komputer, gdy telefon odejdzie</value>
   </data>
   <data name="About_WhatsNew_6_Body" xml:space="preserve">
-    <value>Każdy ekran plików ma teraz jeden główny przycisk, a resztę w menu Więcej opcji. Dotknięcie pliku na liście otwiera jego podgląd.</value>
+    <value>Po włączeniu RemEx proponuje przycisk Zablokuj komputer minutę po rozłączeniu ostatniego telefonu i nigdy sam nie blokuje komputera.</value>
   </data>
   <data name="About_WhatsNew_7_Title" xml:space="preserve">
-    <value>Zeskanuj, aby pobrać aplikację na telefon</value>
+    <value>Podgląd komputera na żywo</value>
   </data>
   <data name="About_WhatsNew_7_Body" xml:space="preserve">
-    <value>Na stronie głównej komputera karta Pobierz aplikację na telefon pokazuje teraz kod QR. Skieruj na niego aparat telefonu, aby otworzyć RemEx w Google Play.</value>
+    <value>Telefon pokazuje mały obraz ekranu komputera na żywo, a komputer informuje cię za każdym razem, gdy telefon go ogląda.</value>
   </data>
 
   <data name="Faq_Q1_Answer" xml:space="preserve">
@@ -4598,5 +4607,287 @@ Aby rutyny nie startowały same, kliknij Wstrzymaj wszystko na stronie Rutyny. N
   </data>
   <data name="Tray_Send_Partial" xml:space="preserve">
     <value>Dotarło plików: {0} z {1} na: {2}. Otwórz stronę Pliki, aby zobaczyć, co poszło nie tak.</value>
+  </data>
+  <data name="Watching_PillSingle" xml:space="preserve">
+    <value>{0} ogląda ten ekran</value>
+  </data>
+  <data name="Watching_PillUnnamed" xml:space="preserve">
+    <value>Sparowany telefon ogląda ten ekran</value>
+  </data>
+  <data name="Watching_TrayPeeking" xml:space="preserve">
+    <value>Sparowany telefon zerka na ten ekran</value>
+  </data>
+  <data name="Watching_PillMultiple" xml:space="preserve">
+    <value>Liczba telefonów oglądających ten ekran: {0}</value>
+  </data>
+  <data name="Watching_Stop" xml:space="preserve">
+    <value>Zatrzymaj</value>
+  </data>
+  <data name="Watching_StopTooltip" xml:space="preserve">
+    <value>Zatrzymaj oglądanie ekranu przez ten telefon. Pozostanie sparowany.</value>
+  </data>
+  <data name="A11y_WatchingPill" xml:space="preserve">
+    <value>Wskaźnik oglądania ekranu</value>
+  </data>
+  <data name="A11y_WatchingStop" xml:space="preserve">
+    <value>Zatrzymaj oglądanie ekranu</value>
+  </data>
+  <data name="Tray_Menu_StopViewing" xml:space="preserve">
+    <value>Zatrzymaj oglądanie ekranu</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnly" xml:space="preserve">
+    <value>Pokazuj oglądanie ekranu tylko w zasobniku</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnlyDesc" xml:space="preserve">
+    <value>Gdy telefon ogląda ten ekran, RemEx wyświetla mały baner u góry tego ekranu i ramkę wokół jego krawędzi. Włącz tę opcję, aby pokazywać go tylko na ikonie w zasobniku. Zasobnik zawsze go pokazuje.</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnlyTooltip" xml:space="preserve">
+    <value>Możesz go wyciszyć, ale nie możesz go wyłączyć.</value>
+  </data>
+  <data name="Custom_ViewingBorder" xml:space="preserve">
+    <value>Ramka oglądanego ekranu</value>
+  </data>
+  <data name="Custom_ViewingBorderDesc" xml:space="preserve">
+    <value>Jak wygląda ramka, gdy telefon ogląda ten ekran.</value>
+  </data>
+  <data name="Custom_ViewingBorderAura" xml:space="preserve">
+    <value>Aura</value>
+  </data>
+  <data name="Custom_ViewingBorderAuraDesc" xml:space="preserve">
+    <value>Miękka poświata, która rozkwita, a potem przechodzi w powolne pulsowanie. Wygląda najlepiej, ale bardziej obciąża kartę graficzną.</value>
+  </data>
+  <data name="Custom_ViewingBorderGlow" xml:space="preserve">
+    <value>Blask</value>
+  </data>
+  <data name="Custom_ViewingBorderGlowDesc" xml:space="preserve">
+    <value>Prosta linia, która sama się rysuje i łagodnie pulsuje. Lżejsza dla starszych komputerów.</value>
+  </data>
+  <data name="Custom_ViewingBorderTrayOnlyTooltip" xml:space="preserve">
+    <value>Wyłącz „Pokazuj oglądanie ekranu tylko w zasobniku”, aby używać ramki.</value>
+  </data>
+  <data name="Watching_BorderNoticeTitle" xml:space="preserve">
+    <value>Nowość: ramka, gdy ktoś ogląda Twój ekran</value>
+  </data>
+  <data name="Watching_BorderNoticeBody" xml:space="preserve">
+    <value>RemEx pokazuje teraz świecącą ramkę, gdy telefon ogląda ten ekran. Aby użyć lżejszej wersji, otwórz Personalizuj, potem Układ, i wybierz Blask.</value>
+  </data>
+  <data name="PresenceMoment_ArrivalTitle" xml:space="preserve">
+    <value>Witaj z powrotem</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessage" xml:space="preserve">
+    <value>{0} jest znowu połączony z tym komputerem.</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessageGeneric" xml:space="preserve">
+    <value>Twój telefon jest znowu połączony z tym komputerem.</value>
+  </data>
+  <data name="PresenceMoment_DepartureTitle" xml:space="preserve">
+    <value>Twój telefon się odłączył</value>
+  </data>
+  <data name="PresenceMoment_DepartureMessage" xml:space="preserve">
+    <value>Od minuty żaden telefon nie jest połączony. Czy chcesz zablokować ten komputer?</value>
+  </data>
+  <data name="PresenceMoment_LockAction" xml:space="preserve">
+    <value>Zablokuj komputer</value>
+  </data>
+  <data name="PresenceMoment_RoutineAction" xml:space="preserve">
+    <value>Otwórz rutyny</value>
+  </data>
+  <data name="Settings_ArrivalMoments" xml:space="preserve">
+    <value>Przywitaj się, gdy mój telefon wróci</value>
+  </data>
+  <data name="Settings_ArrivalMomentsHint" xml:space="preserve">
+    <value>Pokazuje krótką informację, gdy telefon połączy się ponownie po co najmniej 10 minutach nieobecności.</value>
+  </data>
+  <data name="Settings_DepartureLockToast" xml:space="preserve">
+    <value>Proponuj zablokowanie komputera, gdy mój telefon się odłączy</value>
+  </data>
+  <data name="Settings_DepartureLockToastHint" xml:space="preserve">
+    <value>Minutę po odłączeniu ostatniego telefonu pokazuje informację z przyciskiem Zablokuj. Komputer nigdy nie blokuje się sam.</value>
+  </data>
+  <data name="PhoneWindow_Title" xml:space="preserve">
+    <value>Okno telefonu</value>
+  </data>
+  <data name="PhoneWindow_NoPhone" xml:space="preserve">
+    <value>Żaden telefon nie jest połączony. Otwórz RemEx na telefonie.</value>
+  </data>
+  <data name="PhoneWindow_Ready" xml:space="preserve">
+    <value>Tutaj może się wyświetlać ekran Twojego telefonu.</value>
+  </data>
+  <data name="PhoneWindow_ShowMyPhone" xml:space="preserve">
+    <value>Pokaż mój telefon</value>
+  </data>
+  <data name="PhoneWindow_TryAgain" xml:space="preserve">
+    <value>Spróbuj ponownie</value>
+  </data>
+  <data name="PhoneWindow_Stop" xml:space="preserve">
+    <value>Zatrzymaj</value>
+  </data>
+  <data name="PhoneWindow_Waiting" xml:space="preserve">
+    <value>Czekam na telefon. Dotknij Rozpocznij na telefonie.</value>
+  </data>
+  <data name="PhoneWindow_LiveName" xml:space="preserve">
+    <value>Ekran Twojego telefonu</value>
+  </data>
+  <data name="PhoneWindow_FfmpegMissingWindows" xml:space="preserve">
+    <value>RemEx nie może wyświetlić obrazu, ponieważ brakuje FFmpeg. Zainstaluj RemEx ponownie, aby to naprawić.</value>
+  </data>
+  <data name="PhoneWindow_FfmpegMissingLinux" xml:space="preserve">
+    <value>RemEx nie może wyświetlić obrazu, ponieważ brakuje FFmpeg. Zainstaluj pakiet ffmpeg, a następnie uruchom RemEx ponownie.</value>
+  </data>
+  <data name="PhoneWindow_MirrorLoop" xml:space="preserve">
+    <value>Twój telefon ogląda teraz ten komputer, więc jego ekran nie jest tu wyświetlany.</value>
+  </data>
+  <data name="PhoneWindow_KeepOnTop" xml:space="preserve">
+    <value>Zawsze na wierzchu</value>
+  </data>
+  <data name="PhoneWindow_PictureQuality" xml:space="preserve">
+    <value>Jakość obrazu</value>
+  </data>
+  <data name="PhoneWindow_PresetSharp" xml:space="preserve">
+    <value>Ostra</value>
+  </data>
+  <data name="PhoneWindow_PresetBalanced" xml:space="preserve">
+    <value>Zrównoważona</value>
+  </data>
+  <data name="PhoneWindow_PresetBatterySaver" xml:space="preserve">
+    <value>Oszczędzanie baterii</value>
+  </data>
+  <data name="PhoneWindow_CardDescription" xml:space="preserve">
+    <value>Oglądaj ekran telefonu w oknie na tym komputerze.</value>
+  </data>
+  <data name="PhoneWindow_Open" xml:space="preserve">
+    <value>Otwórz okno telefonu</value>
+  </data>
+  <data name="PhoneWindow_Shortcut" xml:space="preserve">
+    <value>Skrót klawiaturowy</value>
+  </data>
+  <data name="PhoneWindow_ChangeShortcut" xml:space="preserve">
+    <value>Zmień</value>
+  </data>
+  <data name="PhoneWindow_ShortcutCapture" xml:space="preserve">
+    <value>Naciśnij nowy skrót. Użyj Ctrl, Alt lub klawisza Windows z literą, cyfrą albo klawiszem F.</value>
+  </data>
+  <data name="PhoneWindow_ShortcutInUse" xml:space="preserve">
+    <value>Inna aplikacja już używa tego skrótu. Wybierz inny.</value>
+  </data>
+  <data name="PhoneWindow_ShortcutLinux" xml:space="preserve">
+    <value>Skróty klawiaturowe nie są jeszcze dostępne w systemie Linux.</value>
+  </data>
+  <data name="PhoneWindow_PresetHint" xml:space="preserve">
+    <value>Zmiany ostrości zostaną zastosowane przy następnym wyświetleniu telefonu.</value>
+  </data>
+  <data name="PhoneWindow_EndDeclined" xml:space="preserve">
+    <value>Prośba została odrzucona na telefonie.</value>
+  </data>
+  <data name="PhoneWindow_EndBusy" xml:space="preserve">
+    <value>Twój telefon już udostępnia swój ekran.</value>
+  </data>
+  <data name="PhoneWindow_EndUnsupported" xml:space="preserve">
+    <value>Ten telefon nie może udostępniać ekranu. Zaktualizuj RemEx na telefonie.</value>
+  </data>
+  <data name="PhoneWindow_EndLocked" xml:space="preserve">
+    <value>Zatrzymano, ponieważ telefon jest zablokowany. Odblokuj go i spróbuj ponownie.</value>
+  </data>
+  <data name="PhoneWindow_EndBattery" xml:space="preserve">
+    <value>Bateria telefonu jest zbyt słaba, aby udostępniać ekran.</value>
+  </data>
+  <data name="PhoneWindow_EndThermal" xml:space="preserve">
+    <value>Telefon za bardzo się nagrzał i przestał. Poczekaj, aż ostygnie, a potem spróbuj ponownie.</value>
+  </data>
+  <data name="PhoneWindow_EndTimeout" xml:space="preserve">
+    <value>Telefon nie odpowiedział na czas.</value>
+  </data>
+  <data name="PhoneWindow_EndDisconnected" xml:space="preserve">
+    <value>Telefon się rozłączył.</value>
+  </data>
+  <data name="PhoneWindow_EndStoppedOnPhone" xml:space="preserve">
+    <value>Udostępnianie zostało zatrzymane na telefonie.</value>
+  </data>
+  <data name="PhoneWindow_EndIdle" xml:space="preserve">
+    <value>Zatrzymano, ponieważ to okno było ukryte przez 5 minut.</value>
+  </data>
+  <data name="PhoneWindow_EndOther" xml:space="preserve">
+    <value>Telefon przestał udostępniać ekran.</value>
+  </data>
+  <data name="PhoneWindow_ChoosePhone" xml:space="preserve">
+    <value>Telefon do pokazania</value>
+  </data>
+  <data name="PhoneWindow_Back" xml:space="preserve">
+    <value>Wstecz</value>
+  </data>
+  <data name="PhoneWindow_Home" xml:space="preserve">
+    <value>Ekran główny</value>
+  </data>
+  <data name="PhoneWindow_Recents" xml:space="preserve">
+    <value>Ostatnie aplikacje</value>
+  </data>
+  <data name="PhoneWindow_Notifications" xml:space="preserve">
+    <value>Powiadomienia</value>
+  </data>
+  <data name="PhoneWindow_ControlToggle" xml:space="preserve">
+    <value>Steruj telefonem</value>
+  </data>
+  <data name="PhoneWindow_ControlPaused" xml:space="preserve">
+    <value>Sterowanie jest wstrzymane.</value>
+  </data>
+  <data name="PhoneWindow_ControlNotEnabled" xml:space="preserve">
+    <value>Sterowanie jest wyłączone. Włącz „Pozwól komputerowi sterować tym telefonem” w RemEx na telefonie.</value>
+  </data>
+  <data name="PhoneWindow_ControlSingleApp" xml:space="preserve">
+    <value>Aby sterować telefonem, włącz „Pozwól komputerowi sterować tym telefonem” w RemEx na telefonie (Ustawienia, Udostępnianie ekranu), a potem ponownie udostępnij cały ekran.</value>
+  </data>
+  <data name="PhoneWindow_PasteTooLong" xml:space="preserve">
+    <value>To za dużo tekstu, by wkleić go naraz.</value>
+  </data>
+  <data name="PhoneWindow_ScreenOnly" xml:space="preserve">
+    <value>Pokaż tylko ekran</value>
+  </data>
+  <data name="PhoneWindow_ShowControls" xml:space="preserve">
+    <value>Pokaż elementy sterujące</value>
+  </data>
+  <data name="PhoneWindow_Minimize" xml:space="preserve">
+    <value>Minimalizuj</value>
+  </data>
+  <data name="PhoneWindow_Close" xml:space="preserve">
+    <value>Zamknij</value>
+  </data>
+  <data name="PhoneWindow_MouseButtons" xml:space="preserve">
+    <value>Przyciski myszy</value>
+  </data>
+  <data name="PhoneWindow_MouseLeftHint" xml:space="preserve">
+    <value>Lewy przycisk zawsze stuka, przytrzymuje i przeciąga.</value>
+  </data>
+  <data name="PhoneWindow_MouseRight" xml:space="preserve">
+    <value>Prawy przycisk</value>
+  </data>
+  <data name="PhoneWindow_MouseMiddle" xml:space="preserve">
+    <value>Środkowy przycisk</value>
+  </data>
+  <data name="PhoneWindow_MouseBack" xml:space="preserve">
+    <value>Przycisk Wstecz myszy</value>
+  </data>
+  <data name="PhoneWindow_MouseForward" xml:space="preserve">
+    <value>Przycisk Dalej myszy</value>
+  </data>
+  <data name="PhoneWindow_ActionLongPress" xml:space="preserve">
+    <value>Długie naciśnięcie tutaj</value>
+  </data>
+  <data name="PhoneWindow_ActionSearch" xml:space="preserve">
+    <value>Otwórz wyszukiwanie w telefonie</value>
+  </data>
+  <data name="PhoneWindow_ActionNothing" xml:space="preserve">
+    <value>Nic</value>
+  </data>
+  <data name="PhoneWindow_MouseReset" xml:space="preserve">
+    <value>Przywróć domyślne</value>
+  </data>
+  <data name="About_ThirdParty_Title" xml:space="preserve">
+    <value>Oprogramowanie innych firm</value>
+  </data>
+  <data name="About_FFmpegNotice" xml:space="preserve">
+    <value>RemEx zawiera FFmpeg (ffmpeg.org), aby wyświetlać ekran Twojego telefonu. FFmpeg to wolne oprogramowanie na licencji GNU LGPL w wersji 3 lub nowszej. Jego licencja, dokładna wersja i informacja, skąd pobrać kod źródłowy, znajdują się w folderze licenses w folderze instalacji RemEx.</value>
+  </data>
+  <data name="About_FFmpegLicenseButton" xml:space="preserve">
+    <value>Licencja FFmpeg</value>
   </data>
 </root>

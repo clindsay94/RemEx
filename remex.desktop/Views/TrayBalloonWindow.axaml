@@ -20,8 +20,8 @@
     </Window.Styles>
 
     <material:Card Margin="12" InsideClipping="True">
-        <Grid ColumnDefinitions="4,Auto,*,Auto">
-            <Border Grid.Column="0" x:Name="AccentStripe" Classes="accent-stripe"/>
+        <Grid ColumnDefinitions="4,Auto,*,Auto" RowDefinitions="*,Auto">
+            <Border Grid.Column="0" Grid.RowSpan="2" x:Name="AccentStripe" Classes="accent-stripe"/>
 
             <mi:MaterialIcon Grid.Column="1" x:Name="GlyphIcon" Width="20" Height="20" Margin="14,0,0,0"
                               VerticalAlignment="Center"/>
@@ -48,6 +48,11 @@
                     AutomationProperties.Name="{local:Localize A11y_Close}">
                 <mi:MaterialIcon Kind="Close" Width="10" Height="10" Foreground="{DynamicResource TextMutedBrush}"/>
             </Button>
+
+            <!-- Action buttons (RemEx-d1od5) sit OUTSIDE the ripple, so pressing one never reaches
+                 OnBalloonPressed and opens the main window on top of what the button did. -->
+            <StackPanel Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2" x:Name="ActionsPanel" Orientation="Horizontal"
+                        Spacing="4" Margin="8,0,8,12" IsVisible="False"/>
         </Grid>
     </material:Card>
 </Window>

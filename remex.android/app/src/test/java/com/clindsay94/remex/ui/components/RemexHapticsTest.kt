@@ -28,6 +28,7 @@ class RemexHapticsTest {
                 RemexHapticEvent.Reject to HapticFeedbackType.Reject,
                 RemexHapticEvent.LongPress to HapticFeedbackType.LongPress,
                 RemexHapticEvent.Refresh to HapticFeedbackType.GestureThresholdActivate,
+                RemexHapticEvent.PcArrived to HapticFeedbackType.Confirm,
             )
         // Anti-vacuity: a new event must be added here too, or this fails.
         assertEquals(RemexHapticEvent.entries.toSet(), expected.keys)

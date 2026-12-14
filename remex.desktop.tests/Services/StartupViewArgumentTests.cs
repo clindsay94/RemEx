@@ -64,6 +64,17 @@ public class StartupViewArgumentTests
         StartupViewArgument.ExtractRequestedViewName(null).Should().BeNull();
     }
 
+    [Fact]
+    public void PhoneWindowIsRecognised()
+    {
+        StartupViewArgument.IsPhoneWindowRequested(new[] { "--view", "PhoneWindow" }).Should().BeTrue();
+        StartupViewArgument.IsPhoneWindowRequested(new[] { "--minimized", "--view", "phonewindow" }).Should().BeTrue();
+        StartupViewArgument.IsPhoneWindowRequested(new[] { "--view", "RemoteDesktop" }).Should().BeFalse();
+        StartupViewArgument.IsPhoneWindowRequested(null).Should().BeFalse();
+        StartupViewArgument.Navigators.Should().NotContainKey("PhoneWindow",
+            "the phone window is its own top-level window, not a page the shell navigates to");
+    }
+
     /// <summary>
     /// Every drawer destination in drawer order, plus Personalize (the side sheet). RemoteDesktop
     /// and Routines joined in RemEx-172ba.

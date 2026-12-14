@@ -16,7 +16,8 @@
     Settings screen resolve it by this filename (autostart-remex.ps1).
 
 .PARAMETER Action
-    The action to perform: Install, Uninstall, Status, Start, or Stop.
+    The action to perform: Install, RepairTask, Uninstall, Status, Start, or Stop.
+    RepairTask re-points an existing task at the installed Remex.Agent.exe.
 
 .PARAMETER Username
     (Install only) Optional. The Windows account the logon task should run as and
@@ -39,7 +40,7 @@
 #>
 param(
     [Parameter(Mandatory)]
-    [ValidateSet("Install", "Uninstall", "Status", "Start", "Stop")]
+    [ValidateSet("Install", "RepairTask", "Uninstall", "Status", "Start", "Stop")]
     [string]$Action,
 
     [Parameter()]
@@ -61,6 +62,22 @@ $ProjectDir    = Join-Path $PSScriptRoot "..\remex.agent"
 $EventLogName  = "Application"
 $EventSource   = "Remex.Agent"
 $LegacyService = "RemexHost"   # pre-2.0 Windows Service — removed on install/uninstall if present.
+
+function Test-UiAccessExe([string]$Path) {
+    $image = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($Path))
+    return $image.Contains('uiAccess="true"')
+}
+
+# Same rule as LogonTaskAction.cs (remex.agent); change both together.
+function New-RemExTaskAction([string]$ExePath) {
+    if (Test-UiAccessExe $ExePath) {
+        # Windows refuses CreateProcess on a uiAccess exe (error 740) even from an elevated caller,
+        # and Task Scheduler starts actions that way. rundll32 goes through ShellExecute (RemEx-zd0cu).
+        return New-ScheduledTaskAction -Execute (Join-Path ([Environment]::SystemDirectory) "rundll32.exe") `
+            -Argument "shell32.dll,ShellExec_RunDLL `"$ExePath`" --minimized"
+    }
+    return New-ScheduledTaskAction -Execute $ExePath -Argument "--minimized"
+}
 
 function Test-EventSourceRegistered {
     return [System.Diagnostics.EventLog]::SourceExists($EventSource)
@@ -201,7 +218,7 @@ switch ($Action) {
         try {
             # NOTE: must NOT be named $action — PowerShell variables are case-insensitive, so $action
             # would alias the [ValidateSet] $Action parameter and re-validation rejects this object.
-            $taskAction = New-ScheduledTaskAction -Execute $exePath -Argument "--minimized"
+            $taskAction = New-RemExTaskAction $exePath
             $trigger   = New-ScheduledTaskTrigger -AtLogOn -User $account
             $principal = New-ScheduledTaskPrincipal -UserId $account -LogonType Interactive -RunLevel Highest
             $settings  = New-ScheduledTaskSettingsSet `
@@ -233,6 +250,28 @@ switch ($Action) {
         Write-Host "Check it with: .\autostart-remex.ps1 -Action Status"
         Write-Host "It starts elevated and minimized to the tray, ready for your phone to connect."
         Write-DiagnosticsGuidance
+    }
+
+    "RepairTask" {
+        # Re-points an existing task at the host after its manifest changed (scripts/sign-uiaccess.ps1).
+        $task = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+        if (-not $task) {
+            Write-Host "RemEx logon task '$TaskName' is not installed, so there is nothing to repair." -ForegroundColor Yellow
+            Write-Host "Create it with: .\autostart-remex.ps1 -Action Install"
+            exit 0
+        }
+        $exePath = Join-Path $PublishDir "Remex.Agent.exe"
+        if (-not (Test-Path $exePath)) {
+            Write-Error "Executable not found at: $exePath. Pass -HostPath to the installed Remex.Agent.exe."
+            exit 1
+        }
+        try {
+            Set-ScheduledTask -TaskName $TaskName -Action (New-RemExTaskAction $exePath) | Out-Null
+            Write-Host "Logon task '$TaskName' now starts $exePath." -ForegroundColor Green
+        } catch {
+            Write-Error "Failed to update the RemEx logon task: $($_.Exception.Message)"
+            exit 1
+        }
     }
 
     "Uninstall" {
@@ -313,5 +352,7 @@ switch ($Action) {
         }
         Write-Host "Stopping the running RemEx task instance '$TaskName'..." -ForegroundColor Yellow
         Stop-ScheduledTask -TaskName $TaskName
+        # A host started through rundll32 is not the task's own process, so stop it by name too.
+        Get-Process -Name "Remex.Agent" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
     }
 }

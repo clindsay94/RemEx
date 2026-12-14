@@ -130,8 +130,11 @@ $Script:CellMatrix = @(
 # The nine views --view opens (Remex.Desktop.Services.StartupViewArgument.Navigators), in
 # Ctrl+D1..D7 / Ctrl+OemComma / (no binding) order (MainWindow.axaml:34-53). RemoteDesktop is
 # deliberately absent: it needs a connected phone to show anything and stays a manual cell.
-$Script:Views = @('Home', 'Sensors', 'Commands', 'Launcher', 'Processes', 'Files', 'Logs', 'Settings', 'About')
+# PhoneWindow (StartupViewArgument.IsPhoneWindowRequested) is its own top-level window over Home; without
+# a phone it shows its no-phone or ready line, so it is captured by its own title.
+$Script:Views = @('Home', 'Sensors', 'Commands', 'Launcher', 'Processes', 'Files', 'Logs', 'Settings', 'About', 'PhoneWindow')
 $Script:ManualViews = @('RemoteDesktop')
+$Script:ViewWindowTitles = @{ 'PhoneWindow' = 'Phone window*' }
 
 if ($ListCells) {
     $Script:CellMatrix | ForEach-Object { [pscustomobject]$_ } | Format-Table -AutoSize
@@ -350,7 +353,8 @@ try {
             }
 
             $shotPath = '{0}{1}-{2}.png' -f $Out, $cell.Id, $view
-            & $snapshotScript -Screenshot -Tree -Out $shotPath | Out-Null
+            $windowTitle = if ($Script:ViewWindowTitles.ContainsKey($view)) { $Script:ViewWindowTitles[$view] } else { 'RemEx*' }
+            & $snapshotScript -Screenshot -Tree -Out $shotPath -WindowTitle $windowTitle | Out-Null
 
             $index.Add([pscustomobject]@{ Cell = $cell.Id; View = $view; Screenshot = $shotPath; Finding = $finding })
 

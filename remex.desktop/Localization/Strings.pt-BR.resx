@@ -814,6 +814,15 @@ Linux: ip addr  ou  hostname -I</value>
   <data name="Settings_PairingPinExpiresIn" xml:space="preserve">
     <value>Expira em {0}s</value>
   </data>
+  <data name="Settings_PhonePairingPausedTitle" xml:space="preserve">
+    <value>O emparelhamento por um telefone está pausado</value>
+  </data>
+  <data name="Settings_PhonePairingPausedCountdown" xml:space="preserve">
+    <value>Foram digitados PINs errados demais. Um telefone poderá pedir o emparelhamento de novo em {0}.</value>
+  </data>
+  <data name="Settings_PhonePairingPausedHelp" xml:space="preserve">
+    <value>Você ainda pode emparelhar agora: escolha Emparelhar um telefone neste PC.</value>
+  </data>
   <data name="Close" xml:space="preserve">
     <value>Fechar</value>
   </data>
@@ -1378,46 +1387,46 @@ Na página Rotinas você pode vê-las, desativá-las e conferir o histórico del
     <value>O que há de novo?</value>
   </data>
   <data name="About_WhatsNew_1_Title" xml:space="preserve">
-    <value>Arquivos, redesenhado</value>
+    <value>Seu celular numa janela do PC</value>
   </data>
   <data name="About_WhatsNew_1_Body" xml:space="preserve">
-    <value>Seu celular e seu PC agora ficam em uma única árvore de pastas nos dois apps. Abra as pastas nível por nível, e a árvore acompanha você enquanto navega.</value>
+    <value>Veja a tela do seu celular numa janela em formato de celular no seu PC.</value>
   </data>
   <data name="About_WhatsNew_2_Title" xml:space="preserve">
-    <value>Visualização ao vivo</value>
+    <value>Use seu celular pelo PC</value>
   </data>
   <data name="About_WhatsNew_2_Body" xml:space="preserve">
-    <value>Escolha um arquivo para vê-lo na hora: fotos em qualidade total com zoom, e texto, código e logs em cores. Ative Ao vivo para acompanhar um log enquanto ele cresce.</value>
+    <value>Depois de ativar, você pode controlar o celular com o mouse e o teclado do PC, e isso vem desativado por padrão.</value>
   </data>
   <data name="About_WhatsNew_3_Title" xml:space="preserve">
-    <value>Impressões digitais SHA-256</value>
+    <value>O celular segue o seu mouse</value>
   </data>
   <data name="About_WhatsNew_3_Body" xml:space="preserve">
-    <value>Uma transferência agora mostra Verificado quando a impressão digital foi conferida. Copie a impressão digital de um arquivo, compare com uma colada ou confira com uma cópia no outro aparelho.</value>
+    <value>O celular segue o mouse ao vivo enquanto você segura o botão, o clique direito é um toque longo e você pode mudar o que cada botão do mouse faz.</value>
   </data>
   <data name="About_WhatsNew_4_Title" xml:space="preserve">
-    <value>Envie arquivos entre aparelhos</value>
+    <value>Botões, digitação e modo só tela</value>
   </data>
   <data name="About_WhatsNew_4_Body" xml:space="preserve">
-    <value>Envie arquivos do celular para uma pasta no PC ou salve arquivos do PC em uma pasta no celular. No PC, você também pode arrastar arquivos de um aparelho para o outro.</value>
+    <value>Voltar, Início e Apps recentes ficam abaixo da tela, você pode digitar com o teclado do PC e o modo só tela esconde todo o resto.</value>
   </data>
   <data name="About_WhatsNew_5_Title" xml:space="preserve">
-    <value>Pastas do celular que você escolhe</value>
+    <value>Boas-vindas de volta</value>
   </data>
   <data name="About_WhatsNew_5_Body" xml:space="preserve">
-    <value>Adicione pastas do celular para navegar e visualizar no RemEx. O PC só vê uma pasta se você ativar Compartilhar com o PC.</value>
+    <value>Quando o PC volta depois de um tempo, o celular brilha e vibra, e quando o celular volta, o PC mostra um aviso de boas-vindas.</value>
   </data>
   <data name="About_WhatsNew_6_Title" xml:space="preserve">
-    <value>Uma barra de ferramentas mais simples</value>
+    <value>Bloqueie o PC quando o celular sair</value>
   </data>
   <data name="About_WhatsNew_6_Body" xml:space="preserve">
-    <value>Cada tela de arquivos agora tem um botão principal, com o resto em Mais opções, e tocar em um arquivo da lista abre a visualização.</value>
+    <value>Se você ativar, o RemEx oferece um botão Bloquear PC um minuto depois que o último celular se desconecta, e nunca bloqueia o PC sozinho.</value>
   </data>
   <data name="About_WhatsNew_7_Title" xml:space="preserve">
-    <value>Escaneie para baixar o app do celular</value>
+    <value>Uma espiada ao vivo no PC</value>
   </data>
   <data name="About_WhatsNew_7_Body" xml:space="preserve">
-    <value>Na página Início do PC, o cartão Obter o aplicativo do telefone agora mostra um QR code. Aponte a câmera do celular para abrir o RemEx no Google Play.</value>
+    <value>Seu celular mostra uma imagem pequena e ao vivo da tela do PC, e o PC avisa você sempre que um celular estiver olhando.</value>
   </data>
 
   <data name="Faq_Q1_Question" xml:space="preserve">
@@ -4597,5 +4606,287 @@ Para impedir que as rotinas comecem sozinhas, clique em Pausar tudo na página R
   </data>
   <data name="Tray_Send_Partial" xml:space="preserve">
     <value>{0} de {1} arquivos chegaram em {2}. Abra a página Arquivos para ver o que deu errado.</value>
+  </data>
+  <data name="Watching_PillSingle" xml:space="preserve">
+    <value>{0} está vendo esta tela</value>
+  </data>
+  <data name="Watching_PillUnnamed" xml:space="preserve">
+    <value>Um telefone pareado está vendo esta tela</value>
+  </data>
+  <data name="Watching_TrayPeeking" xml:space="preserve">
+    <value>Um telefone pareado está espiando esta tela</value>
+  </data>
+  <data name="Watching_PillMultiple" xml:space="preserve">
+    <value>{0} telefones estão vendo esta tela</value>
+  </data>
+  <data name="Watching_Stop" xml:space="preserve">
+    <value>Parar</value>
+  </data>
+  <data name="Watching_StopTooltip" xml:space="preserve">
+    <value>Impede que este telefone veja sua tela. Ele continua pareado.</value>
+  </data>
+  <data name="A11y_WatchingPill" xml:space="preserve">
+    <value>Indicador de visualização da tela</value>
+  </data>
+  <data name="A11y_WatchingStop" xml:space="preserve">
+    <value>Parar a visualização da tela</value>
+  </data>
+  <data name="Tray_Menu_StopViewing" xml:space="preserve">
+    <value>Parar a visualização da tela</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnly" xml:space="preserve">
+    <value>Mostrar a visualização da tela só na bandeja</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnlyDesc" xml:space="preserve">
+    <value>Quando um telefone está vendo esta tela, o RemEx mostra um pequeno aviso no topo dessa tela e uma borda em volta dela. Ative esta opção para mostrá-lo só no ícone da bandeja. A bandeja sempre mostra.</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnlyTooltip" xml:space="preserve">
+    <value>Você pode deixá-lo mais discreto, mas não desativá-lo.</value>
+  </data>
+  <data name="Custom_ViewingBorder" xml:space="preserve">
+    <value>Borda de visualização da tela</value>
+  </data>
+  <data name="Custom_ViewingBorderDesc" xml:space="preserve">
+    <value>Como a borda aparece enquanto um celular está vendo esta tela.</value>
+  </data>
+  <data name="Custom_ViewingBorderAura" xml:space="preserve">
+    <value>Aura</value>
+  </data>
+  <data name="Custom_ViewingBorderAuraDesc" xml:space="preserve">
+    <value>Um brilho suave que surge aos poucos e depois vira um pulso lento. Fica mais bonito, mas usa mais a placa de vídeo.</value>
+  </data>
+  <data name="Custom_ViewingBorderGlow" xml:space="preserve">
+    <value>Brilho</value>
+  </data>
+  <data name="Custom_ViewingBorderGlowDesc" xml:space="preserve">
+    <value>Uma linha simples que se desenha sozinha e pulsa de leve. Mais leve em PCs antigos.</value>
+  </data>
+  <data name="Custom_ViewingBorderTrayOnlyTooltip" xml:space="preserve">
+    <value>Desative "Mostrar a visualização da tela só na bandeja" para usar a borda.</value>
+  </data>
+  <data name="Watching_BorderNoticeTitle" xml:space="preserve">
+    <value>Novidade: uma borda enquanto sua tela é vista</value>
+  </data>
+  <data name="Watching_BorderNoticeBody" xml:space="preserve">
+    <value>Agora o RemEx mostra uma borda brilhante enquanto um celular está vendo esta tela. Para uma versão mais leve, abra Personalizar, depois Disposição, e escolha Brilho.</value>
+  </data>
+  <data name="PresenceMoment_ArrivalTitle" xml:space="preserve">
+    <value>Bem-vindo de volta</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessage" xml:space="preserve">
+    <value>{0} está conectado a este PC de novo.</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessageGeneric" xml:space="preserve">
+    <value>Seu celular está conectado a este PC de novo.</value>
+  </data>
+  <data name="PresenceMoment_DepartureTitle" xml:space="preserve">
+    <value>Seu celular foi embora</value>
+  </data>
+  <data name="PresenceMoment_DepartureMessage" xml:space="preserve">
+    <value>Faz um minuto que nenhum celular está conectado. Quer bloquear este PC?</value>
+  </data>
+  <data name="PresenceMoment_LockAction" xml:space="preserve">
+    <value>Bloquear PC</value>
+  </data>
+  <data name="PresenceMoment_RoutineAction" xml:space="preserve">
+    <value>Abrir rotinas</value>
+  </data>
+  <data name="Settings_ArrivalMoments" xml:space="preserve">
+    <value>Dizer olá quando meu celular voltar</value>
+  </data>
+  <data name="Settings_ArrivalMomentsHint" xml:space="preserve">
+    <value>Mostra um aviso curto quando seu celular se reconecta depois de ficar fora por 10 minutos ou mais.</value>
+  </data>
+  <data name="Settings_DepartureLockToast" xml:space="preserve">
+    <value>Oferecer bloquear o PC quando meu celular sair</value>
+  </data>
+  <data name="Settings_DepartureLockToastHint" xml:space="preserve">
+    <value>Um minuto depois que seu último celular se desconecta, mostra um aviso com um botão Bloquear. O PC nunca é bloqueado sozinho.</value>
+  </data>
+  <data name="PhoneWindow_Title" xml:space="preserve">
+    <value>Janela do telefone</value>
+  </data>
+  <data name="PhoneWindow_NoPhone" xml:space="preserve">
+    <value>Nenhum telefone conectado. Abra o RemEx no seu telefone.</value>
+  </data>
+  <data name="PhoneWindow_Ready" xml:space="preserve">
+    <value>A tela do seu telefone pode aparecer aqui.</value>
+  </data>
+  <data name="PhoneWindow_ShowMyPhone" xml:space="preserve">
+    <value>Mostrar meu telefone</value>
+  </data>
+  <data name="PhoneWindow_TryAgain" xml:space="preserve">
+    <value>Tentar novamente</value>
+  </data>
+  <data name="PhoneWindow_Stop" xml:space="preserve">
+    <value>Parar</value>
+  </data>
+  <data name="PhoneWindow_Waiting" xml:space="preserve">
+    <value>Aguardando seu telefone. Toque em Iniciar no telefone.</value>
+  </data>
+  <data name="PhoneWindow_LiveName" xml:space="preserve">
+    <value>A tela do seu telefone</value>
+  </data>
+  <data name="PhoneWindow_FfmpegMissingWindows" xml:space="preserve">
+    <value>O RemEx não consegue mostrar vídeo porque o FFmpeg está faltando. Reinstale o RemEx para corrigir isso.</value>
+  </data>
+  <data name="PhoneWindow_FfmpegMissingLinux" xml:space="preserve">
+    <value>O RemEx não consegue mostrar vídeo porque o FFmpeg está faltando. Instale o pacote ffmpeg e reinicie o RemEx.</value>
+  </data>
+  <data name="PhoneWindow_MirrorLoop" xml:space="preserve">
+    <value>Seu telefone está vendo este PC agora, então a tela dele não é mostrada aqui.</value>
+  </data>
+  <data name="PhoneWindow_KeepOnTop" xml:space="preserve">
+    <value>Manter no topo</value>
+  </data>
+  <data name="PhoneWindow_PictureQuality" xml:space="preserve">
+    <value>Qualidade da imagem</value>
+  </data>
+  <data name="PhoneWindow_PresetSharp" xml:space="preserve">
+    <value>Nítida</value>
+  </data>
+  <data name="PhoneWindow_PresetBalanced" xml:space="preserve">
+    <value>Equilibrada</value>
+  </data>
+  <data name="PhoneWindow_PresetBatterySaver" xml:space="preserve">
+    <value>Economia de bateria</value>
+  </data>
+  <data name="PhoneWindow_CardDescription" xml:space="preserve">
+    <value>Veja a tela do seu telefone em uma janela neste PC.</value>
+  </data>
+  <data name="PhoneWindow_Open" xml:space="preserve">
+    <value>Abrir a janela do telefone</value>
+  </data>
+  <data name="PhoneWindow_Shortcut" xml:space="preserve">
+    <value>Atalho de teclado</value>
+  </data>
+  <data name="PhoneWindow_ChangeShortcut" xml:space="preserve">
+    <value>Alterar</value>
+  </data>
+  <data name="PhoneWindow_ShortcutCapture" xml:space="preserve">
+    <value>Pressione o novo atalho. Use Ctrl, Alt ou a tecla Windows com uma letra, um número ou uma tecla F.</value>
+  </data>
+  <data name="PhoneWindow_ShortcutInUse" xml:space="preserve">
+    <value>Outro app já usa esse atalho. Escolha outro.</value>
+  </data>
+  <data name="PhoneWindow_ShortcutLinux" xml:space="preserve">
+    <value>Atalhos de teclado ainda não estão disponíveis no Linux.</value>
+  </data>
+  <data name="PhoneWindow_PresetHint" xml:space="preserve">
+    <value>As mudanças de nitidez valem na próxima vez que você mostrar o telefone.</value>
+  </data>
+  <data name="PhoneWindow_EndDeclined" xml:space="preserve">
+    <value>A solicitação foi recusada no telefone.</value>
+  </data>
+  <data name="PhoneWindow_EndBusy" xml:space="preserve">
+    <value>Seu telefone já está compartilhando a tela.</value>
+  </data>
+  <data name="PhoneWindow_EndUnsupported" xml:space="preserve">
+    <value>Este telefone não pode compartilhar a tela. Atualize o RemEx no telefone.</value>
+  </data>
+  <data name="PhoneWindow_EndLocked" xml:space="preserve">
+    <value>Parou porque o telefone está bloqueado. Desbloqueie e tente novamente.</value>
+  </data>
+  <data name="PhoneWindow_EndBattery" xml:space="preserve">
+    <value>A bateria do telefone está fraca demais para compartilhar a tela.</value>
+  </data>
+  <data name="PhoneWindow_EndThermal" xml:space="preserve">
+    <value>O telefone esquentou demais e parou. Deixe esfriar e tente novamente.</value>
+  </data>
+  <data name="PhoneWindow_EndTimeout" xml:space="preserve">
+    <value>O telefone não respondeu a tempo.</value>
+  </data>
+  <data name="PhoneWindow_EndDisconnected" xml:space="preserve">
+    <value>O telefone se desconectou.</value>
+  </data>
+  <data name="PhoneWindow_EndStoppedOnPhone" xml:space="preserve">
+    <value>O compartilhamento foi interrompido no telefone.</value>
+  </data>
+  <data name="PhoneWindow_EndIdle" xml:space="preserve">
+    <value>Parou porque esta janela ficou oculta por 5 minutos.</value>
+  </data>
+  <data name="PhoneWindow_EndOther" xml:space="preserve">
+    <value>O telefone parou de compartilhar a tela.</value>
+  </data>
+  <data name="PhoneWindow_ChoosePhone" xml:space="preserve">
+    <value>Celular a mostrar</value>
+  </data>
+  <data name="PhoneWindow_Back" xml:space="preserve">
+    <value>Voltar</value>
+  </data>
+  <data name="PhoneWindow_Home" xml:space="preserve">
+    <value>Início</value>
+  </data>
+  <data name="PhoneWindow_Recents" xml:space="preserve">
+    <value>Apps recentes</value>
+  </data>
+  <data name="PhoneWindow_Notifications" xml:space="preserve">
+    <value>Notificações</value>
+  </data>
+  <data name="PhoneWindow_ControlToggle" xml:space="preserve">
+    <value>Controlar o telefone</value>
+  </data>
+  <data name="PhoneWindow_ControlPaused" xml:space="preserve">
+    <value>O controle está pausado.</value>
+  </data>
+  <data name="PhoneWindow_ControlNotEnabled" xml:space="preserve">
+    <value>O controle está desativado. Ative "Permitir que o PC controle este telefone" no RemEx, no telefone.</value>
+  </data>
+  <data name="PhoneWindow_ControlSingleApp" xml:space="preserve">
+    <value>Para controlar o telefone, ative "Permitir que o PC controle este telefone" no RemEx, no telefone (Configurações, Compartilhamento de tela), e compartilhe a tela inteira de novo.</value>
+  </data>
+  <data name="PhoneWindow_PasteTooLong" xml:space="preserve">
+    <value>É texto demais para colar de uma vez.</value>
+  </data>
+  <data name="PhoneWindow_ScreenOnly" xml:space="preserve">
+    <value>Mostrar só a tela</value>
+  </data>
+  <data name="PhoneWindow_ShowControls" xml:space="preserve">
+    <value>Mostrar os controles</value>
+  </data>
+  <data name="PhoneWindow_Minimize" xml:space="preserve">
+    <value>Minimizar</value>
+  </data>
+  <data name="PhoneWindow_Close" xml:space="preserve">
+    <value>Fechar</value>
+  </data>
+  <data name="PhoneWindow_MouseButtons" xml:space="preserve">
+    <value>Botões do mouse</value>
+  </data>
+  <data name="PhoneWindow_MouseLeftHint" xml:space="preserve">
+    <value>O botão esquerdo sempre toca, segura e arrasta.</value>
+  </data>
+  <data name="PhoneWindow_MouseRight" xml:space="preserve">
+    <value>Botão direito</value>
+  </data>
+  <data name="PhoneWindow_MouseMiddle" xml:space="preserve">
+    <value>Botão do meio</value>
+  </data>
+  <data name="PhoneWindow_MouseBack" xml:space="preserve">
+    <value>Botão Voltar do mouse</value>
+  </data>
+  <data name="PhoneWindow_MouseForward" xml:space="preserve">
+    <value>Botão Avançar do mouse</value>
+  </data>
+  <data name="PhoneWindow_ActionLongPress" xml:space="preserve">
+    <value>Toque longo aqui</value>
+  </data>
+  <data name="PhoneWindow_ActionSearch" xml:space="preserve">
+    <value>Abrir a busca do celular</value>
+  </data>
+  <data name="PhoneWindow_ActionNothing" xml:space="preserve">
+    <value>Nada</value>
+  </data>
+  <data name="PhoneWindow_MouseReset" xml:space="preserve">
+    <value>Restaurar padrões</value>
+  </data>
+  <data name="About_ThirdParty_Title" xml:space="preserve">
+    <value>Software de terceiros</value>
+  </data>
+  <data name="About_FFmpegNotice" xml:space="preserve">
+    <value>O RemEx inclui o FFmpeg (ffmpeg.org) para mostrar a tela do seu celular. O FFmpeg é software livre sob a licença GNU LGPL versão 3 ou posterior. A licença, a versão exata e onde obter o código-fonte estão na pasta licenses da instalação do RemEx.</value>
+  </data>
+  <data name="About_FFmpegLicenseButton" xml:space="preserve">
+    <value>Licença do FFmpeg</value>
   </data>
 </root>

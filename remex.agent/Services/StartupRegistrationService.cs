@@ -385,7 +385,9 @@ X-GNOME-Autostart-enabled=true
         }
 
         var account = WindowsIdentity.GetCurrent().Name; // DOMAIN\User or COMPUTER\User
-        var xml = BuildLogonTaskXml(exePath, account);
+        var action = LogonTaskAction.For(
+            exePath, LogonTaskAction.RequestsUiAccess(exePath), Environment.SystemDirectory);
+        var xml = BuildLogonTaskXml(action, account);
 
         // schtasks is encoding-sensitive: write the definition as UTF-16 (with BOM).
         var xmlPath = Path.Combine(Path.GetTempPath(), $"remex-logon-task-{Environment.ProcessId}.xml");
@@ -429,9 +431,10 @@ X-GNOME-Autostart-enabled=true
     /// RunLevel=HighestAvailable is what makes RemEx start elevated at sign-in with no UAC prompt;
     /// this mirrors the autostart-remex.ps1 New-ScheduledTaskPrincipal definition (kept in sync).
     /// </summary>
-    private static string BuildLogonTaskXml(string exePath, string account)
+    internal static string BuildLogonTaskXml(LogonTaskAction action, string account)
     {
-        var safeExe = SecurityElement.Escape(exePath);
+        var safeExe = SecurityElement.Escape(action.Command);
+        var safeArguments = SecurityElement.Escape(action.Arguments);
         var safeAccount = SecurityElement.Escape(account);
         return $"""
 <?xml version="1.0" encoding="UTF-16"?>
@@ -475,7 +478,7 @@ X-GNOME-Autostart-enabled=true
   <Actions Context="Author">
     <Exec>
       <Command>{safeExe}</Command>
-      <Arguments>--minimized</Arguments>
+      <Arguments>{safeArguments}</Arguments>
     </Exec>
   </Actions>
 </Task>

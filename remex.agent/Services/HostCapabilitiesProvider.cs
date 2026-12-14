@@ -199,6 +199,9 @@ public sealed class HostCapabilitiesProvider : IHostCapabilitiesProvider
             // PingPongHandler handles the sensor_alert* requests and PhoneSensorAlerts sends
             // sensor_alert_fired / sensor_alert_rules (RemEx-pp4cm.12).
             SupportsSensorAlerts = true,
+            // Live peek (RemEx-xxz5f) rides the same capture as the stream, so it needs that to work too.
+            // Linux is out of scope for now.
+            SupportsDesktopPeek = OperatingSystem.IsWindows() && supportsRemoteDesktop,
         };
     }
 

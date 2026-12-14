@@ -15,6 +15,20 @@ public sealed class RemexDesktopClient : IDisposable
     public static RemexDesktopClient Current => Instance.Value;
     private static readonly DesktopConfig DefaultConfig = new();
 
+    // The last config a caller started a stream with. The input-path recovery used to restart with
+    // DefaultConfig, which drops the client's capabilities and target: the host then stopped sending
+    // cursor state and treated the phone as one that ignores stop notices (RemEx-vvzv5).
+    private volatile DesktopConfig? _lastStartConfig;
+
+    internal void RememberStartConfig(DesktopConfig config)
+    {
+        if (!ReferenceEquals(config, DefaultConfig)) _lastStartConfig = config;
+    }
+
+    /// <summary>What a recovery restart sends: the last start's config, minus its stale catalog version.</summary>
+    internal DesktopConfig RecoveryConfig() =>
+        _lastStartConfig is { } last ? last with { DisplayListVersion = null } : DefaultConfig;
+
     private ClientWebSocket? _webSocket;
     private CancellationTokenSource? _receiveCts;
     private Task? _receiveLoopTask;
@@ -437,6 +451,7 @@ public sealed class RemexDesktopClient : IDisposable
         _streamStoppedByRequest = false;
 
         var resolvedConfig = config ?? DefaultConfig;
+        RememberStartConfig(resolvedConfig);
 
         if (_isStreaming)
         {
@@ -496,7 +511,7 @@ public sealed class RemexDesktopClient : IDisposable
         {
             // Not a deliberate stop, so this is recovery: the socket dropped mid-session and the
             // receive loop cleared the flag. Restarting here is what makes input survive a blip.
-            await StartStreamAsync(host, port, DefaultConfig, clientId, spkiHash, ct);
+            await StartStreamAsync(host, port, RecoveryConfig(), clientId, spkiHash, ct);
         }
 
         await SendMessageAsync(new RemexMessage
@@ -600,7 +615,7 @@ public sealed class RemexDesktopClient : IDisposable
 
         if (!_isStreaming)
         {
-            await StartStreamAsync(host, port, DefaultConfig, clientId, spkiHash, ct);
+            await StartStreamAsync(host, port, RecoveryConfig(), clientId, spkiHash, ct);
         }
 
         await SendMessageAsync(new RemexMessage

@@ -78,7 +78,8 @@
         <!-- Unified List Container (M3 Surface) -->
         <material:Card Grid.Row="3" Classes="surface" Padding="0" InsideClipping="True">
             <controls:BusyPlaceholder Mode="Skeleton" IsBusy="{Binding IsLoading}" IsReducedMotion="{Binding IsReducedMotion}" AutomationProperties.Name="{local:Localize Busy_Loading}">
-            <ListBox ItemsSource="{Binding Processes}" SelectedItem="{Binding SelectedProcess}" Background="Transparent" BorderThickness="0" CornerRadius="24" IsEnabled="{Binding Connection.IsConnected}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <!-- No auto-scroll: every poll re-selects the row, which would yank the list back to it (RemEx-ctcxv.10). -->
+            <ListBox ItemsSource="{Binding Processes}" SelectedItem="{Binding SelectedProcess}" AutoScrollToSelectedItem="False" Background="Transparent" BorderThickness="0" CornerRadius="24" IsEnabled="{Binding Connection.IsConnected}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                 <ListBox.KeyBindings>
                     <KeyBinding Gesture="Delete" Command="{Binding KillProcessCommand}" CommandParameter="{Binding SelectedProcess}"/>
                 </ListBox.KeyBindings>

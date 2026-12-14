@@ -34,7 +34,9 @@ public static class CommandModeContext
     {
         services.AddLogging(configure =>
         {
-            configure.AddConsole();
+            // The WinExe has no console on Windows (RemEx-ctcxv.2); Linux keeps it for the terminal and journald.
+            if (!OperatingSystem.IsWindows())
+                configure.AddConsole();
             configure.AddProvider(new Remex.Core.Logging.InMemoryLoggerProvider());
         });
         services.AddSingleton(configuration);

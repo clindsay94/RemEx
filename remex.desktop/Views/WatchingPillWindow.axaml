@@ -1,0 +1,27 @@
+<Window xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:Remex.Desktop.Converters"
+    x:Class="Remex.Desktop.Views.WatchingPillWindow"
+    Topmost="True" ShowActivated="False" Focusable="False" ShowInTaskbar="False"
+    WindowDecorations="None" CanResize="False" SizeToContent="WidthAndHeight"
+    WindowStartupLocation="Manual" Background="Transparent" TransparencyLevelHint="Transparent, None"
+    AutomationProperties.Name="{local:Localize A11y_WatchingPill}">
+
+    <!-- One tight pill, no shadow margin: the window is not click-through (RemEx-vvzv5, S4 fallback),
+         so every transparent pixel around the pill would swallow clicks meant for the app beneath. -->
+    <Border x:Name="Pill" CornerRadius="18" Padding="14,4,4,4"
+            Background="{DynamicResource FlyoutGlassBrush}"
+            BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+            <Ellipse Width="8" Height="8" Fill="{DynamicResource AccentPrimaryBrush}" VerticalAlignment="Center"/>
+            <TextBlock x:Name="ViewingTextBlock" Theme="{StaticResource Body2TextBlock}"
+                       Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"
+                       MaxWidth="420" TextTrimming="CharacterEllipsis"/>
+            <Button x:Name="StopButton" Classes="secondary" Focusable="False" VerticalAlignment="Center"
+                    Content="{local:Localize Watching_Stop}"
+                    ToolTip.Tip="{local:Localize Watching_StopTooltip}"
+                    AutomationProperties.Name="{local:Localize A11y_WatchingStop}"
+                    Click="OnStopClick"/>
+        </StackPanel>
+    </Border>
+</Window>

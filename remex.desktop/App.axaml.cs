@@ -15,8 +15,11 @@ using Remex.Desktop.Views;
 using Remex.Desktop.Services.Security;
 using Remex.Desktop.Services.Backup;
 using Remex.Desktop.Services.FileTransfer;
+using Remex.Desktop.Services.Hotkeys;
+using Remex.Desktop.Services.PhoneScreen;
 using Remex.Core.Services;
 using Remex.Core.Services.Network;
+using Remex.Core.Services.PhoneScreen;
 
 namespace Remex.Desktop;
 
@@ -29,6 +32,14 @@ public partial class App : Application
     /// <summary>The tray menu, and its "Cancel routine" item shown only during a routine countdown.</summary>
     private NativeMenu? _trayMenu;
     private NativeMenuItem? _cancelRoutineItem;
+    /// <summary>"Stop screen viewing", present only while a phone streams this screen (RemEx-vvzv5).</summary>
+    private NativeMenuItem? _stopViewingItem;
+    /// <summary>The tooltip before the viewing line is put in front of it; both writers set this.</summary>
+    private string _trayTooltipBase = string.Empty;
+    private WatchingPillPresenter? _watchingPillPresenter;
+    private PresenceMomentsPresenter? _presenceMomentsPresenter;
+    private IPhoneScreenService? _phoneOfferSource;
+    private TrayIndicator? _trayIconIndicator;
     public static IServiceProvider Services { get; private set; } = null!;
     public static bool IsShuttingDown { get; set; }
 
@@ -109,6 +120,8 @@ public partial class App : Application
         collection.AddSingleton<TrayFlyoutViewModel>();
         collection.AddTransient<DiagnosticLogsViewModel>();
 
+        collection.AddPhoneWindow(EmbeddedHostServiceLocator.TryResolve<IPhoneScreenService>, new PhoneWindowStore());
+
         RegisterPlatformServices?.Invoke(collection);
 
         var configBuilder = new Microsoft.Extensions.Configuration.ConfigurationBuilder();
@@ -144,6 +157,8 @@ public partial class App : Application
         BuildTrayMenu();
         WireRoutineCancelItem();
         WireTrayTooltipToPhonePresence();
+        WireDesktopViewing();
+        WirePhoneWindow();
 
         _ = InitializeAppAsync();
 
@@ -255,7 +270,13 @@ public partial class App : Application
             // Home with a log line; it is not a reason to fail startup.
             var launchArgs = (ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Args;
             var requestedView = StartupViewArgument.ExtractRequestedViewName(launchArgs);
-            if (requestedView != null && !StartupViewArgument.TryApply(launchArgs, viewModel))
+            if (StartupViewArgument.IsPhoneWindowRequested(launchArgs))
+            {
+                // Its own top-level window over Home, which is also the sweep's lever for it.
+                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                    Services.GetRequiredService<PhoneWindowPresenter>().ShowOrFocus());
+            }
+            else if (requestedView != null && !StartupViewArgument.TryApply(launchArgs, viewModel))
             {
                 InMemoryLogSink.Append(LogLevel.Warning, "App",
                     $"--view '{requestedView}' is not a recognised view name; staying on Home", null);
@@ -539,13 +560,15 @@ public partial class App : Application
     /// </remarks>
     private void WireTrayTooltipToPhonePresence()
     {
-        if (TrayIcon.GetIcons(this) is not { Count: > 0 } icons) return;
+        if (TrayIcon.GetIcons(this) is not { Count: > 0 }) return;
 
-        var icon = icons[0];
         var product = LocalizationService.Instance["Tray_TooltipDefault"];
 
-        void Apply() => icon.ToolTipText =
-            TrayTooltip.Compose(product, PhonePresenceMonitor.Instance.PresenceText);
+        void Apply()
+        {
+            _trayTooltipBase = TrayTooltip.Compose(product, PhonePresenceMonitor.Instance.PresenceText);
+            ApplyTrayTooltip();
+        }
 
         // One 3-second poll drives both surfaces. The menu's status header is the same sentence as
         // the tooltip, so refreshing them from separate subscriptions would only create a window in
@@ -725,9 +748,184 @@ public partial class App : Application
 
     private void UpdateTrayTooltip(string text)
     {
-        var icons = TrayIcon.GetIcons(this);
-        if (icons?.FirstOrDefault() is { } icon)
-            icon.ToolTipText = text;
+        _trayTooltipBase = text;
+        ApplyTrayTooltip();
+    }
+
+    /// <summary>
+    /// The ONE place the tray tooltip is written. The screen-viewing line goes first so the OS's
+    /// tooltip truncation can never cut it (RemEx-vvzv5); both tooltip writers feed this.
+    /// </summary>
+    private void ApplyTrayTooltip()
+    {
+        if (TrayIcon.GetIcons(this)?.FirstOrDefault() is { } icon)
+            icon.ToolTipText = TrayTooltip.WithViewing(
+                _trayTooltipBase, DesktopViewerMonitor.Instance.ViewingText, DesktopViewerMonitor.Instance.PeekingText);
+    }
+
+    // ═══════════════ Screen viewing (RemEx-vvzv5) ═══════════════
+
+    /// <summary>
+    /// Wires every "a phone is viewing this screen" surface, once for the app's life: the monitor's
+    /// host subscription, the pill presenter, and the tray icon, tooltip and menu item. The live link
+    /// arrival and departure moments (RemEx-d1od5) start here too, for the same minimized-start reason.
+    /// </summary>
+    /// <remarks>
+    /// Runs at app init, before and independent of MainWindow, so a <c>--minimized</c> start with no
+    /// main window still announces a stream. The host container is already published by then.
+    /// </remarks>
+    private void WireDesktopViewing()
+    {
+        var monitor = DesktopViewerMonitor.Instance;
+        monitor.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(DesktopViewerMonitor.ViewingText) or nameof(DesktopViewerMonitor.IsAnyoneViewing)
+                or nameof(DesktopViewerMonitor.PeekingText) or nameof(DesktopViewerMonitor.IsAnyonePeeking))
+                SyncDesktopViewingTray();
+        };
+        monitor.Attach();
+
+        try
+        {
+            _watchingPillPresenter = new WatchingPillPresenter(
+                monitor,
+                Services.GetRequiredService<DashboardLayoutService>(),
+                TimeProvider.System,
+                WatchingPillPresenter.PlatformSupportsPill,
+                WatchingPillPresenter.PlatformSupportsBorder);
+            _watchingPillPresenter.Start();
+        }
+        catch (Exception ex)
+        {
+            // The tray still shows the state and still offers Stop.
+            InMemoryLogSink.Append(LogLevel.Warning, "Watching", "The screen viewing banner could not start", ex);
+        }
+
+        try
+        {
+            _presenceMomentsPresenter = new PresenceMomentsPresenter(
+                PhonePresenceMonitor.Instance,
+                Services.GetRequiredService<DashboardLayoutService>(),
+                () => Services.GetRequiredService<ShellViewModel>(),
+                TimeProvider.System);
+            _presenceMomentsPresenter.Start();
+        }
+        catch (Exception ex)
+        {
+            InMemoryLogSink.Append(LogLevel.Warning, "Presence", "Phone arrival and departure moments could not start", ex);
+        }
+
+        SyncDesktopViewingTray();
+    }
+
+    /// <summary>
+    /// The phone window's ways in (RemEx-lycq5, spec §6.3): the phone's offer, the global shortcut, and the
+    /// phones and viewers it has to know about. Runs at app init, independent of MainWindow.
+    /// </summary>
+    private void WirePhoneWindow()
+    {
+        try
+        {
+            var presenter = Services.GetRequiredService<PhoneWindowPresenter>();
+            var card = Services.GetRequiredService<PhoneWindowCardViewModel>();
+            var hotkeys = Services.GetRequiredService<IGlobalHotkeyService>();
+            var viewModel = presenter.ViewModel;
+
+            // Raised on the hotkey's pump thread.
+            hotkeys.Pressed += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                presenter.ShowFromHotkeyAsync().FireAndForget("open the phone window from the shortcut"));
+
+            var viewers = DesktopViewerMonitor.Instance;
+            viewers.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName is nameof(DesktopViewerMonitor.Viewers))
+                    viewModel.OnDesktopViewersChanged(viewers.Viewers);
+            };
+            viewModel.OnDesktopViewersChanged(viewers.Viewers);
+
+            // A phone coming or going is also the moment a late-registered host service becomes reachable.
+            PhonePresenceMonitor.Instance.PropertyChanged += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                viewModel.RefreshPhones();
+                AttachPhoneOffers(presenter);
+            });
+            AttachPhoneOffers(presenter);
+
+            LoadPhoneWindowSettingsAsync(presenter, card).FireAndForget("load the phone window settings");
+        }
+        catch (Exception ex)
+        {
+            InMemoryLogSink.Append(LogLevel.Warning, "PhoneWindow", "The phone window could not be wired up", ex);
+        }
+    }
+
+    private static async Task LoadPhoneWindowSettingsAsync(PhoneWindowPresenter presenter, PhoneWindowCardViewModel card)
+    {
+        await presenter.EnsureLoadedAsync();
+        card.ApplySavedShortcut();
+    }
+
+    /// <summary>Subscribes to the host's phone offers once it exists; an offer opens the window and asks back.</summary>
+    private void AttachPhoneOffers(PhoneWindowPresenter presenter)
+    {
+        if (_phoneOfferSource is not null)
+            return;
+
+        _phoneOfferSource = EmbeddedHostServiceLocator.TryResolve<IPhoneScreenService>();
+        if (_phoneOfferSource is null)
+            return;
+
+        // Raised on a background thread.
+        _phoneOfferSource.OfferReceived += (_, offer) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            AcceptPhoneOfferAsync(presenter, offer).FireAndForget("open the phone window for a phone's offer"));
+    }
+
+    private static async Task AcceptPhoneOfferAsync(PhoneWindowPresenter presenter, PhoneScreenOffer offer)
+    {
+        await presenter.EnsureLoadedAsync();
+        presenter.ShowOrFocus();
+        presenter.ViewModel.AcceptOffer(offer);
+    }
+
+    /// <summary>Brings the tray icon, tooltip and Stop item in line with who is viewing.</summary>
+    private void SyncDesktopViewingTray()
+    {
+        ApplyTrayTooltip();
+        SyncStopViewingItem();
+
+        var monitor = DesktopViewerMonitor.Instance;
+        var indicator = DesktopViewing.ChooseTrayIndicator(monitor.IsAnyoneViewing, monitor.IsAnyonePeeking);
+        if (_trayIconIndicator == indicator) return;
+        if (TrayIcon.GetIcons(this)?.FirstOrDefault() is not { } icon) return;
+
+        try
+        {
+            using var stream = Avalonia.Platform.AssetLoader.Open(new Uri(DesktopViewing.TrayIconUri(indicator)));
+            icon.Icon = new WindowIcon(stream);
+            _trayIconIndicator = indicator;
+        }
+        catch (Exception ex)
+        {
+            InMemoryLogSink.Append(LogLevel.Warning, "Watching", "Could not swap the tray icon", ex);
+        }
+    }
+
+    /// <summary>Adds or removes the tray menu's "Stop screen viewing" item to match who is viewing.</summary>
+    private void SyncStopViewingItem()
+    {
+        if (_trayMenu is null || _stopViewingItem is null)
+            return;
+
+        var viewing = DesktopViewerMonitor.Instance.IsAnyoneViewing;
+        var present = _trayMenu.Items.Contains(_stopViewingItem);
+        if (viewing && !present)
+        {
+            _trayMenu.Items.Insert(0, _stopViewingItem);
+        }
+        else if (!viewing && present)
+        {
+            _trayMenu.Items.Remove(_stopViewingItem);
+        }
     }
 
     // ═══════════════ Tray context menu ═══════════════
@@ -757,6 +955,10 @@ public partial class App : Application
             BringMainWindowToFront();
             Services.GetRequiredService<ShellViewModel>().NavigateToRemoteDesktop();
         };
+
+        // Opens over whatever is showing, and needs no MainWindow (the window is ownerless).
+        var phoneWindowItem = new NativeMenuItem { Header = strings["PhoneWindow_Title"] };
+        phoneWindowItem.Click += (_, _) => Services.GetRequiredService<PhoneWindowPresenter>().ShowOrFocus();
 
         var lockItem = new NativeMenuItem { Header = strings["Palette_LockPc"] };
 
@@ -805,6 +1007,7 @@ public partial class App : Application
         menu.Items.Add(new NativeMenuItemSeparator());
         menu.Items.Add(lockItem);
         menu.Items.Add(_remoteDesktopItem);
+        menu.Items.Add(phoneWindowItem);
         menu.Items.Add(transfersItem);
         menu.Items.Add(pairItem);
         menu.Items.Add(logsFolderItem);
@@ -827,6 +1030,13 @@ public partial class App : Application
         // and subscribing per rebuild would pile up handlers. It is made once, in
         // WireRoutineCancelItem, and SyncRoutineCancelItem reads whichever menu is current.
         SyncRoutineCancelItem();
+
+        // The keyboard-reachable Stop, and the only one in tray-only mode (RemEx-vvzv5). Its
+        // subscription is made once, in WireDesktopViewing, for the same reason as the item above.
+        _stopViewingItem = new NativeMenuItem { Header = strings["Tray_Menu_StopViewing"] };
+        _stopViewingItem.Click += (_, _) =>
+            DesktopViewerMonitor.Instance.StopAllAsync().FireAndForget("stop screen viewing from the tray menu");
+        SyncStopViewingItem();
 
         RefreshTrayMenu();
     }

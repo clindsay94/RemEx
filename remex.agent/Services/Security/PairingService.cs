@@ -2,23 +2,26 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Logging;
 using Remex.Core.Guards;
+using Remex.Core.Models;
 using Remex.Core.Services.Security;
 
 namespace Remex.Agent.Services.Security;
 
 /// <summary>
-/// Implements the 2.0 pairing protocol with ECDH P-256:
+/// Implements pairing protocol v2 (RemEx-i9r99) with ECDH P-256:
 /// 1. Client sends PairingRequest with its ECDH public key.
-/// 2. Host generates ephemeral ECDH keypair, derives shared secret via P-256.
-/// 3. Host generates 6-digit PIN, computes pinHmac = HMAC-SHA256(sessionKey, PIN).
-/// 4. Host responds with PairingResponse (host pub key, pinHmac, certSpki).
-/// 5. User enters PIN on client; client verifies pinHmac, sends PairingComplete with clientPinHmac.
-/// 6. Host verifies clientPinHmac, records client as paired.
+/// 2. Host derives the session key, HKDF(ECDH secret, salt = SPKI hash, info "remex-pair-v1"),
+///    and answers with its own public key and certificate hash. Nothing in that reply depends on the PIN.
+/// 3. The user types the PIN on the phone; the phone sends HMAC(sessionKey, "ack:" + PIN).
+/// 4. Only when that proof is correct does the host return its own proof,
+///    HMAC(sessionKey, <see cref="PairingProtocol.HostProofLabel"/> + PIN), which the phone checks
+///    before it keeps anything. The different labels keep either proof from standing in for the other.
 /// </summary>
 public sealed class PairingService : IPairingService
 {
     private readonly ILogger<PairingService> _logger;
     private readonly ICertificateService _certificateService;
+    private readonly TimeProvider _timeProvider;
     private readonly SemaphoreSlim _lock = new(1, 1);
 
     // Pairing session state (only one active session at a time).
@@ -36,12 +39,21 @@ public sealed class PairingService : IPairingService
     private string? _hostPublicKeyBase64;
     private string? _clientPublicKeyBase64;
 
-    // PIN brute-force throttle: a 6-digit PIN has only 1,000,000 possibilities, so an
-    // attacker who can submit pairing_complete repeatedly within a single live session can
-    // grind it down. We cap failed PIN attempts per session and burn the session (forcing a
-    // brand-new PIN) once the cap is hit. Reset whenever a new session is started/consumed.
-    private int _failedHmacAttempts;
+    // PIN guessing throttle (RemEx-i9r99). The count, strikes and block are host-wide and survive
+    // CancelPairingCore and StartPairingCore: when they reset with every session, a peer could
+    // disconnect after four guesses and start again at once. Every 5th wrong proof cancels the
+    // session (it makes no new PIN) and blocks phone-opened pairing for 30 s, doubling per strike
+    // to 15 min. The phone app closes its socket after every wrong PIN, so every wrong PIN ends the
+    // session and only the count carries over. Only a correct proof or the PC user CREATING a
+    // session resets them (K4): a PC click that joins a phone-opened session resets nothing, or a
+    // peer's four guesses on a live PIN would be forgiven.
+    private int _failedProofCount;
+    private int _strikes;
+    // UTC ticks, 0 for none: a long so the UI can read it without the lock and without tearing.
+    private long _networkBlockedUntilTicks;
     private const int MaxFailedHmacAttempts = 5;
+    private static readonly TimeSpan FirstBlock = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan MaxBlock = TimeSpan.FromMinutes(15);
 
     // Short session lifetime limits the window for online brute-force. A legitimate user
     // receiving the PIN out-of-band and entering it on Android comfortably fits in ~2 minutes;
@@ -50,17 +62,44 @@ public sealed class PairingService : IPairingService
 
     public event Action<string, long>? PinDisplayed;
     public event Action? PinCleared;
+    public event Action<DateTimeOffset?>? PhonePairingBlockChanged;
 
     public PairingService(
         ILogger<PairingService> logger,
-        ICertificateService certificateService)
+        ICertificateService certificateService,
+        TimeProvider? timeProvider = null)
     {
         _logger = Guard.NotNull(logger);
         _certificateService = Guard.NotNull(certificateService);
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     public bool IsPairingActive =>
-        _activePin is not null && DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() < _expiresAtUnixMs;
+        _activePin is not null && _timeProvider.GetUtcNow().ToUnixTimeMilliseconds() < _expiresAtUnixMs;
+
+    public DateTimeOffset? PhonePairingBlockedUntil
+    {
+        get
+        {
+            var until = NetworkBlockedUntil;
+            return until.UtcTicks != 0 && _timeProvider.GetUtcNow() < until ? until : null;
+        }
+    }
+
+    /// <summary>
+    /// Whole seconds until phone-opened pairing is accepted again (rounded up, 1 to 900), or 0 when
+    /// there is no block. Lock-free; reads the same deadline as <see cref="PhonePairingBlockedUntil"/>.
+    /// </summary>
+    public int GetPhonePairingBlockRemainingSeconds()
+    {
+        var until = NetworkBlockedUntil;
+        var now = _timeProvider.GetUtcNow();
+        if (until.UtcTicks == 0 || now >= until)
+            return 0;
+
+        var seconds = (long)Math.Ceiling((until - now).TotalSeconds);
+        return (int)Math.Clamp(seconds, 1, (long)MaxBlock.TotalSeconds);
+    }
 
     public async Task<PairingState> StartPairingAsync(CancellationToken ct)
     {
@@ -81,7 +120,7 @@ public sealed class PairingService : IPairingService
                     "Wait for the current session to complete or expire before starting a new one.");
             }
 
-            return StartPairingCore();
+            return StartPairingCore(PairingSessionOrigin.Pc);
         }
         finally
         {
@@ -89,13 +128,31 @@ public sealed class PairingService : IPairingService
         }
     }
 
+    // PC side only (Show PIN / QR). Never consults the block, so the PC user cannot be locked out.
     public async Task<PairingState> GetOrStartPairingAsync(CancellationToken ct)
     {
-        var acquisition = await AcquirePairingSessionAsync(ct);
-        return acquisition.State;
+        if (!await _lock.WaitAsync(1000, ct))
+        {
+            throw new InvalidOperationException(
+                "A pairing session is already in progress. " +
+                "Only one pairing session is permitted at a time.");
+        }
+
+        try
+        {
+            return IsPairingActive ? GetActiveStateCore() : StartPairingCore(PairingSessionOrigin.Pc);
+        }
+        finally
+        {
+            _lock.Release();
+        }
     }
 
-    public async Task<PairingSessionAcquisition> AcquirePairingSessionAsync(CancellationToken ct)
+    /// <summary>
+    /// Joins the active session, or opens one for a phone's <c>pairing_request</c>. Returns null,
+    /// and creates nothing, while too many wrong PINs keep phone-opened pairing blocked.
+    /// </summary>
+    public async Task<PairingSessionAcquisition?> AcquireNetworkPairingSessionAsync(CancellationToken ct)
     {
         if (!await _lock.WaitAsync(1000, ct))
         {
@@ -111,7 +168,15 @@ public sealed class PairingService : IPairingService
                 return new PairingSessionAcquisition(GetActiveStateCore(), StartedNewSession: false);
             }
 
-            return new PairingSessionAcquisition(StartPairingCore(), StartedNewSession: true);
+            if (_timeProvider.GetUtcNow() < NetworkBlockedUntil)
+            {
+                _logger.LogWarning(
+                    "Pairing request refused: phone-opened pairing is blocked until {Until} after repeated wrong PINs.",
+                    NetworkBlockedUntil);
+                return null;
+            }
+
+            return new PairingSessionAcquisition(StartPairingCore(PairingSessionOrigin.Network), StartedNewSession: true);
         }
         finally
         {
@@ -154,9 +219,12 @@ public sealed class PairingService : IPairingService
         }
     }
 
-    public Task<bool> VerifyClientHmacAsync(string clientHmacBase64, CancellationToken ct)
+    // Delegates so failure accounting lives in one place.
+    public async Task<bool> VerifyClientHmacAsync(string clientHmacBase64, CancellationToken ct)
     {
-        return VerifyClientHmacCoreAsync(clientHmacBase64, ct);
+        var result = await VerifyClientHmacAndCaptureSecretAsync(clientHmacBase64, ct);
+        CryptographicOperations.ZeroMemory(result.ReconnectSecret);
+        return result.Verified;
     }
 
     // Constant-time comparison of the client-supplied acknowledgement HMAC against the expected
@@ -181,8 +249,17 @@ public sealed class PairingService : IPairingService
         return CryptographicOperations.FixedTimeEquals(expectedHmac, clientHmac);
     }
 
+    public Task<PairingVerificationResult> VerifyClientHmacAndCaptureSecretAsync(
+        string clientHmacBase64, CancellationToken ct) =>
+        VerifyClientHmacAndCaptureSecretAsync(clientHmacBase64, expectedHostPublicKeyBase64: null, ct);
+
+    /// <summary>
+    /// As above, but when <paramref name="expectedHostPublicKeyBase64"/> is set the proof is checked
+    /// only if it names the active session; a proof from a connection answered for an older session
+    /// is refused and not counted (K2).
+    /// </summary>
     public async Task<PairingVerificationResult> VerifyClientHmacAndCaptureSecretAsync(
-        string clientHmacBase64, CancellationToken ct)
+        string clientHmacBase64, string? expectedHostPublicKeyBase64, CancellationToken ct)
     {
         await _lock.WaitAsync(ct);
         try
@@ -190,6 +267,13 @@ public sealed class PairingService : IPairingService
             if (_activePin is null || !IsPairingActive)
             {
                 _logger.LogWarning("Pairing verification attempted but no active session or session expired.");
+                return new PairingVerificationResult(false, []);
+            }
+
+            if (expectedHostPublicKeyBase64 is not null
+                && !string.Equals(expectedHostPublicKeyBase64, _hostPublicKeyBase64, StringComparison.Ordinal))
+            {
+                _logger.LogWarning("Pairing verification refused: the proof came from a connection answered for another session.");
                 return new PairingVerificationResult(false, []);
             }
 
@@ -210,86 +294,41 @@ public sealed class PairingService : IPairingService
                 // the per-client reconnect secret persisted by the registry — the client derives the
                 // identical key during pairing, so no secret is ever transmitted over the wire.
                 var reconnectSecret = (byte[])_sessionKey.Clone();
+                var hostProof = Convert.ToBase64String(HMACSHA256.HashData(
+                    _sessionKey, Encoding.UTF8.GetBytes(PairingProtocol.HostProofLabel + _activePin)));
                 _logger.LogInformation("Pairing verification successful; reconnect secret captured.");
+                ResetThrottleCore();
                 CancelPairingCore(); // Consume the session.
-                return new PairingVerificationResult(true, reconnectSecret);
+                return new PairingVerificationResult(true, reconnectSecret, hostProof);
             }
 
-            _failedHmacAttempts++;
+            _failedProofCount++;
             _logger.LogWarning(
                 "Pairing verification failed — HMAC mismatch ({Attempts}/{Max}).",
-                _failedHmacAttempts,
+                _failedProofCount,
                 MaxFailedHmacAttempts);
 
-            if (_failedHmacAttempts >= MaxFailedHmacAttempts)
+            var blockSeconds = 0;
+            if (_failedProofCount >= MaxFailedHmacAttempts)
             {
+                _failedProofCount = 0;
+                _strikes++;
+                var block = BlockFor(_strikes);
+                blockSeconds = (int)block.TotalSeconds;
+                SetNetworkBlockCore(_timeProvider.GetUtcNow() + block);
                 _logger.LogWarning(
-                    "Maximum failed PIN attempts reached — burning the pairing session. A fresh PIN must be generated to retry.");
+                    "Maximum failed PIN attempts reached — burning the pairing session and blocking phone-opened pairing for {Seconds} s (strike {Strike}). Opening pairing on the PC still works.",
+                    (int)block.TotalSeconds,
+                    _strikes);
                 CancelPairingCore();
             }
 
-            return new PairingVerificationResult(false, []);
+            return new PairingVerificationResult(false, [], BlockSeconds: blockSeconds);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error during pairing verification.");
             return new PairingVerificationResult(false, []);
-        }
-        finally
-        {
-            _lock.Release();
-        }
-    }
-
-    private async Task<bool> VerifyClientHmacCoreAsync(string clientHmacBase64, CancellationToken ct)
-    {
-        await _lock.WaitAsync(ct);
-        try
-        {
-            if (_activePin is null || !IsPairingActive)
-            {
-                _logger.LogWarning("Pairing verification attempted but no active session or session expired.");
-                return false;
-            }
-
-            if (_sessionKey is null)
-            {
-                _logger.LogWarning("Pairing verification attempted but session key not yet derived (client public key not received).");
-                return false;
-            }
-
-            // Compute expected HMAC: HMAC-SHA256(sessionKey, "ack:" + PIN)
-            var ackMessage = Encoding.UTF8.GetBytes("ack:" + _activePin);
-            var expectedHmac = HMACSHA256.HashData(_sessionKey, ackMessage);
-            var match = HmacMatches(expectedHmac, clientHmacBase64);
-
-            if (match)
-            {
-                _logger.LogInformation("Pairing verification successful.");
-                CancelPairingCore(); // Consume the session
-            }
-            else
-            {
-                _failedHmacAttempts++;
-                _logger.LogWarning(
-                    "Pairing verification failed — HMAC mismatch ({Attempts}/{Max}).",
-                    _failedHmacAttempts,
-                    MaxFailedHmacAttempts);
-
-                if (_failedHmacAttempts >= MaxFailedHmacAttempts)
-                {
-                    _logger.LogWarning(
-                        "Maximum failed PIN attempts reached — burning the pairing session. A fresh PIN must be generated to retry.");
-                    CancelPairingCore(); // Burns the session and forces a brand-new PIN.
-                }
-            }
-
-            return match;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error during pairing verification.");
-            return false;
         }
         finally
         {
@@ -310,10 +349,51 @@ public sealed class PairingService : IPairingService
         }
     }
 
+    /// <summary>Cancels the active session only if it is the one with this host key.</summary>
+    public void CancelPairingIfCurrent(string hostPublicKeyBase64)
+    {
+        _lock.Wait();
+        try
+        {
+            if (string.Equals(_hostPublicKeyBase64, hostPublicKeyBase64, StringComparison.Ordinal))
+                CancelPairingCore();
+        }
+        finally
+        {
+            _lock.Release();
+        }
+    }
+
+    private static TimeSpan BlockFor(int strikes)
+    {
+        var seconds = FirstBlock.TotalSeconds * (1L << Math.Clamp(strikes - 1, 0, 30));
+        return TimeSpan.FromSeconds(Math.Min(seconds, MaxBlock.TotalSeconds));
+    }
+
+    private void ResetThrottleCore()
+    {
+        _failedProofCount = 0;
+        _strikes = 0;
+        SetNetworkBlockCore(DateTimeOffset.MinValue);
+    }
+
+    private DateTimeOffset NetworkBlockedUntil => new(Volatile.Read(ref _networkBlockedUntilTicks), TimeSpan.Zero);
+
+    // The only writer of the block deadline; MinValue clears it.
+    private void SetNetworkBlockCore(DateTimeOffset until)
+    {
+        var ticks = until.UtcTicks;
+        if (Interlocked.Exchange(ref _networkBlockedUntilTicks, ticks) == ticks)
+            return;
+
+        try { PhonePairingBlockChanged?.Invoke(ticks == 0 ? null : new DateTimeOffset(ticks, TimeSpan.Zero)); }
+        catch (Exception ex) { _logger.LogWarning(ex, "PhonePairingBlockChanged handler threw."); }
+    }
+
+    // Does not touch the throttle: a burned or abandoned session must not forgive its guesses.
     private void CancelPairingCore()
     {
         _activePin = null;
-        _failedHmacAttempts = 0;
         if (_sharedSecret != null)
         {
             CryptographicOperations.ZeroMemory(_sharedSecret);
@@ -338,8 +418,9 @@ public sealed class PairingService : IPairingService
     /// <summary>
     /// Derives the session key from the client's public key and the host's private key.
     /// Must be called after receiving the client's PairingRequest and before sending PairingResponse.
+    /// Returns nothing: under v2 the response carries no PIN-derived value.
     /// </summary>
-    public async Task<string> DeriveSessionKeyAsync(string clientPublicKeyBase64, CancellationToken ct)
+    public async Task DeriveSessionKeyAsync(string clientPublicKeyBase64, CancellationToken ct)
     {
         await _lock.WaitAsync(ct);
         try
@@ -353,8 +434,8 @@ public sealed class PairingService : IPairingService
                 {
                     if (_sessionKey is not null)
                     {
-                        _logger.LogInformation("Pairing request reused the active client binding; returning existing host HMAC.");
-                        return ComputeHostHmac();
+                        _logger.LogInformation("Pairing request reused the active client binding.");
+                        return;
                     }
                 }
                 else
@@ -393,27 +474,11 @@ public sealed class PairingService : IPairingService
             _sessionKey = sessionKeyBytes;
 
             _logger.LogInformation("Session key derived from ECDH P-256.");
-            return ComputeHostHmac();
         }
         finally
         {
             _lock.Release();
         }
-    }
-
-    /// <summary>
-    /// Compute the host-side HMAC for the PairingResponse.
-    /// Uses the ECDH-derived session key and the PIN.
-    /// </summary>
-    public string ComputeHostHmac()
-    {
-        if (_activePin is null || _sessionKey is null)
-            throw new InvalidOperationException("No active pairing session or session key not derived.");
-
-        // Compute HMAC-SHA256(sessionKey, PIN)
-        var pinBytes = Encoding.UTF8.GetBytes(_activePin);
-        var hmac = HMACSHA256.HashData(_sessionKey, pinBytes);
-        return Convert.ToBase64String(hmac);
     }
 
     private static string GeneratePin()
@@ -423,8 +488,13 @@ public sealed class PairingService : IPairingService
         return pin.ToString("D6");
     }
 
-    private PairingState StartPairingCore()
+    // The origin is not stored: it only decides whether creating the session resets the throttle (K12).
+    // A PC click that joins an active session resets nothing, because nothing is created.
+    private PairingState StartPairingCore(PairingSessionOrigin origin)
     {
+        if (origin == PairingSessionOrigin.Pc)
+            ResetThrottleCore();
+
         if (_sharedSecret != null)
         {
             CryptographicOperations.ZeroMemory(_sharedSecret);
@@ -444,8 +514,7 @@ public sealed class PairingService : IPairingService
         _hostPublicKeyBase64 = Convert.ToBase64String(hostPubDer);
 
         _activePin = GeneratePin();
-        _expiresAtUnixMs = DateTimeOffset.UtcNow.AddSeconds(PairingTimeoutSeconds).ToUnixTimeMilliseconds();
-        _failedHmacAttempts = 0;
+        _expiresAtUnixMs = _timeProvider.GetUtcNow().AddSeconds(PairingTimeoutSeconds).ToUnixTimeMilliseconds();
 
         _clientPublicKeyBase64 = null;
 
@@ -472,3 +541,10 @@ public sealed class PairingService : IPairingService
 }
 
 public sealed record PairingSessionAcquisition(PairingState State, bool StartedNewSession);
+
+/// <summary>Who created a pairing session: the PC user (Show PIN, QR) or a phone's pairing_request.</summary>
+public enum PairingSessionOrigin
+{
+    Pc,
+    Network,
+}

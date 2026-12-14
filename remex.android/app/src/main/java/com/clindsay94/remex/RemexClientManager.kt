@@ -1,5 +1,7 @@
 package com.clindsay94.remex
 
+import com.clindsay94.remex.ui.screens.PairingFailure
+import com.clindsay94.remex.ui.screens.PairingBlock
 import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
 import android.content.ComponentName
@@ -14,6 +16,8 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Base64
 import android.util.Log
+import com.clindsay94.remex.data.DesktopPeekPoller
+import com.clindsay94.remex.data.DesktopPeekState
 import com.clindsay94.remex.data.HomePinsCache
 import com.clindsay94.remex.data.HomePinsRepository
 import com.clindsay94.remex.data.HomePinsState
@@ -43,6 +47,7 @@ import com.clindsay94.remex.service.LosslessEventRelay
 import com.clindsay94.remex.service.RemexConnectionService
 import com.clindsay94.remex.ui.screens.PairingErrors
 import com.clindsay94.remex.ui.screens.PairingSurface
+import com.clindsay94.remex.ui.screens.PcArrivalTracker
 import com.clindsay94.remex.widget.HardwareInfoWidgetReceiver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -54,6 +59,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -66,6 +72,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -100,11 +107,38 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
      */
     private const val SeekConfirmWindowMs = 2_500L
 
+    /** mDNS self-heal trusts a discovered PC only when its pin is the saved PC's pin, not just any pin. */
+    internal fun selfHealAccepts(
+        savedPin: String?,
+        discoveredPinByName: String?,
+        discoveredPinByAddress: String?,
+    ): Boolean =
+        com.clindsay94.remex.security.HostIdentity.isSameHost(savedPin, discoveredPinByName) ||
+            com.clindsay94.remex.security.HostIdentity.isSameHost(savedPin, discoveredPinByAddress)
+
     private val managerScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     @Volatile private var settingsManager: SettingsManager? = null
 
     private val _isConnected = MutableStateFlow(false)
     val isConnected = _isConnected.asStateFlow()
+
+    private val pcArrivalTracker = PcArrivalTracker(nowMs = { SystemClock.elapsedRealtime() })
+
+    /**
+     * The PC came back after a long absence ([PcArrivalTracker]) and Home has not played it yet.
+     * Set before [isConnected] goes true, so a Home that wakes on the connect already sees it, and
+     * cleared on every disconnect: an arrival belongs to the connection it came with (RemEx-d1od5).
+     */
+    private val _pcArrivalPending = MutableStateFlow(false)
+    val pcArrivalPending: StateFlow<Boolean> = _pcArrivalPending.asStateFlow()
+
+    /** Takes the pending arrival so it plays once; true when there was one to take. */
+    fun consumePcArrival(): Boolean = _pcArrivalPending.getAndUpdate { false }
+
+    private fun trackPcArrival(connected: Boolean) {
+        val arrived = pcArrivalTracker.onConnectionChanged(connected)
+        if (!connected) _pcArrivalPending.value = false else if (arrived) _pcArrivalPending.value = true
+    }
 
     /**
      * The PC currently connected, or null while disconnected.
@@ -293,6 +327,26 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
     /** The bitmap for [mediaState]'s current `artworkId`, or null. Reset to null with [_mediaState]. */
     private val _mediaArtwork = MutableStateFlow<Bitmap?>(null)
     val mediaArtwork: StateFlow<Bitmap?> = _mediaArtwork.asStateFlow()
+
+    /** The live peek of the PC's screen (RemEx-xxz5f), driven by [startDesktopPeek]. */
+    private val desktopPeekPoller =
+            DesktopPeekPoller<Bitmap>(
+                    send = {
+                        RemexCoreClient.RequestDesktopPeek(DesktopPeekPoller.MAX_WIDTH_PX)
+                                .map { runCatching { JSONObject(it).optBoolean("success") }.getOrDefault(false) }
+                                .getOrDefault(false)
+                    },
+                    nowMs = { SystemClock.elapsedRealtime() },
+            )
+
+    /** Hidden unless this connection's PC advertises the peek; paused, not hidden, without a lease. */
+    val desktopPeek: StateFlow<DesktopPeekState<Bitmap>> = desktopPeekPoller.state
+
+    /** The last peek picture for this connection, even while the peek is hidden; the stream's poster. */
+    val lastDesktopPeekImage: StateFlow<Bitmap?> = desktopPeekPoller.lastImage
+
+    /** Wakes the peek loop when a reply lands, so the next request is 2 s after it, not after the timeout. */
+    private val desktopPeekWake = Channel<Unit>(Channel.CONFLATED)
 
     /**
      * The last snapshot [onMediaState] actually delivered from the host — as opposed to [_mediaState],
@@ -486,11 +540,17 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
         // (routines_sync is pairing-gated host-side). IO: its sends are blocking JNI calls.
         managerScope.launch(Dispatchers.IO) { Routines.syncClient(appContext).run() }
 
+        // Phone screen sharing (RemEx-lycq5): subscribes to phoneScreenMessages before any
+        // connection exists, for the same no-replay reason as routineMessages above.
+        com.clindsay94.remex.service.ScreenMirror.initialize(appContext, phoneScreenMessages, isConnected)
+
         startHomePinsSync(appContext, settings)
 
         startSensorAlerts(appContext, settings)
 
         startTelemetryBackgroundPause(appContext)
+
+        startDesktopPeek()
 
         // Sweep P3: the host never says "not paired", so the phone notices the ack not arriving.
         // Only from a PC that sends the ack at all: every PC that advertises the Home pins sync
@@ -592,25 +652,20 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
                         if (discovered != null) {
                             Log.i("RemexManager", "Self-healing discovered host: ${discovered.serviceName} at ${discovered.host}:${discovered.port}")
                             val context = settings.context
-                            val hasPin = com.clindsay94.remex.security.PinnedHostStore.getPin(context, discovered.serviceName)?.isNotBlank() == true ||
-                                         com.clindsay94.remex.security.PinnedHostStore.getPin(context, discovered.host)?.isNotBlank() == true
-                            
-                            if (hasPin) {
-                                val currentPreferences = settings.connectionPreferencesFlow.first()
-                                val currentMac = currentPreferences.macAddress
-                                val currentBroadcast = currentPreferences.broadcastIp
-                                val currentSubnet = currentPreferences.subnetMask
+                            val sameHost = selfHealAccepts(
+                                savedPin = com.clindsay94.remex.security.PinnedHostStore.getPin(context, host),
+                                discoveredPinByName = com.clindsay94.remex.security.PinnedHostStore.getPin(context, discovered.serviceName),
+                                discoveredPinByAddress = com.clindsay94.remex.security.PinnedHostStore.getPin(context, discovered.host),
+                            )
+
+                            if (sameHost) {
                                 // Read before the save below overwrites it (perf audit P1-1).
                                 val savedPort = settings.portFlow.first()
 
                                 Log.i("RemexManager", "Discovered host is verified and trusted. Updating saved address to: ${discovered.host}:${discovered.port}")
-                                settings.saveConnectionSettings(
-                                    host = discovered.host,
-                                    port = discovered.port,
-                                    mac = currentMac,
-                                    broadcast = currentBroadcast,
-                                    subnetMask = currentSubnet
-                                )
+                                // Host and port only, so the old address's manual MAC is not re-stamped
+                                // onto the new one (3.0 mac-leak, RemEx-ctcxv.16).
+                                settings.saveConnectionHost(discovered.host, discovered.port)
                                 // Perf audit P1-1: reset failures and connect immediately only when the
                                 // address actually changed. The same address means the PC answers mDNS
                                 // but refuses the connection, so the backoff keeps climbing instead.
@@ -803,6 +858,35 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
                         Log.w("RemexManager", "Failed to send ${message.optString("type")}", it)
                         gate.revertFailedSend(connection, action)
                     }
+                }
+            }
+        }
+    }
+
+    /**
+     * Runs [desktopPeekPoller] while Home's PC card or the Desktop tab shows the peek, the app is in
+     * front, the connection is authenticated and ITS `host_info` says `supportsDesktopPeek` (RemEx-xxz5f).
+     * An older PC is never asked. IO, because each request is a JNI send. Called once, from [initialize].
+     */
+    private fun startDesktopPeek() {
+        managerScope.launch(Dispatchers.IO) {
+            combine(
+                    DesktopPeekDemand.leases.wanted,
+                    appForeground,
+                    authenticatedConnection,
+                    hostInfoForConnection,
+            ) { leased, foreground, connection, info ->
+                val eligible =
+                        connection != null && info?.connection == connection &&
+                                DesktopPeekPoller.parseSupported(info.json)
+                eligible to (leased && foreground)
+            }.distinctUntilChanged().collectLatest { (eligible, wanted) ->
+                desktopPeekPoller.setConditions(eligible, wanted)
+                if (!eligible || !wanted) return@collectLatest
+                while (true) {
+                    desktopPeekPoller.tick()
+                    val waitMs = desktopPeekPoller.msUntilNextTick() ?: break
+                    withTimeoutOrNull(waitMs.coerceAtLeast(10L)) { desktopPeekWake.receive() }
                 }
             }
         }
@@ -1065,6 +1149,29 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
             )
     val connectionError = _connectionError.asSharedFlow()
 
+    // The wrong-PIN wait that belongs to the last emitted error; written before that error is emitted.
+    private val _pairingBlockedUntil = MutableStateFlow<Long?>(null)
+    val pairingBlockedUntil: StateFlow<Long?> = _pairingBlockedUntil.asStateFlow()
+
+    // The only emitter of connectionError, so a block deadline can never outlive its own error.
+    private fun emitConnectionError(message: String, blockedUntilElapsedMs: Long? = null) {
+        _pairingBlockedUntil.value = blockedUntilElapsedMs
+        _connectionError.tryEmit(message)
+    }
+
+    internal fun emitInlinePairingFailure(
+            context: Context,
+            failure: PairingFailure,
+            nowElapsedMs: Long = SystemClock.elapsedRealtime(),
+    ) {
+        emitConnectionError(
+                context.applicationContext.getString(
+                        PairingErrors.messageRes(failure.code, PairingSurface.InlineConnect)
+                ),
+                PairingBlock.secondsFrom(failure)?.let { PairingBlock.deadline(nowElapsedMs, it) },
+        )
+    }
+
     // A file-control message (offer/accept/progress/complete, and a legacy v2 chunk's bytes) is a
     // discrete event that is never safe to drop: losing one hangs a transfer or shortens a file with no
     // error, and the four collectors (AndroidFileTransferHost, FileTransferEngine,
@@ -1096,6 +1203,14 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
                     onBufferOverflow = BufferOverflow.DROP_OLDEST
             )
     val clipboardMessages = _clipboardMessages.asSharedFlow()
+
+    /**
+     * Every `phone_screen_*` envelope from the PC, raw (RemEx-lycq5); the screen mirror controller
+     * parses it. No replay: a request or stop is only meaningful to the session it was sent for.
+     */
+    private val _phoneScreenMessages =
+            MutableSharedFlow<String>(extraBufferCapacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    val phoneScreenMessages: SharedFlow<String> = _phoneScreenMessages.asSharedFlow()
 
     /**
      * Every `routine_*` message from the PC EXCEPT `routine_step_result`, decoded once on arrival
@@ -1346,6 +1461,7 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
     val roundTripMs = _roundTripMs.asStateFlow()
 
     private suspend fun connect(pairingPin: String? = null, isAutoConnect: Boolean = false) {
+        if (!isAutoConnect) _pairingBlockedUntil.value = null
         val settings = settingsManager ?: run {
             _isConnecting.value = false
             return
@@ -1475,8 +1591,8 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
                                 //
                                 // InlineConnect, NOT the pairing screen's wording: this failure
                                 // renders on ConnectionScreen, which has no Cancel button, and
-                                // connect() restarts pairing on every tap — so "retype the PIN and
-                                // tap Connect" is the recovery that works here.
+                                // connect() restarts pairing on every tap; a retyped PIN works only
+                                // against a session opened on the PC.
                                 //
                                 // applicationContext because `settings.context` is whichever
                                 // context won the early-return in initialize() — usually
@@ -1489,14 +1605,7 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
                                         "RemexManager",
                                         "Automatic pairing PIN submission failed [${failure.code ?: "no code"}]: ${failure.detail}"
                                 )
-                                _connectionError.tryEmit(
-                                        context.applicationContext.getString(
-                                                PairingErrors.messageRes(
-                                                        failure.code,
-                                                        PairingSurface.InlineConnect
-                                                )
-                                        )
-                                )
+                                emitInlinePairingFailure(context, failure)
                                 _isConnecting.value = false
                                 return
                             }
@@ -1506,14 +1615,7 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
                                     "RemexManager",
                                     "Automatic pairing start failed [${failure.code ?: "no code"}]: ${failure.detail}"
                             )
-                            _connectionError.tryEmit(
-                                    context.applicationContext.getString(
-                                            PairingErrors.messageRes(
-                                                    failure.code,
-                                                    PairingSurface.InlineConnect
-                                            )
-                                    )
-                            )
+                            emitInlinePairingFailure(context, failure)
                             _isConnecting.value = false
                             return
                         }
@@ -1557,7 +1659,7 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
                             "RemexManager",
                             "InitRemex returned blank — possible native-side failure for $host:$port"
                     )
-                    _connectionError.tryEmit(
+                    emitConnectionError(
                             context.applicationContext.getString(
                                     R.string.connection_error_no_response
                             )
@@ -1575,7 +1677,7 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
                         val res =
                                 if (reason.isBlank()) R.string.connection_error_generic
                                 else ConnectionFailures.messageRes(ConnectionFailures.classify(reason), host)
-                        _connectionError.tryEmit(
+                        emitConnectionError(
                                 res?.let { context.applicationContext.getString(it) } ?: reason
                         )
                         _isConnecting.value = false
@@ -1589,7 +1691,7 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
             // the user card verbatim in any language, so the technical detail stays in the log and
             // the user sees a plain, actionable message instead. (RemEx-hn05)
             Log.e("RemexManager", "JNI link failure during connect", e)
-            _connectionError.tryEmit(
+            emitConnectionError(
                     settings.context.applicationContext.getString(
                             R.string.connection_error_native_missing
                     )
@@ -1621,6 +1723,7 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
         // cleared BEFORE [_isConnected] moves, so a Home that wakes on connected=true can only be
         // handed this connection's first home_pins_sync, never a replay of the last PC's.
         _homePinsMessages.resetReplayCache()
+        trackPcArrival(isConnected)
         _isConnected.value = isConnected
         _isConnecting.value = false
         // Which PC this is, not merely that there is one. A host switch drives this callback false
@@ -1662,6 +1765,8 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
         // re-request until its TTL expires. The cached bitmaps themselves are not connection-scoped
         // (see [artworkCache]'s KDoc), so only the in-flight bookkeeping is cleared.
         artworkCache.clearAllInFlight()
+        // A new connection may be another PC, so its picture must not stand in for this one.
+        desktopPeekPoller.reset()
     }
 
     override fun onAuthenticated() {
@@ -1866,6 +1971,20 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
     }
 
     /**
+     * One live-peek answer (RemEx-xxz5f). Parsed and decoded on [Dispatchers.Default], off the JNI
+     * delivery thread, for the same reason as [onMediaArtwork]; anything malformed is dropped, and the
+     * poller's timeout then asks again.
+     */
+    override fun onDesktopPeek(payloadJson: String?) {
+        managerScope.launch(Dispatchers.Default) {
+            val payload = DesktopPeekPoller.parsePayload(payloadJson) ?: return@launch
+            val image = payload.jpegBase64?.let { decodeDownsampledArtwork(it) }
+            desktopPeekPoller.onReply(payload.reply, image)
+            desktopPeekWake.trySend(Unit)
+        }
+    }
+
+    /**
      * Decodes base64 artwork (PNG or JPEG - `BitmapFactory` is format-agnostic, no host transcoding
      * per contract) down to at most [MaxArtworkDimensionPx] on its longest side, so that up to four
      * cached bitmaps ([artworkCache]'s default capacity) stay a bounded amount of memory even against
@@ -2003,6 +2122,11 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
         json?.let { _homePinsMessages.tryEmit(HomePinsInbound(_connectedHost.value?.epoch, it)) }
     }
 
+    override fun onPhoneScreenMessage(json: String?) {
+        // Raw, parsed by the controller: nothing above a JNI callback can catch an exception.
+        json?.let { _phoneScreenMessages.tryEmit(it) }
+    }
+
     override fun onLinkQuality(json: String?) {
         // Parsed defensively and dropped on anything unexpected. This is a telemetry reading, not a
         // decision input - a malformed one is worth ignoring, never worth throwing out of a JNI
@@ -2023,9 +2147,11 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
         _needsPairing.value = false
         _launcherSyncedConnection.value = null
         _hostInfoForConnection.value = null
+        trackPcArrival(false)
         _isConnected.value = false
         _isConnecting.value = false
         _connectedHost.value = null
+        desktopPeekPoller.reset()
         reason?.let { raw ->
             // The native reason is a .NET exception message: English, and written for developers.
             // It goes to the log; the person gets a localized message (3.0 comb, raw-errors). A
@@ -2036,7 +2162,7 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
                     ConnectionFailures.messageRes(ConnectionFailures.classify(raw), pendingTarget?.first)?.let { res ->
                         settingsManager?.context?.applicationContext?.getString(res)
                     }
-            _connectionError.tryEmit(message ?: raw)
+            emitConnectionError(message ?: raw)
         }
     }
 

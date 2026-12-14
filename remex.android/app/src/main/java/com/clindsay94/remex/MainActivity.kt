@@ -18,7 +18,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.clindsay94.remex.data.SettingsManager
 import com.clindsay94.remex.data.toThemeSnapshot
 import com.clindsay94.remex.ui.components.FileConsentDialogHost
+import com.clindsay94.remex.ui.components.PhoneScreenConsentHost
 import com.clindsay94.remex.ui.screens.ConnectionOpenRequests
+import com.clindsay94.remex.ui.screens.ScreenShareOpenRequests
 import com.clindsay94.remex.ui.screens.PersonalizationViewModel
 import com.clindsay94.remex.ui.navigation.AppNavigation
 import com.clindsay94.remex.alerts.SensorAlertOpenRequests
@@ -80,6 +82,8 @@ class MainActivity : ComponentActivity() {
         SensorAlertOpenRequests.offer(intent)
         // The share target's "Open PCs" with nothing paired (RemEx-172ba).
         ConnectionOpenRequests.offer(intent)
+        // The screen share request notification's tap (RemEx-lycq5).
+        ScreenShareOpenRequests.offer(intent)
 
         // One-time move of every upgrading user onto Live Handshake (RemEx-8g6n0). The read path applies the
         // same rule already, so this only makes it durable; it does not gate anything.
@@ -141,6 +145,8 @@ class MainActivity : ComponentActivity() {
                 // App-root overlay: mirrors an active file-sharing consent prompt as a dialog
                 // while the app is foregrounded (the notification is the background channel).
                 FileConsentDialogHost()
+                // The PC asking to see this phone's screen (RemEx-lycq5); same overlay model.
+                PhoneScreenConsentHost()
             }
         }
     }
@@ -155,6 +161,7 @@ class MainActivity : ComponentActivity() {
         RoutineOpenRequests.offer(intent)
         SensorAlertOpenRequests.offer(intent)
         ConnectionOpenRequests.offer(intent)
+        ScreenShareOpenRequests.offer(intent)
     }
 
     /**

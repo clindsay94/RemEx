@@ -79,9 +79,10 @@ class PairingDeadSessionGroupingTest {
 
             // The dead-session group is the only one whose message depends on the surface, because
             // the recovery differs: Cancel on the dedicated screen, re-Connect on the inline one.
+            // A wrong PIN says so in its own words on the dedicated screen (RemEx-ctcxv.27).
             assertEquals(
                 "$code must take the dedicated-surface dead-session advice",
-                R.string.pairing_error_verify_failed,
+                if (code == "PIN_REJECTED") R.string.pairing_error_wrong_pin else R.string.pairing_error_verify_failed,
                 PairingErrors.messageRes(code, PairingSurface.Dedicated),
             )
             assertEquals(
@@ -102,6 +103,7 @@ class PairingDeadSessionGroupingTest {
             "TCP_TIMEOUT",
             "TLS_TIMEOUT",
             "HOST_URL_INVALID",
+            "PAIR_REFUSED",
         )
 
         for (code in survivable) {
@@ -110,6 +112,31 @@ class PairingDeadSessionGroupingTest {
                 "$code must not render the dead-session advice",
                 PairingErrors.messageRes(code, PairingSurface.Dedicated) !=
                     R.string.pairing_error_verify_failed,
+            )
+        }
+    }
+
+    @Test
+    fun `a PC that fails to prove the PIN kills the session but says so in its own words`() {
+        // RemEx-i9r99: the PIN was right; the device answering could not prove it is the PC, and
+        // nothing was saved. "Wrong PIN" advice would send the user to retype a correct PIN.
+        assertTrue(PairingErrors.killsSession("HOST_PROOF_INVALID"))
+        for (surface in PairingSurface.entries) {
+            assertEquals(
+                "HOST_PROOF_INVALID on $surface",
+                R.string.pairing_error_host_unverified,
+                PairingErrors.messageRes("HOST_PROOF_INVALID", surface),
+            )
+        }
+    }
+
+    @Test
+    fun `a refused pairing request points at opening pairing on the PC on both surfaces`() {
+        for (surface in PairingSurface.entries) {
+            assertEquals(
+                "PAIR_REFUSED on $surface",
+                R.string.pairing_error_refused,
+                PairingErrors.messageRes("PAIR_REFUSED", surface),
             )
         }
     }

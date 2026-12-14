@@ -319,8 +319,11 @@ val LocalRemexSharedTransitionScope = staticCompositionLocalOf<SharedTransitionS
 /** The animated scope of the NavHost route this content belongs to; null outside a route. */
 val LocalRemexRouteAnimatedScope = compositionLocalOf<AnimatedVisibilityScope?> { null }
 
-/** The one container-transform key in use: Home's Open Sensors card grows into the Sensors route. */
+/** Container-transform key: Home's Open Sensors card grows into the Sensors route. */
 const val SENSORS_CONTAINER_KEY = "sensors_container"
+
+/** Container-transform key: the live peek grows into the stream route's poster (RemEx-xxz5f). */
+const val DESKTOP_PEEK_CONTAINER_KEY = "desktop_peek_container"
 
 /**
  * The modifier that makes this element one end of a container transform (phase 6): a card and the

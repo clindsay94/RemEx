@@ -1,3 +1,4 @@
+import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.VariantOutputConfiguration
 import com.android.build.api.variant.impl.VariantOutputImpl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -19,6 +20,9 @@ val remexCoreProjectDirLocal = File(repoRootDir, "remex.core")
 val androidLocalProperties = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
 }
+// PC control of the phone (phone-window phase 2). -Premex.control=false builds an APK with no
+// accessibility service at all: the controlOff overlay below removes it from the merged manifest.
+val remexControlEnabled = (findProperty("remex.control") ?: "true").toString().toBoolean()
 
 // ── Version management ──────────────────────────────────────────────────────
 // Source of truth: app/version.properties (tracked in git).
@@ -143,6 +147,7 @@ android {
 
         // Which BUILD, as opposed to which release. See the RemexBuildIdSource block above.
         buildConfigField("String", "BUILD_ID", "\"$remexBuildId\"")
+        buildConfigField("boolean", "CONTROL_ENABLED", remexControlEnabled.toString())
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -278,6 +283,14 @@ android {
                         "remex.generateMcuVectors",
                         (project.findProperty("remex.generateMcuVectors") ?: "false").toString()
                 )
+                // ControlBuildSwitchTest checks the merged manifest against this; remex.mergedManifest
+                // is wired per variant in androidComponents below, from the artifact API.
+                it.systemProperty("remex.control", remexControlEnabled.toString())
+                // verify.ps1's control-off run sets this; as an input, a run that asks for a check is never skipped.
+                it.inputs.property(
+                        "remexExpectControl",
+                        providers.environmentVariable("REMEX_EXPECT_CONTROL").orElse(""),
+                )
                 // McuVectorsFixtureTest compares the PC copy of the oracle byte for byte; same
                 // reasoning as the PairingErrorCodes input below — an edit to only that file must
                 // not leave the guard skipped as up-to-date.
@@ -295,6 +308,19 @@ android {
                                 File(repoRoot, "remex.android/app/src/main/AndroidManifest.xml")
                         )
                         .withPropertyName("telemetryBanBuildFiles")
+                        .withPathSensitivity(PathSensitivity.RELATIVE)
+
+                // ControlServiceConfigTest reads the accessibility config as text; an attribute edit
+                // changes no class, so without this the test would be skipped as up-to-date.
+                it.inputs
+                        .file(File(projectDir, "src/main/res/xml/remex_control_service.xml"))
+                        .withPropertyName("controlServiceConfig")
+                        .withPathSensitivity(PathSensitivity.RELATIVE)
+                        .optional(true)
+                // It also reads the service's English description, which Play reviews.
+                it.inputs
+                        .file(File(projectDir, "src/main/res/values/strings.xml"))
+                        .withPropertyName("englishStrings")
                         .withPathSensitivity(PathSensitivity.RELATIVE)
 
                 // Live Handshake splash (RemEx-8g6n0): LiveHandshakeDirectorTest reads the shared
@@ -424,8 +450,27 @@ android {
     }
 }
 
+abstract class RemexMergedManifestArg : CommandLineArgumentProvider {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val manifest: RegularFileProperty
+
+    override fun asArguments(): Iterable<String> = listOf("-Dremex.mergedManifest=${manifest.get().asFile.absolutePath}")
+}
+
 androidComponents {
     onVariants { variant ->
+        if (!remexControlEnabled) {
+            variant.sources.manifests.addStaticManifestFile("src/controlOff/AndroidManifest.xml")
+        }
+        // The manifest the APK is packaged from, so ControlBuildSwitchTest checks what ships.
+        val mergedManifest = variant.artifacts.get(SingleArtifact.MERGED_MANIFEST)
+        val unitTestTask = "test${variant.name.replaceFirstChar { it.uppercase() }}UnitTest"
+        val manifestArg = objects.newInstance(RemexMergedManifestArg::class.java).apply { manifest.set(mergedManifest) }
+        tasks.withType<Test>().matching { it.name == unitTestTask }.configureEach {
+            jvmArgumentProviders.add(manifestArg)
+        }
+
         val mainOutput =
             variant.outputs.single { it.outputType == VariantOutputConfiguration.OutputType.SINGLE }
         val globalVersionName = android.defaultConfig.versionName ?: "1.0"

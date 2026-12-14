@@ -2,6 +2,7 @@ package com.clindsay94.remex
 
 import com.clindsay94.remex.ui.screens.DESKTOP_INPUT_PERMISSION_RETRY
 import com.clindsay94.remex.ui.screens.isInputUnavailableError
+import com.clindsay94.remex.ui.screens.isStoppedByHostError
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -64,6 +65,23 @@ class InputUnavailableRoutingTest {
         // substringBefore, not startsWith: a future `input_unavailable_pending` must not be routed
         // away from the fatal path by a prefix match on this one.
         assertFalse(isInputUnavailableError(coded("input_unavailable_pending")))
+    }
+
+    /**
+     * Stop on the PC is final (RemEx-vvzv5): the generic path reconnects, which would undo the PC
+     * user's Stop and then loop on the PC's one-minute refusals. Same cross-language pin as above,
+     * matched on the host by `DesktopStopHoldTests`.
+     */
+    @Test
+    fun `the PC's stop is recognised as final, and nothing else is`() {
+        assertTrue(isStoppedByHostError(coded("stopped_by_host", fallback = "Your PC stopped the screen view.")))
+        assertFalse(isStoppedByHostError(coded("capture_stopped", arg = "42")))
+        assertFalse(isStoppedByHostError(coded("input_unavailable")))
+        assertFalse(isStoppedByHostError(coded("stopped_by_host_soon")))
+        assertFalse(isStoppedByHostError("stopped_by_host is plain text"))
+        assertFalse(isStoppedByHostError(null))
+        // The two final-or-advisory routes must never claim the same error.
+        assertFalse(isInputUnavailableError(coded("stopped_by_host")))
     }
 
     /**

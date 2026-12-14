@@ -71,5 +71,8 @@ public class RoutineCapabilityAdvertisementTests
         Assert.True(capabilities.SupportsRoutines);
         Assert.Equal(RoutineSchema.CurrentVersion, capabilities.RoutineSchemaVersion);
         Assert.True(capabilities.SupportsConsentPrompt);
+
+        // Without it the PC never lists the phone in its phone window (RemEx-lycq5).
+        Assert.True(capabilities.SupportsPhoneScreen);
     }
 }

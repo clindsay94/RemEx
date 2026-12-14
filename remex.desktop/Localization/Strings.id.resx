@@ -814,6 +814,15 @@ Linux: ip addr  atau  hostname -I</value>
   <data name="Settings_PairingPinExpiresIn" xml:space="preserve">
     <value>Kedaluwarsa dalam {0}s</value>
   </data>
+  <data name="Settings_PhonePairingPausedTitle" xml:space="preserve">
+    <value>Penyandingan dari ponsel dijeda</value>
+  </data>
+  <data name="Settings_PhonePairingPausedCountdown" xml:space="preserve">
+    <value>Terlalu banyak PIN salah dimasukkan. Ponsel dapat meminta penyandingan lagi dalam {0}.</value>
+  </data>
+  <data name="Settings_PhonePairingPausedHelp" xml:space="preserve">
+    <value>Anda tetap bisa menyandingkan sekarang: pilih Pasangkan ponsel di PC ini.</value>
+  </data>
   <data name="Close" xml:space="preserve">
     <value>Tutup</value>
   </data>
@@ -1378,46 +1387,46 @@ Di halaman Rutinitas, Anda dapat melihatnya, mematikannya, dan memeriksa riwayat
     <value>Apa yang baru?</value>
   </data>
   <data name="About_WhatsNew_1_Title" xml:space="preserve">
-    <value>File, didesain ulang</value>
+    <value>Ponsel Anda di jendela PC</value>
   </data>
   <data name="About_WhatsNew_1_Body" xml:space="preserve">
-    <value>Ponsel dan PC Anda kini ada dalam satu pohon folder di kedua aplikasi. Buka folder tingkat demi tingkat, dan pohonnya mengikuti saat Anda menjelajah.</value>
+    <value>Lihat layar ponsel Anda di jendela berbentuk ponsel pada PC Anda.</value>
   </data>
   <data name="About_WhatsNew_2_Title" xml:space="preserve">
-    <value>Pratinjau langsung</value>
+    <value>Gunakan ponsel dari PC</value>
   </data>
   <data name="About_WhatsNew_2_Body" xml:space="preserve">
-    <value>Pilih file untuk langsung melihatnya: foto berkualitas penuh dengan zoom, serta teks, kode, dan log berwarna. Nyalakan Langsung untuk mengikuti log saat bertambah.</value>
+    <value>Setelah Anda mengaktifkannya, Anda bisa mengendalikan ponsel dengan mouse dan keyboard PC, dan fitur ini nonaktif secara default.</value>
   </data>
   <data name="About_WhatsNew_3_Title" xml:space="preserve">
-    <value>Sidik jari SHA-256</value>
+    <value>Ponsel mengikuti mouse Anda</value>
   </data>
   <data name="About_WhatsNew_3_Body" xml:space="preserve">
-    <value>Transfer kini menampilkan Terverifikasi saat sidik jarinya sudah diperiksa. Salin sidik jari file, bandingkan dengan yang Anda tempel, atau periksa dengan salinan di perangkat lain.</value>
+    <value>Ponsel mengikuti mouse Anda secara langsung selama tombol ditahan, klik kanan berarti tekan lama, dan Anda bisa mengubah fungsi tiap tombol mouse.</value>
   </data>
   <data name="About_WhatsNew_4_Title" xml:space="preserve">
-    <value>Kirim file antarperangkat</value>
+    <value>Tombol, mengetik, dan mode layar saja</value>
   </data>
   <data name="About_WhatsNew_4_Body" xml:space="preserve">
-    <value>Kirim file ponsel ke folder di PC, atau simpan file PC ke folder di ponsel. Di PC, Anda juga bisa menyeret file dari satu perangkat ke perangkat lain.</value>
+    <value>Kembali, Beranda, dan Aplikasi terbaru ada di bawah layar, Anda bisa mengetik dengan keyboard PC, dan mode layar saja menyembunyikan semua yang lain.</value>
   </data>
   <data name="About_WhatsNew_5_Title" xml:space="preserve">
-    <value>Folder ponsel pilihan Anda</value>
+    <value>Sambutan kembali</value>
   </data>
   <data name="About_WhatsNew_5_Body" xml:space="preserve">
-    <value>Tambahkan folder dari ponsel untuk menjelajahi dan melihat pratinjaunya di RemEx. PC hanya melihatnya jika Anda menyalakan Bagikan ke PC.</value>
+    <value>Saat PC Anda tersambung lagi setelah beberapa waktu, ponsel menyala dan bergetar, dan saat ponsel tersambung lagi, PC menampilkan catatan selamat datang kembali.</value>
   </data>
   <data name="About_WhatsNew_6_Title" xml:space="preserve">
-    <value>Toolbar yang lebih sederhana</value>
+    <value>Kunci PC saat ponsel pergi</value>
   </data>
   <data name="About_WhatsNew_6_Body" xml:space="preserve">
-    <value>Setiap layar file kini punya satu tombol utama, sisanya ada di Opsi lainnya, dan mengetuk file di daftar kini membuka pratinjaunya.</value>
+    <value>Jika diaktifkan, RemEx menawarkan tombol Kunci PC satu menit setelah ponsel terakhir Anda terputus, dan tidak pernah mengunci PC dengan sendirinya.</value>
   </data>
   <data name="About_WhatsNew_7_Title" xml:space="preserve">
-    <value>Pindai untuk mendapatkan aplikasi ponsel</value>
+    <value>Intip PC secara langsung</value>
   </data>
   <data name="About_WhatsNew_7_Body" xml:space="preserve">
-    <value>Di halaman Beranda PC, kartu Dapatkan aplikasi ponsel kini menampilkan kode QR. Arahkan kamera ponsel ke kode itu untuk membuka RemEx di Google Play.</value>
+    <value>Ponsel Anda menampilkan gambar kecil layar PC secara langsung, dan PC memberi tahu Anda setiap kali ada ponsel yang melihatnya.</value>
   </data>
 
   <data name="Faq_Q1_Question" xml:space="preserve">
@@ -4600,5 +4609,287 @@ Agar rutinitas tidak mulai sendiri, klik Jeda semua di halaman Rutinitas. Tidak 
   </data>
   <data name="Tray_Send_Partial" xml:space="preserve">
     <value>{0} dari {1} file sampai di {2}. Buka halaman File untuk melihat apa yang salah.</value>
+  </data>
+  <data name="Watching_PillSingle" xml:space="preserve">
+    <value>{0} sedang melihat layar ini</value>
+  </data>
+  <data name="Watching_PillUnnamed" xml:space="preserve">
+    <value>Ponsel yang dipasangkan sedang melihat layar ini</value>
+  </data>
+  <data name="Watching_TrayPeeking" xml:space="preserve">
+    <value>Ponsel yang dipasangkan sedang mengintip layar ini</value>
+  </data>
+  <data name="Watching_PillMultiple" xml:space="preserve">
+    <value>{0} ponsel sedang melihat layar ini</value>
+  </data>
+  <data name="Watching_Stop" xml:space="preserve">
+    <value>Hentikan</value>
+  </data>
+  <data name="Watching_StopTooltip" xml:space="preserve">
+    <value>Hentikan ponsel ini melihat layar Anda. Ponsel tetap dipasangkan.</value>
+  </data>
+  <data name="A11y_WatchingPill" xml:space="preserve">
+    <value>Indikator layar sedang dilihat</value>
+  </data>
+  <data name="A11y_WatchingStop" xml:space="preserve">
+    <value>Hentikan tampilan layar</value>
+  </data>
+  <data name="Tray_Menu_StopViewing" xml:space="preserve">
+    <value>Hentikan tampilan layar</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnly" xml:space="preserve">
+    <value>Tampilkan layar sedang dilihat hanya di tray</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnlyDesc" xml:space="preserve">
+    <value>Saat ponsel sedang melihat layar ini, RemEx menampilkan spanduk kecil di bagian atas layar tersebut dan bingkai di sekeliling tepinya. Aktifkan ini untuk menampilkannya hanya di ikon tray. Tray selalu menampilkannya.</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnlyTooltip" xml:space="preserve">
+    <value>Anda bisa membuatnya lebih senyap, tetapi tidak bisa mematikannya.</value>
+  </data>
+  <data name="Custom_ViewingBorder" xml:space="preserve">
+    <value>Bingkai layar sedang dilihat</value>
+  </data>
+  <data name="Custom_ViewingBorderDesc" xml:space="preserve">
+    <value>Tampilan bingkai saat ponsel sedang melihat layar ini.</value>
+  </data>
+  <data name="Custom_ViewingBorderAura" xml:space="preserve">
+    <value>Aura</value>
+  </data>
+  <data name="Custom_ViewingBorderAuraDesc" xml:space="preserve">
+    <value>Cahaya lembut yang mekar perlahan, lalu tenang menjadi denyut pelan. Paling bagus, tetapi lebih banyak memakai kartu grafis.</value>
+  </data>
+  <data name="Custom_ViewingBorderGlow" xml:space="preserve">
+    <value>Pendar</value>
+  </data>
+  <data name="Custom_ViewingBorderGlowDesc" xml:space="preserve">
+    <value>Garis sederhana yang tergambar sendiri lalu berdenyut lembut. Lebih ringan untuk PC lama.</value>
+  </data>
+  <data name="Custom_ViewingBorderTrayOnlyTooltip" xml:space="preserve">
+    <value>Matikan 'Tampilkan layar sedang dilihat hanya di tray' untuk memakai bingkai.</value>
+  </data>
+  <data name="Watching_BorderNoticeTitle" xml:space="preserve">
+    <value>Baru: bingkai saat layar Anda sedang dilihat</value>
+  </data>
+  <data name="Watching_BorderNoticeBody" xml:space="preserve">
+    <value>RemEx kini menampilkan bingkai bercahaya saat ponsel sedang melihat layar ini. Untuk versi yang lebih ringan, buka Personalisasi, lalu Tata Letak, dan pilih Pendar.</value>
+  </data>
+  <data name="PresenceMoment_ArrivalTitle" xml:space="preserve">
+    <value>Selamat datang kembali</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessage" xml:space="preserve">
+    <value>{0} terhubung lagi ke PC ini.</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessageGeneric" xml:space="preserve">
+    <value>Ponsel Anda terhubung lagi ke PC ini.</value>
+  </data>
+  <data name="PresenceMoment_DepartureTitle" xml:space="preserve">
+    <value>Ponsel Anda sudah pergi</value>
+  </data>
+  <data name="PresenceMoment_DepartureMessage" xml:space="preserve">
+    <value>Sudah satu menit tidak ada ponsel yang terhubung. Ingin mengunci PC ini?</value>
+  </data>
+  <data name="PresenceMoment_LockAction" xml:space="preserve">
+    <value>Kunci PC</value>
+  </data>
+  <data name="PresenceMoment_RoutineAction" xml:space="preserve">
+    <value>Buka rutinitas</value>
+  </data>
+  <data name="Settings_ArrivalMoments" xml:space="preserve">
+    <value>Sapa saat ponsel saya kembali</value>
+  </data>
+  <data name="Settings_ArrivalMomentsHint" xml:space="preserve">
+    <value>Menampilkan catatan singkat saat ponsel Anda terhubung lagi setelah pergi 10 menit atau lebih.</value>
+  </data>
+  <data name="Settings_DepartureLockToast" xml:space="preserve">
+    <value>Tawarkan untuk mengunci PC saat ponsel saya pergi</value>
+  </data>
+  <data name="Settings_DepartureLockToastHint" xml:space="preserve">
+    <value>Satu menit setelah ponsel terakhir Anda terputus, menampilkan catatan dengan tombol Kunci. PC tidak pernah terkunci dengan sendirinya.</value>
+  </data>
+  <data name="PhoneWindow_Title" xml:space="preserve">
+    <value>Jendela ponsel</value>
+  </data>
+  <data name="PhoneWindow_NoPhone" xml:space="preserve">
+    <value>Tidak ada ponsel yang terhubung. Buka RemEx di ponsel Anda.</value>
+  </data>
+  <data name="PhoneWindow_Ready" xml:space="preserve">
+    <value>Layar ponsel Anda dapat ditampilkan di sini.</value>
+  </data>
+  <data name="PhoneWindow_ShowMyPhone" xml:space="preserve">
+    <value>Tampilkan ponsel saya</value>
+  </data>
+  <data name="PhoneWindow_TryAgain" xml:space="preserve">
+    <value>Coba lagi</value>
+  </data>
+  <data name="PhoneWindow_Stop" xml:space="preserve">
+    <value>Hentikan</value>
+  </data>
+  <data name="PhoneWindow_Waiting" xml:space="preserve">
+    <value>Menunggu ponsel Anda. Ketuk Mulai di ponsel.</value>
+  </data>
+  <data name="PhoneWindow_LiveName" xml:space="preserve">
+    <value>Layar ponsel Anda</value>
+  </data>
+  <data name="PhoneWindow_FfmpegMissingWindows" xml:space="preserve">
+    <value>RemEx tidak dapat menampilkan video karena FFmpeg tidak ada. Instal ulang RemEx untuk memperbaikinya.</value>
+  </data>
+  <data name="PhoneWindow_FfmpegMissingLinux" xml:space="preserve">
+    <value>RemEx tidak dapat menampilkan video karena FFmpeg tidak ada. Instal paket ffmpeg, lalu mulai ulang RemEx.</value>
+  </data>
+  <data name="PhoneWindow_MirrorLoop" xml:space="preserve">
+    <value>Ponsel Anda sedang melihat PC ini, jadi layarnya tidak ditampilkan di sini.</value>
+  </data>
+  <data name="PhoneWindow_KeepOnTop" xml:space="preserve">
+    <value>Tetap di atas</value>
+  </data>
+  <data name="PhoneWindow_PictureQuality" xml:space="preserve">
+    <value>Kualitas gambar</value>
+  </data>
+  <data name="PhoneWindow_PresetSharp" xml:space="preserve">
+    <value>Tajam</value>
+  </data>
+  <data name="PhoneWindow_PresetBalanced" xml:space="preserve">
+    <value>Seimbang</value>
+  </data>
+  <data name="PhoneWindow_PresetBatterySaver" xml:space="preserve">
+    <value>Penghemat baterai</value>
+  </data>
+  <data name="PhoneWindow_CardDescription" xml:space="preserve">
+    <value>Lihat layar ponsel Anda di jendela pada PC ini.</value>
+  </data>
+  <data name="PhoneWindow_Open" xml:space="preserve">
+    <value>Buka jendela ponsel</value>
+  </data>
+  <data name="PhoneWindow_Shortcut" xml:space="preserve">
+    <value>Pintasan keyboard</value>
+  </data>
+  <data name="PhoneWindow_ChangeShortcut" xml:space="preserve">
+    <value>Ubah</value>
+  </data>
+  <data name="PhoneWindow_ShortcutCapture" xml:space="preserve">
+    <value>Tekan pintasan baru. Gunakan Ctrl, Alt, atau tombol Windows dengan huruf, angka, atau tombol F.</value>
+  </data>
+  <data name="PhoneWindow_ShortcutInUse" xml:space="preserve">
+    <value>Aplikasi lain sudah menggunakan pintasan itu. Pilih yang lain.</value>
+  </data>
+  <data name="PhoneWindow_ShortcutLinux" xml:space="preserve">
+    <value>Pintasan keyboard belum tersedia di Linux.</value>
+  </data>
+  <data name="PhoneWindow_PresetHint" xml:space="preserve">
+    <value>Perubahan ketajaman berlaku saat berikutnya Anda menampilkan ponsel.</value>
+  </data>
+  <data name="PhoneWindow_EndDeclined" xml:space="preserve">
+    <value>Permintaan ditolak di ponsel.</value>
+  </data>
+  <data name="PhoneWindow_EndBusy" xml:space="preserve">
+    <value>Ponsel Anda sudah membagikan layarnya.</value>
+  </data>
+  <data name="PhoneWindow_EndUnsupported" xml:space="preserve">
+    <value>Ponsel ini tidak dapat membagikan layarnya. Perbarui RemEx di ponsel.</value>
+  </data>
+  <data name="PhoneWindow_EndLocked" xml:space="preserve">
+    <value>Dihentikan karena ponsel terkunci. Buka kuncinya, lalu coba lagi.</value>
+  </data>
+  <data name="PhoneWindow_EndBattery" xml:space="preserve">
+    <value>Baterai ponsel terlalu lemah untuk membagikan layarnya.</value>
+  </data>
+  <data name="PhoneWindow_EndThermal" xml:space="preserve">
+    <value>Ponsel terlalu panas dan berhenti. Biarkan dingin, lalu coba lagi.</value>
+  </data>
+  <data name="PhoneWindow_EndTimeout" xml:space="preserve">
+    <value>Ponsel tidak menjawab tepat waktu.</value>
+  </data>
+  <data name="PhoneWindow_EndDisconnected" xml:space="preserve">
+    <value>Ponsel terputus.</value>
+  </data>
+  <data name="PhoneWindow_EndStoppedOnPhone" xml:space="preserve">
+    <value>Berbagi dihentikan di ponsel.</value>
+  </data>
+  <data name="PhoneWindow_EndIdle" xml:space="preserve">
+    <value>Dihentikan karena jendela ini tersembunyi selama 5 menit.</value>
+  </data>
+  <data name="PhoneWindow_EndOther" xml:space="preserve">
+    <value>Ponsel berhenti membagikan layarnya.</value>
+  </data>
+  <data name="PhoneWindow_ChoosePhone" xml:space="preserve">
+    <value>Ponsel yang ditampilkan</value>
+  </data>
+  <data name="PhoneWindow_Back" xml:space="preserve">
+    <value>Kembali</value>
+  </data>
+  <data name="PhoneWindow_Home" xml:space="preserve">
+    <value>Beranda</value>
+  </data>
+  <data name="PhoneWindow_Recents" xml:space="preserve">
+    <value>Aplikasi terbaru</value>
+  </data>
+  <data name="PhoneWindow_Notifications" xml:space="preserve">
+    <value>Notifikasi</value>
+  </data>
+  <data name="PhoneWindow_ControlToggle" xml:space="preserve">
+    <value>Kontrol ponsel</value>
+  </data>
+  <data name="PhoneWindow_ControlPaused" xml:space="preserve">
+    <value>Kontrol dijeda.</value>
+  </data>
+  <data name="PhoneWindow_ControlNotEnabled" xml:space="preserve">
+    <value>Kontrol nonaktif. Aktifkan "Izinkan PC Anda mengontrol ponsel ini" di RemEx pada ponsel.</value>
+  </data>
+  <data name="PhoneWindow_ControlSingleApp" xml:space="preserve">
+    <value>Untuk mengontrol ponsel, aktifkan "Izinkan PC Anda mengontrol ponsel ini" di RemEx pada ponsel (Setelan, Berbagi layar), lalu bagikan seluruh layar lagi.</value>
+  </data>
+  <data name="PhoneWindow_PasteTooLong" xml:space="preserve">
+    <value>Teks ini terlalu panjang untuk ditempel sekaligus.</value>
+  </data>
+  <data name="PhoneWindow_ScreenOnly" xml:space="preserve">
+    <value>Tampilkan layar saja</value>
+  </data>
+  <data name="PhoneWindow_ShowControls" xml:space="preserve">
+    <value>Tampilkan kontrol</value>
+  </data>
+  <data name="PhoneWindow_Minimize" xml:space="preserve">
+    <value>Perkecil</value>
+  </data>
+  <data name="PhoneWindow_Close" xml:space="preserve">
+    <value>Tutup</value>
+  </data>
+  <data name="PhoneWindow_MouseButtons" xml:space="preserve">
+    <value>Tombol mouse</value>
+  </data>
+  <data name="PhoneWindow_MouseLeftHint" xml:space="preserve">
+    <value>Tombol kiri selalu mengetuk, menahan, dan menyeret.</value>
+  </data>
+  <data name="PhoneWindow_MouseRight" xml:space="preserve">
+    <value>Tombol kanan</value>
+  </data>
+  <data name="PhoneWindow_MouseMiddle" xml:space="preserve">
+    <value>Tombol tengah</value>
+  </data>
+  <data name="PhoneWindow_MouseBack" xml:space="preserve">
+    <value>Tombol kembali mouse</value>
+  </data>
+  <data name="PhoneWindow_MouseForward" xml:space="preserve">
+    <value>Tombol maju mouse</value>
+  </data>
+  <data name="PhoneWindow_ActionLongPress" xml:space="preserve">
+    <value>Tekan lama di sini</value>
+  </data>
+  <data name="PhoneWindow_ActionSearch" xml:space="preserve">
+    <value>Buka pencarian ponsel</value>
+  </data>
+  <data name="PhoneWindow_ActionNothing" xml:space="preserve">
+    <value>Tidak ada</value>
+  </data>
+  <data name="PhoneWindow_MouseReset" xml:space="preserve">
+    <value>Setel ulang ke bawaan</value>
+  </data>
+  <data name="About_ThirdParty_Title" xml:space="preserve">
+    <value>Perangkat lunak pihak ketiga</value>
+  </data>
+  <data name="About_FFmpegNotice" xml:space="preserve">
+    <value>RemEx menyertakan FFmpeg (ffmpeg.org) untuk menampilkan layar ponsel Anda. FFmpeg adalah perangkat lunak bebas dengan lisensi GNU LGPL versi 3 atau yang lebih baru. Lisensinya, versi persisnya, dan tempat mendapatkan kode sumbernya ada di folder licenses di folder instalasi RemEx.</value>
+  </data>
+  <data name="About_FFmpegLicenseButton" xml:space="preserve">
+    <value>Lisensi FFmpeg</value>
   </data>
 </root>

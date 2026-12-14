@@ -1,0 +1,297 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Remex.Desktop.ViewModels"
+        xmlns:ps="using:Remex.Core.Services.PhoneScreen"
+        xmlns:local="clr-namespace:Remex.Desktop.Converters"
+        xmlns:controls="using:Remex.Desktop.Controls"
+        xmlns:mi="using:Material.Icons.Avalonia"
+        xmlns:assists="clr-namespace:Material.Styles.Assists;assembly=Material.Styles"
+        x:Class="Remex.Desktop.Views.PhoneWindow"
+        x:DataType="vm:PhoneWindowViewModel"
+        Title="{local:Localize PhoneWindow_Title}"
+        Icon="avares://Remex.Desktop/Assets/icon.png"
+        FontFamily="{DynamicResource BodyFontFamily}"
+        Width="360"
+        Height="780"
+        MinWidth="280"
+        MinHeight="320"
+        ShowInTaskbar="True"
+        Focusable="True"
+        WindowStartupLocation="Manual"
+        WindowDecorations="None"
+        CanResize="True"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent, None"
+        Topmost="{Binding IsPinned}"
+        AutomationProperties.Name="{local:Localize PhoneWindow_Title}">
+
+    <!-- RemEx-lycq5, spec §6.1. Top-level and ownerless (docs/REGRESSION-GUARDS.md, the countdown's
+         "must not depend on MainWindow"): a phone's offer can arrive after a minimized logon start.
+         Phone-shaped (RemEx-lycq5.17): no system frame, a rounded body on a transparent window. Where the
+         platform cannot do transparency the code-behind paints the window behind the body instead. -->
+    <Window.Styles>
+        <Style Selector="Border#PhoneBody">
+            <Setter Property="Margin" Value="6"/>
+        </Style>
+        <!-- The gutter above and right of the body holds the restore button, outside the phone. -->
+        <Style Selector="Border#PhoneBody.screen-only">
+            <Setter Property="Margin" Value="6,40,40,6"/>
+        </Style>
+        <!-- The grips stay on the body's visible edges, not the window's, so the gutter is not a dead zone. -->
+        <Style Selector="Panel#ResizeGrips.screen-only">
+            <Setter Property="Margin" Value="0,34,34,0"/>
+        </Style>
+        <Style Selector="Path.nav-glyph:disabled">
+            <Setter Property="Opacity" Value="0.38"/>
+        </Style>
+        <!-- Quiet until the pointer or focus finds it, so it never sits over someone's desktop shouting. -->
+        <Style Selector="Panel#RestoreHost">
+            <Setter Property="Opacity" Value="0.45"/>
+        </Style>
+        <Style Selector="Panel#RestoreHost:pointerover, Panel#RestoreHost:focus-within">
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+    </Window.Styles>
+
+    <Panel>
+        <!-- The bezel moves the window: a press on the body that nothing inside took starts a move drag. -->
+        <Border x:Name="PhoneBody" Padding="8" CornerRadius="28" BorderThickness="1"
+                Classes.screen-only="{Binding IsScreenOnly}"
+                Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource CardBorderBrush}">
+            <Grid RowDefinitions="Auto,*,Auto">
+                <!-- Everything above the picture. With the navigation row and the bezel, it is the chrome
+                     PhoneWindowSizing keeps out of the aspect lock. -->
+                <StackPanel x:Name="ChromeHost" Grid.Row="0" IsVisible="{Binding ShowChrome}" Margin="0,0,0,8">
+                    <Grid x:Name="TitleBar" Height="32" Background="Transparent" ColumnDefinitions="*,Auto,Auto,Auto">
+                        <TextBlock Text="{local:Localize PhoneWindow_Title}" Margin="12,0,0,0" IsHitTestVisible="False"
+                                   Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        <Button x:Name="ScreenOnlyButton" Grid.Column="1" Classes="tertiary icon-button compact"
+                                Command="{Binding EnterScreenOnlyCommand}"
+                                ToolTip.Tip="{local:Localize PhoneWindow_ScreenOnly}"
+                                AutomationProperties.Name="{local:Localize PhoneWindow_ScreenOnly}">
+                            <mi:MaterialIcon Kind="Fullscreen" Width="16" Height="16" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </Button>
+                        <Button x:Name="MinimizeButton" Grid.Column="2" Classes="tertiary icon-button compact"
+                                ToolTip.Tip="{local:Localize PhoneWindow_Minimize}"
+                                AutomationProperties.Name="{local:Localize PhoneWindow_Minimize}">
+                            <mi:MaterialIcon Kind="WindowMinimize" Width="16" Height="16" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </Button>
+                        <Button x:Name="CloseButton" Grid.Column="3" Classes="tertiary icon-button compact"
+                                ToolTip.Tip="{local:Localize PhoneWindow_Close}"
+                                AutomationProperties.Name="{local:Localize PhoneWindow_Close}">
+                            <mi:MaterialIcon Kind="Close" Width="16" Height="16" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </Button>
+                    </Grid>
+                    <Border x:Name="Toolbar" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1"
+                            Padding="8,4">
+                        <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                            <ToggleButton x:Name="PinButton" Grid.Column="0" Classes="tertiary icon-button compact"
+                                          IsChecked="{Binding IsPinned}"
+                                          ToolTip.Tip="{local:Localize PhoneWindow_KeepOnTop}"
+                                          AutomationProperties.Name="{local:Localize PhoneWindow_KeepOnTop}">
+                                <mi:MaterialIcon Kind="Pin" Width="16" Height="16" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            </ToggleButton>
+                            <!-- No Command: the button opens its flyout itself (AboutView's note, RemEx-acvny). -->
+                            <Button x:Name="MouseButtonsButton" Grid.Column="1" Classes="tertiary icon-button compact"
+                                    ToolTip.Tip="{local:Localize PhoneWindow_MouseButtons}"
+                                    AutomationProperties.Name="{local:Localize PhoneWindow_MouseButtons}">
+                                <mi:MaterialIcon Kind="Mouse" Width="16" Height="16" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                <Button.Flyout>
+                                    <Flyout Placement="Bottom">
+                                        <StackPanel x:Name="MouseButtonsPanel" Spacing="12" Width="260">
+                                            <TextBlock Text="{local:Localize PhoneWindow_MouseButtons}" Theme="{StaticResource Subtitle2TextBlock}"
+                                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                            <TextBlock Text="{local:Localize PhoneWindow_MouseLeftHint}" Theme="{StaticResource CaptionTextBlock}"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                                            <ComboBox x:Name="RightButtonBox" HorizontalAlignment="Stretch"
+                                                      SelectedIndex="{Binding RightButtonActionIndex}"
+                                                      assists:ComboBoxAssist.Label="{local:Localize PhoneWindow_MouseRight}"
+                                                      AutomationProperties.Name="{local:Localize PhoneWindow_MouseRight}">
+                                                <ComboBoxItem Content="{local:Localize PhoneWindow_ActionLongPress}"/>
+                                                <ComboBoxItem Content="{local:Localize PhoneWindow_Back}"/>
+                                                <ComboBoxItem Content="{local:Localize PhoneWindow_Home}"/>
+                                                <ComboBoxItem Content="{local:Localize PhoneWindow_Recents}"/>
+                                                <ComboBoxItem Content="{local:Localize PhoneWindow_Notifications}"/>
+                                                <ComboBoxItem Content="{local:Localize PhoneWindow_ActionSearch}"/>
+                                                <ComboBoxItem Content="{local:Localize PhoneWindow_ActionNothing}"/>
+                                            </ComboBox>
+                                            <ComboBox x:Name="MiddleButtonBox" HorizontalAlignment="Stretch"
+                                                      SelectedIndex="{Binding MiddleButtonActionIndex}"
+                                                      assists:ComboBoxAssist.Label="{local:Localize PhoneWindow_MouseMiddle}"
+                                                      AutomationProperties.Name="{local:Localize PhoneWindow_MouseMiddle}">
+                                                <ComboBoxItem Content="{local:Localize PhoneWindow_ActionLongPress}"/>
+                                                <ComboBoxItem Content="{local:Localize PhoneWindow_Back}"/>
+                                                <ComboBoxItem Content="{local:Localize PhoneWindow_Home}"/>
+                                                <ComboBoxItem Content="{local:Localize PhoneWindow_Recents}"/>
+                                                <ComboBoxItem Content="{local:Localize PhoneWindow_Notifications}"/>
+                                                <ComboBoxItem Content="{local:Localize PhoneWindow_ActionSearch}"/>
+                                                <ComboBoxItem Content="{local:Localize PhoneWindow_ActionNothing}"/>
+                                            </ComboBox>
+                                            <ComboBox x:Name="BackButtonBox" HorizontalAlignment="Stretch"
+                                                      SelectedIndex="{Binding BackButtonActionIndex}"
+                                                      assists:ComboBoxAssist.Label="{local:Localize PhoneWindow_MouseBack}"
+                                                      AutomationProperties.Name="{local:Localize PhoneWindow_MouseBack}">
+                                                <ComboBoxItem Content="{local:Localize PhoneWindow_ActionLongPress}"/>
+                                                <ComboBoxItem Content="{local:Localize PhoneWindow_Back}"/>
+                                                <ComboBoxItem Content="{local:Localize PhoneWindow_Home}"/>
+                                                <ComboBoxItem Content="{local:Localize PhoneWindow_Recents}"/>
+                                                <ComboBoxItem Content="{local:Localize PhoneWindow_Notifications}"/>
+                                                <ComboBoxItem Content="{local:Localize PhoneWindow_ActionSearch}"/>
+                                                <ComboBoxItem Content="{local:Localize PhoneWindow_ActionNothing}"/>
+                                            </ComboBox>
+                                            <ComboBox x:Name="ForwardButtonBox" HorizontalAlignment="Stretch"
+                                                      SelectedIndex="{Binding ForwardButtonActionIndex}"
+                                                      assists:ComboBoxAssist.Label="{local:Localize PhoneWindow_MouseForward}"
+                                                      AutomationProperties.Name="{local:Localize PhoneWindow_MouseForward}">
+                                                <ComboBoxItem Content="{local:Localize PhoneWindow_ActionLongPress}"/>
+                                                <ComboBoxItem Content="{local:Localize PhoneWindow_Back}"/>
+                                                <ComboBoxItem Content="{local:Localize PhoneWindow_Home}"/>
+                                                <ComboBoxItem Content="{local:Localize PhoneWindow_Recents}"/>
+                                                <ComboBoxItem Content="{local:Localize PhoneWindow_Notifications}"/>
+                                                <ComboBoxItem Content="{local:Localize PhoneWindow_ActionSearch}"/>
+                                                <ComboBoxItem Content="{local:Localize PhoneWindow_ActionNothing}"/>
+                                            </ComboBox>
+                                            <Button x:Name="ResetMouseButtonsButton" Classes="secondary" HorizontalAlignment="Right"
+                                                    Content="{local:Localize PhoneWindow_MouseReset}"
+                                                    AutomationProperties.Name="{local:Localize PhoneWindow_MouseReset}"
+                                                    Command="{Binding ResetMouseButtonsCommand}"/>
+                                        </StackPanel>
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
+                            <ComboBox x:Name="QualityBox" Grid.Column="2" Margin="4,0" MinWidth="112" HorizontalAlignment="Left"
+                                      SelectedIndex="{Binding SelectedPresetIndex}"
+                                      ToolTip.Tip="{local:Localize PhoneWindow_PresetHint}"
+                                      AutomationProperties.Name="{local:Localize PhoneWindow_PictureQuality}">
+                                <ComboBoxItem Content="{local:Localize PhoneWindow_PresetSharp}"/>
+                                <ComboBoxItem Content="{local:Localize PhoneWindow_PresetBalanced}"/>
+                                <ComboBoxItem Content="{local:Localize PhoneWindow_PresetBatterySaver}"/>
+                            </ComboBox>
+                            <Button x:Name="StopButton" Grid.Column="3" Classes="secondary compact"
+                                    Content="{local:Localize PhoneWindow_Stop}"
+                                    AutomationProperties.Name="{local:Localize PhoneWindow_Stop}"
+                                    IsVisible="{Binding ShowStopButton}"
+                                    Command="{Binding StopCommand}"/>
+                        </Grid>
+                    </Border>
+                    <!-- Phase 2: control of the phone. The buttons never take focus, so typing stays on the picture. -->
+                    <Border x:Name="ControlRow" IsVisible="{Binding ShowControlRow}"
+                            BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1" Padding="8,4">
+                        <StackPanel Spacing="4">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <Button x:Name="NotificationsButton" Grid.Column="0" Classes="tertiary icon-button compact" Focusable="False"
+                                        IsVisible="{Binding ShowControlButtons}" Command="{Binding NotificationsCommand}"
+                                        ToolTip.Tip="{local:Localize PhoneWindow_Notifications}"
+                                        AutomationProperties.Name="{local:Localize PhoneWindow_Notifications}">
+                                    <mi:MaterialIcon Kind="BellOutline" Width="16" Height="16" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                </Button>
+                                <ToggleButton x:Name="ControlToggle" Grid.Column="2" Classes="tertiary icon-button compact"
+                                              IsVisible="{Binding ShowControlToggle}" IsChecked="{Binding IsControlOn}"
+                                              ToolTip.Tip="{local:Localize PhoneWindow_ControlToggle}"
+                                              AutomationProperties.Name="{local:Localize PhoneWindow_ControlToggle}">
+                                    <mi:MaterialIcon Kind="CursorDefaultClickOutline" Width="16" Height="16" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                </ToggleButton>
+                            </Grid>
+                            <TextBlock x:Name="ControlLine" Text="{Binding ControlLineText}" IsVisible="{Binding ShowControlLine}"
+                                       Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}"
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- The screen is also the letterbox: the surface draws the frame uniform on top of it. -->
+                <Border x:Name="Screen" Grid.Row="1" CornerRadius="20" ClipToBounds="True"
+                        Background="{DynamicResource GlassBaseDarkBrush}">
+                    <Grid x:Name="Body">
+                        <controls:VideoSurface x:Name="Video" Mailbox="{Binding Frames}" IsVisible="{Binding ShowVideo}" Focusable="True"
+                                               AutomationProperties.Name="{local:Localize PhoneWindow_LiveName}"/>
+
+                        <StackPanel x:Name="MessagePanel" IsVisible="{Binding ShowMessage}" Spacing="16" Margin="24"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="320">
+                            <TextBlock x:Name="StateLine" Text="{Binding MessageText}" Theme="{StaticResource Body2TextBlock}"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" TextAlignment="Center"/>
+                            <ComboBox x:Name="PhonePicker" HorizontalAlignment="Center" MinWidth="200"
+                                      IsVisible="{Binding ShowPhonePickerNow}"
+                                      assists:ComboBoxAssist.Label="{local:Localize PhoneWindow_ChoosePhone}"
+                                      AutomationProperties.Name="{local:Localize PhoneWindow_ChoosePhone}"
+                                      ItemsSource="{Binding Phones}" SelectedItem="{Binding SelectedPhone}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="ps:PhoneScreenPhone">
+                                        <TextBlock Text="{Binding DisplayName}"/>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Button x:Name="ShowMyPhoneButton" Classes="primary" HorizontalAlignment="Center"
+                                    Content="{local:Localize PhoneWindow_ShowMyPhone}"
+                                    AutomationProperties.Name="{local:Localize PhoneWindow_ShowMyPhone}"
+                                    IsVisible="{Binding ShowShowMyPhoneButton}"
+                                    Command="{Binding ShowMyPhoneCommand}"/>
+                            <Button x:Name="TryAgainButton" Classes="primary" HorizontalAlignment="Center"
+                                    Content="{local:Localize PhoneWindow_TryAgain}"
+                                    AutomationProperties.Name="{local:Localize PhoneWindow_TryAgain}"
+                                    IsVisible="{Binding ShowTryAgainButton}"
+                                    Command="{Binding TryAgainCommand}"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- The chin, in Samsung's order: Recents, Home, Back. -->
+                <Grid x:Name="NavRow" Grid.Row="2" Height="40" Margin="0,4,0,0" ColumnDefinitions="*,*,*"
+                      IsVisible="{Binding ShowChrome}">
+                    <Button x:Name="RecentsButton" Grid.Column="0" Classes="tertiary icon-button" Focusable="False"
+                            HorizontalAlignment="Center" Command="{Binding RecentsCommand}"
+                            ToolTip.Tip="{local:Localize PhoneWindow_Recents}"
+                            AutomationProperties.Name="{local:Localize PhoneWindow_Recents}">
+                        <Path x:Name="NavRecentsPath" Classes="nav-glyph" Width="18" Height="18" Stretch="None" StrokeThickness="1.75"
+                              StrokeLineCap="Round" Stroke="{DynamicResource TextPrimaryBrush}"
+                              Data="M4,3 L4,15 M9,3 L9,15 M14,3 L14,15"/>
+                    </Button>
+                    <Button x:Name="HomeButton" Grid.Column="1" Classes="tertiary icon-button" Focusable="False"
+                            HorizontalAlignment="Center" Command="{Binding HomeCommand}"
+                            ToolTip.Tip="{local:Localize PhoneWindow_Home}"
+                            AutomationProperties.Name="{local:Localize PhoneWindow_Home}">
+                        <Path x:Name="NavHomePath" Classes="nav-glyph" Width="18" Height="18" Stretch="None" StrokeThickness="1.75"
+                              Stroke="{DynamicResource TextPrimaryBrush}"
+                              Data="M6.5,2.5 L11.5,2.5 A4,4 0 0 1 15.5,6.5 L15.5,11.5 A4,4 0 0 1 11.5,15.5 L6.5,15.5 A4,4 0 0 1 2.5,11.5 L2.5,6.5 A4,4 0 0 1 6.5,2.5 Z"/>
+                    </Button>
+                    <Button x:Name="BackButton" Grid.Column="2" Classes="tertiary icon-button" Focusable="False"
+                            HorizontalAlignment="Center" Command="{Binding BackCommand}"
+                            ToolTip.Tip="{local:Localize PhoneWindow_Back}"
+                            AutomationProperties.Name="{local:Localize PhoneWindow_Back}">
+                        <Path x:Name="NavBackPath" Classes="nav-glyph" Width="18" Height="18" Stretch="None" StrokeThickness="1.75"
+                              StrokeLineCap="Round" StrokeJoin="Round" Stroke="{DynamicResource TextPrimaryBrush}"
+                              Data="M11.5,3 L5.5,9 L11.5,15"/>
+                    </Button>
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!-- Resize by hand: there is no system frame to grab. Each grip calls BeginResizeDrag with its Tag. -->
+        <Panel x:Name="ResizeGrips" Classes.screen-only="{Binding IsScreenOnly}">
+            <Border Tag="North" Height="6" VerticalAlignment="Top" Background="Transparent" Cursor="TopSide"/>
+            <Border Tag="South" Height="6" VerticalAlignment="Bottom" Background="Transparent" Cursor="BottomSide"/>
+            <Border Tag="West" Width="6" HorizontalAlignment="Left" Background="Transparent" Cursor="LeftSide"/>
+            <Border Tag="East" Width="6" HorizontalAlignment="Right" Background="Transparent" Cursor="RightSide"/>
+            <Border Tag="NorthWest" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top"
+                    Background="Transparent" Cursor="TopLeftCorner"/>
+            <Border Tag="NorthEast" Width="16" Height="16" HorizontalAlignment="Right" VerticalAlignment="Top"
+                    Background="Transparent" Cursor="TopRightCorner"/>
+            <Border Tag="SouthWest" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                    Background="Transparent" Cursor="BottomLeftCorner"/>
+            <Border Tag="SouthEast" Width="16" Height="16" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                    Background="Transparent" Cursor="BottomRightCorner"/>
+        </Panel>
+
+        <!-- Screen-only mode's way back, just outside the body's top-right corner. -->
+        <Panel x:Name="RestoreHost" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,4,0"
+               IsVisible="{Binding IsScreenOnly}">
+            <Button x:Name="ShowControlsButton" Classes="tertiary icon-button compact" Width="32" Height="32"
+                    Command="{Binding ShowControlsCommand}"
+                    ToolTip.Tip="{local:Localize PhoneWindow_ShowControls}"
+                    AutomationProperties.Name="{local:Localize PhoneWindow_ShowControls}">
+                <mi:MaterialIcon Kind="FullscreenExit" Width="16" Height="16" Foreground="{DynamicResource TextPrimaryBrush}"/>
+            </Button>
+        </Panel>
+    </Panel>
+</Window>

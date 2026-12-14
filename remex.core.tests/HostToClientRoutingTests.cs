@@ -65,6 +65,7 @@ public class HostToClientRoutingTests
     [InlineData("home_pins_", "_onHomePinsMessageMethodId")]
     [InlineData("diagnostic_", "_onDiagnosticMessageMethodId")]
     [InlineData("sensor_alert_", "_onSensorAlertMessageMethodId")]
+    [InlineData("phone_screen_", "_onPhoneScreenMessageMethodId")]
     public void TheFamilyIsForwardedByPrefixToItsCallback(string prefix, string callbackField)
     {
         var body = RouterBody();
@@ -91,6 +92,8 @@ public class HostToClientRoutingTests
     [InlineData("home_pins_", "home_pins_sync")]
     [InlineData("sensor_alert_", "sensor_alert_fired")]
     [InlineData("sensor_alert_", "sensor_alert_rules")]
+    [InlineData("phone_screen_", "phone_screen_request")]
+    [InlineData("phone_screen_", "phone_screen_stop")]
     public void TheWireValueStartsWithThePrefixItIsRoutedBy(string prefix, string wireValue)
     {
         // THE TWO HALVES OF THE ROUTING LIVE IN DIFFERENT FILES AND NOTHING TIED THEM TOGETHER.
@@ -120,6 +123,29 @@ public class HostToClientRoutingTests
         // Home pinned sensors (RemEx-wqo7a.5): both directions share the home_pins_ prefix.
         Assert.Equal("home_pins_sync", Remex.Core.Messages.MessageTypes.HomePinsSync);
         Assert.Equal("home_pins_change", Remex.Core.Messages.MessageTypes.HomePinsChange);
+
+        Assert.Equal("phone_screen_request", Remex.Core.Messages.MessageTypes.PhoneScreenRequest);
+        Assert.Equal("phone_screen_stop", Remex.Core.Messages.MessageTypes.PhoneScreenStop);
+    }
+
+    [Fact]
+    public void EveryHostToPhonePhoneScreenTypeIsCoveredByThePhoneScreenPrefix()
+    {
+        // On /ws the PC only ever asks and stops; everything else in the family travels phone -> PC or
+        // on the uplink socket, which this router never sees.
+        var phoneScreenTypes = Remex.Core.Messages.MessageAudience.HostToClient
+            .Where(e => e.Key.Contains("phone_screen", StringComparison.Ordinal))
+            .ToList();
+
+        Assert.Equal(5, phoneScreenTypes.Count);
+        foreach (var (wire, audience) in phoneScreenTypes)
+        {
+            Assert.StartsWith("phone_screen_", wire, StringComparison.Ordinal);
+            var expected = wire is "phone_screen_request" or "phone_screen_stop"
+                ? Remex.Core.Messages.ClientSurface.AndroidControl
+                : Remex.Core.Messages.ClientSurface.PhoneScreenUplink;
+            Assert.Equal(expected, audience);
+        }
     }
 
     [Fact]
@@ -169,6 +195,8 @@ public class HostToClientRoutingTests
     [InlineData("onHomePinsMessage", "_onHomePinsMessageMethodId")]
     [InlineData("onDiagnosticMessage", "_onDiagnosticMessageMethodId")]
     [InlineData("onSensorAlertMessage", "_onSensorAlertMessageMethodId")]
+    [InlineData("onPhoneScreenMessage", "_onPhoneScreenMessageMethodId")]
+    [InlineData("onDesktopPeek", "_onDesktopPeekMethodId")]
     public void TheCallbackIsLookedUpAndAssignedDuringRegistration(string javaMethod, string field)
     {
         // **THE HOLE THE ROUTER SCAN CANNOT SEE, AND IT IS THE BIGGER ONE.** The forward can be
@@ -181,6 +209,32 @@ public class HostToClientRoutingTests
 
         Assert.Contains($"GetRequiredCallbackMethodId(env, clazz, \"{javaMethod}\"", source, StringComparison.Ordinal);
         Assert.Contains($"{field} = {javaMethod}MethodId;", source, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AMissingPhoneScreenCallbackDoesNotFailRegistrationOfTheOthers()
+    {
+        // Registration is all-or-nothing over the callbacks in its gate, so a new libRemexCore.so loaded
+        // against a Kotlin class without onPhoneScreenMessage would otherwise lose EVERY callback. Left
+        // out of the gate, that pairing loses only phone-screen requests.
+        var source = RouterSource();
+        var gate = Regex.Match(source, @"if \(onTelemetryUpdateMethodId == IntPtr\.Zero.*?\)\s*\{", RegexOptions.Singleline);
+
+        Assert.True(gate.Success, "the registration gate moved or changed shape");
+        Assert.Contains("onSensorAlertMessageMethodId == IntPtr.Zero", gate.Value, StringComparison.Ordinal);
+        Assert.DoesNotContain("onPhoneScreenMessageMethodId", gate.Value, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ThePeekReplyIsForwardedAsItsPayloadToItsOwnCallback()
+    {
+        // desktop_peek_response is unprefixed (RemEx-xxz5f), so no family forward carries it.
+        var router = RouterBody();
+        var line = Regex.Match(
+            router,
+            @"msg\.Type\s*==\s*MessageTypes\.DesktopPeekResponse\s*&&\s*msg\.DesktopPeekResponse\s*!=\s*null\s*\)\s*\{\s*NotifyJavaData\(\s*_onDesktopPeekMethodId,\s*RemexJson\.Serialize\(msg\.DesktopPeekResponse,");
+
+        Assert.True(line.Success, "desktop_peek_response is no longer forwarded to onDesktopPeek as its payload");
     }
 
     [Fact]
@@ -200,6 +254,7 @@ public class HostToClientRoutingTests
                      ("home_pins_", "_onHomePinsMessageMethodId"),
                      ("diagnostic_", "_onDiagnosticMessageMethodId"),
                      ("sensor_alert_", "_onSensorAlertMessageMethodId"),
+                     ("phone_screen_", "_onPhoneScreenMessageMethodId"),
                  })
         {
             var match = Regex.Match(
@@ -234,6 +289,7 @@ public class HostToClientRoutingTests
         Assert.DoesNotContain("MessageTypes.HomePins", body, StringComparison.Ordinal);
         Assert.DoesNotContain("MessageTypes.Diagnostic", body, StringComparison.Ordinal);
         Assert.DoesNotContain("MessageTypes.SensorAlert", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("MessageTypes.PhoneScreen", body, StringComparison.Ordinal);
     }
 
     [Fact]

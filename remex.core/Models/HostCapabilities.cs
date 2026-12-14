@@ -150,4 +150,11 @@ public sealed record HostCapabilities
     /// that sees false hides its alert controls instead of offering buttons that do nothing.
     /// </remarks>
     public bool SupportsSensorAlerts { get; init; }
+
+    /// <summary>
+    /// Whether this host answers <c>desktop_peek_request</c> with a small still of the screen
+    /// (RemEx-xxz5f). Absent means false, so an older phone never asks and a phone that sees false
+    /// keeps its placeholder.
+    /// </summary>
+    public bool SupportsDesktopPeek { get; init; }
 }

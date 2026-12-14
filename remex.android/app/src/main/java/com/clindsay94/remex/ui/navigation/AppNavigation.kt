@@ -245,19 +245,22 @@ fun AppNavigation() {
                                 dashboardScreenContent = { onNav, isVisible ->
                                         DashboardScreen(onNavigateToConnection = onNav, isVisible = isVisible)
                                 },
-                                homeScreenContent = { onNav, onOpenDestination ->
+                                homeScreenContent = { onNav, onOpenDestination, onStartStream, isPageActive ->
                                         HomeScreen(
                                                 onNavigateToConnection = onNav,
                                                 onOpenDestination = onOpenDestination,
                                                 connectionViewModel = connectionViewModel,
+                                                onStartStream = onStartStream,
+                                                isPageActive = isPageActive,
                                         )
                                 },
-                                desktopScreenContent = { mode, onModeChange, onStartStream, onNav ->
+                                desktopScreenContent = { mode, onModeChange, onStartStream, onNav, isPageActive ->
                                         DesktopTabScreen(
                                                 mode = mode,
                                                 onModeChange = onModeChange,
                                                 onStartStream = onStartStream,
                                                 onNavigateToConnection = onNav,
+                                                isPageActive = isPageActive,
                                         )
                                 },
                                 appLauncherScreenContent = { onNav ->
@@ -1245,7 +1248,7 @@ private fun RemexNavHost(
                         } else {
                                 // No pager here (single-pane fallback) - Home is the only content
                                 // on screen.
-                                homeScreenContent({ onNavigateToConnection() }, onOpenDestination)
+                                homeScreenContent({ onNavigateToConnection() }, onOpenDestination, onStartStream, true)
                         }
                         }
                 }
@@ -1339,7 +1342,10 @@ private fun RemexNavHost(
                 ) {
                         // Opened only by the Desktop tab's "Start streaming", so it starts the
                         // stream itself rather than asking for Start a second time (RemEx-wqo7a.2).
-                        OpaqueBackgroundRoute { RemoteDesktopScreen(startStreamingOnOpen = true) }
+                        // The route scope is for the live peek's poster only, never the SurfaceView.
+                        CompositionLocalProvider(LocalRemexRouteAnimatedScope provides this) {
+                                OpaqueBackgroundRoute { RemoteDesktopScreen(startStreamingOnOpen = true) }
+                        }
                 }
 
                 composable<Screen.Settings> {
@@ -1468,17 +1474,24 @@ private fun PrimaryDestinationsPager(
                 // body of a function turns a missing branch into a hard compile error instead: add a
                 // PrimaryDestination without wiring a page here and this function fails to compile.
                 // No 'else' branch — that would silently re-admit the runtime fallback this replaces.
+                val isPageActive = page == pagerState.currentPage && !pagerState.isScrollInProgress
                 @Composable
                 fun renderPage(destination: PrimaryDestination): Unit =
                         when (destination) {
                                 Screen.Home ->
-                                        homeScreenContent({ onNavigateToConnection() }, onOpenDestination)
+                                        homeScreenContent(
+                                                { onNavigateToConnection() },
+                                                onOpenDestination,
+                                                onStartStream,
+                                                isPageActive,
+                                        )
                                 Screen.Desktop ->
                                         desktopScreenContent(
                                                 desktopMode,
                                                 onDesktopModeChange,
                                                 onStartStream,
                                                 { onNavigateToConnection() },
+                                                isPageActive,
                                         )
                                 Screen.AppLauncher ->
                                         appLauncherScreenContent { onNavigateToConnection() }
@@ -1486,8 +1499,7 @@ private fun PrimaryDestinationsPager(
                                         controlScreenContent(
                                                 controlSegment,
                                                 onControlSegmentChange,
-                                                page == pagerState.currentPage &&
-                                                        !pagerState.isScrollInProgress,
+                                                isPageActive,
                                                 { onNavigateToConnection() },
                                         )
                         }
@@ -1495,12 +1507,16 @@ private fun PrimaryDestinationsPager(
         }
 }
 
-/** Home tab: (onNavigateToConnection, onOpenDestination). Home opens Sensors, Desktop, Files and Routines. */
-private typealias HomeScreenContent = @Composable (() -> Unit, (NavDestination) -> Unit) -> Unit
+/**
+ * Home tab: (onNavigateToConnection, onOpenDestination, onStartStream, isPageActive). Home opens
+ * Sensors, Desktop, Files and Routines, and its live peek starts the stream.
+ */
+private typealias HomeScreenContent =
+        @Composable (() -> Unit, (NavDestination) -> Unit, () -> Unit, Boolean) -> Unit
 
-/** Desktop tab: (mode, onModeChange, onStartStream, onNavigateToConnection). */
+/** Desktop tab: (mode, onModeChange, onStartStream, onNavigateToConnection, isPageActive). */
 private typealias DesktopScreenContent =
-        @Composable (DesktopMode, (DesktopMode) -> Unit, () -> Unit, () -> Unit) -> Unit
+        @Composable (DesktopMode, (DesktopMode) -> Unit, () -> Unit, () -> Unit, Boolean) -> Unit
 
 /** Control tab: (segment, onSegmentChange, isVisible, onNavigateToConnection). */
 private typealias ControlScreenContent =
@@ -1529,8 +1545,8 @@ private fun AppNavigationPreview() {
                         splashStyle = SplashStyles.Default,
                         onQrScanned = { _, _, _ -> },
                         dashboardScreenContent = { _, _ -> Box(Modifier.fillMaxSize()) },
-                        homeScreenContent = { _, _ -> Box(Modifier.fillMaxSize()) },
-                        desktopScreenContent = { _, _, _, _ -> Box(Modifier.fillMaxSize()) },
+                        homeScreenContent = { _, _, _, _ -> Box(Modifier.fillMaxSize()) },
+                        desktopScreenContent = { _, _, _, _, _ -> Box(Modifier.fillMaxSize()) },
                         appLauncherScreenContent = { Box(Modifier.fillMaxSize()) },
                         controlScreenContent = { _, _, _, _ -> Box(Modifier.fillMaxSize()) },
                         connectionScreenContent = { Box(Modifier.fillMaxSize()) },
@@ -1549,8 +1565,8 @@ private fun AppNavigationDisconnectedPreview() {
                         splashStyle = SplashStyles.Default,
                         onQrScanned = { _, _, _ -> },
                         dashboardScreenContent = { _, _ -> Box(Modifier.fillMaxSize()) },
-                        homeScreenContent = { _, _ -> Box(Modifier.fillMaxSize()) },
-                        desktopScreenContent = { _, _, _, _ -> Box(Modifier.fillMaxSize()) },
+                        homeScreenContent = { _, _, _, _ -> Box(Modifier.fillMaxSize()) },
+                        desktopScreenContent = { _, _, _, _, _ -> Box(Modifier.fillMaxSize()) },
                         appLauncherScreenContent = { Box(Modifier.fillMaxSize()) },
                         controlScreenContent = { _, _, _, _ -> Box(Modifier.fillMaxSize()) },
                         connectionScreenContent = { Box(Modifier.fillMaxSize()) },

@@ -115,4 +115,107 @@ public class TrayPlacementTests
             "the old form put the window's left edge so far right that it ran off the screen");
         correct.Should().BeLessThan(old);
     }
+
+    // ── TopCentre: the watching pill (RemEx-vvzv5) ───────────────────────────
+
+    [Theory]
+    [InlineData(1.0)]
+    [InlineData(1.5)]
+    [InlineData(2.0)]
+    public void TopCentre_CentresTheScaledWidth_AndScalesTheTopMargin(double scaling)
+    {
+        var area = WorkArea(scaling);
+
+        var at = TrayPlacement.TopCentre(area, widthLogical: 360, scaling, marginLogical: 12);
+
+        var physicalWidth = (int)Math.Ceiling(360 * scaling);
+        var leftGap = at.X - area.X;
+        var rightGap = area.Right - (at.X + physicalWidth);
+        Math.Abs(leftGap - rightGap).Should().BeLessThanOrEqualTo(1,
+            "the pill is centred by its PHYSICAL width, or it drifts right as scaling rises");
+        at.Y.Should().BeInRange(area.Y + (int)(12 * scaling) - 1, area.Y + (int)Math.Ceiling(12 * scaling) + 1,
+            "the logical margin grows with the display");
+    }
+
+    [Theory]
+    [InlineData(1.0)]
+    [InlineData(1.5)]
+    public void TopCentre_OnAMonitorLeftOfThePrimary_StaysOnThatMonitor(double scaling)
+    {
+        // Negative X: a monitor to the left of the primary. Centring on 0 instead of the area would
+        // put the pill on the wrong screen.
+        var area = new PixelRect(-2560, -200, 2560, 1400);
+
+        var at = TrayPlacement.TopCentre(area, 360, scaling, 12);
+
+        var physicalWidth = (int)Math.Ceiling(360 * scaling);
+        at.X.Should().BeGreaterThanOrEqualTo(area.X);
+        (at.X + physicalWidth).Should().BeLessThanOrEqualTo(area.Right);
+        Math.Abs((at.X - area.X) - (area.Right - (at.X + physicalWidth))).Should().BeLessThanOrEqualTo(1);
+        at.Y.Should().BeGreaterThan(area.Y).And.BeLessThan(area.Y + 100);
+    }
+
+    [Fact]
+    public void TopCentre_APillWiderThanTheArea_IsPinnedToItsLeftEdgeRatherThanPushedOff()
+    {
+        var area = new PixelRect(-800, 0, 800, 600);
+
+        var at = TrayPlacement.TopCentre(area, 1000, 1.0, 12);
+
+        at.X.Should().Be(area.X, "Stop must stay reachable");
+    }
+
+    // ── CoverScreen: the watching border (RemEx-ntn1d) ──────────────────────
+
+    // What Avalonia's Win32 resize does with a logical size: multiply by the scaling and truncate.
+    private static int PhysicalAfterResize(double logical, double scaling) => (int)(logical * scaling);
+
+    [Theory]
+    [InlineData(1.0)]
+    [InlineData(1.25)]
+    [InlineData(1.5)]
+    [InlineData(2.0)]
+    public void CoverScreen_PutsTheWindowExactlyOverTheBounds(double scaling)
+    {
+        var bounds = new PixelRect(0, 0, (int)(2560 * scaling), (int)(1440 * scaling));
+
+        var (position, width, height) = TrayPlacement.CoverScreen(bounds, scaling);
+
+        position.Should().Be(bounds.Position, "Position is physical pixels, so it is the bounds' corner unscaled");
+        PhysicalAfterResize(width, scaling).Should().Be(bounds.Width, "the right edge must reach the screen's right edge");
+        PhysicalAfterResize(height, scaling).Should().Be(bounds.Height, "the bottom edge must reach the screen's bottom edge");
+        width.Should().BeApproximately(bounds.Width / scaling, 0.5, "Width is logical units");
+    }
+
+    [Fact]
+    public void CoverScreen_OnAMonitorAtNegativeCoordinates_StaysOnThatMonitor()
+    {
+        // A monitor left of and above the primary, at 150%.
+        var bounds = new PixelRect(-3840, -2160, 3840, 2160);
+
+        var (position, width, height) = TrayPlacement.CoverScreen(bounds, 1.5);
+
+        position.Should().Be(new PixelPoint(-3840, -2160));
+        PhysicalAfterResize(width, 1.5).Should().Be(3840);
+        PhysicalAfterResize(height, 1.5).Should().Be(2160);
+    }
+
+    [Fact]
+    public void CoverScreen_SurvivesTheResizeTruncatingAQuotientThatRoundsDown()
+    {
+        // 230 / 1.75 * 1.75 is 229.99..., which a plain division would lose a pixel to.
+        PhysicalAfterResize(230 / 1.75, 1.75).Should().Be(229, "the case this guards must exist, or the test proves nothing");
+
+        var gaps = new List<string>();
+        for (var size = 100; size <= 8000; size++)
+        {
+            foreach (var scaling in new[] { 1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 3.0 })
+            {
+                var (_, width, _) = TrayPlacement.CoverScreen(new PixelRect(0, 0, size, 100), scaling);
+                if (PhysicalAfterResize(width, scaling) != size) gaps.Add($"{size} px at {scaling:P0}");
+            }
+        }
+
+        gaps.Should().BeEmpty();
+    }
 }

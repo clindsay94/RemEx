@@ -166,6 +166,97 @@ the caller falls back to GDI+ bilinear. Lives in `Remex.Core`; NativeAOT-safe.
 `Graphics.DrawImage`, and copied via `LockBits` — allocating multi-MB objects **per frame**. Do NOT
 reintroduce `Bitmap` or `Graphics.DrawImage` on the hot capture path. (RD-C)
 
+### Watching indicator: "viewing" starts at `DesktopStart`, never at take-over (RemEx-vvzv5)
+
+The PC's "a phone is viewing this screen" pill and tray state read `DesktopSessionRegistry.Snapshot()`.
+A viewer is added only by `ReportViewing` (`remex.agent/Services/RemoteDesktop/DesktopSessionRegistry.cs:233`),
+which the handler calls through `NotifyViewingTarget` after the stream bootstrap is sent
+(`remex.agent/Handlers/RemoteDesktopHandler.cs:318`) and after a successful target switch (`:1615`).
+
+- **Do not add the viewer in `TakeOverAsync`.** It runs before the socket is accepted and before
+  proof-of-possession, so the indicator would light for an unauthenticated attempt, and for a session that
+  only asks for the display list.
+- **Viewers are keyed by the session's `CancellationTokenSource`, not by `clientId`.** Keyed by id, a
+  superseded session's late drain removes the *new* session's viewer and a live stream goes unannounced.
+- **`Changed` is raised after the drain signal, outside the lock, each subscriber isolated.** A subscriber
+  that throws or blocks must never delay a take-over or a drain; that path is what frees the capture
+  pipeline for the next client.
+- **Loopback never counts.** The callback is only passed when the session is not loopback
+  (`remex.agent/HostBootstrapper.cs`, the `/ws/desktop` delegate).
+- **Stop has two paths, and the hold is only for phones that would retry.** A phone retries every dropped
+  stream with backoff (and its native input path restarts one on the next touch), so a bare cancel was undone
+  ~7 s later. `StopViewerAsync` first tells a streaming session in-band (`DesktopStopNotice`: the handler sends
+  `stopped_by_host` under its send lock and closes normally), with the cancel after `StopNoticeTimeout` (1 s) as
+  the fallback. It sets a 60 s per-client hold up front, enforced by the `/ws/desktop` delegate after
+  proof-of-possession, and lifts it only when the notice was delivered AND the viewer reported
+  `supportsStopNotice` (remembered per client, so a restart without capabilities cannot drop a capable phone back
+  onto the held path). Holding a capable phone blocks its user's own Start; not holding an old one undoes Stop.
+  Revocation never starts a hold, and loopback is never held.
+- **A start with no target means "unchanged", not "every display".** The capture target persists across
+  sessions, so the delegate reports `DesktopSessionRegistry.ResolveReportedTarget`, never the raw null; the raw
+  null lit a pill on a screen nobody was streaming.
+
+### Watching pill: ownerless, never activated, and its grace tracks live viewers only (RemEx-vvzv5)
+
+- `remex.desktop/Views/WatchingPillWindow.axaml:5` carries `ShowActivated="False"` and `Focusable="False"`,
+  and `WatchingPillPresenter` never calls `Activate`, `Focus` or `ShowDialog` and never touches `MainWindow`.
+  A pill that takes focus pulls a full-screen game out of the foreground every time a stream starts; one
+  owned by `MainWindow` does not exist after a `--minimized` start.
+- `WatchingPillGrace._lastShownLive` (`remex.desktop/Services/WatchingPillGrace.cs:37`) holds live viewers
+  only. The first version tracked everything it had returned, lingering viewers included, so an expired
+  grace entry was re-added on the next call and **the pill of a disconnected phone never went away**. Its
+  own Stop could not clear it either, because there was no viewer left to stop.
+- Never use `WDA_MONITOR` for the display affinity. It paints a black rectangle into the stream.
+
+### Watching border: one click-through overlay per display, cheap at rest, hidden over full-screen apps (RemEx-ntn1d)
+
+- **One `WatchingBorderWindow` per display covering exactly `Screen.Bounds`, never thin edge strips.** The
+  first version was four strips; on 150% monitors only top and left showed. Avalonia's undecorated window is not
+  `WS_POPUP`, so Windows clamps it to the minimum window size (a 9 px strip came back 39 px tall) and the bottom
+  and right strips grew off the screen, showing only their transparent inner end. No test or log caught it.
+- **Physical position, logical size, plus half a pixel:** `TrayPlacement.CoverScreen`. `Position` is physical,
+  `Width`/`Height` are logical, and Avalonia's resize truncates `Width × scaling`, so a bare division can lose
+  the last pixel row (`CoverScreen_SurvivesTheResizeTruncatingAQuotientThatRoundsDown`).
+- **It animates, and the cost is contained** (Connor, 2026-11-13: he wants an animated aura; this reverses the
+  "four strips, no looping animation" rule written the same morning). Aura may run at up to 60 fps; Glow is capped
+  at 10 fps at rest; reduced motion stops the timer after its fade (`WatchingBorderTimeline.FrameInterval`). Once
+  the intro has settled, the line and glow stay in the perimeter band (`WatchingBorderRenderer.BandLogical`). Aura
+  also breathes a smaller bloom in and out once per breath (Connor, 2026-11-15, RemEx-vkqxu), never further than
+  `BloomReach` at `WatchingBorderTimeline.AuraRestBloom`, and never the centre. Glow never draws inside the band
+  at all. Nothing soft is blurred per frame: tiles and sprites are baked once per size,
+  and a frame varies only alpha and a cached gradient. The pill's own no-looping-animation rule is unchanged.
+- **The timer stops whenever the border is not on screen**: `WatchingBorderControl` stops on close and detach,
+  and the presenter closes the window over a full-screen app. Re-shown afterwards, a display already introduced
+  resumes at rest (`_introduced`), so Alt+Tab out of a game does not replay the bloom.
+- Click-through is mandatory: `WatchingPillWin32.BorderExStyle` adds `WS_EX_LAYERED | WS_EX_TRANSPARENT`. The
+  overlay covers the whole screen, so one that takes a click breaks everything under it. That is also why Linux
+  has no border (`WatchingPillPresenter.PlatformSupportsBorder`).
+- The border hides while `SHQueryUserNotificationState` reports a full-screen app, game or presentation
+  (`WatchingPillWin32.HidesBorder`). The 2 s poll runs only while a border is wanted. The pill stays.
+- Three looks only: Aura (default), Glow, and reduced motion overriding both. The one-time notice is recorded in
+  `DashboardProfile.WatchingBorderNoticeShown` only after `NotificationService.Present` reports a toast or balloon
+  (`WatchingBorderNotice.ShouldRecord`); recording it before delivery loses it for good.
+
+### Live peek never captures during a stream, a lock or display-off, and never touches the stream (RemEx-xxz5f)
+
+`DesktopPeekService.AnswerAsync` (`remex.agent/Services/Screenshot/DesktopPeekService.cs:119`) answers `held`,
+`locked`, `unavailable` (display off) and `busy` (`Snapshot().Count > 0`, `:124`) **before** any capture call, in
+that order.
+
+- **A peek during a live stream would fight it.** The peek goes through `IScreenshotService.CapturePeekAsync`,
+  which calls the same shared `IScreenCaptureService` the stream's pacer is calling. A second raw capture
+  mid-stream steals a frame from the duplication output and costs the stream a frame time. Answer `busy`.
+- **Display off and lock are the same rule as the stream's.** Poking a powered-off output is the DXGI re-init
+  storm `IsDisplayPoweredOff` exists to stop (RemEx-960); a locked PC is the secure desktop, and a picture of it
+  is either black or a lock screen the phone should not be shown.
+- **Never through `/ws/desktop`.** A peek never calls `TakeOverAsync`, never joins the viewers, never calls
+  `TrySetCaptureTarget` and never takes the session guard: a peek session would evict the same phone's real
+  stream, keep the PC awake for a thumbnail and light the full watching pill. `DesktopPeekServiceTests` pins
+  zero capture calls for every refusal and an empty `Snapshot()` throughout.
+- **Stop pauses peeks too.** `StopViewerAsync` records a 60 s peek pause (`DesktopSessionRegistry.RefusesPeek`,
+  `remex.agent/Services/RemoteDesktop/DesktopSessionRegistry.cs:240`) that an in-band Stop does not lift. Without
+  it, the person who just pressed Stop would see their screen keep appearing on the phone.
+
 ---
 
 ## Linux capture / portal
@@ -398,6 +489,15 @@ exact stale-allowlist gap bricked all of v3 file transfer with *"Peer did not re
 Always test the round trip on a real device after adding a client-bound message type. Compiling and
 passing unit tests proves nothing here — the failure is in the delivery path, not the code.
 
+### `desktop_peek_response` has its own route line (RemEx-xxz5f)
+
+`desktop_peek_response` starts with no routed prefix, so `OnNativeMessageReceived` has one line just for it
+(`remex.core/Native/AndroidNativeExports.cs:2253`) forwarding the **payload** to `onDesktopPeek`, looked up at
+registration (`:515`). Delete that line and every peek the host answers is dropped one layer above the socket:
+the phone shows its placeholder forever and both logs look healthy. `MessageAudienceTests` (the type is declared
+`AndroidControl` in `MessageAudience`) and `HostToClientRoutingTests.ThePeekReplyIsForwardedAsItsPayloadToItsOwnCallback`
+go red. `onDesktopPeek` is a required callback: a Kotlin `RemexCallback` without it fails registration whole.
+
 ### `pairing_pin_response` is deliberately NOT routed — do not "fix" it
 
 This host→client reply is intentionally *not* routed through `OnNativeMessageReceived`. It arrives on
@@ -407,6 +507,77 @@ return value of the `FetchPairingPinNative` native export. It therefore needs no
 
 **Do not add it to the router.** It looks like an oversight against the rule above; it is not. This
 is recorded because the rule above makes adding it the obvious "fix". (RemEx-1t0b)
+
+### Phone screen: the uplink proves the phone first, then spends the token, and its frames are `RPXF`
+
+`remex.agent/HostBootstrapper.cs:1033` (`/ws/phone-screen`), `EvaluatePhoneScreenAuth` (`:1289`) and
+`AdmitUplinkAsync` (`:1317`); `remex.agent/Services/PhoneScreen/PhoneScreenOfferRegistry.cs`;
+`remex.core/Models/PhoneFrameEnvelope.cs:31`; the Kotlin writer
+`screenmirror/PhoneFrameEnvelopeWriter.kt`. Pinned by `PhoneScreenAuthTests`,
+`PhoneScreenOfferRegistryTests`, `PhoneFrameEnvelopeTests` and the Kotlin `PhoneFrameEnvelopeWriterTest`
+— RemEx-lycq5.
+
+The PC is elevated and hands what arrives on this socket to an ffmpeg child, so admission order is the
+whole defence. It is: refuse loopback, require a paired `clientId`, run the same proof-of-possession
+challenge as `/ws/files`, and only then redeem the single-use token the PC minted for that phone and
+request. Redeem the token before the proof and a caller who only knows a paired `clientId` can burn the
+real phone's token, and the owner sees "Your phone didn't answer" with nothing in the log pointing here
+(`TheTokenIsNotSpentWhenProofFails` goes red). Let loopback through and any local process becomes a
+"phone". Frames carry the magic `RPXF`, never the remote-desktop `RDXF`/`RDXC`: the two streams share a
+header layout on purpose, and a shared magic would let a frame from one be accepted by the other's
+reader. The phone's envelope writer and the PC's parser are separate code in two languages; change the
+header in one and the stream is dropped as malformed with a black window.
+
+**Every phone-screen type starts with `phone_screen_`** (`remex.core/Messages/RemexMessage.cs:937`):
+they reach Kotlin only through that one prefix forward to `RemexCallback.onPhoneScreenMessage`. That
+callback is looked up outside the all-or-nothing registration gate on purpose, so a Kotlin class
+without it loses phone-screen messages only, not every callback. The host never sends a `phone_screen_*`
+type to a phone that did not report `ClientCapabilities.supportsPhoneScreen`.
+
+### Phone screen: the PC sends no input until this session's phone said `control: true`
+
+`remex.agent/Services/PhoneScreen/PhoneScreenSessionService.cs`: `SendInput` (`:286`), `Refusal` (`:356`), the
+re-check in `NextInput` (`:704`). Pinned by `InputIsRefusedUntilThePhoneSaysControlTrue`,
+`AnAppScopedSessionRefusesControl`, `ASessionThatDidNotAskForControlRefusesInput`,
+`QueuedInputIsDiscardedWhenAMetaTurnsControlOff`, `QueuedKeyIsDiscardedWhenAMetaTurnsTypingOff`,
+`QueuedInputIsDiscardedWhenTheShareBecomesOneApp`, `QueuedInputIsDiscardedWhenTheStreamRestarts` and the source
+scan `OnlyTheSessionServiceBuildsAnInputMessage` (all in `PhoneScreenSessionServiceTests`) — RemEx-lycq5.12.
+
+`SendInput` is the **only** place a `phone_screen_input` is built; the scan fails if `MessageTypes.PhoneScreenInput`,
+`new PhoneScreenInputPayload` or the envelope slot appears anywhere else in `remex.agent` or `remex.desktop`, and it
+asserts the service itself is found so it cannot pass by finding nothing. An input is admitted only while the session
+is Live, asked for control, shares the whole screen, and the phone's latest report (response or meta, newest wins)
+says `control`; `key` and `text` also need `typing`. The same `Refusal` runs again under `_gate` when the pump takes
+each input off the queue, together with a check that the input's `streamSerial` is still the current one. Without
+that second check a meta that turns control off, switches to one app or rotates the screen lets everything already
+queued (up to 32 inputs, 750 ms) through: taps the phone's owner just withdrew permission for, or taps aimed at a
+picture that has turned. Removing the dequeue re-check turns the four `Queued...` tests red; removing the control or
+scope line turns the two acceptance tests red. The phone refuses all of these again on its side (next entry), but
+the PC must not rely on that.
+
+### Phone screen: the control service never reads the screen, and the switch is read fresh for every input
+
+`remex.android/app/src/main/res/xml/remex_control_service.xml:4-10`; under
+`remex.android/app/src/main/java/com/clindsay94/remex/`: `service/RemexControlService.kt:34` (`onAccessibilityEvent` is empty, `:70`); `screenmirror/ControlGate.kt:95`
+(`onInput`) and `:140` (`liveRefusal`); `data/SettingsManager.kt:996` (`pcMayControlNow`), wired in
+`service/ScreenMirror.kt:170`. Pinned by `ControlServiceConfigTest` (`config_doesNotRequestWindowContent`,
+`config_requestsNoEventTypes`, `config_gesturesAndInputMethodFlagOnly`, `config_isNotAccessibilityTool`,
+`source_readsNoScreenOrFieldText`), `ControlBuildSwitchTest` and `ControlGateTest`
+(`switchTurnedOffBetweenInputs_secondIsDropped`, `switchTurnedOffWhileTextHeld_isDropped`,
+`controlNotReportedForTheSession_performsNothing`, `input_whileLocked_isDropped`, `appScopedSession_refusesControl`,
+`serviceOff_refuses_performsNothing`) — RemEx-lycq5.13.
+
+The service config sets no `canRetrieveWindowContent` and requests no event types, and the service source never
+calls `getSurroundingText`, `findFocus`, `getRootInActiveWindow`, `getWindows` or `setServiceInfo` (the last would
+re-request event types or window content at run time, past the config test). That is what lets the Play
+accessibility declaration answer "No" to collecting data and keeps the app's "No data collected" data safety form
+true; a service that can read the screen changes both, so turning any of it on needs Connor first. Typing goes
+through the accessibility input method (`flagInputMethodEditor`), never by reading or replacing a field's text.
+
+The phone is the trust boundary. `ControlGate` reads `screen_pc_may_control` with `dataStore.data.first()` for every
+input and again after a typing hold, never from a collected flow or a per-session snapshot: a cached value would keep
+obeying the PC after the owner turned the switch off. It also drops input while the keyguard is locked, for an
+app-scoped share, while the service is unbound, and when it did not report `control` (or `typing`) for that session.
 
 ### Routines: every host→phone type rides the `routine_` prefix forward
 
@@ -1018,6 +1189,7 @@ animating with the setting supposedly off — silently, exactly like the chrome-
 above. `AuroraMeshTests.ReducedMotionFreezesTheMeshAtItsFirstKeyframeInsteadOfHidingIt`
 (`remex.desktop.tests/Controls/AuroraMeshTests.cs:137`) pins both halves; a layer added later must
 satisfy the same pairing.
+The arrival swell (`AuroraSwell`, `DashboardBackgroundControl.axaml:209`, RemEx-d1od5) keeps the same pairing at 0, animates `Opacity` only behind `.swell-playing`, and must never take the `AuroraLayer` prefix (`AuroraMeshTests.cs:204`).
 
 ### Theme switch removes only the tracked base-theme dictionary, never the whole `Themes/` folder
 
@@ -1290,6 +1462,28 @@ by `remex.core.tests/CardThemeMergeTests.cs`. Do not "simplify" the call site ba
 **`PairedClientRegistry` is the ONLY authentication path in production** (non-loopback). Breaking it
 silently bricks all device pairing with no clear error on either end.
 
+### The launcher list, telemetry and now-playing go out only after a `/ws` connection authenticates
+
+`PingPongHandler.HandleAsync` sends `host_info` on connect and nothing else until the connection is
+proven. `launcher_sync`, the telemetry stream and the `media_state` stream all start from one
+once-only step, `StartAuthenticatedOutputsAsync` (`remex.agent/Handlers/PingPongHandler.cs:209`),
+which has exactly three callers: the loopback seed (`:245`, launcher list only, no streams to the
+PC's own UI), a verified `pairing_complete` (`:1103`,
+after the success reply is sent) and a verified reconnect proof (`:1183`). Before RemEx-ctcxv.7 they
+started on connect, so any device on the network that opened `/ws` was handed every launcher entry
+and a live sensor feed without pairing. Do not move any of them back ahead of authentication, and do
+not add a fourth caller.
+
+- **Pre-auth `host_info` must keep `supportsHomePinsSync`** (`HostCapabilitiesProvider.cs:198`). The
+  phone only watches for a missing reconnect ack from a PC whose `host_info` advertises it
+  (`RemexClientManager.kt` `ackingHost`, `PairingAckWatch`). Drop it from the pre-auth `host_info` and
+  a 3.0+ phone the PC no longer knows never shows "needs pairing". `host_info` itself still carries
+  the PC name, version and network card address before pairing; trimming that is RemEx-35new.
+- **Pinned by** `PreAuthDisclosureTests` (unpaired, unanswered-challenge and wrong-proof sockets get
+  `host_info` and nothing else across two sampler ticks; a valid proof and a real pairing over `/ws`
+  get one `launcher_sync` then telemetry, after the ack; a source pin on the three call sites) and
+  `LoopbackTelemetryStreamTests` (remote sockets authenticate first, then still stream).
+
 ### Never regenerate or rotate the host certificate silently
 
 Android pins the host's SPKI hash at pairing time. **If the host cert changes without a re-pair, the
@@ -1318,6 +1512,15 @@ Host `TransportTrust.IsTrustedForPinAutoFetch(remote, local)` and Android
   `TransportTrustPinAutoFetchTest` (Android) fail if the loopback branch comes back. Note this is only
   the PIN gate: loopback still satisfies the `/ws` pairing gate (`isLoopback` at the map site), which
   is a separate decision (RemEx-4215 / RemEx-4u0d).
+- **The relay serves phone-opened sessions too — do not gate it on who opened the session (Connor,
+  2026-12-14, RemEx-i9r99).** A gate that relayed the PIN only for sessions opened on the PC was
+  designed and declined. Connor re-pairs his phone remotely over Tailscale with nobody at the PC (for
+  example after clearing the app's data while away from home): the phone opens the pairing and the PIN
+  must fill in by itself. The consequence is accepted and documented in `SECURITY_EXPLAINED.md`: a
+  device on the tailnet can pair without the PIN, so the tailnet is the trust boundary, and "no
+  PIN-derived value before a correct proof" holds for every transport except this relay. Session
+  origin (`PairingSessionOrigin`) exists for the wrong-PIN throttle only. Pinned by
+  `PairingV2Tests.Tailscale_APhoneOpenedPairing_StillGetsItsPinRelayedAndPairsWithNoActionOnThePc`.
 
 `requiresLocalNetworkAccess(host)` returns `false` for loopback/Tailscale/`*.ts.net` targets, gating
 the `NEARBY_WIFI_DEVICES` / `ACCESS_LOCAL_NETWORK` runtime permission requests. Changes here silently
@@ -1628,13 +1831,79 @@ key and goes red (defect-injected 2026-10-08 with exactly that union).
 must have a paired `clientId` (`PairedClientRegistry`) AND `protocolVersion >= 2`. Unknown or missing
 clientId → 401/403. Old protocol → 400. Newer-than-host → 200 (forward compat).
 
+### Pairing v2: `pairing_response` carries nothing derived from the PIN
+
+Before RemEx-i9r99 the host's `pairing_response` carried `pinHmac = HMAC(sessionKey, PIN)`. Any
+device that sent a `pairing_request` held the session key, so that one reply let it test all million
+PINs offline in seconds; no throttle could help. Under v2 (`PairingHandler.cs:91`) the response has no
+PIN-derived field, the phone proves the PIN first, and the host's own proof,
+`HMAC(sessionKey, "remex-pair-v2-host:" + PIN)`, goes out only on the success reply (`:185`, computed
+in `PairingService.VerifyClientHmacAndCaptureSecretAsync`). The labels differ from the phone's `"ack:"`
+so neither proof replays as the other.
+
+- **Never put a PIN-derived value back in `pairing_response` or any `pairing_error`**, under any label.
+  `PairingV2Tests.Attacker_NothingReceivedBeforeACorrectProof_LetsItTestPinGuesses` plays the client with
+  its own ECDH key and fails on the bare, `ack:` and host labels.
+- **Refuse non-v2 before touching the session** (`PairingHandler.cs:51`, `PingPongHandler.cs:992`):
+  `pairing_error`, a payload-less `pairing_response` (releases the start loop of apps 2.1.0 to 3.0.0),
+  then close, with `pairingStarted` left false so a PC-opened session survives. `pairingVersion` has no
+  initializer: an absent field must read as 0, never 2 (`NonV2Request_…` theory, K8 test).
+- **A `pairing_complete` counts only against the session this connection's own request was answered
+  for** (`PingPongHandler.cs:1029`, the host key passed to `HandlePairingCompleteAsync`); the disconnect
+  cleanup cancels only that session (`:1451`). Pinned by `K2_ProofsFromASocketThatNeverAskedToPair_…`
+  (never asked) and `K2_ASocketAnsweredForAnEarlierSession_…` (asked for a session that lapsed: its
+  proofs and its disconnect leave the next one alone).
+- **The phone keeps nothing the answering device sent until the host proof matches** (a scanned QR's
+  certificate hash is stored on scan; it comes from the PC's screen) (`PairingClient.cs:206`, constant time in
+  `HostProofMatches`, `:284`). A response without `pairingVersion: 2` runs the legacy branch (`:141`),
+  which needs `pinHmac` and verifies it before sending a proof, so it is no downgrade. Pinned by
+  `PairingClientTests.Complete_V2Host_…`.
+- **Block detail goes on exactly two replies** (RemEx-ctcxv.27): the refusal of a v2 `pairing_request`
+  while blocked (`PairingHandler.MakeBlockedRefusal`, only when `GetPhonePairingBlockRemainingSeconds` > 0)
+  and the counted wrong proof that starts a block (`MakeBlockedVerificationFailure`, only when
+  `PairingVerificationResult.BlockSeconds` > 0). `pairingErrorInfo` holds only `code` and
+  `retryAfterSeconds` (ceiling, 1 to 900). The K8 refusal (`PingPongHandler.cs:992`), the K2 reply (`:1032`),
+  wrong proofs 1 to 4 and the error path stay bare. The client trusts it only for code `blocked` with at
+  least 1 s (`PairingClient.RecordBlock`), so a reply without it is PAIR_REFUSED / PIN_REJECTED as before.
+  Pinned by `PairingV2Tests.Block_TheFifthWrongPinCarriesTheWait_…`, `Block_TheSecondStrikeCarriesSixtySeconds_…`,
+  `K8_ANonV2RequestDuringABlock_…`, `K2_AProofThatIsNotCounted_…`, `PairingServiceTests.BlockSeconds_…`,
+  `BlockRemainingSeconds_…` and `PairingClientTests.Start_ABlockedRefusal_…` / `Complete_TheWrongPinThatStartsABlock_…`.
+- **The phone never re-requests pairing on its own after a block.** Only the Try again button
+  (`PairingViewModel.retryPairing`, ignored unless blocked and while a start runs) starts one; on the inline
+  path the countdown deadline is written only together with its error (`RemexClientManager.emitConnectionError`,
+  `ConnectionViewModel.setConnectionError`, each the sole writer). Pinned by `PairingBlockedFlowTest`,
+  `InlinePairingBlockTest` and `PairingBlockWiringGuardTest`.
+
 ### Pairing brute-force defense
 
-`PairingService` caps failed HMAC attempts at 5 per session with a ~120s session timeout. **This is
-the active protection.** The former `PairingThrottle` per-IP sliding-window class was removed in
-RemEx-0xp0: its only call site was the deleted `/start-pairing` endpoint and it was never
-DI-registered, so `GetService` always returned null and it never actually ran. A real per-IP
-cross-session throttle on the `/ws` pairing path is tracked as a follow-up bead.
+`PairingService` (`:50`) keeps a **host-wide** count of wrong proofs, a strike count and a
+network-block deadline. Every 5th wrong proof cancels the session and blocks phone-opened
+pairing (`AcquireNetworkPairingSessionAsync`, `:155`) for `min(30 s × 2^(strikes−1), 900 s)`: at most
+40 guesses in the first hour. Only a correct proof (`:300`) or the PC user **creating** a session
+(`StartPairingCore(PairingSessionOrigin.Pc)`, `:496`) resets them. The origin is only a parameter of
+`StartPairingCore`; it is not stored on the session.
+
+- **Do not reset the count in `CancelPairingCore` or `StartPairingCore`.** That is what the old
+  per-session cap did, and a peer simply disconnected after four guesses and started again.
+- **A PC click that joins a phone-opened session resets nothing (K4).** Otherwise a peer's four guesses
+  on a live PIN are forgiven the moment the PC user presses Show PIN, which the PIN popup invites.
+- **PC-side opening never consults the block**, so the wrong-PIN limit never blocks the PC user. Its only callers,
+  `ConnectionViewModel.RevealPairingPinAsync` and `GenerateQrCodeAsync`, run on user commands only;
+  the expiry timer never restarts pairing. Keep it that way, or a timer becomes a throttle reset.
+- **With the RemEx phone app every wrong PIN ends the session**: the phone disposes its socket
+  (`AndroidNativeExports.cs:1191`) and the disconnect cleanup cancels the session
+  (`PingPongHandler.cs:1449`), so the PC's PIN and QR close after one wrong PIN. The count survives.
+- **Only the block deadline leaves the service**, read-only and in process:
+  `IPairingService.PhonePairingBlockedUntil` and `PhonePairingBlockChanged` (one writer,
+  `SetNetworkBlockCore`). Never expose the count, the strikes or a PIN through them. The event is raised
+  under the service lock, so a handler must post (`ConnectionViewModel` posts it, `PinDisplayed` and
+  `PinCleared` through the one `PairingDispatch` seam) and never call back into the service. Pinned by `PairingServiceTests.Block_*` and `PairingBlockNoticeTests`.
+- The throttle is in memory and resets when the agent restarts.
+- Pinned by `PairingServiceTests.Throttle_*` (fake `TimeProvider`) and, over `/ws` the way the phone
+  plays it, by `PairingV2Tests.RealPhone_FiveWrongPinsEachOnANewSocket_…`,
+  `RealPhone_FiveMoreWrongPinsAfterTheFirstBlock_…`, `RealPhone_OpeningPairingOnThePc_…` and
+  `RealPhone_APcClickThatJoinsAPhoneOpenedSession_…`. The former `PairingThrottle`
+  per-IP class (removed in RemEx-0xp0) never ran.
 
 ### `CoordinateValidation` — float sanitization
 

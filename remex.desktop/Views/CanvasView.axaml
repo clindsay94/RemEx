@@ -8,7 +8,7 @@
     xmlns:local="clr-namespace:Remex.Desktop.Converters"
     xmlns:svc="using:Remex.Desktop.Services"
     xmlns:ctrl="using:Remex.Desktop.Controls"
-    xmlns:assists="clr-namespace:Material.Styles.Assists;assembly=Material.Styles" x:Class="Remex.Desktop.Views.CanvasView" x:DataType="vm:CanvasDashboardViewModel">
+    xmlns:assists="clr-namespace:Material.Styles.Assists;assembly=Material.Styles" x:Class="Remex.Desktop.Views.CanvasView" x:DataType="vm:CanvasDashboardViewModel" Classes.window-visible="{Binding IsWindowVisible}">
 
     <UserControl.Styles>
         <!-- Snapshot status line: success by default, error colour when the last attempt failed (RemEx-40x8). -->
@@ -59,7 +59,8 @@
              winning the tug-of-war and repaint the "steady" glow every frame anyway. ":not()" instead
              makes the two states mutually exclusive selectors, so only one of them is ever active.
              The border stays a plain Setter on the base ".alert-active" style since it does not
-             animate either way. -->
+             animate either way. The pulse also needs ".window-visible" (perf audit P0-2): hidden to the
+             tray or minimized, the card holds the base style's steady glow (RemEx-ctcxv.13). -->
         <Style Selector="ctrl|DraggableCard.alert-active">
             <Setter Property="BorderBrush" Value="{DynamicResource SystemErrorBrush}"/>
             <Setter Property="BorderThickness" Value="2"/>
@@ -67,7 +68,7 @@
         <Style Selector="ctrl|DraggableCard.alert-active /template/ Border#PART_AlertGlow">
             <Setter Property="Opacity" Value="0.6"/>
         </Style>
-        <Style Selector="ctrl|DraggableCard.alert-active:not(.reduced-motion) /template/ Border#PART_AlertGlow">
+        <Style Selector=":is(UserControl).window-visible ctrl|DraggableCard.alert-active:not(.reduced-motion) /template/ Border#PART_AlertGlow">
             <Style.Animations>
                 <Animation Duration="0:0:1.6" IterationCount="Infinite" PlaybackDirection="Alternate" Easing="SineEaseInOut">
                     <KeyFrame Cue="0%">

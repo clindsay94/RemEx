@@ -1,6 +1,7 @@
 package com.clindsay94.remex.ui.screens
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -76,7 +77,8 @@ data class PairingUiState(
     // Whichever way it happened, the session is gone for good — re-submitting, with the same or a
     // different PIN, can only repeat the same failure. Submit must stay disabled once this is true;
     // only Cancel (which disposes this screen/ViewModel and lets the user start a fresh pairing
-    // attempt) still works. See RemEx-aor9.
+    // attempt) still works. See RemEx-aor9. A failed start (refused, blank, unknown or timed out)
+    // reaches it too: there is no session to type a PIN into (RemEx-ctcxv.27).
     val sessionDead: Boolean = false,
 
     // Which phase of the native handshake is running, as the token the native side emits — mapped to
@@ -84,9 +86,48 @@ data class PairingUiState(
     // wait is over. Worth showing because the wait can be ninety seconds against a PC that accepts
     // TCP and TLS and then goes quiet, and a spinner alone cannot say which of those is stuck.
     val phase: String? = null,
+
+    // Set while wrong PINs have paused pairing from a phone: the elapsedRealtime the PC's wait ends.
+    val blockedUntilElapsedMs: Long? = null,
 )
 
-class PairingViewModel : ViewModel() {
+/** The three native pairing calls, behind a seam so tests reach the real ViewModel paths without JNI. */
+internal interface PairingNative {
+    suspend fun start(hostUrl: String, clientName: String, clientVersion: String, clientId: String): String?
+    suspend fun submit(pin: String): String?
+    suspend fun fetchPin(): String?
+}
+
+internal object CorePairingNative : PairingNative {
+    override suspend fun start(hostUrl: String, clientName: String, clientVersion: String, clientId: String) =
+            RemexCoreClient.StartPairing(hostUrl, clientName, clientVersion, clientId).getOrNull()
+
+    override suspend fun submit(pin: String) = RemexCoreClient.SubmitPairingPin(pin).getOrNull()
+
+    override suspend fun fetchPin() = RemexCoreClient.FetchPairingPin().getOrNull()
+}
+
+/** Submit is offered only for a full PIN, while nothing runs, on a session that is still alive. */
+internal fun canSubmitPin(pin: String, state: PairingUiState): Boolean =
+        pin.length == 6 && !state.isLoading && !state.sessionDead
+
+class PairingViewModel
+internal constructor(
+        private val native: PairingNative,
+        private val clock: () -> Long = { SystemClock.elapsedRealtime() },
+) : ViewModel() {
+    constructor() : this(CorePairingNative)
+
+    private data class StartArgs(
+            val hostUrl: String,
+            val clientName: String,
+            val clientVersion: String,
+            val clientId: String,
+            val allowAutoPin: Boolean,
+    )
+
+    private var lastStartArgs: StartArgs? = null
+
     private val _uiState = MutableStateFlow(PairingUiState())
     val uiState: StateFlow<PairingUiState> = _uiState.asStateFlow()
 
@@ -95,6 +136,38 @@ class PairingViewModel : ViewModel() {
     // and race on the static _pairingWebSocket in the native layer.
     @Volatile private var startPairingInFlight: Boolean = false
     @Volatile private var startPairingSucceeded: Boolean = false
+    // A failed start waits for the user: re-running the start effect must not send a new request.
+    @Volatile private var startPairingFailed: Boolean = false
+
+    internal fun mayStartPairing(): Boolean =
+            !startPairingInFlight && !startPairingSucceeded && !startPairingFailed
+
+    // The one place a failed start's state is built: its message stays up and only Cancel works.
+    internal fun startFailureState(message: String, blockedUntilElapsedMs: Long? = null): PairingUiState {
+        startPairingFailed = true
+        return PairingUiState(
+                isLoading = false,
+                pairingError = message,
+                sessionDead = true,
+                blockedUntilElapsedMs = blockedUntilElapsedMs,
+        )
+    }
+
+    private fun blockDeadline(failure: PairingFailure): Long? =
+            PairingBlock.secondsFrom(failure)?.let { PairingBlock.deadline(clock(), it) }
+
+    /**
+     * Try again after a block: one new start per press, never on its own. Ignored unless blocked, and
+     * while a start is already running, so a double tap cannot race two starts.
+     */
+    fun retryPairing(context: Context) {
+        if (_uiState.value.blockedUntilElapsedMs == null) return
+        if (startPairingInFlight || _uiState.value.isLoading) return
+        val args = lastStartArgs ?: return
+        startPairingSucceeded = false
+        startPairingFailed = false
+        startPairing(context, args.hostUrl, args.clientName, args.clientVersion, args.clientId, args.allowAutoPin)
+    }
 
     suspend fun submitPin(
             context: Context,
@@ -117,7 +190,7 @@ class PairingViewModel : ViewModel() {
                     // tear the session down doing it. A backstop catches a native that never returns;
                     // it must not pre-empt one that is still working.
                     withTimeout(35_000) {
-                        RemexCoreClient.SubmitPairingPin(pin).getOrNull() ?: ""
+                        native.submit(pin) ?: ""
                     }
                 } catch (_: TimeoutCancellationException) {
                     _uiState.value =
@@ -149,6 +222,7 @@ class PairingViewModel : ViewModel() {
             return false
         }
 
+        var blockedUntil: Long? = null
         val message =
                 when {
                     // Every reachable native SubmitPin failure lands here — wrong PIN, expired
@@ -159,10 +233,8 @@ class PairingViewModel : ViewModel() {
                     // sentence for the user instead (RemEx-6gkr). Nothing logged it before, so
                     // logcat gains what the screen loses.
                     //
-                    // Five of the six resolve to advice that names Cancel, because Submit stays
-                    // enabled here while re-using a session that is already unusable — so "get a
-                    // fresh PIN and try again", followed literally in place, just comes back "No
-                    // active pairing session" and repeats forever. See the dead-session note in
+                    // Five of the six resolve to advice that names Cancel; Submit is disabled once
+                    // the session is dead, because retyping into it can only fail. See the dead-session note in
                     // PairingErrors, which also explains why the connection screen needs the
                     // opposite advice. The fifth, an unexpected exception, is unclassified and
                     // falls to the generic message. The abandoned case joins the dead-session
@@ -178,6 +250,7 @@ class PairingViewModel : ViewModel() {
                                 "PairingViewModel",
                                 "PIN submission failed [${failure.code ?: "no code"}]: ${failure.detail}"
                         )
+                        blockedUntil = blockDeadline(failure)
                         context.getString(pairingErrorMessageRes(failure.code))
                     }
                     result.isBlank() -> context.getString(R.string.pairing_error_empty_response)
@@ -191,7 +264,12 @@ class PairingViewModel : ViewModel() {
         // only repeat the same failure — see the sessionDead doc comment on PairingUiState.
         val sessionDead = result.startsWith("ERROR: ")
         _uiState.value =
-                PairingUiState(isLoading = false, pairingError = message, sessionDead = sessionDead)
+                PairingUiState(
+                        isLoading = false,
+                        pairingError = message,
+                        sessionDead = sessionDead,
+                        blockedUntilElapsedMs = blockedUntil,
+                )
         return false
     }
 
@@ -209,8 +287,9 @@ class PairingViewModel : ViewModel() {
     ) {
         // Reentrancy guard: don't kick off a second StartPairing while one is in flight,
         // and don't redo a successful one (the WebSocket is already alive on the native side).
-        if (startPairingInFlight || startPairingSucceeded) return
+        if (!mayStartPairing()) return
         startPairingInFlight = true
+        lastStartArgs = StartArgs(hostUrl, clientName, clientVersion, clientId, allowAutoPin)
 
         // CLEARS THE FLOW'S REPLAY CACHE, NOT THE SCREEN'S STATE. Clearing state here would be dead
         // code twice over: the launch below replaces the whole state object anyway, and the replayed
@@ -257,14 +336,7 @@ class PairingViewModel : ViewModel() {
                         // then an immediate unwind once the attempt does begin, because the abort is
                         // recorded against its id and consumed at the start. Not a hang.
                         withTimeout(95_000) {
-                            RemexCoreClient.StartPairing(
-                                            hostUrl,
-                                            clientName,
-                                            clientVersion,
-                                            clientId
-                                    )
-                                    .getOrNull()
-                                    ?: ""
+                            native.start(hostUrl, clientName, clientVersion, clientId) ?: ""
                         }
                     } catch (_: TimeoutCancellationException) {
                         startPairingInFlight = false
@@ -274,11 +346,7 @@ class PairingViewModel : ViewModel() {
                         // leaves a stale phase overwriting state after the attempt is over.
                         phases.cancel()
                         _uiState.value =
-                                PairingUiState(
-                                        isLoading = false,
-                                        pairingError =
-                                                context.getString(R.string.pairing_error_timeout)
-                                )
+                                startFailureState(context.getString(R.string.pairing_error_timeout))
                         return@launch
                     }
 
@@ -310,7 +378,7 @@ class PairingViewModel : ViewModel() {
                 val raw: String? =
                         if (allowAutoPin) {
                             try {
-                                withTimeout(8_000) { RemexCoreClient.FetchPairingPin().getOrNull() }
+                                withTimeout(8_000) { native.fetchPin() }
                             } catch (_: TimeoutCancellationException) {
                                 // OUR timeout kills the session just as surely as the native one.
                                 // Reaching here means the abandon was already sent, which cancels
@@ -359,6 +427,7 @@ class PairingViewModel : ViewModel() {
                 // pairing_error_start_failed. Removing it, along with pairing_error_generic (which
                 // was already unreferenced before this change), is RemEx-fegh — kept separate so
                 // the 9-locale parity sweep stands on its own.
+                var blockedUntil: Long? = null
                 val message =
                         when {
                             result.startsWith("ERROR: ") -> {
@@ -370,6 +439,7 @@ class PairingViewModel : ViewModel() {
                                         "PairingViewModel",
                                         "Pairing start failed [${failure.code ?: "no code"}]: ${failure.detail}"
                                 )
+                                blockedUntil = blockDeadline(failure)
                                 context.getString(pairingErrorMessageRes(failure.code))
                             }
                             result.isBlank() -> context.getString(R.string.pairing_error_reach_failed)
@@ -378,7 +448,7 @@ class PairingViewModel : ViewModel() {
                                 context.getString(R.string.pairing_error_unknown)
                             }
                         }
-                _uiState.value = PairingUiState(isLoading = false, pairingError = message)
+                _uiState.value = startFailureState(message, blockedUntil)
             }
         }
     }
@@ -410,6 +480,7 @@ class PairingViewModel : ViewModel() {
         // Called when the user explicitly retries (taps Retry / Cancel + reopen).
         startPairingInFlight = false
         startPairingSucceeded = false
+        startPairingFailed = false
     }
 }
 
@@ -489,6 +560,10 @@ fun PairingScreen(
         pin = pin,
         onPinChange = { if (it.length <= 6) pin = it },
         onCancel = onCancel,
+        onTryAgain = {
+            pin = ""
+            viewModel.retryPairing(context)
+        },
         onSubmitPin = {
             coroutineScope.launch {
                 val paired =
@@ -541,7 +616,8 @@ fun PairingScreenContent(
     pin: String,
     onPinChange: (String) -> Unit,
     onCancel: () -> Unit,
-    onSubmitPin: () -> Unit
+    onSubmitPin: () -> Unit,
+    onTryAgain: () -> Unit = {}
 ) {
     val motionScheme = MaterialTheme.motionScheme
     Scaffold(topBar = {
@@ -694,6 +770,10 @@ fun PairingScreenContent(
                 }
             }
 
+            state.blockedUntilElapsedMs?.let { deadline ->
+                PairingBlockCountdown(deadline, modifier = Modifier.padding(top = 8.dp))
+            }
+
             Spacer(Modifier.height(32.dp))
 
             Row(
@@ -710,6 +790,17 @@ fun PairingScreenContent(
                         contentPadding = ButtonDefaults.ContentPadding
                 ) { Text(stringResource(R.string.pairing_cancel)) }
 
+                val blockedUntil = state.blockedUntilElapsedMs
+                if (blockedUntil != null) {
+                    val remaining = rememberPairingBlockRemainingSeconds(blockedUntil)
+                    Button(
+                            onClick = onTryAgain,
+                            modifier = Modifier.weight(1f),
+                            enabled = PairingBlock.mayTryAgain(remaining) && !state.isLoading,
+                            shapes = rememberRemexButtonShapes(),
+                            contentPadding = ButtonDefaults.ContentPadding
+                    ) { Text(stringResource(R.string.pairing_try_again)) }
+                } else
                 Button(
                         onClick = onSubmitPin,
                         modifier = Modifier.weight(1f),
@@ -717,7 +808,7 @@ fun PairingScreenContent(
                         // already gone (see PairingUiState doc comment) — re-enabling Submit here
                         // would just offer a retry that repeats "No active pairing session" forever.
                         // Cancel (always enabled above) is the only path that still works.
-                        enabled = pin.length == 6 && !state.isLoading && !state.sessionDead,
+                        enabled = canSubmitPin(pin, state),
                         shapes = rememberRemexButtonShapes(),
                         contentPadding = ButtonDefaults.ContentPadding
                 ) {

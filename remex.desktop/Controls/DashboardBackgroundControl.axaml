@@ -198,6 +198,30 @@
                                 </Style>
                             </Rectangle.Styles>
                         </Rectangle>
+
+                        <!-- ARRIVAL SWELL (RemEx-d1od5): the whole mesh brightens toward its primary tone
+                             once when a phone comes back. NOT an AuroraLayer (the mesh guards scan that
+                             prefix): it rests at Opacity 0, its first keyframe, and plays once while
+                             ShowAuroraSwell sets .swell-playing. ShowAuroraSwell already folds in reduced
+                             motion, window visibility and the Aurora mode. A flat wash, not a blob: a radial
+                             fade would need a stop to GlassBaseDark (darkening the mesh) or a transparent
+                             literal, and every stop here must be a palette resource. -->
+                        <Rectangle Name="AuroraSwell" Opacity="0" Classes.swell-playing="{Binding ShowAuroraSwell}">
+                            <Rectangle.Fill>
+                                <SolidColorBrush Color="{DynamicResource AuroraPrimary}" />
+                            </Rectangle.Fill>
+                            <Rectangle.Styles>
+                                <Style Selector="Rectangle#AuroraSwell.swell-playing">
+                                    <Style.Animations>
+                                        <Animation Duration="0:0:3" IterationCount="1" Easing="SineEaseInOut">
+                                            <KeyFrame KeyTime="0:0:0"><Setter Property="Opacity" Value="0"/></KeyFrame>
+                                            <KeyFrame KeyTime="0:0:1.2"><Setter Property="Opacity" Value="0.3"/></KeyFrame>
+                                            <KeyFrame KeyTime="0:0:3"><Setter Property="Opacity" Value="0"/></KeyFrame>
+                                        </Animation>
+                                    </Style.Animations>
+                                </Style>
+                            </Rectangle.Styles>
+                        </Rectangle>
                     </Panel>
 
                     <!-- ═══ Wallpaper Mode — the real desktop wallpaper or a picked image (RemEx-ddynd) ═══

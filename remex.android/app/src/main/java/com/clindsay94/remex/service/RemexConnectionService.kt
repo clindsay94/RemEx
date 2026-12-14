@@ -45,6 +45,9 @@ class RemexConnectionService : Service() {
         @Volatile
         var isRunning = false
             private set
+
+        internal fun keepaliveHasWork(host: String, userDisconnected: Boolean): Boolean =
+            host.isNotBlank() && !userDisconnected
     }
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -62,6 +65,9 @@ class RemexConnectionService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // A sticky restart recreates only this service, so nothing else has set the manager up
+        // (RemEx-ctcxv.17). Idempotent when the app already did.
+        RemexClientManager.initialize(applicationContext)
         val notification = buildNotification(isConnected = RemexClientManager.isConnected.value)
 
         try {
@@ -94,8 +100,9 @@ class RemexConnectionService : Service() {
         hostMonitorJob?.cancel()
         val settingsManager = SettingsManager(applicationContext)
         hostMonitorJob = serviceScope.launch {
+            val disconnected = RemexClientManager.awaitUserDisconnected()
             settingsManager.hostFlow.collect { host ->
-                if (host.isBlank()) {
+                if (!keepaliveHasWork(host, disconnected)) {
                     stopSelf()
                 }
             }

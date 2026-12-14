@@ -814,6 +814,15 @@ Linux: ip addr  या  hostname -I</value>
   <data name="Settings_PairingPinExpiresIn" xml:space="preserve">
     <value>{0} सेकंड में समाप्त</value>
   </data>
+  <data name="Settings_PhonePairingPausedTitle" xml:space="preserve">
+    <value>फ़ोन से पेयरिंग रोकी गई है</value>
+  </data>
+  <data name="Settings_PhonePairingPausedCountdown" xml:space="preserve">
+    <value>बहुत सारे गलत PIN डाले गए। फ़ोन {0} में फिर से पेयर करने के लिए कह सकता है।</value>
+  </data>
+  <data name="Settings_PhonePairingPausedHelp" xml:space="preserve">
+    <value>आप अभी भी पेयर कर सकते हैं: इस PC पर फ़ोन पेयर करें चुनें।</value>
+  </data>
   <data name="Close" xml:space="preserve">
     <value>बंद करें</value>
   </data>
@@ -1378,46 +1387,46 @@ Linux: ip addr  या  hostname -I</value>
     <value>नया क्या है?</value>
   </data>
   <data name="About_WhatsNew_1_Title" xml:space="preserve">
-    <value>फ़ाइलें, नए रूप में</value>
+    <value>आपका फ़ोन, आपके PC की एक विंडो में</value>
   </data>
   <data name="About_WhatsNew_1_Body" xml:space="preserve">
-    <value>अब दोनों ऐप में आपका फ़ोन और पीसी एक ही फ़ोल्डर ट्री में दिखते हैं। फ़ोल्डर एक-एक स्तर खोलें, और ब्राउज़ करते समय ट्री आपके साथ चलता है।</value>
+    <value>अपने PC पर फ़ोन के आकार की विंडो में अपने फ़ोन की स्क्रीन देखें।</value>
   </data>
   <data name="About_WhatsNew_2_Title" xml:space="preserve">
-    <value>लाइव पूर्वावलोकन</value>
+    <value>PC से अपना फ़ोन इस्तेमाल करें</value>
   </data>
   <data name="About_WhatsNew_2_Body" xml:space="preserve">
-    <value>कोई फ़ाइल चुनें और उसे तुरंत देखें: ज़ूम के साथ पूरी गुणवत्ता वाली फ़ोटो, और रंगों में टेक्स्ट, कोड और लॉग। बढ़ते लॉग को देखने के लिए लाइव चालू करें।</value>
+    <value>इसे चालू करने के बाद आप PC के माउस और कीबोर्ड से फ़ोन को चला सकते हैं, और यह डिफ़ॉल्ट रूप से बंद रहता है।</value>
   </data>
   <data name="About_WhatsNew_3_Title" xml:space="preserve">
-    <value>SHA-256 फ़िंगरप्रिंट</value>
+    <value>फ़ोन आपके माउस के साथ चलता है</value>
   </data>
   <data name="About_WhatsNew_3_Body" xml:space="preserve">
-    <value>अब फ़िंगरप्रिंट जाँचे जाने पर ट्रांसफ़र सत्यापित दिखाता है। किसी फ़ाइल का फ़िंगरप्रिंट कॉपी करें, चिपकाए गए फ़िंगरप्रिंट से तुलना करें, या दूसरे डिवाइस पर मौजूद कॉपी से जाँचें।</value>
+    <value>बटन दबाए रखने तक फ़ोन आपके माउस को लाइव फ़ॉलो करता है, राइट क्लिक एक लंबा दबाव है, और आप हर माउस बटन का काम बदल सकते हैं।</value>
   </data>
   <data name="About_WhatsNew_4_Title" xml:space="preserve">
-    <value>डिवाइसों के बीच फ़ाइलें भेजें</value>
+    <value>बटन, टाइपिंग और सिर्फ़ स्क्रीन मोड</value>
   </data>
   <data name="About_WhatsNew_4_Body" xml:space="preserve">
-    <value>फ़ोन की फ़ाइलें पीसी के किसी फ़ोल्डर में भेजें, या पीसी की फ़ाइलें फ़ोन के किसी फ़ोल्डर में सहेजें। पीसी पर आप फ़ाइलें एक डिवाइस से दूसरे पर खींच भी सकते हैं।</value>
+    <value>वापस, होम और हाल के ऐप स्क्रीन के नीचे हैं, आप PC के कीबोर्ड से टाइप कर सकते हैं, और सिर्फ़ स्क्रीन मोड बाकी सब छिपा देता है।</value>
   </data>
   <data name="About_WhatsNew_5_Title" xml:space="preserve">
-    <value>आपके चुने हुए फ़ोन फ़ोल्डर</value>
+    <value>वापसी का स्वागत</value>
   </data>
   <data name="About_WhatsNew_5_Body" xml:space="preserve">
-    <value>फ़ोन के फ़ोल्डर जोड़ें ताकि RemEx में उन्हें ब्राउज़ कर सकें और उनका पूर्वावलोकन देख सकें। आपका पीसी उसे तभी देखता है जब आप पीसी से साझा करें चालू करते हैं।</value>
+    <value>कुछ समय बाद आपका PC लौटने पर फ़ोन चमकता और हल्का कंपन करता है, और फ़ोन लौटने पर PC स्वागत संदेश दिखाता है।</value>
   </data>
   <data name="About_WhatsNew_6_Title" xml:space="preserve">
-    <value>सरल टूलबार</value>
+    <value>फ़ोन के जाने पर PC लॉक करें</value>
   </data>
   <data name="About_WhatsNew_6_Body" xml:space="preserve">
-    <value>अब हर फ़ाइल स्क्रीन पर एक मुख्य बटन है, बाकी अधिक विकल्प में हैं, और सूची में किसी फ़ाइल पर टैप करने से उसका पूर्वावलोकन खुलता है।</value>
+    <value>इसे चालू करने पर, आपका आख़िरी फ़ोन डिसकनेक्ट होने के एक मिनट बाद RemEx PC लॉक करें बटन देता है, और PC को अपने आप कभी लॉक नहीं करता।</value>
   </data>
   <data name="About_WhatsNew_7_Title" xml:space="preserve">
-    <value>फ़ोन ऐप पाने के लिए स्कैन करें</value>
+    <value>आपके PC की लाइव झलक</value>
   </data>
   <data name="About_WhatsNew_7_Body" xml:space="preserve">
-    <value>पीसी के होम पेज पर, फ़ोन ऐप प्राप्त करें कार्ड अब एक QR कोड दिखाता है। Google Play पर RemEx खोलने के लिए फ़ोन का कैमरा उस पर रखें।</value>
+    <value>आपका फ़ोन PC की स्क्रीन की एक छोटी लाइव तस्वीर दिखाता है, और जब कोई फ़ोन उसे देख रहा हो तो PC आपको बताता है।</value>
   </data>
 
   <data name="Faq_Q1_Question" xml:space="preserve">
@@ -4597,5 +4606,287 @@ Windows: RemEx को व्यवस्थापक (administrator) अधि�
   </data>
   <data name="Tray_Send_Partial" xml:space="preserve">
     <value>{1} में से {0} फ़ाइलें {2} पर पहुँचीं। क्या गड़बड़ हुई, यह देखने के लिए फ़ाइलें पेज खोलें।</value>
+  </data>
+  <data name="Watching_PillSingle" xml:space="preserve">
+    <value>{0} यह स्क्रीन देख रहा है</value>
+  </data>
+  <data name="Watching_PillUnnamed" xml:space="preserve">
+    <value>एक पेयर किया गया फ़ोन यह स्क्रीन देख रहा है</value>
+  </data>
+  <data name="Watching_TrayPeeking" xml:space="preserve">
+    <value>एक पेयर किया गया फ़ोन इस स्क्रीन की झलक देख रहा है</value>
+  </data>
+  <data name="Watching_PillMultiple" xml:space="preserve">
+    <value>{0} फ़ोन यह स्क्रीन देख रहे हैं</value>
+  </data>
+  <data name="Watching_Stop" xml:space="preserve">
+    <value>रोकें</value>
+  </data>
+  <data name="Watching_StopTooltip" xml:space="preserve">
+    <value>इस फ़ोन को आपकी स्क्रीन देखने से रोकें। यह पेयर रहेगा।</value>
+  </data>
+  <data name="A11y_WatchingPill" xml:space="preserve">
+    <value>स्क्रीन देखे जाने का संकेतक</value>
+  </data>
+  <data name="A11y_WatchingStop" xml:space="preserve">
+    <value>स्क्रीन देखना रोकें</value>
+  </data>
+  <data name="Tray_Menu_StopViewing" xml:space="preserve">
+    <value>स्क्रीन देखना रोकें</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnly" xml:space="preserve">
+    <value>स्क्रीन देखे जाने की सूचना केवल ट्रे में दिखाएँ</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnlyDesc" xml:space="preserve">
+    <value>जब कोई फ़ोन यह स्क्रीन देख रहा होता है, तो RemEx उस स्क्रीन के ऊपर एक छोटा बैनर और उसके किनारों पर एक बॉर्डर दिखाता है। इसे केवल ट्रे आइकन पर दिखाने के लिए इसे चालू करें। ट्रे इसे हमेशा दिखाती है।</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnlyTooltip" xml:space="preserve">
+    <value>आप इसे कम ध्यान खींचने वाला बना सकते हैं, लेकिन बंद नहीं कर सकते।</value>
+  </data>
+  <data name="Custom_ViewingBorder" xml:space="preserve">
+    <value>स्क्रीन देखे जाने की बॉर्डर</value>
+  </data>
+  <data name="Custom_ViewingBorderDesc" xml:space="preserve">
+    <value>जब कोई फ़ोन यह स्क्रीन देख रहा हो, तब बॉर्डर कैसी दिखे।</value>
+  </data>
+  <data name="Custom_ViewingBorderAura" xml:space="preserve">
+    <value>ऑरा</value>
+  </data>
+  <data name="Custom_ViewingBorderAuraDesc" xml:space="preserve">
+    <value>एक हल्की चमक जो धीरे-धीरे फैलती है, फिर धीमी धड़कन में बदल जाती है। सबसे अच्छी दिखती है, पर ग्राफ़िक्स कार्ड का ज़्यादा इस्तेमाल करती है।</value>
+  </data>
+  <data name="Custom_ViewingBorderGlow" xml:space="preserve">
+    <value>ग्लो</value>
+  </data>
+  <data name="Custom_ViewingBorderGlowDesc" xml:space="preserve">
+    <value>एक सादी रेखा जो अपने आप बनती है और धीरे-धीरे धड़कती है। पुराने पीसी पर हल्की।</value>
+  </data>
+  <data name="Custom_ViewingBorderTrayOnlyTooltip" xml:space="preserve">
+    <value>बॉर्डर इस्तेमाल करने के लिए 'स्क्रीन देखे जाने की सूचना केवल ट्रे में दिखाएँ' बंद करें।</value>
+  </data>
+  <data name="Watching_BorderNoticeTitle" xml:space="preserve">
+    <value>नया: स्क्रीन देखे जाने पर एक बॉर्डर</value>
+  </data>
+  <data name="Watching_BorderNoticeBody" xml:space="preserve">
+    <value>जब कोई फ़ोन यह स्क्रीन देख रहा होता है, तब RemEx अब एक चमकती बॉर्डर दिखाता है। हल्के संस्करण के लिए वैयक्तिकृत करें खोलें, फिर लेआउट, और ग्लो चुनें।</value>
+  </data>
+  <data name="PresenceMoment_ArrivalTitle" xml:space="preserve">
+    <value>फिर से स्वागत है</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessage" xml:space="preserve">
+    <value>{0} इस पीसी से फिर से जुड़ गया है।</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessageGeneric" xml:space="preserve">
+    <value>आपका फ़ोन इस पीसी से फिर से जुड़ गया है।</value>
+  </data>
+  <data name="PresenceMoment_DepartureTitle" xml:space="preserve">
+    <value>आपका फ़ोन चला गया</value>
+  </data>
+  <data name="PresenceMoment_DepartureMessage" xml:space="preserve">
+    <value>एक मिनट से कोई फ़ोन जुड़ा नहीं है। क्या आप इस पीसी को लॉक करना चाहते हैं?</value>
+  </data>
+  <data name="PresenceMoment_LockAction" xml:space="preserve">
+    <value>पीसी लॉक करें</value>
+  </data>
+  <data name="PresenceMoment_RoutineAction" xml:space="preserve">
+    <value>रूटीन खोलें</value>
+  </data>
+  <data name="Settings_ArrivalMoments" xml:space="preserve">
+    <value>फ़ोन लौटने पर नमस्ते कहें</value>
+  </data>
+  <data name="Settings_ArrivalMomentsHint" xml:space="preserve">
+    <value>जब आपका फ़ोन 10 मिनट या उससे ज़्यादा दूर रहने के बाद फिर से जुड़ता है, तो एक छोटा संदेश दिखाता है।</value>
+  </data>
+  <data name="Settings_DepartureLockToast" xml:space="preserve">
+    <value>फ़ोन जाने पर पीसी लॉक करने का सुझाव दें</value>
+  </data>
+  <data name="Settings_DepartureLockToastHint" xml:space="preserve">
+    <value>आपका आख़िरी फ़ोन डिस्कनेक्ट होने के एक मिनट बाद, लॉक बटन के साथ एक संदेश दिखाता है। यह पीसी को अपने आप कभी लॉक नहीं करता।</value>
+  </data>
+  <data name="PhoneWindow_Title" xml:space="preserve">
+    <value>फ़ोन विंडो</value>
+  </data>
+  <data name="PhoneWindow_NoPhone" xml:space="preserve">
+    <value>कोई फ़ोन कनेक्ट नहीं है। अपने फ़ोन पर RemEx खोलें।</value>
+  </data>
+  <data name="PhoneWindow_Ready" xml:space="preserve">
+    <value>आपके फ़ोन की स्क्रीन यहाँ दिख सकती है।</value>
+  </data>
+  <data name="PhoneWindow_ShowMyPhone" xml:space="preserve">
+    <value>मेरा फ़ोन दिखाएँ</value>
+  </data>
+  <data name="PhoneWindow_TryAgain" xml:space="preserve">
+    <value>फिर से कोशिश करें</value>
+  </data>
+  <data name="PhoneWindow_Stop" xml:space="preserve">
+    <value>रोकें</value>
+  </data>
+  <data name="PhoneWindow_Waiting" xml:space="preserve">
+    <value>आपके फ़ोन की प्रतीक्षा की जा रही है। फ़ोन पर ‘शुरू करें’ पर टैप करें।</value>
+  </data>
+  <data name="PhoneWindow_LiveName" xml:space="preserve">
+    <value>आपके फ़ोन की स्क्रीन</value>
+  </data>
+  <data name="PhoneWindow_FfmpegMissingWindows" xml:space="preserve">
+    <value>RemEx वीडियो नहीं दिखा सकता क्योंकि FFmpeg मौजूद नहीं है। इसे ठीक करने के लिए RemEx को फिर से इंस्टॉल करें।</value>
+  </data>
+  <data name="PhoneWindow_FfmpegMissingLinux" xml:space="preserve">
+    <value>RemEx वीडियो नहीं दिखा सकता क्योंकि FFmpeg मौजूद नहीं है। ffmpeg पैकेज इंस्टॉल करें, फिर RemEx को रीस्टार्ट करें।</value>
+  </data>
+  <data name="PhoneWindow_MirrorLoop" xml:space="preserve">
+    <value>आपका फ़ोन अभी इस PC को देख रहा है, इसलिए उसकी स्क्रीन यहाँ नहीं दिखाई जा रही है।</value>
+  </data>
+  <data name="PhoneWindow_KeepOnTop" xml:space="preserve">
+    <value>सबसे ऊपर रखें</value>
+  </data>
+  <data name="PhoneWindow_PictureQuality" xml:space="preserve">
+    <value>तस्वीर की गुणवत्ता</value>
+  </data>
+  <data name="PhoneWindow_PresetSharp" xml:space="preserve">
+    <value>शार्प</value>
+  </data>
+  <data name="PhoneWindow_PresetBalanced" xml:space="preserve">
+    <value>संतुलित</value>
+  </data>
+  <data name="PhoneWindow_PresetBatterySaver" xml:space="preserve">
+    <value>बैटरी सेवर</value>
+  </data>
+  <data name="PhoneWindow_CardDescription" xml:space="preserve">
+    <value>इस PC पर एक विंडो में अपने फ़ोन की स्क्रीन देखें।</value>
+  </data>
+  <data name="PhoneWindow_Open" xml:space="preserve">
+    <value>फ़ोन विंडो खोलें</value>
+  </data>
+  <data name="PhoneWindow_Shortcut" xml:space="preserve">
+    <value>कीबोर्ड शॉर्टकट</value>
+  </data>
+  <data name="PhoneWindow_ChangeShortcut" xml:space="preserve">
+    <value>बदलें</value>
+  </data>
+  <data name="PhoneWindow_ShortcutCapture" xml:space="preserve">
+    <value>नया शॉर्टकट दबाएँ। Ctrl, Alt या Windows कुंजी के साथ कोई अक्षर, संख्या या F कुंजी इस्तेमाल करें।</value>
+  </data>
+  <data name="PhoneWindow_ShortcutInUse" xml:space="preserve">
+    <value>कोई दूसरा ऐप पहले से यह शॉर्टकट इस्तेमाल कर रहा है। कोई दूसरा चुनें।</value>
+  </data>
+  <data name="PhoneWindow_ShortcutLinux" xml:space="preserve">
+    <value>कीबोर्ड शॉर्टकट अभी Linux पर उपलब्ध नहीं हैं।</value>
+  </data>
+  <data name="PhoneWindow_PresetHint" xml:space="preserve">
+    <value>शार्पनेस में बदलाव अगली बार फ़ोन दिखाने पर लागू होंगे।</value>
+  </data>
+  <data name="PhoneWindow_EndDeclined" xml:space="preserve">
+    <value>फ़ोन पर अनुरोध अस्वीकार कर दिया गया।</value>
+  </data>
+  <data name="PhoneWindow_EndBusy" xml:space="preserve">
+    <value>आपका फ़ोन पहले से अपनी स्क्रीन शेयर कर रहा है।</value>
+  </data>
+  <data name="PhoneWindow_EndUnsupported" xml:space="preserve">
+    <value>यह फ़ोन अपनी स्क्रीन शेयर नहीं कर सकता। फ़ोन पर RemEx अपडेट करें।</value>
+  </data>
+  <data name="PhoneWindow_EndLocked" xml:space="preserve">
+    <value>फ़ोन लॉक होने की वजह से रुक गया। उसे अनलॉक करें और फिर से कोशिश करें।</value>
+  </data>
+  <data name="PhoneWindow_EndBattery" xml:space="preserve">
+    <value>फ़ोन की बैटरी स्क्रीन शेयर करने के लिए बहुत कम है।</value>
+  </data>
+  <data name="PhoneWindow_EndThermal" xml:space="preserve">
+    <value>फ़ोन बहुत गर्म हो गया और रुक गया। उसे ठंडा होने दें, फिर दोबारा कोशिश करें।</value>
+  </data>
+  <data name="PhoneWindow_EndTimeout" xml:space="preserve">
+    <value>फ़ोन ने समय पर जवाब नहीं दिया।</value>
+  </data>
+  <data name="PhoneWindow_EndDisconnected" xml:space="preserve">
+    <value>फ़ोन डिस्कनेक्ट हो गया।</value>
+  </data>
+  <data name="PhoneWindow_EndStoppedOnPhone" xml:space="preserve">
+    <value>फ़ोन पर शेयरिंग रोक दी गई।</value>
+  </data>
+  <data name="PhoneWindow_EndIdle" xml:space="preserve">
+    <value>रुक गया क्योंकि यह विंडो 5 मिनट तक छिपी रही।</value>
+  </data>
+  <data name="PhoneWindow_EndOther" xml:space="preserve">
+    <value>फ़ोन ने अपनी स्क्रीन शेयर करना बंद कर दिया।</value>
+  </data>
+  <data name="PhoneWindow_ChoosePhone" xml:space="preserve">
+    <value>दिखाने के लिए फ़ोन</value>
+  </data>
+  <data name="PhoneWindow_Back" xml:space="preserve">
+    <value>वापस</value>
+  </data>
+  <data name="PhoneWindow_Home" xml:space="preserve">
+    <value>होम</value>
+  </data>
+  <data name="PhoneWindow_Recents" xml:space="preserve">
+    <value>हाल के ऐप्स</value>
+  </data>
+  <data name="PhoneWindow_Notifications" xml:space="preserve">
+    <value>सूचनाएँ</value>
+  </data>
+  <data name="PhoneWindow_ControlToggle" xml:space="preserve">
+    <value>फ़ोन को कंट्रोल करें</value>
+  </data>
+  <data name="PhoneWindow_ControlPaused" xml:space="preserve">
+    <value>कंट्रोल रुका हुआ है।</value>
+  </data>
+  <data name="PhoneWindow_ControlNotEnabled" xml:space="preserve">
+    <value>कंट्रोल बंद है। फ़ोन पर RemEx में "अपने PC को इस फ़ोन को कंट्रोल करने दें" चालू करें।</value>
+  </data>
+  <data name="PhoneWindow_ControlSingleApp" xml:space="preserve">
+    <value>फ़ोन को कंट्रोल करने के लिए, फ़ोन पर RemEx में "अपने PC को इस फ़ोन को कंट्रोल करने दें" चालू करें (सेटिंग्स, स्क्रीन शेयरिंग), फिर पूरी स्क्रीन दोबारा शेयर करें।</value>
+  </data>
+  <data name="PhoneWindow_PasteTooLong" xml:space="preserve">
+    <value>एक बार में पेस्ट करने के लिए यह बहुत ज़्यादा टेक्स्ट है।</value>
+  </data>
+  <data name="PhoneWindow_ScreenOnly" xml:space="preserve">
+    <value>केवल स्क्रीन दिखाएँ</value>
+  </data>
+  <data name="PhoneWindow_ShowControls" xml:space="preserve">
+    <value>नियंत्रण दिखाएँ</value>
+  </data>
+  <data name="PhoneWindow_Minimize" xml:space="preserve">
+    <value>छोटा करें</value>
+  </data>
+  <data name="PhoneWindow_Close" xml:space="preserve">
+    <value>बंद करें</value>
+  </data>
+  <data name="PhoneWindow_MouseButtons" xml:space="preserve">
+    <value>माउस बटन</value>
+  </data>
+  <data name="PhoneWindow_MouseLeftHint" xml:space="preserve">
+    <value>बायाँ बटन हमेशा टैप करता है, दबाए रखता है और खींचता है।</value>
+  </data>
+  <data name="PhoneWindow_MouseRight" xml:space="preserve">
+    <value>दायाँ बटन</value>
+  </data>
+  <data name="PhoneWindow_MouseMiddle" xml:space="preserve">
+    <value>बीच का बटन</value>
+  </data>
+  <data name="PhoneWindow_MouseBack" xml:space="preserve">
+    <value>माउस का पीछे वाला बटन</value>
+  </data>
+  <data name="PhoneWindow_MouseForward" xml:space="preserve">
+    <value>माउस का आगे वाला बटन</value>
+  </data>
+  <data name="PhoneWindow_ActionLongPress" xml:space="preserve">
+    <value>यहाँ देर तक दबाएँ</value>
+  </data>
+  <data name="PhoneWindow_ActionSearch" xml:space="preserve">
+    <value>फ़ोन की खोज खोलें</value>
+  </data>
+  <data name="PhoneWindow_ActionNothing" xml:space="preserve">
+    <value>कुछ नहीं</value>
+  </data>
+  <data name="PhoneWindow_MouseReset" xml:space="preserve">
+    <value>डिफ़ॉल्ट पर रीसेट करें</value>
+  </data>
+  <data name="About_ThirdParty_Title" xml:space="preserve">
+    <value>तृतीय-पक्ष सॉफ़्टवेयर</value>
+  </data>
+  <data name="About_FFmpegNotice" xml:space="preserve">
+    <value>आपके फ़ोन की स्क्रीन दिखाने के लिए RemEx में FFmpeg (ffmpeg.org) शामिल है। FFmpeg, GNU LGPL संस्करण 3 या उसके बाद के संस्करण के तहत मुफ़्त सॉफ़्टवेयर है। इसका लाइसेंस, सटीक संस्करण और इसका सोर्स कोड कहाँ से मिलेगा, यह जानकारी RemEx के इंस्टॉल फ़ोल्डर के licenses फ़ोल्डर में है।</value>
+  </data>
+  <data name="About_FFmpegLicenseButton" xml:space="preserve">
+    <value>FFmpeg लाइसेंस</value>
   </data>
 </root>

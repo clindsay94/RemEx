@@ -5,16 +5,396 @@ All notable changes to RemEx will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-Jump to: [Unreleased](#unreleased) · [3.1.0](#310--2026-10-08) · [3.0.0](#300--2026-10-04) · [2.5.0](#250--2026-09-10) · [2.4.0](#240--2026-07-19) · [2.3.2](#232--2026-07-18) · older versions below.
+Jump to: [Unreleased](#unreleased) · [4.0.0](#400--2026-12-13) · [3.1.0](#310--2026-10-08) · [3.0.0](#300--2026-10-04) · [2.5.0](#250--2026-09-10) · [2.4.0](#240--2026-07-19) · [2.3.2](#232--2026-07-18) · older versions below.
 
 ---
 
 ## [Unreleased]
 
+## [4.0.0] — 2026-12-13
+
 A polish pass over the parts of the PC app and the phone app that had been touched the least: about sixty small
 features and fixes, plus first-visit tips for the screens people tend to miss. (RemEx-flmfi)
 
 It also reorganises where things live on both apps, so each page is grouped by what you are doing. (RemEx-172ba)
+
+Fixes from a readiness check of the PC app and the phone app before 4.0 ships. (RemEx-ctcxv)
+
+### Fixed (RemEx-ctcxv): phone window and screen sharing
+
+**PC**
+- When a frame from the phone goes missing, the phone window now waits for the next full picture and asks the
+  phone for one, instead of showing smeared or blocky pictures until it arrives. (RemEx-lycq5.8)
+- When the PC falls behind decoding the phone's screen, it now freezes the picture briefly instead of skipping a
+  frame the next ones depend on. (RemEx-lycq5.8)
+- A request for a full picture that came too soon after the last one is now sent as soon as it is allowed, instead
+  of being dropped. After the window regains focus the picture recovers within about a second. (RemEx-ctcxv.1)
+
+**Android**
+- When the phone's queue of frames to send overflows, it now empties the queue and waits for the next full picture,
+  so the PC never gets a frame it cannot draw. (RemEx-lycq5.8)
+- A finger lift from the PC is never dropped when inputs pile up, and inputs that waited more than 750 ms are skipped
+  instead of being replayed late. A drag lets go when you release the button, and scrolling stops when you stop.
+  (RemEx-ctcxv.14)
+- A bitrate the PC lowered now stays lowered when the phone rotates or steps down its quality. (RemEx-ctcxv.15)
+
+### Fixed (RemEx-ctcxv): file transfer
+
+**PC**
+- Cancelling a download from the phone, or losing Wi-Fi just as it starts, no longer keeps the file locked on the PC.
+  (RemEx-ctcxv.3)
+- An upload from the phone that will not fit on the PC's disk is now declined straight away with a clear message.
+  If saving fails part way, only that transfer ends: the connection stays up and the half-written file is removed.
+  (RemEx-ctcxv.4)
+- Searching files from the phone no longer goes round in circles through folder links, and stops after a fixed
+  amount of work on a very large drive. OneDrive folders are still searched. (RemEx-ctcxv.5)
+- Hashing or searching a large file or folder from the phone no longer holds up everything else on the connection,
+  and a new search stops the one before it. (RemEx-ctcxv.6)
+- A refused phone window or file connection is now closed cleanly instead of leaving an error in the log.
+  (RemEx-1w1li)
+
+**Android**
+- One damaged entry in the transfer queue no longer wipes the whole queue. If the queue file cannot be read at all,
+  it is kept to one side instead of being overwritten, and files staged for sharing are left alone. (RemEx-8ekkp)
+- A restarted background connection now sets itself up again, or stops if you disconnected on purpose or have no PC
+  saved. (RemEx-ctcxv.17)
+- The launch screen stops using the motion sensor when you leave the app. (RemEx-ctcxv.19)
+
+### Fixed (RemEx-ctcxv): PC app
+
+- The selected process on the Processes page stays selected, and the list stays where you scrolled it, as the list
+  refreshes. (RemEx-ctcxv.10)
+- The phone window remembers where you put it when it was minimized, or the screens changed while it was minimized.
+  (RemEx-ctcxv.11)
+- **Keep on top** is remembered for a phone even before its window has been moved. (RemEx-ctcxv.12)
+- The glow around a Canvas card with a sensor alert stops pulsing while the window is hidden to the tray or minimized,
+  so the app no longer keeps redrawing with nothing on screen. (RemEx-ctcxv.13)
+
+### Changed (RemEx-ctcxv): faster with large folders
+
+**PC**
+- Uploading a folder of thousands of files no longer slows the window down while the transfer rows appear.
+  (RemEx-ctcxv.8)
+- A folder you upload is read once, in the background, so the window stays responsive while it is scanned. Browsing
+  somewhere else during the scan no longer changes where the upload goes. (RemEx-ctcxv.9)
+- On Windows the app no longer writes its log to a console nobody sees, which saves work on every log line.
+  (RemEx-ctcxv.2)
+
+**Android**
+- Uploading a folder or several files to the PC adds them to the queue in one go, in the background, so the app no
+  longer freezes on a large folder. (RemEx-ctcxv.18)
+
+### Security (RemEx-ctcxv)
+
+**PC**
+- Something that connects to the PC no longer gets the list of programs, live readings or what is playing until it
+  has proved it is paired. The PC's name, version and network card address are still sent when it connects;
+  trimming those is tracked separately. Phones on app 2.3.0 or older show readings only once you first use a
+  screen, and a phone on app 3.0 or newer that this PC has forgotten can take about 20 seconds to say it needs
+  pairing. (RemEx-ctcxv.7)
+- A file search that is still running stops when the phone that asked for it disconnects, instead of carrying on
+  through the disk for nobody. (RemEx-ctcxv.7)
+- When a phone asks to pair, the PC's first reply no longer contains anything worked out from the PIN, so a device
+  on the network that asks to pair can no longer try every PIN on its own until one fits. The PC sends its own proof of the PIN only
+  after the phone has proved it knows the PIN. (RemEx-i9r99)
+- Wrong PINs are now counted across pairing attempts, not reset each time a phone reconnects. After every fifth
+  wrong PIN the PC throws that PIN away and refuses pairing started from a phone for 30 seconds, doubling each time
+  up to 15 minutes, so an hour of guessing gets at most 40 tries. The limit never stops you opening pairing on the
+  PC, and opening it there when no pairing is open clears the count, as does a correct PIN. The count starts again when RemEx restarts. (RemEx-i9r99)
+  A wrong PIN from the phone app ends that pairing, so the PIN and QR on the PC close and the next try uses a new
+  PIN. (RemEx-ctcxv.27) While pairing from a phone is paused, the pairing card in Settings says so, counts down the
+  wait and says that Pair a phone on the PC still works. (RemEx-ctcxv.27, RemEx-ctcxv.26) When too many wrong PINs
+  have paused pairing from a phone, the PC now tells the phone so and how long is left. (RemEx-ctcxv.27)
+- The PC only pairs with a phone app that uses the new pairing steps. An older phone app is turned away before
+  anything changes on the PC, so a pairing you opened on the PC stays open; update the phone app first, then pair.
+  Phones that are already paired keep reconnecting as before. (RemEx-i9r99)
+- A PIN guess sent over a connection that never asked to pair, or that asked for an earlier pairing, is turned away
+  without being checked or counted, so it can no longer use up the wrong-PIN allowance of a pairing in progress.
+  (RemEx-i9r99)
+
+**Android**
+- Pairing uses the new steps: the phone proves the PIN first and keeps nothing the answering device sent until the
+  PC has proved the PIN back. If that proof is missing or wrong, pairing stops with nothing from that device saved.
+  A scanned QR code's certificate fingerprint is still saved on scan, as before, since it comes from the PC's
+  screen. The phone still pairs with a PC that has not been updated yet, in the old way. (RemEx-i9r99)
+- If the PC turns a pairing request away, the phone says so straight away and tells you to open "Pair a phone" on
+  the PC, instead of waiting a minute for a PIN. If the PC cannot prove the PIN back, the phone says it could not
+  confirm the device is your PC and that nothing was saved. Both messages are in English in every language until
+  the next translation update. (RemEx-i9r99)
+- When the PC turns a pairing request away, the message now stays on screen and only Cancel is offered, instead of
+  being replaced by a wrong-PIN message. A wrong PIN on the pairing screen now says the PIN was wrong. The messages
+  no longer tell you to use a PIN the PC has already thrown away. These four messages are in English in every
+  language until the next translation update. (RemEx-ctcxv.27)
+- After too many wrong PINs the phone says so and counts down the wait; when it ends you tap Try again. The phone
+  never retries by itself. These messages are in English in every language until the next translation update.
+  (RemEx-ctcxv.27)
+- Files the PC uploads to the phone can only go into folders shared by name, never into a whole-device drive, and an
+  upload can no longer replace a folder that has the same name. (RemEx-ctcxv.20)
+- If the saved PC's address changes, the app only follows it to the same PC, checked against the one you paired
+  with, and keeps that PC's Wake details. (RemEx-ctcxv.16)
+
+### Fixed (RemEx-j88pp): the automatic checks on GitHub
+
+Nothing in the apps changes. "Build and test" had failed on every push since October, for two reasons that had
+nothing to do with the code being checked.
+
+- **Linux check.** GitHub's Linux machine has an Android SDK but not the .NET Android tools, so the shared library
+  tried to build its Android half and stopped. That check covers the PC side only, and now says so.
+- **Windows check.** Four tests confirm that a program started from RemEx opens with normal permissions. GitHub's
+  Windows machine has User Account Control switched off, so nothing on it has normal permissions to compare with.
+  Those four now skip there, with the reason, and still run on a PC with User Account Control on.
+
+The checks were also tidied up while they were open:
+
+- **A failed check now says which test failed.** The run's Summary page lists the totals for each test project and
+  every failing test with its message, instead of leaving it in several thousand lines of log.
+- **A newer push cancels the older run** on the same pull request, so two runs no longer race to report.
+- **Each check has a time limit**, so a test that hangs stops after minutes instead of hours.
+- **Downloaded packages are kept between runs on the Windows check**, which halves its build time (140 s to 68 s).
+  The Linux check goes without, because there it cost more time than it saved. The building blocks GitHub had marked
+  as out of date are current.
+- **A change to a shared build file now starts the checks.** Before, changing only `Directory.Packages.props` (the
+  list of library versions) ran nothing.
+
+### Added (RemEx-lycq5.5): FFmpeg comes with RemEx on Windows
+
+**PC**
+- The Windows installer now includes FFmpeg, so the phone window shows your phone's screen on a fresh PC without
+  installing anything else. It is FFmpeg 9.1 built under the GNU LGPL version 3 or later, and it is found before any
+  other copy of FFmpeg on the PC. The installer grows by about 41 MB (59 MB to 102 MB) and the installed app by
+  about 132 MB.
+- The About page has a short third-party notice for FFmpeg with a link to its license. The license, the exact
+  version and where to get FFmpeg's source code are installed in the `licenses` folder inside the RemEx folder, and
+  Setup's terms page mentions it.
+- Linux is unchanged: RemEx keeps using your distribution's FFmpeg package.
+
+**Building**
+- `build-remex.ps1 -t windows`, `installer/build-installer.ps1` and `scripts/update-local-install.ps1` download the
+  pinned FFmpeg once into `artifacts/ffmpeg-cache`, refuse it unless its SHA-256 matches, and put it next to the app.
+  The pin lives in `installer/ffmpeg-bundle.psd1`. A clean build keeps the cached download.
+
+### Changed (RemEx-lycq5.18): live touch
+
+**PC**
+- Pressing the left mouse button on the phone window now puts a finger down on the phone straight away, and the
+  phone follows the mouse until you let go. A quick click is still a tap, holding still is a long press, and a drag
+  is a swipe you can slow down, pause or hold at the end.
+- Dragging past the edge of the picture keeps going along the edge instead of stopping.
+- If the window loses focus, closes, the picture goes away, or you pause or turn off control while the button is
+  down, the finger is lifted on the phone instead of being left pressed.
+- The right, middle and side buttons, the wheel, Ctrl+wheel, the navigation buttons and typing work as before.
+
+**Android**
+- The phone now follows the PC's mouse while the button is held, instead of waiting for you to let go. Dragging,
+  swiping up and holding for Recent apps, drag and drop, and slow scrolling all work as they would with a finger.
+- The finger lifts by itself if the PC goes quiet for a second and a half, if you turn off PC control, lock the
+  phone or stop sharing, and the moment you touch the screen yourself.
+
+### Changed (RemEx-lycq5.17): phone window polish
+
+**PC**
+- The phone window looks like a phone now: a rounded body with a thin bezel, rounded screen corners, and Recent
+  apps, Home and Back in the strip under the screen, in the same order as a Samsung phone. Drag the bezel to move
+  the window. The navigation buttons are dimmed while control is unavailable.
+- Resizing the window no longer flickers: it keeps the phone's shape as you drag instead of snapping back
+  afterwards.
+- **Show only the screen** hides the title, toolbar and navigation buttons. A small button just outside the
+  phone's top-right corner brings them back, and the window remembers which way you left it.
+- Right click is now a long press where you click. Middle click is Home, the mouse's back button is Back and its
+  forward button is Recent apps. Change any of them, or turn one off, from the new **Mouse buttons** menu.
+- Ctrl+F opens the phone's search.
+- Tab no longer jumps out of the phone screen when the phone turns one down. (Tab reaches the phone only when a
+  text field there has focus.)
+
+**Android**
+- The **Let your PC control this phone?** screen is shorter and shows only the first time. Clearing RemEx's data
+  shows it again.
+- The PC can open the phone's app list, where the search bar is.
+
+**Under the hood**
+- `allApps` joins the `global` names. A phone from before this release refuses it, and nothing else changes.
+
+### Added (RemEx-lycq5): phone window, control from the PC
+
+Use your phone from the phone window on your PC: click, scroll and type, and the phone does it. Control is off
+until you turn it on, on the phone.
+
+**PC**
+- In the phone window you can click to tap, hold to long-press, drag to swipe, scroll with the mouse wheel,
+  pinch with Ctrl and the wheel, and type. Ctrl+V pastes the PC's clipboard text. Escape is Back.
+- New Back, Home, Recent apps and Notifications buttons, and a **Control the phone** switch to pause control
+  without closing the window.
+- When control is not available the window tells you why: it is off on the phone, the phone is sharing one app
+  rather than the whole screen, or you paused it. A paste that is too long is refused with a message instead of
+  being cut short.
+
+**Phone**
+- New setting **Let your PC control this phone**, under Settings, Screen sharing. It is off by default. Turning
+  it on shows what it does and does not do, every time, and asks you to agree before Android's Accessibility
+  settings open.
+- Control uses a small accessibility service, "RemEx PC control", that can tap, swipe, type and press Back, Home,
+  Recents, notifications and lock. It does not read your screen or what is in a text field, and it sends nothing.
+- Control only works while you share your whole screen and the phone is unlocked. The notification says "Your PC
+  is controlling this phone" while it does.
+- If you share with control on and also chose "share one app", Android asks to share the whole screen instead,
+  because control needs it.
+
+**Under the hood**
+- `phone_screen_input` carries each input down the phone's existing `/ws/phone-screen` socket, so there is no new
+  socket or message type. `phone_screen_meta` gains optional `capabilities`, so the phone can withdraw control in
+  the middle of a session (for example when Android turns the service off).
+- The PC sends nothing until that session's phone reports control. It checks again as each input leaves its
+  queue, so inputs already waiting are dropped when control goes off, the share becomes one app or the picture
+  rotates. The queue holds at most 32 inputs, discards anything older than 750 ms, merges wheel bursts and limits
+  the rate.
+- The phone checks every input again. It reads the switch fresh each time, and drops input while locked, for a
+  one-app share, without the service, or when it did not offer control to that session. Typing waits up to 1.5 s
+  for a text field to be ready, once.
+- Typed and pasted text is split so that every message fits the phone's 16 KiB limit, even for text that is all
+  emoji.
+- Building the phone app with `-Premex.control=false` leaves the accessibility service out entirely, for a Play
+  release if Google refuses the declaration.
+
+### Fixed (RemEx-lycq5.12): phone window control
+- Ending a phone window session now always stops its input queue, even when the message telling the phone to
+  stop fails to send. Before, the queue could keep waiting forever.
+
+### Fixed (RemEx-lycq5.11): phone window, found in the first test on a real phone
+
+- The phone window stayed black after it had been closed and opened again, while the phone kept sharing.
+- The phone window could not be dragged by its top row.
+
+### Added (RemEx-lycq5): phone window, view only
+
+See your phone's screen in a small window on your PC. This first step is view only; controlling the phone
+from the PC comes next.
+
+**PC**
+- A floating **phone window** shows your phone's screen. Open it from the tray menu, the new card on the
+  Remote desktop page, or the shortcut Ctrl+Alt+P (you can change or turn off the shortcut on the card).
+- The window remembers its size and place for each phone, keeps the phone's shape when you resize it, and
+  drops to a low-power "glance" rate when you are not looking at it. Closing it stops the sharing.
+- It needs FFmpeg on the PC to show the picture. If FFmpeg is missing, the window says so and tells you
+  what to install.
+
+**Phone**
+- Your phone asks before it shares anything: RemEx names the PC that is asking, then Android shows its own
+  "start sharing" screen. Nothing is captured until you agree on both.
+- Start sharing from the phone with the new **Show on PC** Quick Settings tile or the card on Home. Stop it
+  from the same places or from the notification.
+- Sharing stops by itself when you lock the phone, lose the connection, or the phone gets too hot. On low
+  battery it asks before it carries on.
+- New **Screen sharing** settings: picture quality, whether to offer "share one app" instead of the whole
+  screen, and whether to keep the screen on while sharing.
+
+**Under the hood**
+- New `phone_screen_*` messages and a phone-opened `/ws/phone-screen` socket. The phone must prove its
+  pairing key and then present a one-time code from the PC before a single frame is accepted. The PC never
+  connects to the phone. Details are in `docs/API_CONTRACTS.md` §13.
+- Phones that don't report the new `supportsPhoneScreen` capability are not listed in the phone window.
+
+### Added (RemEx-d1od5)
+
+**Phone**
+- When your PC connects again after 10 minutes or more away, Home's PC card gives one short glow and the phone gives
+  a small buzz. It waits until Home is on screen, never plays when you first open the app, and the glow is skipped when
+  animations are turned down. Turn it off in Settings > Notifications ("Say hello when your PC is back").
+
+**PC**
+- When your phone connects again after 10 minutes or more away, the PC shows a short "Welcome back" note (in the app,
+  or near the tray when the window is hidden) and the Aurora background gives one soft swell. The swell is skipped when
+  animations are turned down, the window is hidden, or another background is in use. Nothing is announced in the first
+  two minutes after RemEx starts or the PC wakes. Turn it off in Settings ("Say hello when my phone comes back").
+- New, off by default: a minute after your last phone disconnects, the PC can offer to lock itself, with a Lock PC
+  button and a shortcut to Routines. It only offers; it never locks on its own. Turn it on in Settings ("Offer to lock
+  the PC when my phone leaves").
+- Toasts and tray notes can now carry buttons. A note with buttons stays up for 15 seconds.
+
+### Added (RemEx-xxz5f)
+
+**PC**
+- The PC can answer a paired phone's request for a small live picture of its screen (a "peek"), refreshed every
+  couple of seconds while the phone shows it. Nothing is captured while the PC is locked, while the display is off,
+  while any phone is streaming the screen, or for a minute after you press Stop for that phone.
+- While a phone is peeking, the tray icon shows a small grey dot in its top-right corner and the tooltip says so.
+  A real stream still shows the red dot, which wins over the grey one.
+
+**Phone**
+- Home's PC card and the Desktop tab now show a small live picture of your PC's screen, refreshed every couple of
+  seconds while you are looking at it and the app is open. Tap it to start streaming; the picture grows into the
+  stream screen and stays until the stream shows. A locked PC shows a lock instead. A PC too old to answer keeps
+  the old placeholder, and nothing is asked of it.
+
+**Protocol**
+- New `desktop_peek_request` / `desktop_peek_response` pair on `/ws`, and `HostCapabilities.supportsDesktopPeek`
+  (Windows only for now). No `protocolVersion` change. See `docs/API_CONTRACTS.md` §12.
+
+### Changed (RemEx-vkqxu)
+
+**PC**
+- The Aura border around a monitor a phone is viewing is more holographic. Its colours are stronger, more of them
+  show along each edge and run into each other as they turn, and pale streaks of light slide across the line.
+- The Aura now breathes for as long as the phone is watching: it swells a little way into the screen and gathers
+  back to the line every five seconds, smaller than when it first appears. With reduced motion on it stays still.
+
+### Fixed (RemEx-zd0cu)
+
+**PC**
+- RemEx now starts at sign-in on a PC whose `Remex.Agent.exe` was signed for remote control of UAC prompts
+  (`scripts/sign-uiaccess.ps1`). Windows refuses to start such a program the way Task Scheduler does, so the
+  sign-in task failed with "requires elevation" and nothing started. The task now starts it through the Windows
+  shell instead. Both the installer script and the **Launch at login** switch register it that way.
+- `scripts/update-local-install.ps1` no longer says "RemEx started" when it did not. It checks, and tells you what
+  to do if the task failed. `scripts/autostart-remex.ps1 -Action RepairTask` fixes an existing task in place.
+
+### Added (RemEx-vvzv5)
+
+**PC**
+- While a paired phone is streaming the PC's screen, a small banner at the top of each streamed screen says
+  "<phone> is viewing this screen" and has a Stop button. It never takes focus and never activates, so a
+  full-screen app in front keeps running. On Windows it asks to be left out of screen capture, so the phone does not
+  see it in its own stream (Windows 10 2004 or later; on older builds it shows in the stream). Set
+  `REMEX_WATCHING_PILL_CAPTURABLE=1` to leave it capturable for screenshots.
+- On Windows the streamed screen also gets a glowing border, so you can tell at a glance which monitor the phone
+  sees. It has two looks, picked under Personalize, Layout, "Screen viewing border":
+  - **Aura** (the default): a mother-of-pearl palette, seven soft pinks, lilacs, aquas, mints and golds walking
+    the hue wheel from your accent colour. Drifting colour blobs of different sizes blend into one another as they
+    bloom in from the edges, with about seventy twinkling dots, squares and sparkles (bright cores in pearl
+    halos, a few flaring once). It then settles into a thin rounded line that slowly pulses, with the pearl colours
+    travelling around it, a faint second layer turning the other way for shimmer, and about thirty bright motes
+    drifting along it. It runs at up to 60 fps.
+  - **Glow**: a lighter version for older PCs. The line draws itself on from the top centre, then pulses gently in
+    your accent and secondary colours. It never draws inside the screen and runs at 10 fps once it has settled.
+  - With reduced motion on, either look is a still line with a short fade.
+  Clicks go straight through it, it is left out of the phone's stream like the banner, and it goes away while a
+  full-screen app, game or presentation is in front (and comes back without replaying its intro). It comes and goes
+  with the banner, and "tray only" hides both and disables the picker. The first time a border ever appears, one
+  notice says so and points to Glow; it is never shown again. Linux shows the banner only, because there is no
+  reliable click-through there. (RemEx-ntn1d)
+- Fixed: the first version of the border showed only its top and left edges. It was four thin windows, and Windows
+  will not make an ordinary window that thin, so the bottom and right ones grew off the screen. It is now one
+  transparent window over the whole monitor. (RemEx-ntn1d)
+- The tray shows the same state: the icon gets a red dot, the tooltip starts with the viewing line, the menu gets
+  "Stop screen viewing", and the tray flyout's header shows the line with a Stop button.
+- Stop ends that phone's screen stream only. The phone stays paired and stays connected for everything else.
+  The stream is told why on its own socket (`stopped_by_host`) before it ends. A phone that says it understands
+  that (`supportsStopNotice`) stops for good and can start again straight away. An older phone, which retries a
+  dropped stream by itself and used to come straight back a few seconds after Stop, is refused for a minute instead.
+- A stream start that names no screen (the phone's quiet recovery after a dropped socket) no longer lights a banner
+  on every screen. Capture stays on the screen picked earlier, and the banner now says the same.
+- Settings has "Show screen viewing in the tray only". It makes the indicator quieter but cannot turn it off.
+- The indicator lights only once the phone's stream has actually started, not when it first knocks, and loopback
+  streams never light it. Two phones viewing at once show one line and one banner per screen.
+- The banner is not click-through: clicks on it outside Stop do not reach the window underneath.
+- `scripts/make_viewing_tray_icon.py` rebuilds `Assets/icon-viewing.png` from `icon.png` (standard library only).
+
+**Phone**
+- When the PC presses Stop, the phone ends the screen view and says "Your PC stopped the screen view. Tap Start to
+  view it again." instead of reconnecting. Tapping Start works straight away.
+- Errors that end an H.264 stream are shown again. Once any H.264 stream had run, the stopped screen kept the empty
+  video area instead of the panel with the message and Start, so the message was set but never drawn.
+- When the phone quietly restarts a dropped stream from a touch, it now sends the same settings and capabilities as
+  the original start. It used to send none, so the restarted stream lost the PC's cursor updates.
 
 ### Added (RemEx-fwhqw)
 

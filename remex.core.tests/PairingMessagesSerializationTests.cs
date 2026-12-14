@@ -70,6 +70,71 @@ public class PairingMessagesSerializationTests
     }
 
     [Fact]
+    public void RoundTrip_PairingVersion_OnRequestAndResponse()
+    {
+        var original = new RemexMessage
+        {
+            Type = MessageTypes.PairingRequest,
+            PairingRequest = new PairingRequest
+            {
+                ClientPublicKeyBase64 = "pubkey",
+                ClientName = "TestClient",
+                ClientVersion = "4.0.0",
+                PairingVersion = PairingProtocol.CurrentVersion,
+            },
+            PairingResponse = new PairingResponse
+            {
+                HostPublicKeyBase64 = "hostpub",
+                HostId = "host-123",
+                HostName = "TestHost",
+                CertificateSpkiHashBase64 = "spki",
+                PairingVersion = PairingProtocol.CurrentVersion,
+            },
+        };
+
+        var json = System.Text.Encoding.UTF8.GetString(MessageSerializer.Serialize(original));
+        var deserialized = MessageSerializer.Deserialize(System.Text.Encoding.UTF8.GetBytes(json));
+
+        Assert.DoesNotContain("pinHmac", json, StringComparison.Ordinal);
+        Assert.Equal(2, deserialized!.PairingRequest!.PairingVersion);
+        Assert.Equal(2, deserialized.PairingResponse!.PairingVersion);
+        Assert.Null(deserialized.PairingResponse.PinHmacBase64);
+    }
+
+    [Fact]
+    public void PairingVersion_AbsentOnTheWire_ReadsAsZero()
+    {
+        const string json = """
+            {"type":"pairing_request","protocolVersion":2,
+             "pairingRequest":{"clientPublicKey":"k","clientName":"n","clientVersion":"3.0.0"},
+             "pairingResponse":{"hostPublicKey":"h","hostId":"i","hostName":"n","certificateSpkiHash":"s","pinHmac":"p"}}
+            """;
+
+        var message = MessageSerializer.Deserialize(System.Text.Encoding.UTF8.GetBytes(json));
+
+        Assert.Equal(0, message!.PairingRequest!.PairingVersion);
+        Assert.Equal(0, message.PairingResponse!.PairingVersion);
+        Assert.Equal("p", message.PairingResponse.PinHmacBase64);
+    }
+
+    [Fact]
+    public void RoundTrip_PairingResult_InsideRemexMessage()
+    {
+        var original = new RemexMessage
+        {
+            Type = MessageTypes.PairingComplete,
+            CommandSuccess = true,
+            PairingResult = new PairingResult { HostProofBase64 = "proof" },
+        };
+
+        var json = System.Text.Encoding.UTF8.GetString(MessageSerializer.Serialize(original));
+        var deserialized = MessageSerializer.Deserialize(System.Text.Encoding.UTF8.GetBytes(json));
+
+        Assert.Contains("\"pairingResult\":{\"hostProof\":\"proof\"}", json, StringComparison.Ordinal);
+        Assert.Equal("proof", deserialized!.PairingResult!.HostProofBase64);
+    }
+
+    [Fact]
     public void RoundTrip_PairingComplete_PreservesAllFields()
     {
         var original = new RemexMessage

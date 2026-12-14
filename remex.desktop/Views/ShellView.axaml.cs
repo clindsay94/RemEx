@@ -509,7 +509,14 @@ public partial class ShellView : UserControl
         /// <summary>How long a toast stays up before it times out on its own.</summary>
         private static readonly TimeSpan ToastDuration = TimeSpan.FromSeconds(5);
 
-        public void Show(NotificationImportance importance, string title, string message)
+        /// <summary>A toast with buttons stays long enough to reach for one (RemEx-d1od5).</summary>
+        private static readonly TimeSpan ActionToastDuration = TimeSpan.FromSeconds(15);
+
+        public void Show(NotificationImportance importance, string title, string message) =>
+            Show(importance, title, message, Array.Empty<NotificationAction>());
+
+        public void Show(
+            NotificationImportance importance, string title, string message, IReadOnlyList<NotificationAction> actions)
         {
             var (icon, brushKey) = SnackbarSeverityMapping.For(importance);
             var iconBrush = ThemeResources.Brush(brushKey, FallbackBrush(importance));
@@ -569,7 +576,43 @@ public partial class ShellView : UserControl
                 },
             };
 
-            SnackbarHost.Post(new SnackbarModel(content, ToastDuration), ShellSnackbarHostName, DispatcherPriority.Normal);
+            if (actions.Count == 0)
+            {
+                SnackbarHost.Post(new SnackbarModel(content, ToastDuration), ShellSnackbarHostName, DispatcherPriority.Normal);
+                return;
+            }
+
+            var model = new SnackbarModel(content, ActionToastDuration);
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+            foreach (var action in actions)
+            {
+                var button = new Button
+                {
+                    Content = action.Label,
+                    Classes = { "tertiary", "compact" },
+                    VerticalAlignment = VerticalAlignment.Center,
+                };
+                Avalonia.Automation.AutomationProperties.SetName(button, action.Label);
+                button.Click += (_, e) =>
+                {
+                    e.Handled = true;
+                    SnackbarHost.Remove(model, ShellSnackbarHostName, DispatcherPriority.Normal);
+                    try
+                    {
+                        action.Invoke();
+                    }
+                    catch (Exception ex)
+                    {
+                        // An unhandled throw here reaches the dispatcher and takes the app down.
+                        Remex.Core.Logging.InMemoryLogSink.Append(
+                            Microsoft.Extensions.Logging.LogLevel.Warning, "Notification", "A toast button failed", ex);
+                    }
+                };
+                buttons.Children.Add(button);
+            }
+
+            textStack.Children.Add(buttons);
+            SnackbarHost.Post(model, ShellSnackbarHostName, DispatcherPriority.Normal);
         }
 
         /// <summary>

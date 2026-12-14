@@ -138,6 +138,15 @@ public sealed class TransferSessionManager : IDisposable
     /// </remarks>
     internal TimeSpan AckDrainIdleTimeout { get; init; } = TimeSpan.FromSeconds(60);
 
+    /// <summary>Free bytes on the staging volume, or null when unknown. Test seam (RemEx-ctcxv.4).</summary>
+    internal Func<string, long?> StagingFreeBytesProbe { get; init; } = ProbeFreeBytes;
+
+    /// <summary>Opens an upload's staging partial. Test seam, so a test can fail a staged write (RemEx-ctcxv.4).</summary>
+    internal Func<string, FileMode, Stream> OpenStagedPartial { get; init; } = OpenStagedPartialFile;
+
+    // Staging sits on the system volume whatever the destination, so an upload must not take it to zero.
+    private const long StagingFreeSpaceMarginBytes = 64L * 1024 * 1024;
+
     /// <summary>Orphaned staging partials older than this are swept at startup (plan §1.3).</summary>
     private static readonly TimeSpan OrphanMaxAge = TimeSpan.FromDays(7);
 
@@ -317,9 +326,7 @@ public sealed class TransferSessionManager : IDisposable
             // and are promoted to the destination root on completion - unlike the legacy Base64 path,
             // which writes straight into the root. For a root on another volume that doubles the I/O
             // (a cross-volume promote cannot be a rename, so it is a full copy) and needs the file's size free on the system
-            // volume too. And HandleInboundDataFrameAsync catches only InvalidOperationException, so
-            // an out-of-space IOException on a staged write surfaces to the sender as a generic
-            // "channel closed before the host acknowledged all data", not as a disk-space error.
+            // volume too, which BeginReceiveAsync checks before it stages anything (RemEx-ctcxv.4).
             _stagingDir = Path.Combine(baseFolder, "transfers", "incoming");
         }
         else
@@ -556,6 +563,16 @@ public sealed class TransferSessionManager : IDisposable
             hasher = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         }
 
+        if (StagingFreeBytesProbe(_stagingDir) is { } freeBytes
+            && freeBytes < offer.Size - startOffset + StagingFreeSpaceMarginBytes)
+        {
+            hasher.Dispose();
+            _logger.LogWarning(
+                "Declining inbound transfer {TransferId}: {Needed} bytes needed, {Free} free on the staging volume.",
+                offer.TransferId, offer.Size - startOffset, freeBytes);
+            return new ReceiveAcceptance(false, 0, "The PC doesn't have enough free disk space for this file.");
+        }
+
         if (startOffset == 0)
         {
             WriteManifest(manifestPath, new TransferManifest
@@ -572,16 +589,7 @@ public sealed class TransferSessionManager : IDisposable
         }
 
         var mode = startOffset == 0 ? FileMode.Create : FileMode.Open;
-        // SEQUENTIALSCAN ALONGSIDE ASYNCHRONOUS, NOT INSTEAD OF IT. A transfer walks the file once
-        // start to end and never seeks back. The documented effect of the hint is read-ahead, which
-        // this WRITE handle gets nothing from - what it gets is the other half, the cache manager not
-        // retaining pages behind the cursor, so receiving a large file does not evict what else the
-        // machine had cached. Stated narrowly because the read sites get both and this one does not.
-        // Asynchronous is what the useAsync overload was setting and is still required: dropping it
-        // turns every await here into a blocking call on a thread-pool thread (RemEx-ygapg).
-        var stream = new FileStream(
-            partialPath, mode, FileAccess.Write, FileShare.None, 65536,
-            FileOptions.Asynchronous | FileOptions.SequentialScan);
+        var stream = OpenStagedPartial(partialPath, mode);
         if (startOffset > 0)
             stream.Seek(startOffset, SeekOrigin.Begin);
 
@@ -2041,10 +2049,12 @@ public sealed class TransferSessionManager : IDisposable
                 }, ReadOnlyMemory<byte>.Empty, ct);
             }
         }
-        catch (InvalidOperationException ex)
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
-            // Protocol violation (gap / overshoot / unknown transfer): tell the peer and drop the partial.
-            _logger.LogWarning(ex, "Aborting inbound transfer {TransferId} on a bad data frame.", envelope.TransferId);
+            // Protocol violation (gap / overshoot / unknown transfer), or a staged write that failed (disk
+            // full, AV lock): tell the peer and drop the partial. Ends this transfer, not the channel
+            // (RemEx-ctcxv.4), and deleting the partial is what frees the space a full disk needs back.
+            _logger.LogWarning(ex, "Aborting inbound transfer {TransferId} on a bad data frame or failed write.", envelope.TransferId);
             CancelReceive(envelope.TransferId);
             try
             {
@@ -2052,7 +2062,10 @@ public sealed class TransferSessionManager : IDisposable
                 {
                     Kind = FileFrameKinds.Error,
                     TransferId = envelope.TransferId,
-                    Error = ex.Message,
+                    // An I/O message carries the host's staging path in the OS language, so the phone gets a fixed sentence.
+                    Error = ex is InvalidOperationException
+                        ? ex.Message
+                        : "The PC could not save this file. Its disk may be full.",
                 }, ReadOnlyMemory<byte>.Empty, ct);
             }
             catch (Exception sendEx)
@@ -2149,7 +2162,7 @@ public sealed class TransferSessionManager : IDisposable
         var hostRelativePath = string.IsNullOrWhiteSpace(offer.DestRelativePath)
             ? offer.FileName
             : offer.DestRelativePath;
-        Stream source;
+        Stream? source;
         try
         {
             source = await OpenDownloadSourceAsync(clientId, offer.DestRoot!, hostRelativePath, ct);
@@ -2160,31 +2173,41 @@ public sealed class TransferSessionManager : IDisposable
             return;
         }
 
-        var size = source.CanSeek ? source.Length : offer.Size;
+        try
+        {
+            var size = source.CanSeek ? source.Length : offer.Size;
 
-        // Host-side download resume is not applicable (the receiver-side partial lives on the peer), so we
-        // always stream from 0. See the WP4 notes: the client re-requests to resume a download.
-        await SendReadyAsync(controlWs, offer.TransferId, accepted: true, startOffset: 0, declineReason: null, ct);
+            // Host-side download resume is not applicable (the receiver-side partial lives on the peer), so we
+            // always stream from 0. See the WP4 notes: the client re-requests to resume a download.
+            await SendReadyAsync(controlWs, offer.TransferId, accepted: true, startOffset: 0, declineReason: null, ct);
 
-        var sendSession = new SendSession(offer.TransferId, clientId);
-        _sendSessions[offer.TransferId] = sendSession;
+            var sendSession = new SendSession(offer.TransferId, clientId);
+            _sendSessions[offer.TransferId] = sendSession;
 
-        // offer.Mode is "download" on this path by construction (HandleOfferAsync routes here on it),
-        // so DirectionOf reads Outbound. Recorded after the ready has been accepted and the source
-        // opened, for the same reason as the inbound side: nothing above this line can still decline.
-        RecordQueueStart(
-            offer.TransferId,
-            FileTransferModes.Download,
-            clientId,
-            offer.FileName,
-            size,
-            offer.DestRoot,
-            hostRelativePath,
-            sourcePath: null,
-            bytesTransferred: 0);
+            // offer.Mode is "download" on this path by construction (HandleOfferAsync routes here on it),
+            // so DirectionOf reads Outbound. Recorded after the ready has been accepted and the source
+            // opened, for the same reason as the inbound side: nothing above this line can still decline.
+            RecordQueueStart(
+                offer.TransferId,
+                FileTransferModes.Download,
+                clientId,
+                offer.FileName,
+                size,
+                offer.DestRoot,
+                hostRelativePath,
+                sourcePath: null,
+                bytesTransferred: 0);
 
-        // Detach the streaming loop; it outlives the synchronous handling of this offer message.
-        _ = Task.Run(() => StreamSenderAsync(channel, sendSession, source, size, controlWs, ct), ct);
+            // Handed off as on the push path: the streaming task disposes the stream in its finally, so it
+            // must run even when ct is already cancelled (RemEx-ctcxv.3).
+            var streaming = source;
+            source = null;
+            _ = Task.Run(() => StreamSenderAsync(channel, sendSession, streaming, size, controlWs, ct), CancellationToken.None);
+        }
+        finally
+        {
+            source?.Dispose();
+        }
     }
 
     // internal, not private, so HostSendDrainTests can drive the send path directly and assert the one
@@ -2460,6 +2483,34 @@ public sealed class TransferSessionManager : IDisposable
         return received;
     }
 
+    private static Stream OpenStagedPartialFile(string partialPath, FileMode mode)
+        // SEQUENTIALSCAN ALONGSIDE ASYNCHRONOUS, NOT INSTEAD OF IT. A transfer walks the file once
+        // start to end and never seeks back. The documented effect of the hint is read-ahead, which
+        // this WRITE handle gets nothing from - what it gets is the other half, the cache manager not
+        // retaining pages behind the cursor, so receiving a large file does not evict what else the
+        // machine had cached. Stated narrowly because the read sites get both and this one does not.
+        // Asynchronous is what the useAsync overload was setting and is still required: dropping it
+        // turns every await here into a blocking call on a thread-pool thread (RemEx-ygapg).
+        => new FileStream(
+            partialPath, mode, FileAccess.Write, FileShare.None, 65536,
+            FileOptions.Asynchronous | FileOptions.SequentialScan);
+
+    // Null when the volume cannot be read: the check is then skipped, as it was before it existed.
+    private static long? ProbeFreeBytes(string stagingDir)
+    {
+        try
+        {
+            // DriveInfo on Windows wants a drive root; on Unix it statvfs()es any path, and the
+            // staging dir's own mount is the one that matters.
+            var target = OperatingSystem.IsWindows() ? Path.GetPathRoot(Path.GetFullPath(stagingDir)) : stagingDir;
+            return string.IsNullOrEmpty(target) ? null : new DriveInfo(target).AvailableFreeSpace;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
     private static async Task ReHashPartialAsync(string partialPath, IncrementalHash hasher, CancellationToken ct)
     {
         await using var stream = new FileStream(
@@ -2569,7 +2620,7 @@ public sealed class TransferSessionManager : IDisposable
         public required string HostRelativePath { get; init; }
         public required string PartialPath { get; init; }
         public required string ManifestPath { get; init; }
-        public required FileStream PartialStream { get; init; }
+        public required Stream PartialStream { get; init; }
         public required IncrementalHash Hasher { get; init; }
 
         /// <summary>

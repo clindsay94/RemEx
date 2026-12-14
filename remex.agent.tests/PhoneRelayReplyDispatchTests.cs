@@ -35,7 +35,7 @@ namespace Remex.Agent.Tests;
 public sealed class PhoneRelayReplyDispatchTests
 {
     /// <summary>Makes every request look like it came from the LAN rather than from loopback.</summary>
-    private sealed class NonLoopbackStartupFilter : IStartupFilter
+    internal sealed class NonLoopbackStartupFilter : IStartupFilter
     {
         public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) =>
             builder =>
@@ -263,14 +263,14 @@ public sealed class PhoneRelayReplyDispatchTests
     /// A ping and its pong: the handler processes one connection's messages in order, so once the
     /// pong is back, everything sent before the ping has been dispatched.
     /// </summary>
-    private static async Task RoundTripAsync(WebSocket ws)
+    internal static async Task RoundTripAsync(WebSocket ws)
     {
         await MessageSerializer.SendAsync(
             ws, new RemexMessage { Type = MessageTypes.Ping, Timestamp = 42 }, CancellationToken.None);
         Assert.NotNull(await ReceiveOfTypeAsync(ws, MessageTypes.Pong));
     }
 
-    private static async Task WaitForAsync(Func<bool> condition, string failure)
+    internal static async Task WaitForAsync(Func<bool> condition, string failure)
     {
         for (var attempt = 0; attempt < 250; attempt++)
         {
@@ -281,12 +281,12 @@ public sealed class PhoneRelayReplyDispatchTests
         Assert.Fail(failure);
     }
 
-    private static Task<WebSocket> ConnectAsync(RemexHostFactory factory) =>
+    internal static Task<WebSocket> ConnectAsync(RemexHostFactory factory) =>
         factory.Server.CreateWebSocketClient().ConnectAsync(
             new Uri(factory.Server.BaseAddress, "/ws"), CancellationToken.None);
 
     /// <summary>A real PIN pairing, the same client side as <c>ConnectionBecomesRegistryVisibleTests</c>.</summary>
-    private static async Task PairAsync(WebSocket ws, PairingService pairingService, string clientId)
+    internal static async Task PairAsync(WebSocket ws, PairingService pairingService, string clientId)
     {
         using var clientEcdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
         await MessageSerializer.SendAsync(ws, new RemexMessage
@@ -298,6 +298,7 @@ public sealed class PhoneRelayReplyDispatchTests
                 ClientPublicKeyBase64 = Convert.ToBase64String(clientEcdh.PublicKey.ExportSubjectPublicKeyInfo()),
                 ClientName = clientId,
                 ClientVersion = "2.1.0",
+                PairingVersion = PairingProtocol.CurrentVersion,
                 ClientId = clientId,
             },
         }, CancellationToken.None);
@@ -333,7 +334,7 @@ public sealed class PhoneRelayReplyDispatchTests
         Assert.True(complete?.CommandSuccess, $"pairing did not complete for {clientId}");
     }
 
-    private static async Task<RemexMessage?> ReceiveOfTypeAsync(WebSocket socket, string type)
+    internal static async Task<RemexMessage?> ReceiveOfTypeAsync(WebSocket socket, string type)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         for (var i = 0; i < 64; i++)

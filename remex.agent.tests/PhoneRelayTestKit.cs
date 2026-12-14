@@ -1,6 +1,4 @@
 using System.Net.WebSockets;
-using System.Text;
-using System.Text.Json;
 using System.Threading.Channels;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -180,9 +178,10 @@ internal sealed class FakePhoneSocket : WebSocket
             _pending.AddRange(buffer.AsSpan().ToArray());
             if (end)
             {
-                var json = Encoding.UTF8.GetString([.. _pending]);
+                // The production context, not reflection: payloads without [JsonPropertyName] are camelCased
+                // only by it (phone_screen_*).
+                decoded = MessageSerializer.Deserialize(_pending.ToArray());
                 _pending.Clear();
-                decoded = JsonSerializer.Deserialize<RemexMessage>(json);
                 if (decoded is not null) _messages.Add(decoded);
             }
         }

@@ -44,6 +44,27 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     partial void OnIsCloseToTrayEnabledChanged(bool value) => Save();
 
     /// <summary>
+    /// When true, screen viewing shows on the tray only, with no banner on the streamed screen
+    /// (RemEx-vvzv5). There is no "off".
+    /// </summary>
+    [ObservableProperty]
+    private bool _isWatchingIndicatorTrayOnly;
+
+    partial void OnIsWatchingIndicatorTrayOnlyChanged(bool value) => Save();
+
+    /// <summary>Whether the PC greets a phone that comes back after a long absence (RemEx-d1od5).</summary>
+    [ObservableProperty]
+    private bool _isArrivalMomentsEnabled = true;
+
+    partial void OnIsArrivalMomentsEnabledChanged(bool value) => Save();
+
+    /// <summary>Whether the PC offers to lock itself after the last phone leaves (RemEx-d1od5).</summary>
+    [ObservableProperty]
+    private bool _isDepartureLockToastEnabled;
+
+    partial void OnIsDepartureLockToastEnabledChanged(bool value) => Save();
+
+    /// <summary>
     /// When true, the app checks GitHub for a newer release on startup and surfaces it in About.
     /// A single anonymous request to api.github.com; no telemetry. Defaults to true.
     /// </summary>
@@ -767,6 +788,9 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         {
             Language = string.IsNullOrWhiteSpace(_profile.Language) ? "en" : _profile.Language;
             IsCloseToTrayEnabled = _profile.CloseToTray;
+            IsWatchingIndicatorTrayOnly = _profile.WatchingIndicatorTrayOnly;
+            IsArrivalMomentsEnabled = _profile.ArrivalMomentsEnabled;
+            IsDepartureLockToastEnabled = _profile.DepartureLockToastEnabled;
             IsCheckForUpdatesEnabled = _profile.CheckForUpdatesAutomatically;
 
             var startupService = App.Services?.GetService(typeof(IStartupRegistrationService)) as IStartupRegistrationService;
@@ -1471,6 +1495,9 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         {
             Language = Language,
             CloseToTray = IsCloseToTrayEnabled,
+            WatchingIndicatorTrayOnly = IsWatchingIndicatorTrayOnly,
+            ArrivalMomentsEnabled = IsArrivalMomentsEnabled,
+            DepartureLockToastEnabled = IsDepartureLockToastEnabled,
             CheckForUpdatesAutomatically = IsCheckForUpdatesEnabled,
             StreamQuality = StreamQuality,
             StreamFps = StreamFps

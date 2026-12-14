@@ -814,6 +814,15 @@ Linux: ip addr  veya  hostname -I</value>
   <data name="Settings_PairingPinExpiresIn" xml:space="preserve">
     <value>{0} sn içinde sona erer</value>
   </data>
+  <data name="Settings_PhonePairingPausedTitle" xml:space="preserve">
+    <value>Telefondan eşleştirme duraklatıldı</value>
+  </data>
+  <data name="Settings_PhonePairingPausedCountdown" xml:space="preserve">
+    <value>Çok fazla yanlış PIN girildi. Bir telefon {0} sonra yeniden eşleştirme isteyebilir.</value>
+  </data>
+  <data name="Settings_PhonePairingPausedHelp" xml:space="preserve">
+    <value>Yine de şimdi eşleştirebilirsiniz: bu bilgisayarda Telefon eşleştir seçeneğini seçin.</value>
+  </data>
   <data name="Close" xml:space="preserve">
     <value>Kapat</value>
   </data>
@@ -1378,46 +1387,46 @@ Rutinler sayfasında onları görebilir, kapatabilir ve geçmişlerini inceleyeb
     <value>Neler yeni?</value>
   </data>
   <data name="About_WhatsNew_1_Title" xml:space="preserve">
-    <value>Dosyalar yeniden tasarlandı</value>
+    <value>Telefonunuz PC'nizde bir pencerede</value>
   </data>
   <data name="About_WhatsNew_1_Body" xml:space="preserve">
-    <value>Telefonunuz ve bilgisayarınız artık iki uygulamada da tek bir klasör ağacında. Klasörleri düzey düzey açın; ağaç siz gezindikçe sizi izler.</value>
+    <value>Telefonunuzun ekranını PC'nizde telefon biçimli bir pencerede görün.</value>
   </data>
   <data name="About_WhatsNew_2_Title" xml:space="preserve">
-    <value>Canlı önizleme</value>
+    <value>Telefonunuzu PC'den kullanın</value>
   </data>
   <data name="About_WhatsNew_2_Body" xml:space="preserve">
-    <value>Bir dosyayı hemen görmek için seçin: yakınlaştırılabilir tam kaliteli fotoğraflar, renkli metin, kod ve günlükler. Büyüyen bir günlüğü izlemek için Canlı'yı açın.</value>
+    <value>Açtıktan sonra telefonu PC'nin faresi ve klavyesiyle kontrol edebilirsiniz ve bu özellik varsayılan olarak kapalıdır.</value>
   </data>
   <data name="About_WhatsNew_3_Title" xml:space="preserve">
-    <value>SHA-256 parmak izleri</value>
+    <value>Telefon farenizi izler</value>
   </data>
   <data name="About_WhatsNew_3_Body" xml:space="preserve">
-    <value>Bir aktarım, parmak izi denetlendiğinde artık Doğrulandı yazar. Bir dosyanın parmak izini kopyalayın, yapıştırdığınızla karşılaştırın ya da diğer cihazdaki kopyayla denetleyin.</value>
+    <value>Düğmeyi basılı tuttuğunuz sürece telefon farenizi canlı olarak izler, sağ tık uzun basma demektir ve her fare düğmesinin işlevini değiştirebilirsiniz.</value>
   </data>
   <data name="About_WhatsNew_4_Title" xml:space="preserve">
-    <value>Cihazlar arasında dosya gönderin</value>
+    <value>Düğmeler, yazma ve yalnızca ekran modu</value>
   </data>
   <data name="About_WhatsNew_4_Body" xml:space="preserve">
-    <value>Telefon dosyalarını bilgisayarınızdaki bir klasöre gönderin ya da bilgisayar dosyalarını telefonunuzdaki bir klasöre kaydedin. Bilgisayarda dosyaları bir cihazdan diğerine sürükleyebilirsiniz de.</value>
+    <value>Geri, Ana ekran ve Son uygulamalar ekranın altındadır, PC klavyesiyle yazabilirsiniz ve yalnızca ekran modu geri kalan her şeyi gizler.</value>
   </data>
   <data name="About_WhatsNew_5_Title" xml:space="preserve">
-    <value>Seçtiğiniz telefon klasörleri</value>
+    <value>Hoş geldin anları</value>
   </data>
   <data name="About_WhatsNew_5_Body" xml:space="preserve">
-    <value>RemEx'te göz atmak ve önizlemek için telefonunuzdan klasörler ekleyin. Bilgisayarınız bir klasörü yalnızca Bilgisayarla paylaş'ı açarsanız görür.</value>
+    <value>PC'niz bir süre sonra geri geldiğinde telefon parlar ve titreşir, telefonunuz geri geldiğinde ise PC hoş geldin notu gösterir.</value>
   </data>
   <data name="About_WhatsNew_6_Title" xml:space="preserve">
-    <value>Daha sade bir araç çubuğu</value>
+    <value>Telefon gidince PC'yi kilitleyin</value>
   </data>
   <data name="About_WhatsNew_6_Body" xml:space="preserve">
-    <value>Her dosya ekranında artık tek bir ana düğme var, gerisi Diğer seçenekler altında. Listedeki bir dosyaya dokunmak artık önizlemesini açar.</value>
+    <value>Açarsanız RemEx, son telefonunuzun bağlantısı kesildikten bir dakika sonra PC'yi Kilitle düğmesini sunar ve PC'yi asla kendiliğinden kilitlemez.</value>
   </data>
   <data name="About_WhatsNew_7_Title" xml:space="preserve">
-    <value>Telefon uygulamasını almak için tarayın</value>
+    <value>PC'nize canlı bir bakış</value>
   </data>
   <data name="About_WhatsNew_7_Body" xml:space="preserve">
-    <value>Bilgisayarın Ana sayfasındaki Telefon uygulamasını al kartı artık bir QR kodu gösterir. RemEx'i Google Play'de açmak için telefonunuzun kamerasını ona tutun.</value>
+    <value>Telefonunuz PC ekranının küçük bir canlı görüntüsünü gösterir, bir telefon ekrana baktığında da PC size haber verir.</value>
   </data>
 
   <data name="Faq_Q1_Question" xml:space="preserve">
@@ -4601,5 +4610,287 @@ Rutinlerin kendiliğinden başlamasını durdurmak için Rutinler sayfasında T�
   </data>
   <data name="Tray_Send_Partial" xml:space="preserve">
     <value>{1} dosyadan {0} tanesi {2} cihazına ulaştı. Neyin yanlış gittiğini görmek için Dosyalar sayfasını açın.</value>
+  </data>
+  <data name="Watching_PillSingle" xml:space="preserve">
+    <value>{0} bu ekranı görüntülüyor</value>
+  </data>
+  <data name="Watching_PillUnnamed" xml:space="preserve">
+    <value>Eşleştirilmiş bir telefon bu ekranı görüntülüyor</value>
+  </data>
+  <data name="Watching_TrayPeeking" xml:space="preserve">
+    <value>Eşleştirilmiş bir telefon bu ekrana göz atıyor</value>
+  </data>
+  <data name="Watching_PillMultiple" xml:space="preserve">
+    <value>{0} telefon bu ekranı görüntülüyor</value>
+  </data>
+  <data name="Watching_Stop" xml:space="preserve">
+    <value>Durdur</value>
+  </data>
+  <data name="Watching_StopTooltip" xml:space="preserve">
+    <value>Bu telefonun ekranınızı görüntülemesini durdurun. Eşleştirilmiş olarak kalır.</value>
+  </data>
+  <data name="A11y_WatchingPill" xml:space="preserve">
+    <value>Ekran görüntüleme göstergesi</value>
+  </data>
+  <data name="A11y_WatchingStop" xml:space="preserve">
+    <value>Ekran görüntülemeyi durdur</value>
+  </data>
+  <data name="Tray_Menu_StopViewing" xml:space="preserve">
+    <value>Ekran görüntülemeyi durdur</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnly" xml:space="preserve">
+    <value>Ekran görüntülemeyi yalnızca tepside göster</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnlyDesc" xml:space="preserve">
+    <value>Bir telefon bu ekranı görüntülerken RemEx o ekranın üstünde küçük bir şerit ve kenarlarında bir çerçeve gösterir. Yalnızca tepsi simgesinde göstermek için bunu açın. Tepsi bunu her zaman gösterir.</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnlyTooltip" xml:space="preserve">
+    <value>Bunu daha sessiz yapabilirsiniz ama kapatamazsınız.</value>
+  </data>
+  <data name="Custom_ViewingBorder" xml:space="preserve">
+    <value>Ekran görüntüleme çerçevesi</value>
+  </data>
+  <data name="Custom_ViewingBorderDesc" xml:space="preserve">
+    <value>Bir telefon bu ekranı görüntülerken çerçevenin nasıl görüneceği.</value>
+  </data>
+  <data name="Custom_ViewingBorderAura" xml:space="preserve">
+    <value>Aura</value>
+  </data>
+  <data name="Custom_ViewingBorderAuraDesc" xml:space="preserve">
+    <value>Yavaşça yayılan, sonra ağır bir nabza dönüşen yumuşak bir ışıltı. En güzel görünen seçenek, ancak ekran kartını daha çok kullanır.</value>
+  </data>
+  <data name="Custom_ViewingBorderGlow" xml:space="preserve">
+    <value>Parıltı</value>
+  </data>
+  <data name="Custom_ViewingBorderGlowDesc" xml:space="preserve">
+    <value>Kendini çizen ve hafifçe nabız gibi atan sade bir çizgi. Eski bilgisayarlarda daha hafif.</value>
+  </data>
+  <data name="Custom_ViewingBorderTrayOnlyTooltip" xml:space="preserve">
+    <value>Çerçeveyi kullanmak için 'Ekran görüntülemeyi yalnızca tepside göster' seçeneğini kapatın.</value>
+  </data>
+  <data name="Watching_BorderNoticeTitle" xml:space="preserve">
+    <value>Yeni: ekranınız görüntülenirken bir çerçeve</value>
+  </data>
+  <data name="Watching_BorderNoticeBody" xml:space="preserve">
+    <value>RemEx artık bir telefon bu ekranı görüntülerken parlayan bir çerçeve gösteriyor. Daha hafif bir sürüm için Kişiselleştir'i, ardından Düzen'i açın ve Parıltı'yı seçin.</value>
+  </data>
+  <data name="PresenceMoment_ArrivalTitle" xml:space="preserve">
+    <value>Tekrar hoş geldiniz</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessage" xml:space="preserve">
+    <value>{0} bu bilgisayara yeniden bağlandı.</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessageGeneric" xml:space="preserve">
+    <value>Telefonunuz bu bilgisayara yeniden bağlandı.</value>
+  </data>
+  <data name="PresenceMoment_DepartureTitle" xml:space="preserve">
+    <value>Telefonunuz ayrıldı</value>
+  </data>
+  <data name="PresenceMoment_DepartureMessage" xml:space="preserve">
+    <value>Bir dakikadır bağlı telefon yok. Bu bilgisayarı kilitlemek ister misiniz?</value>
+  </data>
+  <data name="PresenceMoment_LockAction" xml:space="preserve">
+    <value>Bilgisayarı Kilitle</value>
+  </data>
+  <data name="PresenceMoment_RoutineAction" xml:space="preserve">
+    <value>Rutinleri aç</value>
+  </data>
+  <data name="Settings_ArrivalMoments" xml:space="preserve">
+    <value>Telefonum döndüğünde merhaba de</value>
+  </data>
+  <data name="Settings_ArrivalMomentsHint" xml:space="preserve">
+    <value>Telefonunuz 10 dakika veya daha uzun süre uzakta kaldıktan sonra yeniden bağlandığında kısa bir not gösterir.</value>
+  </data>
+  <data name="Settings_DepartureLockToast" xml:space="preserve">
+    <value>Telefonum ayrıldığında bilgisayarı kilitlemeyi öner</value>
+  </data>
+  <data name="Settings_DepartureLockToastHint" xml:space="preserve">
+    <value>Son telefonunuzun bağlantısı kesildikten bir dakika sonra Kilitle düğmesi olan bir not gösterir. Bilgisayarı asla kendiliğinden kilitlemez.</value>
+  </data>
+  <data name="PhoneWindow_Title" xml:space="preserve">
+    <value>Telefon penceresi</value>
+  </data>
+  <data name="PhoneWindow_NoPhone" xml:space="preserve">
+    <value>Bağlı telefon yok. Telefonunuzda RemEx'i açın.</value>
+  </data>
+  <data name="PhoneWindow_Ready" xml:space="preserve">
+    <value>Telefonunuzun ekranı burada gösterilebilir.</value>
+  </data>
+  <data name="PhoneWindow_ShowMyPhone" xml:space="preserve">
+    <value>Telefonumu göster</value>
+  </data>
+  <data name="PhoneWindow_TryAgain" xml:space="preserve">
+    <value>Tekrar dene</value>
+  </data>
+  <data name="PhoneWindow_Stop" xml:space="preserve">
+    <value>Durdur</value>
+  </data>
+  <data name="PhoneWindow_Waiting" xml:space="preserve">
+    <value>Telefonunuz bekleniyor. Telefonda Başlat'a dokunun.</value>
+  </data>
+  <data name="PhoneWindow_LiveName" xml:space="preserve">
+    <value>Telefonunuzun ekranı</value>
+  </data>
+  <data name="PhoneWindow_FfmpegMissingWindows" xml:space="preserve">
+    <value>FFmpeg eksik olduğu için RemEx video gösteremiyor. Bunu düzeltmek için RemEx'i yeniden yükleyin.</value>
+  </data>
+  <data name="PhoneWindow_FfmpegMissingLinux" xml:space="preserve">
+    <value>FFmpeg eksik olduğu için RemEx video gösteremiyor. ffmpeg paketini yükleyin, ardından RemEx'i yeniden başlatın.</value>
+  </data>
+  <data name="PhoneWindow_MirrorLoop" xml:space="preserve">
+    <value>Telefonunuz şu anda bu bilgisayarı görüntülüyor, bu yüzden ekranı burada gösterilmiyor.</value>
+  </data>
+  <data name="PhoneWindow_KeepOnTop" xml:space="preserve">
+    <value>Üstte tut</value>
+  </data>
+  <data name="PhoneWindow_PictureQuality" xml:space="preserve">
+    <value>Görüntü kalitesi</value>
+  </data>
+  <data name="PhoneWindow_PresetSharp" xml:space="preserve">
+    <value>Keskin</value>
+  </data>
+  <data name="PhoneWindow_PresetBalanced" xml:space="preserve">
+    <value>Dengeli</value>
+  </data>
+  <data name="PhoneWindow_PresetBatterySaver" xml:space="preserve">
+    <value>Pil tasarrufu</value>
+  </data>
+  <data name="PhoneWindow_CardDescription" xml:space="preserve">
+    <value>Telefonunuzun ekranını bu bilgisayarda bir pencerede görün.</value>
+  </data>
+  <data name="PhoneWindow_Open" xml:space="preserve">
+    <value>Telefon penceresini aç</value>
+  </data>
+  <data name="PhoneWindow_Shortcut" xml:space="preserve">
+    <value>Klavye kısayolu</value>
+  </data>
+  <data name="PhoneWindow_ChangeShortcut" xml:space="preserve">
+    <value>Değiştir</value>
+  </data>
+  <data name="PhoneWindow_ShortcutCapture" xml:space="preserve">
+    <value>Yeni kısayola basın. Ctrl, Alt veya Windows tuşunu bir harf, rakam ya da F tuşuyla birlikte kullanın.</value>
+  </data>
+  <data name="PhoneWindow_ShortcutInUse" xml:space="preserve">
+    <value>Bu kısayolu başka bir uygulama zaten kullanıyor. Farklı bir kısayol seçin.</value>
+  </data>
+  <data name="PhoneWindow_ShortcutLinux" xml:space="preserve">
+    <value>Klavye kısayolları Linux'ta henüz kullanılamıyor.</value>
+  </data>
+  <data name="PhoneWindow_PresetHint" xml:space="preserve">
+    <value>Keskinlik değişiklikleri telefonu bir sonraki gösterişinizde uygulanır.</value>
+  </data>
+  <data name="PhoneWindow_EndDeclined" xml:space="preserve">
+    <value>İstek telefonda reddedildi.</value>
+  </data>
+  <data name="PhoneWindow_EndBusy" xml:space="preserve">
+    <value>Telefonunuz ekranını zaten paylaşıyor.</value>
+  </data>
+  <data name="PhoneWindow_EndUnsupported" xml:space="preserve">
+    <value>Bu telefon ekranını paylaşamıyor. Telefondaki RemEx'i güncelleyin.</value>
+  </data>
+  <data name="PhoneWindow_EndLocked" xml:space="preserve">
+    <value>Telefon kilitli olduğu için durduruldu. Kilidini açıp tekrar deneyin.</value>
+  </data>
+  <data name="PhoneWindow_EndBattery" xml:space="preserve">
+    <value>Telefonun pili ekranını paylaşmak için çok düşük.</value>
+  </data>
+  <data name="PhoneWindow_EndThermal" xml:space="preserve">
+    <value>Telefon çok ısındı ve durdu. Soğumasını bekleyin, ardından tekrar deneyin.</value>
+  </data>
+  <data name="PhoneWindow_EndTimeout" xml:space="preserve">
+    <value>Telefon zamanında yanıt vermedi.</value>
+  </data>
+  <data name="PhoneWindow_EndDisconnected" xml:space="preserve">
+    <value>Telefonun bağlantısı kesildi.</value>
+  </data>
+  <data name="PhoneWindow_EndStoppedOnPhone" xml:space="preserve">
+    <value>Paylaşım telefonda durduruldu.</value>
+  </data>
+  <data name="PhoneWindow_EndIdle" xml:space="preserve">
+    <value>Bu pencere 5 dakika gizli kaldığı için durduruldu.</value>
+  </data>
+  <data name="PhoneWindow_EndOther" xml:space="preserve">
+    <value>Telefon ekranını paylaşmayı durdurdu.</value>
+  </data>
+  <data name="PhoneWindow_ChoosePhone" xml:space="preserve">
+    <value>Gösterilecek telefon</value>
+  </data>
+  <data name="PhoneWindow_Back" xml:space="preserve">
+    <value>Geri</value>
+  </data>
+  <data name="PhoneWindow_Home" xml:space="preserve">
+    <value>Ana ekran</value>
+  </data>
+  <data name="PhoneWindow_Recents" xml:space="preserve">
+    <value>Son uygulamalar</value>
+  </data>
+  <data name="PhoneWindow_Notifications" xml:space="preserve">
+    <value>Bildirimler</value>
+  </data>
+  <data name="PhoneWindow_ControlToggle" xml:space="preserve">
+    <value>Telefonu kontrol et</value>
+  </data>
+  <data name="PhoneWindow_ControlPaused" xml:space="preserve">
+    <value>Kontrol duraklatıldı.</value>
+  </data>
+  <data name="PhoneWindow_ControlNotEnabled" xml:space="preserve">
+    <value>Kontrol kapalı. Telefondaki RemEx'te "Bilgisayarının bu telefonu kontrol etmesine izin ver" seçeneğini açın.</value>
+  </data>
+  <data name="PhoneWindow_ControlSingleApp" xml:space="preserve">
+    <value>Telefonu kontrol etmek için telefondaki RemEx'te "Bilgisayarının bu telefonu kontrol etmesine izin ver" seçeneğini açın (Ayarlar, Ekran paylaşımı), sonra ekranın tamamını yeniden paylaşın.</value>
+  </data>
+  <data name="PhoneWindow_PasteTooLong" xml:space="preserve">
+    <value>Bu, tek seferde yapıştırmak için çok fazla metin.</value>
+  </data>
+  <data name="PhoneWindow_ScreenOnly" xml:space="preserve">
+    <value>Yalnızca ekranı göster</value>
+  </data>
+  <data name="PhoneWindow_ShowControls" xml:space="preserve">
+    <value>Denetimleri göster</value>
+  </data>
+  <data name="PhoneWindow_Minimize" xml:space="preserve">
+    <value>Simge durumuna küçült</value>
+  </data>
+  <data name="PhoneWindow_Close" xml:space="preserve">
+    <value>Kapat</value>
+  </data>
+  <data name="PhoneWindow_MouseButtons" xml:space="preserve">
+    <value>Fare düğmeleri</value>
+  </data>
+  <data name="PhoneWindow_MouseLeftHint" xml:space="preserve">
+    <value>Sol düğme her zaman dokunur, basılı tutar ve sürükler.</value>
+  </data>
+  <data name="PhoneWindow_MouseRight" xml:space="preserve">
+    <value>Sağ düğme</value>
+  </data>
+  <data name="PhoneWindow_MouseMiddle" xml:space="preserve">
+    <value>Orta düğme</value>
+  </data>
+  <data name="PhoneWindow_MouseBack" xml:space="preserve">
+    <value>Farenin geri düğmesi</value>
+  </data>
+  <data name="PhoneWindow_MouseForward" xml:space="preserve">
+    <value>Farenin ileri düğmesi</value>
+  </data>
+  <data name="PhoneWindow_ActionLongPress" xml:space="preserve">
+    <value>Buraya uzun bas</value>
+  </data>
+  <data name="PhoneWindow_ActionSearch" xml:space="preserve">
+    <value>Telefon aramasını aç</value>
+  </data>
+  <data name="PhoneWindow_ActionNothing" xml:space="preserve">
+    <value>Hiçbir şey</value>
+  </data>
+  <data name="PhoneWindow_MouseReset" xml:space="preserve">
+    <value>Varsayılanlara sıfırla</value>
+  </data>
+  <data name="About_ThirdParty_Title" xml:space="preserve">
+    <value>Üçüncü taraf yazılımlar</value>
+  </data>
+  <data name="About_FFmpegNotice" xml:space="preserve">
+    <value>RemEx, telefonunuzun ekranını göstermek için FFmpeg'i (ffmpeg.org) içerir. FFmpeg, GNU LGPL sürüm 3 veya sonrası lisanslı özgür bir yazılımdır. Lisansı, tam sürümü ve kaynak kodunun nereden alınacağı, RemEx'in kurulu olduğu klasördeki licenses klasöründedir.</value>
+  </data>
+  <data name="About_FFmpegLicenseButton" xml:space="preserve">
+    <value>FFmpeg lisansı</value>
   </data>
 </root>

@@ -211,7 +211,14 @@ public partial class TaskManagerViewModel : ObservableObject, IDisposable
         var visible = query.ToList();
         MaxCpuUsage = ScaleMax(visible.Select(p => p.CpuUsage));
         MaxMemoryUsage = ScaleMax(visible.Select(p => (double)p.MemoryUsage));
+        // Read before the swap: the ListBox's two-way SelectedItem pushes null back when its source is replaced.
+        var selected = SelectedProcess;
         Processes = new ObservableCollection<ProcessInfo>(visible);
+        if (selected is not null)
+        {
+            SelectedProcess = visible.FirstOrDefault(p =>
+                p.Id == selected.Id && p.StartTimeUnixMs == selected.StartTimeUnixMs && p.Name == selected.Name);
+        }
         OnPropertyChanged(nameof(ShowNoMatches));
     }
 

@@ -34,6 +34,19 @@ class PairingErrorParseTest {
     }
 
     @Test
+    fun `the two v2 pairing causes parse with their underscores intact`() {
+        // RemEx-i9r99. Both strings are exactly what AndroidNativeExports returns.
+        val refused = vm.parsePairingError("ERROR: PAIR_REFUSED: The PC turned the pairing request away")
+        assertEquals("PAIR_REFUSED", refused.code)
+        assertEquals("The PC turned the pairing request away", refused.detail)
+
+        val unverified = vm.parsePairingError(
+            "ERROR: HOST_PROOF_INVALID: The PC's proof of the PIN was missing or wrong; nothing was saved")
+        assertEquals("HOST_PROOF_INVALID", unverified.code)
+        assertEquals("The PC's proof of the PIN was missing or wrong; nothing was saved", unverified.detail)
+    }
+
+    @Test
     fun `a diagnostic containing colons does not confuse the split`() {
         // This is the case a naive lastIndexOf or split(":") gets wrong.
         val f = vm.parsePairingError("ERROR: TCP_TIMEOUT: TCP probe to 192.168.1.42:5005 timed out after 10s")
@@ -89,16 +102,11 @@ class PairingErrorParseTest {
 
     @Test
     fun `on the pairing screen, a dead session points at Cancel and not at a bare retry`() {
-        // Submit stays enabled on a dead session (RemEx-aor9), so a message that only says
-        // "try again" sends the user round the same failure forever. All four of these must
-        // land on the string that names Cancel.
-        //
-        // PIN_REJECTED is in here deliberately. It is the most common pairing failure of all, and
-        // "Incorrect PIN, try again" is precisely the wording that invites a retype-and-resubmit —
-        // which on this surface cannot succeed. If this assertion ever fails because someone gave
-        // PIN_REJECTED its own "wrong PIN" string here, that is the regression, not the test.
+        // A message that only says "try again" sends the user round the same failure forever, so
+        // all four land on a string that names Cancel. PIN_REJECTED has its own wrong-PIN sentence
+        // (RemEx-ctcxv.27), which also names Cancel, and Submit is disabled on a dead session.
         val expected = R.string.pairing_error_verify_failed
-        assertEquals(expected, vm.pairingErrorMessageRes("PIN_REJECTED"))
+        assertEquals(R.string.pairing_error_wrong_pin, vm.pairingErrorMessageRes("PIN_REJECTED"))
         assertEquals(expected, vm.pairingErrorMessageRes("NO_SESSION"))
         assertEquals(expected, vm.pairingErrorMessageRes("SESSION_KEY_LOST"))
         assertEquals(expected, vm.pairingErrorMessageRes("PIN_CONFIRM_TIMEOUT"))

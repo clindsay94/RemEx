@@ -64,7 +64,13 @@ public sealed class PingPongHandler(
     // The PC's sensor alerts on the phone (RemEx-pp4cm.12): sensor_alerts_get / sensor_alert_set /
     // sensor_alert_remove in. Optional and last for the same reason as the five above; null means
     // those requests are logged and ignored.
-    Remex.Core.Services.Alerts.IPhoneSensorAlerts? phoneSensorAlerts = null) : IDisposable
+    Remex.Core.Services.Alerts.IPhoneSensorAlerts? phoneSensorAlerts = null,
+    // Live peek (RemEx-xxz5f): desktop_peek_request in. Optional and last for the same reason; null
+    // means peeks are logged and ignored.
+    Remex.Agent.Services.Screenshot.DesktopPeekService? desktopPeek = null,
+    // The phone's screen on the PC (RemEx-lycq5): phone_screen_response / _state / _offer in. Optional and
+    // last for the same reason; null drops them, which is also what happens to one nobody asked for.
+    Remex.Agent.Services.PhoneScreen.PhoneScreenRelay? phoneScreenRelay = null) : IDisposable
 {
     /// <summary>
     /// Keys this client pressed and did not release, so disconnecting can release them (RemEx-73dc).
@@ -106,6 +112,12 @@ public sealed class PingPongHandler(
         // We also check the registry to see if this client (by ID) has previously paired.
         bool isPaired = isLoopback;
         bool pairingStarted = false;
+        // The host key of the session THIS connection's pairing_request was answered for. A
+        // pairing_complete counts only against that session (K2), and the disconnect cleanup
+        // cancels only that session.
+        string? pairingSessionHostKey = null;
+        // Set by an arm that has sent its last frame; a break inside the switch only leaves the switch.
+        bool endReceiveLoop = false;
 
         // PAIR-1 proof-of-possession reconnect state. When a known paired client reconnects we
         // send a one-time random nonce and require HMAC-SHA256(reconnectSecret, nonce) back before
@@ -117,6 +129,8 @@ public sealed class PingPongHandler(
         // file_volumes_request) can identify the paired device even on a message that omits it. The
         // connection is already authenticated via pairing / reconnect proof before any gated handler runs.
         string? connectionClientId = null;
+
+        CancellationTokenSource? searchCts = null;
 
         // WHY it ended, defaulting to the clean case: falling out of the receive loop without an
         // exception IS the peer closing. Each catch below overwrites it with what it knows.
@@ -167,27 +181,7 @@ public sealed class PingPongHandler(
             logger.LogWarning(ex, "Failed to send host capability metadata on connect (invalid state).");
         }
 
-        // Sync launchers on connect
-        try
-        {
-            var entries = await launcherStorage.LoadEntriesAsync();
-            var syncMsg = new RemexMessage { Type = MessageTypes.LauncherSync, LauncherEntries = entries };
-            await MessageSerializer.SendAsync(webSocket, syncMsg, ct);
-        }
-        catch (IOException ex)
-        {
-            logger.LogWarning(ex, "Failed to sync launchers on connect (I/O error).");
-        }
-        catch (WebSocketException ex)
-        {
-            logger.LogWarning(ex, "Failed to sync launchers on connect (WebSocket error).");
-        }
-        catch (System.Text.Json.JsonException ex)
-        {
-            logger.LogWarning(ex, "Failed to sync launchers on connect (JSON error).");
-        }
-
-        // Start background telemetry stream — but NOT for the PC's own UI. That connection is this
+        // Telemetry streams to remote clients only — NOT to the PC's own UI. That connection is this
         // same process talking to itself over loopback TLS, so streaming to it meant serializing the
         // payload, encrypting it, sending it through the loopback adapter, decrypting it and rebuilding
         // the whole record graph, once a second, forever, to hand a component in this process data it
@@ -204,13 +198,51 @@ public sealed class PingPongHandler(
         // below, read only by this connection's stream. A local, so one phone pausing cannot silence
         // any other client, and a reconnect always starts unpaused.
         var telemetryPause = new TelemetryPauseGate();
-        var streamTask = isLoopback ? Task.CompletedTask : StreamTelemetryAsync(webSocket, telemetryPause, streamCts.Token);
+        var streamTask = Task.CompletedTask;
+        var mediaTask = Task.CompletedTask;
+        var authenticatedOutputsStarted = false;
 
-        // What the PC is playing, on the same terms as telemetry: pushed, not polled, and not to the
-        // PC's own UI (RemEx-xx6xf). A SEPARATE LOOP RATHER THAN A BRANCH INSIDE THE TELEMETRY ONE,
-        // because the two have unrelated cadences — telemetry ticks every second by construction while
-        // this sends only when the reading actually changes, which on a quiet machine is never.
-        var mediaTask = isLoopback ? Task.CompletedTask : StreamMediaStateAsync(webSocket, streamCts.Token);
+        // The launcher list, telemetry and now-playing wait until this connection has authenticated
+        // (RemEx-ctcxv.7); host_info above still goes out on connect. Once per connection: a socket
+        // that authenticated by reconnect proof can still complete a pairing, and a second start
+        // would overwrite the tasks the finally awaits and double every frame.
+        async Task StartAuthenticatedOutputsAsync()
+        {
+            if (authenticatedOutputsStarted) return;
+            authenticatedOutputsStarted = true;
+
+            try
+            {
+                var entries = await launcherStorage.LoadEntriesAsync();
+                var syncMsg = new RemexMessage { Type = MessageTypes.LauncherSync, LauncherEntries = entries };
+                await MessageSerializer.SendAsync(webSocket, syncMsg, ct);
+            }
+            catch (IOException ex)
+            {
+                logger.LogWarning(ex, "Failed to sync launchers after authentication (I/O error).");
+            }
+            catch (WebSocketException ex)
+            {
+                logger.LogWarning(ex, "Failed to sync launchers after authentication (WebSocket error).");
+            }
+            catch (System.Text.Json.JsonException ex)
+            {
+                logger.LogWarning(ex, "Failed to sync launchers after authentication (JSON error).");
+            }
+
+            if (isLoopback) return;
+
+            streamTask = StreamTelemetryAsync(webSocket, telemetryPause, streamCts.Token);
+            // What the PC is playing, on the same terms as telemetry: pushed, not polled, and not to the
+            // PC's own UI (RemEx-xx6xf). A SEPARATE LOOP RATHER THAN A BRANCH INSIDE THE TELEMETRY ONE,
+            // because the two have unrelated cadences — telemetry ticks every second by construction
+            // while this sends only when the reading actually changes, which on a quiet machine is never.
+            mediaTask = StreamMediaStateAsync(webSocket, streamCts.Token);
+        }
+
+        // Loopback is authenticated from the first line, so the PC's UI still gets host_info then
+        // launcher_sync before its first receive.
+        if (isLoopback) await StartAuthenticatedOutputsAsync();
 
         // Input runs on its own dedicated thread, off the receive loop (perf audit P1-4, Linux-only
         // in practice: xdotool is the one input backend that can hang). DispatchInput used to run
@@ -324,6 +356,10 @@ public sealed class PingPongHandler(
                     // to this client, and the registry never finds an unauthenticated session at all.
                     // Absent means false, so an older phone is never sent a type its router would drop.
                     sessionRegistry.SetSupportsRoutines(session, capabilities.SupportsRoutines);
+
+                    // Same again: it only decides whether the PC offers this phone's screen, and
+                    // AvailablePhones lists proven sessions only.
+                    sessionRegistry.SetSupportsPhoneScreen(session, capabilities.SupportsPhoneScreen);
                 }
 
                 // PAIR-1: a persisted clientId is NOT a bearer credential. Instead of trusting bare
@@ -445,7 +481,7 @@ public sealed class PingPongHandler(
                 // Loopback is the PC's own UI talking to its embedded host, which is the only
                 // sender that legitimately writes this list. Android never sends these types; it
                 // only ever asks with launcher_sync_request. Note this restricts the INBOUND
-                // direction only - the host still emits launcher_sync to clients on connect.
+                // direction only - the host still emits launcher_sync to a client once it authenticates.
                 if (!isLoopback && RequiresLoopback(message.Type))
                 {
                     logger.LogWarning(
@@ -518,8 +554,8 @@ public sealed class PingPongHandler(
 
                     // The read counterpart to the three mutating launcher types above, and the only
                     // launcher message Android sends (pull-to-refresh on the App Launcher screen).
-                    // Deliberately not loopback-gated: re-reading a list the host already pushes on
-                    // connect grants nothing extra.
+                    // Deliberately not loopback-gated: re-reading a list the host already pushes once
+                    // the connection authenticates grants nothing extra.
                     case MessageTypes.LauncherSyncRequest:
                         var reqEntries = await launcherStorage.LoadEntriesAsync();
                         await MessageSerializer.SendAsync(webSocket, new RemexMessage { Type = MessageTypes.LauncherSync, LauncherEntries = reqEntries }, ct);
@@ -605,6 +641,33 @@ public sealed class PingPongHandler(
                             logger.LogDebug(
                                 "Media seek to {PositionMs}ms was not accepted by the current session.",
                                 message.MediaSeek.PositionMs);
+                        }
+
+                        break;
+
+                    // Live peek (RemEx-xxz5f). Detached so a capture never stalls this reader; the
+                    // service rate-limits per phone and answers from the screenshot path only.
+                    case MessageTypes.DesktopPeekRequest:
+                        if (desktopPeek is null || isLoopback || !identityProven || string.IsNullOrEmpty(connectionClientId))
+                        {
+                            logger.LogWarning(
+                                "Ignored desktop_peek_request: live peek is not available on this connection.");
+                        }
+                        else if (!DesktopPeekValidation.IsValidRequest(message.DesktopPeekRequest))
+                        {
+                            logger.LogWarning(
+                                "Ignored malformed desktop_peek_request from {ClientId}.", connectionClientId);
+                        }
+                        else
+                        {
+                            var peekOwner = connectionClientId;
+                            var peekRequest = message.DesktopPeekRequest!;
+                            var peekCorrelation = message.CorrelationId;
+                            _ = RunDetachedAsync(
+                                () => desktopPeek.HandleAsync(
+                                    peekOwner, peekRequest, peekCorrelation,
+                                    reply => MessageSerializer.SendAsync(webSocket, reply, ct), ct),
+                                "desktop_peek_request");
                         }
 
                         break;
@@ -926,6 +989,22 @@ public sealed class PingPongHandler(
                         reportedDeviceName = message.PairingRequest?.ClientName;
                         sessionRegistry.Identify(session, message.ClientId, reportedDeviceName);
 
+                        if (!PairingHandler.IsSupportedPairingRequest(message.PairingRequest))
+                        {
+                            // K8: refuse before touching the session, so a PC-opened session survives
+                            // this socket. The payload-less pairing_response is what lets a released
+                            // client's start loop (it waits for that type only) stop waiting; then the
+                            // exchange ends.
+                            await MessageSerializer.SendAsync(
+                                webSocket, PairingHandler.MakeRefusal(message.CorrelationId), ct);
+                            await MessageSerializer.SendAsync(
+                                webSocket,
+                                new RemexMessage { Type = MessageTypes.PairingResponse, CorrelationId = message.CorrelationId },
+                                ct);
+                            endReceiveLoop = true;
+                            break;
+                        }
+
                         var pairingResponse = await pairingHandler.HandlePairingRequestAsync(message, ct);
                         if (pairingResponse is not null)
                         {
@@ -935,22 +1014,34 @@ public sealed class PingPongHandler(
                             // throws (socket aborted mid-send). Previously the assignment lived
                             // after SendAsync, so a mid-send failure left the session live for
                             // the full 120-second pairing timeout and blocked retries.
-                            if (pairingResponse.Type == MessageTypes.PairingResponse)
+                            if (pairingResponse is { Type: MessageTypes.PairingResponse, PairingResponse: { } answered })
                             {
                                 pairingStarted = true;
+                                pairingSessionHostKey = answered.HostPublicKeyBase64;
                             }
                             await MessageSerializer.SendAsync(webSocket, pairingResponse, ct);
                         }
                         break;
 
                     case MessageTypes.PairingComplete:
-                        var completeResponse = await pairingHandler.HandlePairingCompleteAsync(message, ct);
+                        if (!pairingStarted || pairingSessionHostKey is null)
+                        {
+                            // K2: this connection was never answered for a session, so its proof is
+                            // not checked and counts nothing. Same text as a wrong PIN.
+                            await MessageSerializer.SendAsync(
+                                webSocket, PairingHandler.MakeVerificationFailure(message.CorrelationId), ct);
+                            break;
+                        }
+
+                        var completeResponse = await pairingHandler.HandlePairingCompleteAsync(
+                            message, pairingSessionHostKey, ct);
                         if (completeResponse is not null)
                             await MessageSerializer.SendAsync(webSocket, completeResponse, ct);
                         if (completeResponse is { Type: MessageTypes.PairingComplete, CommandSuccess: true })
                         {
                             isPaired = true;
                             pairingStarted = false;
+                            pairingSessionHostKey = null;
                             // Only now is this connection allowed to be counted, found or sent to —
                             // and only now is the name it claimed on pairing_request safe to keep.
                             //
@@ -1009,6 +1100,7 @@ public sealed class PingPongHandler(
                             // After pairing_complete has gone out, so the phone already knows it is
                             // paired by the time the list arrives.
                             homePinsLink = await AttachHomePinsAsync(homePinsLink, webSocket, isLoopback, ct);
+                            await StartAuthenticatedOutputsAsync();
                         }
                         break;
 
@@ -1088,6 +1180,7 @@ public sealed class PingPongHandler(
 
                             // After the ack, for the same reason as the pairing path above.
                             homePinsLink = await AttachHomePinsAsync(homePinsLink, webSocket, isLoopback, ct);
+                            await StartAuthenticatedOutputsAsync();
                         }
                         else
                         {
@@ -1130,9 +1223,17 @@ public sealed class PingPongHandler(
                         await fileTransferHandler.HandleFileManageRequestAsync(message, webSocket, ct);
                         break;
 
+                    // Detached like file_manifest_request: hashing a multi-GB file on a slow drive outlasts the
+                    // phone's keep-alive, which aborts the whole control socket (RemEx-ctcxv.6).
                     case MessageTypes.FileHashRequest:
-                        await fileTransferHandler.HandleFileHashRequestAsync(message, webSocket, connectionClientId, ct);
+                    {
+                        var hashMsg = message;
+                        var hashClientId = connectionClientId;
+                        _ = RunDetachedAsync(
+                            () => fileTransferHandler.HandleFileHashRequestAsync(hashMsg, webSocket, hashClientId, ct),
+                            "file_hash_request");
                         break;
+                    }
 
                     case MessageTypes.FileRootManageRequest:
                         await fileTransferHandler.HandleFileRootManageRequestAsync(message, webSocket, ct);
@@ -1154,9 +1255,32 @@ public sealed class PingPongHandler(
                     }
 
                     // ── 2.1 File Sharing Overhaul (protocolVersion 3) — WP3 ──
+                    // Detached for the same reason as the hash, and on the pool because the walk is synchronous.
+                    // The phone reads only its latest search, so a new one cancels the walk it supersedes.
                     case MessageTypes.FileSearchRequest:
-                        await fileTransferHandler.HandleFileSearchRequestAsync(message, webSocket, connectionClientId, ct);
+                    {
+                        var searchMsg = message;
+                        var searchClientId = connectionClientId;
+                        var searchSource = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                        var superseded = Interlocked.Exchange(ref searchCts, searchSource);
+                        try { superseded?.Cancel(); }
+                        catch (ObjectDisposedException) { }
+
+                        _ = RunDetachedAsync(async () =>
+                        {
+                            try
+                            {
+                                await Task.Run(() => fileTransferHandler.HandleFileSearchRequestAsync(
+                                    searchMsg, webSocket, searchClientId, ct, searchSource.Token));
+                            }
+                            finally
+                            {
+                                Interlocked.CompareExchange(ref searchCts, null, searchSource);
+                                searchSource.Dispose();
+                            }
+                        }, "file_search_request");
                         break;
+                    }
 
                     // Detached like file_volumes_request: enumerating a large subtree can take a while
                     // and it must not stall the control socket's read loop behind it (RemEx-q3twg).
@@ -1251,10 +1375,27 @@ public sealed class PingPongHandler(
                         }
                         break;
 
+                    // ── The phone's screen on the PC (RemEx-lycq5) ──
+                    // Same rule as the file replies above: the connection's REAL loopback and proof flags go to
+                    // the relay, which refuses loopback and unproven senders and matches each response or state
+                    // to a request the PC sent to that same client id.
+                    case MessageTypes.PhoneScreenResponse:
+                    case MessageTypes.PhoneScreenState:
+                    case MessageTypes.PhoneScreenOffer:
+                        if (phoneScreenRelay?.TryDeliverReply(connectionClientId, identityProven, isLoopback, message) != true
+                            && logger.IsEnabled(LogLevel.Debug))
+                        {
+                            logger.LogDebug("Dropped an unrequested {Type} from this connection.", message.Type);
+                        }
+                        break;
+
                     default:
                         logger.LogWarning("Unknown message type: {Type}", message.Type);
                         break;
                 }
+
+                if (endReceiveLoop)
+                    break;  // The finally block closes the socket.
             }
         }
         catch (OperationCanceledException)
@@ -1305,9 +1446,9 @@ public sealed class PingPongHandler(
             // Clean up any active file transfers for this connection
             await fileTransferHandler.CleanupAllTransfersAsync();
 
-            if (pairingStarted)
+            if (pairingStarted && pairingSessionHostKey is not null)
             {
-                pairingHandler.CancelActivePairing();
+                pairingHandler.CancelPairingSession(pairingSessionHostKey);
                 logger.LogInformation("Cancelled interrupted pairing session for disconnected client.");
             }
 
@@ -1342,6 +1483,11 @@ public sealed class PingPongHandler(
             // left unawaited would outlive the connection it writes to and go on calling SendAsync on a
             // disposed socket.
             try { await mediaTask; } catch (OperationCanceledException) { /* expected on cancel */ } catch (Exception ex) { logger.LogTrace(ex, "Media state stream ended with error."); }
+
+            // A graceful close does not cancel ct, so a running search would otherwise keep walking
+            // the disk for a socket nobody reads. The detached task's finally still disposes it.
+            try { Interlocked.Exchange(ref searchCts, null)?.Cancel(); }
+            catch (ObjectDisposedException) { }
 
             if (webSocket.State == WebSocketState.Open)
             {

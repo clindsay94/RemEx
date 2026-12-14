@@ -106,8 +106,9 @@ object FileTransferEngine {
         // the drain never picks: park it as Paused so the user can resume it (or cancel it).
         controller.recoverInterrupted()
         // Live-check C6: delete partials and staged share copies that no row owns any more (a cancel
-        // or pruned row from an earlier run). Rows that can still resume keep theirs.
-        scope.launch { sweepLocalFiles() }
+        // or pruned row from an earlier run). Rows that can still resume keep theirs. Not after an
+        // unreadable queue, whose lost rows may own them (RemEx-8ekkp).
+        if (!queueStore.lastLoadIncomplete) scope.launch { sweepLocalFiles() }
 
         scope.launch {
             RemexClientManager.fileTransferMessages.collect { json -> onControlMessage(json) }
@@ -153,6 +154,38 @@ object FileTransferEngine {
         controller.enqueue(listOf(t))
         return t.id
     }
+
+    /** One upload for [enqueueUploads]: local [localUri] into a peer directory (root/relative path). */
+    data class UploadRequest(
+        val localUri: String,
+        val fileName: String,
+        val size: Long,
+        val destRoot: String,
+        val destRelativePath: String?,
+    )
+
+    /**
+     * Enqueues many uploads in one queue write and one queue emission, the upload side of
+     * [enqueueDownloads] (RemEx-ctcxv.18). Safe off the main thread.
+     */
+    fun enqueueUploads(requests: List<UploadRequest>): List<String> {
+        val transfers = uploadTransfers(requests)
+        controller.enqueue(transfers)
+        return transfers.map { it.id }
+    }
+
+    internal fun uploadTransfers(requests: List<UploadRequest>): List<QueuedTransfer> =
+        requests.map { r ->
+            QueuedTransfer(
+                id = UUID.randomUUID().toString(),
+                mode = FileTransferModes.UPLOAD,
+                fileName = r.fileName,
+                size = r.size,
+                localUri = r.localUri,
+                destRoot = r.destRoot,
+                destRelativePath = r.destRelativePath,
+            )
+        }
 
     /** One download for [enqueueDownloads]: a peer file (root/relative path) to local [destUri]. */
     data class DownloadRequest(

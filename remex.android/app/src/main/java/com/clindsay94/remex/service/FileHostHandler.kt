@@ -133,6 +133,9 @@ internal const val HASH_CONCURRENCY = 1
  */
 internal const val MANAGE_FAILED_MESSAGE = "That couldn't be done on the phone. Check the file is not in use, then try again."
 
+/** A file copy or upload would replace a folder of the same name, whose whole tree a delete would take. */
+internal const val FOLDER_IN_THE_WAY_MESSAGE = "A folder with that name already exists, so nothing was changed."
+
 /**
  * What the PC is told when it tries to change files through the whole-device view. Only the folders the
  * person shared by name are ever writable from the PC; the whole-device view is for browsing, because a
@@ -590,7 +593,7 @@ class FileHostHandler(
                 return
             }
             if (existing.isDirectory) {
-                sendManage(requestId, false, "A folder with that name already exists, so nothing was changed.")
+                sendManage(requestId, false, FOLDER_IN_THE_WAY_MESSAGE)
                 return
             }
             if (!overwrite) {
@@ -1422,9 +1425,23 @@ class FileHostHandler(
             decline("Invalid file name.", PushRefusal.UnusableFileName)
             return
         }
+        // An upload replaces, so it gets handleManage's rule: only a folder shared by name, never the
+        // whole-device view the facade also resolves (RemEx-ctcxv.20).
+        if (replaceExisting && rootsProvider.sharedRoots().none { it.rootId == destRoot }) {
+            decline(
+                if (rootsProvider.fullBrowseVolumes().any { it.id == destRoot }) FULL_BROWSE_READ_ONLY_MESSAGE
+                else "File not found or access denied.",
+                PushRefusal.DestinationUnavailable,
+            )
+            return
+        }
         val parent = facade.resolve(destRoot, (destRelativePath ?: "").trim('/'))
         if (parent == null || !parent.canWrite) {
             decline("Destination folder not found or read-only.", PushRefusal.DestinationUnavailable)
+            return
+        }
+        if (replaceExisting && parent.findChild(fileName)?.isDirectory == true) {
+            decline(FOLDER_IN_THE_WAY_MESSAGE, PushRefusal.DestinationUnavailable)
             return
         }
 
@@ -1853,7 +1870,15 @@ class FileHostHandler(
             // a same-named file there would destroy something the user never mentioned — silently,
             // with no undo, and with no prompt at all for a device on remembered auto-accept. Letting
             // SAF uniquify costs an odd file name in a rare case; the alternative costs a document.
-            if (replaceExisting) parent.findChild(fileName)?.delete()
+            if (replaceExisting) {
+                val existing = parent.findChild(fileName)
+                // Checked again here: a folder may have appeared since the offer, and delete() takes its tree.
+                if (existing?.isDirectory == true) {
+                    deleteStaging()
+                    return TransferOutcome(false, actual, FOLDER_IN_THE_WAY_MESSAGE)
+                }
+                existing?.delete()
+            }
             val target = parent.createFile("application/octet-stream", fileName)
             if (target == null) {
                 deleteStaging()

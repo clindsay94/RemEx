@@ -121,6 +121,16 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     private val _connectionError = MutableStateFlow<String?>(null)
     val connectionError: StateFlow<String?> = _connectionError.asStateFlow()
 
+    // The wrong-PIN wait shown under connectionError; only the error it came with may set it.
+    private val _pairingBlockedUntil = MutableStateFlow<Long?>(null)
+    val pairingBlockedUntil: StateFlow<Long?> = _pairingBlockedUntil.asStateFlow()
+
+    // The only writer of connectionError: every other write clears the block deadline with it.
+    private fun setConnectionError(message: String?, blockedUntilElapsedMs: Long? = null) {
+        _pairingBlockedUntil.value = if (message == null) null else blockedUntilElapsedMs
+        _connectionError.value = message
+    }
+
     private val _isCertMismatch = MutableStateFlow(false)
     val isCertMismatch: StateFlow<Boolean> = _isCertMismatch.asStateFlow()
 
@@ -182,7 +192,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 if (connected) {
                     // Clear any stale error once a (re)connection succeeds, otherwise the UI
                     // shows "Connected" alongside an outdated error card after auto-reconnect.
-                    _connectionError.value = null
+                    setConnectionError(null)
                     _isCertMismatch.value = false
                     _errorOpensAppSettings.value = false
                     _connectionStatus.value = res.getString(R.string.status_connected)
@@ -207,7 +217,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
 
         viewModelScope.launch {
             RemexClientManager.connectionError.collect { error ->
-                _connectionError.value = error
+                setConnectionError(error, RemexClientManager.pairingBlockedUntil.value)
                 _isCertMismatch.value = ConnectionFailures.isCertificateProblem(error)
                 _errorOpensAppSettings.value = false
                 _connectionStatus.value = res.getString(R.string.status_disconnected)
@@ -252,7 +262,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             save: suspend () -> Unit
     ) {
         viewModelScope.launch {
-            _connectionError.value = null
+            setConnectionError(null)
             _isCertMismatch.value = false
             _errorOpensAppSettings.value = false
             _isConnecting.value = true
@@ -280,7 +290,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun clearError() {
-        _connectionError.value = null
+        setConnectionError(null)
         _isCertMismatch.value = false
         _errorOpensAppSettings.value = false
     }
@@ -292,7 +302,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
      */
     fun reportLocalNetworkRefused(permanently: Boolean) {
         _isCertMismatch.value = false
-        _connectionError.value = res.getString(R.string.error_local_network_permission_denied)
+        setConnectionError(res.getString(R.string.error_local_network_permission_denied))
         _errorOpensAppSettings.value = permanently
     }
 
@@ -386,7 +396,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
             // (RemEx-j9ei).
             PinnedHostStore.forgetHost(context, prompt.hostId)
             _isCertMismatch.value = false
-            _connectionError.value = null
+            setConnectionError(null)
             // That address may have been one of a Known PCs row's; the list is a snapshot and would
             // otherwise keep offering a PC this phone no longer trusts.
             _pairedByAddress.value = PinnedHostStore.listPaired(getApplication())
@@ -612,13 +622,13 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
         discoveryJob = viewModelScope.launch {
             _isDiscovering.value = true
             _discoveredHost.value = null
-            _connectionError.value = null
+            setConnectionError(null)
             _errorOpensAppSettings.value = false
             try {
                 val result = nsdDiscoveryManager.discoverHost()
                 _discoveredHost.value = result
                 if (result == null) {
-                    _connectionError.value = res.getString(R.string.error_no_host_found)
+                    setConnectionError(res.getString(R.string.error_no_host_found))
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -626,7 +636,7 @@ class ConnectionViewModel(application: Application) : AndroidViewModel(applicati
                 // The exception's text is developer English; it goes to the log, and the person
                 // hears the plain outcome (3.0 comb, raw-errors).
                 android.util.Log.w("ConnectionVM", "Discovery failed", e)
-                _connectionError.value = res.getString(R.string.error_no_host_found)
+                setConnectionError(res.getString(R.string.error_no_host_found))
             } finally {
                 _isDiscovering.value = false
             }

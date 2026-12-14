@@ -220,6 +220,22 @@
                         </StackPanel>
                     </material:Card>
 
+                    <!-- Third-party notice: the LGPL FFmpeg the Windows installer ships (RemEx-lycq5.5) -->
+                    <material:Card Padding="20" Background="{DynamicResource CardBackgroundBrush}" CornerRadius="12"
+                                   IsVisible="{Binding ShowsBundledFFmpegNotice}">
+                        <StackPanel Spacing="12" HorizontalAlignment="Stretch">
+                            <TextBlock Text="{local:Localize About_ThirdParty_Title}" Theme="{StaticResource Body2TextBlock}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                            <TextBlock Text="{local:Localize About_FFmpegNotice}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"/>
+                            <Button Classes="secondary" Command="{Binding OpenFFmpegLicenseCommand}" HorizontalAlignment="Left"
+                                    AutomationProperties.Name="{local:Localize About_FFmpegLicenseButton}">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <mi:MaterialIcon Kind="OpenInNew" Width="18" Height="18"/>
+                                    <TextBlock Text="{local:Localize About_FFmpegLicenseButton}"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </material:Card>
+
                 </StackPanel>
 
             </WrapPanel>

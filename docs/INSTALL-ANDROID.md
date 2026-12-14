@@ -24,11 +24,17 @@ GitHub issue: https://github.com/clindsay94/RemEx/issues/new/choose
 
 ## Sideloading the APK
 
-1. Download `RemEx-V3.1.0-release.apk` from [GitHub Releases](https://github.com/clindsay94/RemEx/releases).
+1. Download `RemEx-V4.0.0-release.apk` from [GitHub Releases](https://github.com/clindsay94/RemEx/releases).
 2. Open the downloaded file. Android will ask, once, to allow installs from whichever app opened it
    (your browser or Files). Allow it, then install.
 3. You'll get updates by coming back to Releases for the next version; sideloading doesn't wire up
    automatic updates the way Play does.
+
+> [!NOTE]
+> If you want to control your phone from your PC (new in 4.0), Android may call RemEx's accessibility service a
+> "restricted setting" when the app didn't come from Google Play. RemEx shows the steps: open App info, tap the
+> three-dot menu, choose Allow restricted settings, then come back and turn control on. Control is off until you
+> turn it on.
 
 > [!NOTE]
 > On Samsung phones, Auto Blocker can refuse the install outright. Go to Settings > Security and

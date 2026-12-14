@@ -814,6 +814,15 @@ Linux: ip addr  або  hostname -I</value>
   <data name="Settings_PairingPinExpiresIn" xml:space="preserve">
     <value>Діє ще {0} с</value>
   </data>
+  <data name="Settings_PhonePairingPausedTitle" xml:space="preserve">
+    <value>Пов’язування з телефона призупинено</value>
+  </data>
+  <data name="Settings_PhonePairingPausedCountdown" xml:space="preserve">
+    <value>Введено забагато неправильних PIN-кодів. Телефон зможе знову попросити пов’язування через {0}.</value>
+  </data>
+  <data name="Settings_PhonePairingPausedHelp" xml:space="preserve">
+    <value>Ви все одно можете пов’язати зараз: виберіть Пов’язати телефон на цьому ПК.</value>
+  </data>
   <data name="Close" xml:space="preserve">
     <value>Закрити</value>
   </data>
@@ -1378,46 +1387,46 @@ Linux: ip addr  або  hostname -I</value>
     <value>Що нового?</value>
   </data>
   <data name="About_WhatsNew_1_Title" xml:space="preserve">
-    <value>Файли в новому вигляді</value>
+    <value>Ваш телефон у вікні на ПК</value>
   </data>
   <data name="About_WhatsNew_1_Body" xml:space="preserve">
-    <value>Телефон і ПК тепер в одному дереві папок в обох застосунках. Відкривайте папки рівень за рівнем, а дерево стежить за вами під час перегляду.</value>
+    <value>Дивіться на екран свого телефона у вікні у формі телефона на вашому ПК.</value>
   </data>
   <data name="About_WhatsNew_2_Title" xml:space="preserve">
-    <value>Живий перегляд</value>
+    <value>Користуйтеся телефоном з ПК</value>
   </data>
   <data name="About_WhatsNew_2_Body" xml:space="preserve">
-    <value>Виберіть файл, щоб одразу його побачити: фото в повній якості з масштабуванням, а текст, код і журнали в кольорі. Увімкніть «Наживо», щоб стежити за журналом, поки він росте.</value>
+    <value>Після ввімкнення ви можете керувати телефоном мишею та клавіатурою ПК, а за замовчуванням ця функція вимкнена.</value>
   </data>
   <data name="About_WhatsNew_3_Title" xml:space="preserve">
-    <value>Відбитки SHA-256</value>
+    <value>Телефон іде за вашою мишею</value>
   </data>
   <data name="About_WhatsNew_3_Body" xml:space="preserve">
-    <value>Тепер передавання показує «Перевірено», коли його відбиток перевірено. Скопіюйте відбиток файлу, порівняйте його зі вставленим або перевірте з копією на іншому пристрої.</value>
+    <value>Телефон йде за мишею наживо, поки ви тримаєте кнопку, правий клік означає довге натискання, а дію кожної кнопки миші можна змінити.</value>
   </data>
   <data name="About_WhatsNew_4_Title" xml:space="preserve">
-    <value>Надсилайте файли між пристроями</value>
+    <value>Кнопки, введення тексту й режим лише екрана</value>
   </data>
   <data name="About_WhatsNew_4_Body" xml:space="preserve">
-    <value>Надсилайте файли з телефона в папку на ПК або зберігайте файли з ПК у папку на телефоні. На ПК також можна перетягувати файли з одного пристрою на інший.</value>
+    <value>Назад, Головний екран і Останні програми розташовані під екраном, ви можете вводити текст клавіатурою ПК, а режим лише екрана ховає все інше.</value>
   </data>
   <data name="About_WhatsNew_5_Title" xml:space="preserve">
-    <value>Папки телефона на ваш вибір</value>
+    <value>Привітання з поверненням</value>
   </data>
   <data name="About_WhatsNew_5_Body" xml:space="preserve">
-    <value>Додайте папки з телефона, щоб переглядати їх у RemEx. ПК бачить папку, лише якщо ви ввімкнете «Поділитися з ПК».</value>
+    <value>Коли ПК повертається після певного часу, телефон спалахує й вібрує, а коли повертається телефон, ПК показує вітальне повідомлення.</value>
   </data>
   <data name="About_WhatsNew_6_Title" xml:space="preserve">
-    <value>Простіша панель інструментів</value>
+    <value>Заблокуйте ПК, коли телефон іде</value>
   </data>
   <data name="About_WhatsNew_6_Body" xml:space="preserve">
-    <value>Кожен екран файлів тепер має одну головну кнопку, а решта в меню «Більше параметрів». Торкання файлу в списку відкриває його перегляд.</value>
+    <value>Якщо ввімкнути, RemEx пропонує кнопку Заблокувати ПК за хвилину після відключення останнього телефона й ніколи не блокує ПК сам.</value>
   </data>
   <data name="About_WhatsNew_7_Title" xml:space="preserve">
-    <value>Скануйте, щоб отримати застосунок для телефона</value>
+    <value>Погляд на ваш ПК наживо</value>
   </data>
   <data name="About_WhatsNew_7_Body" xml:space="preserve">
-    <value>На головній сторінці ПК картка «Отримати застосунок для телефону» тепер показує QR-код. Наведіть на нього камеру телефона, щоб відкрити RemEx у Google Play.</value>
+    <value>Ваш телефон показує маленьке зображення екрана ПК наживо, а ПК повідомляє вас щоразу, коли телефон на нього дивиться.</value>
   </data>
 
   <data name="Faq_Q1_Question" xml:space="preserve">
@@ -4598,5 +4607,287 @@ Windows: RemEx потрібні права адміністратора, бо ц
   </data>
   <data name="Tray_Send_Partial" xml:space="preserve">
     <value>На {2} надійшло файлів: {0} з {1}. Відкрийте сторінку «Файли», щоб побачити, що пішло не так.</value>
+  </data>
+  <data name="Watching_PillSingle" xml:space="preserve">
+    <value>{0} переглядає цей екран</value>
+  </data>
+  <data name="Watching_PillUnnamed" xml:space="preserve">
+    <value>Спарений телефон переглядає цей екран</value>
+  </data>
+  <data name="Watching_TrayPeeking" xml:space="preserve">
+    <value>Спарений телефон поглядає на цей екран</value>
+  </data>
+  <data name="Watching_PillMultiple" xml:space="preserve">
+    <value>Кількість телефонів, що переглядають цей екран: {0}</value>
+  </data>
+  <data name="Watching_Stop" xml:space="preserve">
+    <value>Зупинити</value>
+  </data>
+  <data name="Watching_StopTooltip" xml:space="preserve">
+    <value>Заборонити цьому телефону переглядати ваш екран. Він залишиться спареним.</value>
+  </data>
+  <data name="A11y_WatchingPill" xml:space="preserve">
+    <value>Індикатор перегляду екрана</value>
+  </data>
+  <data name="A11y_WatchingStop" xml:space="preserve">
+    <value>Зупинити перегляд екрана</value>
+  </data>
+  <data name="Tray_Menu_StopViewing" xml:space="preserve">
+    <value>Зупинити перегляд екрана</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnly" xml:space="preserve">
+    <value>Показувати перегляд екрана лише в треї</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnlyDesc" xml:space="preserve">
+    <value>Коли телефон переглядає цей екран, RemEx показує невеликий банер угорі цього екрана й рамку по його краях. Увімкніть, щоб показувати його лише на значку в треї. Трей показує його завжди.</value>
+  </data>
+  <data name="Settings_WatchingIndicatorTrayOnlyTooltip" xml:space="preserve">
+    <value>Його можна зробити тихішим, але не вимкнути.</value>
+  </data>
+  <data name="Custom_ViewingBorder" xml:space="preserve">
+    <value>Рамка перегляду екрана</value>
+  </data>
+  <data name="Custom_ViewingBorderDesc" xml:space="preserve">
+    <value>Як виглядає рамка, поки телефон переглядає цей екран.</value>
+  </data>
+  <data name="Custom_ViewingBorderAura" xml:space="preserve">
+    <value>Аура</value>
+  </data>
+  <data name="Custom_ViewingBorderAuraDesc" xml:space="preserve">
+    <value>М’яке сяйво, що розгортається, а потім переходить у повільну пульсацію. Найгарніше, але більше навантажує відеокарту.</value>
+  </data>
+  <data name="Custom_ViewingBorderGlow" xml:space="preserve">
+    <value>Світіння</value>
+  </data>
+  <data name="Custom_ViewingBorderGlowDesc" xml:space="preserve">
+    <value>Проста лінія, що сама малюється й лагідно пульсує. Легша для старіших ПК.</value>
+  </data>
+  <data name="Custom_ViewingBorderTrayOnlyTooltip" xml:space="preserve">
+    <value>Вимкніть «Показувати перегляд екрана лише в треї», щоб використовувати рамку.</value>
+  </data>
+  <data name="Watching_BorderNoticeTitle" xml:space="preserve">
+    <value>Нове: рамка, поки ваш екран переглядають</value>
+  </data>
+  <data name="Watching_BorderNoticeBody" xml:space="preserve">
+    <value>Тепер RemEx показує сяйну рамку, поки телефон переглядає цей екран. Щоб вибрати легшу версію, відкрийте «Персоналізувати», потім «Макет» і виберіть «Світіння».</value>
+  </data>
+  <data name="PresenceMoment_ArrivalTitle" xml:space="preserve">
+    <value>З поверненням</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessage" xml:space="preserve">
+    <value>{0} знову підключено до цього ПК.</value>
+  </data>
+  <data name="PresenceMoment_ArrivalMessageGeneric" xml:space="preserve">
+    <value>Ваш телефон знову підключено до цього ПК.</value>
+  </data>
+  <data name="PresenceMoment_DepartureTitle" xml:space="preserve">
+    <value>Ваш телефон відключився</value>
+  </data>
+  <data name="PresenceMoment_DepartureMessage" xml:space="preserve">
+    <value>Уже хвилину не підключено жодного телефона. Заблокувати цей ПК?</value>
+  </data>
+  <data name="PresenceMoment_LockAction" xml:space="preserve">
+    <value>Блокувати ПК</value>
+  </data>
+  <data name="PresenceMoment_RoutineAction" xml:space="preserve">
+    <value>Відкрити рутини</value>
+  </data>
+  <data name="Settings_ArrivalMoments" xml:space="preserve">
+    <value>Вітатися, коли мій телефон повертається</value>
+  </data>
+  <data name="Settings_ArrivalMomentsHint" xml:space="preserve">
+    <value>Показує коротке повідомлення, коли телефон знову підключається після відсутності 10 хвилин або довше.</value>
+  </data>
+  <data name="Settings_DepartureLockToast" xml:space="preserve">
+    <value>Пропонувати блокування ПК, коли мій телефон відключається</value>
+  </data>
+  <data name="Settings_DepartureLockToastHint" xml:space="preserve">
+    <value>Через хвилину після відключення останнього телефона показує повідомлення з кнопкою «Блокувати». ПК ніколи не блокується сам.</value>
+  </data>
+  <data name="PhoneWindow_Title" xml:space="preserve">
+    <value>Вікно телефона</value>
+  </data>
+  <data name="PhoneWindow_NoPhone" xml:space="preserve">
+    <value>Жоден телефон не під’єднано. Відкрийте RemEx на телефоні.</value>
+  </data>
+  <data name="PhoneWindow_Ready" xml:space="preserve">
+    <value>Тут може показуватися екран вашого телефона.</value>
+  </data>
+  <data name="PhoneWindow_ShowMyPhone" xml:space="preserve">
+    <value>Показати мій телефон</value>
+  </data>
+  <data name="PhoneWindow_TryAgain" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+  </data>
+  <data name="PhoneWindow_Stop" xml:space="preserve">
+    <value>Зупинити</value>
+  </data>
+  <data name="PhoneWindow_Waiting" xml:space="preserve">
+    <value>Очікування телефона. Торкніться «Почати» на телефоні.</value>
+  </data>
+  <data name="PhoneWindow_LiveName" xml:space="preserve">
+    <value>Екран вашого телефона</value>
+  </data>
+  <data name="PhoneWindow_FfmpegMissingWindows" xml:space="preserve">
+    <value>RemEx не може показати відео, бо бракує FFmpeg. Перевстановіть RemEx, щоб це виправити.</value>
+  </data>
+  <data name="PhoneWindow_FfmpegMissingLinux" xml:space="preserve">
+    <value>RemEx не може показати відео, бо бракує FFmpeg. Установіть пакет ffmpeg, а потім перезапустіть RemEx.</value>
+  </data>
+  <data name="PhoneWindow_MirrorLoop" xml:space="preserve">
+    <value>Ваш телефон зараз переглядає цей ПК, тому його екран тут не показано.</value>
+  </data>
+  <data name="PhoneWindow_KeepOnTop" xml:space="preserve">
+    <value>Поверх інших вікон</value>
+  </data>
+  <data name="PhoneWindow_PictureQuality" xml:space="preserve">
+    <value>Якість зображення</value>
+  </data>
+  <data name="PhoneWindow_PresetSharp" xml:space="preserve">
+    <value>Чітка</value>
+  </data>
+  <data name="PhoneWindow_PresetBalanced" xml:space="preserve">
+    <value>Збалансована</value>
+  </data>
+  <data name="PhoneWindow_PresetBatterySaver" xml:space="preserve">
+    <value>Економія заряду</value>
+  </data>
+  <data name="PhoneWindow_CardDescription" xml:space="preserve">
+    <value>Переглядайте екран телефона у вікні на цьому ПК.</value>
+  </data>
+  <data name="PhoneWindow_Open" xml:space="preserve">
+    <value>Відкрити вікно телефона</value>
+  </data>
+  <data name="PhoneWindow_Shortcut" xml:space="preserve">
+    <value>Комбінація клавіш</value>
+  </data>
+  <data name="PhoneWindow_ChangeShortcut" xml:space="preserve">
+    <value>Змінити</value>
+  </data>
+  <data name="PhoneWindow_ShortcutCapture" xml:space="preserve">
+    <value>Натисніть нову комбінацію. Використайте Ctrl, Alt або клавішу Windows разом із літерою, цифрою чи клавішею F.</value>
+  </data>
+  <data name="PhoneWindow_ShortcutInUse" xml:space="preserve">
+    <value>Цю комбінацію вже використовує інший застосунок. Виберіть іншу.</value>
+  </data>
+  <data name="PhoneWindow_ShortcutLinux" xml:space="preserve">
+    <value>Комбінації клавіш у Linux поки недоступні.</value>
+  </data>
+  <data name="PhoneWindow_PresetHint" xml:space="preserve">
+    <value>Зміни чіткості набудуть чинності наступного разу, коли ви покажете телефон.</value>
+  </data>
+  <data name="PhoneWindow_EndDeclined" xml:space="preserve">
+    <value>Запит відхилено на телефоні.</value>
+  </data>
+  <data name="PhoneWindow_EndBusy" xml:space="preserve">
+    <value>Ваш телефон уже транслює свій екран.</value>
+  </data>
+  <data name="PhoneWindow_EndUnsupported" xml:space="preserve">
+    <value>Цей телефон не може транслювати свій екран. Оновіть RemEx на телефоні.</value>
+  </data>
+  <data name="PhoneWindow_EndLocked" xml:space="preserve">
+    <value>Зупинено, бо телефон заблоковано. Розблокуйте його й спробуйте ще раз.</value>
+  </data>
+  <data name="PhoneWindow_EndBattery" xml:space="preserve">
+    <value>Заряд батареї телефона надто низький, щоб транслювати екран.</value>
+  </data>
+  <data name="PhoneWindow_EndThermal" xml:space="preserve">
+    <value>Телефон надто нагрівся й зупинився. Дайте йому охолонути, а потім спробуйте ще раз.</value>
+  </data>
+  <data name="PhoneWindow_EndTimeout" xml:space="preserve">
+    <value>Телефон не відповів вчасно.</value>
+  </data>
+  <data name="PhoneWindow_EndDisconnected" xml:space="preserve">
+    <value>Телефон від’єднався.</value>
+  </data>
+  <data name="PhoneWindow_EndStoppedOnPhone" xml:space="preserve">
+    <value>Трансляцію зупинено на телефоні.</value>
+  </data>
+  <data name="PhoneWindow_EndIdle" xml:space="preserve">
+    <value>Зупинено, бо це вікно було приховано 5 хвилин.</value>
+  </data>
+  <data name="PhoneWindow_EndOther" xml:space="preserve">
+    <value>Телефон припинив трансляцію екрана.</value>
+  </data>
+  <data name="PhoneWindow_ChoosePhone" xml:space="preserve">
+    <value>Телефон для показу</value>
+  </data>
+  <data name="PhoneWindow_Back" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="PhoneWindow_Home" xml:space="preserve">
+    <value>Головний екран</value>
+  </data>
+  <data name="PhoneWindow_Recents" xml:space="preserve">
+    <value>Нещодавні застосунки</value>
+  </data>
+  <data name="PhoneWindow_Notifications" xml:space="preserve">
+    <value>Сповіщення</value>
+  </data>
+  <data name="PhoneWindow_ControlToggle" xml:space="preserve">
+    <value>Керувати телефоном</value>
+  </data>
+  <data name="PhoneWindow_ControlPaused" xml:space="preserve">
+    <value>Керування призупинено.</value>
+  </data>
+  <data name="PhoneWindow_ControlNotEnabled" xml:space="preserve">
+    <value>Керування вимкнено. Увімкніть «Дозволити комп'ютеру керувати цим телефоном» у RemEx на телефоні.</value>
+  </data>
+  <data name="PhoneWindow_ControlSingleApp" xml:space="preserve">
+    <value>Щоб керувати телефоном, увімкніть «Дозволити комп'ютеру керувати цим телефоном» у RemEx на телефоні (Налаштування, Трансляція екрана), а потім знову поділіться всім екраном.</value>
+  </data>
+  <data name="PhoneWindow_PasteTooLong" xml:space="preserve">
+    <value>Це забагато тексту, щоб вставити його за один раз.</value>
+  </data>
+  <data name="PhoneWindow_ScreenOnly" xml:space="preserve">
+    <value>Показувати лише екран</value>
+  </data>
+  <data name="PhoneWindow_ShowControls" xml:space="preserve">
+    <value>Показати елементи керування</value>
+  </data>
+  <data name="PhoneWindow_Minimize" xml:space="preserve">
+    <value>Згорнути</value>
+  </data>
+  <data name="PhoneWindow_Close" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
+  <data name="PhoneWindow_MouseButtons" xml:space="preserve">
+    <value>Кнопки миші</value>
+  </data>
+  <data name="PhoneWindow_MouseLeftHint" xml:space="preserve">
+    <value>Ліва кнопка завжди торкається, утримує й перетягує.</value>
+  </data>
+  <data name="PhoneWindow_MouseRight" xml:space="preserve">
+    <value>Права кнопка</value>
+  </data>
+  <data name="PhoneWindow_MouseMiddle" xml:space="preserve">
+    <value>Середня кнопка</value>
+  </data>
+  <data name="PhoneWindow_MouseBack" xml:space="preserve">
+    <value>Кнопка «Назад» на миші</value>
+  </data>
+  <data name="PhoneWindow_MouseForward" xml:space="preserve">
+    <value>Кнопка «Вперед» на миші</value>
+  </data>
+  <data name="PhoneWindow_ActionLongPress" xml:space="preserve">
+    <value>Довге натискання тут</value>
+  </data>
+  <data name="PhoneWindow_ActionSearch" xml:space="preserve">
+    <value>Відкрити пошук на телефоні</value>
+  </data>
+  <data name="PhoneWindow_ActionNothing" xml:space="preserve">
+    <value>Нічого</value>
+  </data>
+  <data name="PhoneWindow_MouseReset" xml:space="preserve">
+    <value>Скинути до типових</value>
+  </data>
+  <data name="About_ThirdParty_Title" xml:space="preserve">
+    <value>Стороннє програмне забезпечення</value>
+  </data>
+  <data name="About_FFmpegNotice" xml:space="preserve">
+    <value>RemEx містить FFmpeg (ffmpeg.org), щоб показувати екран вашого телефона. FFmpeg — вільне програмне забезпечення за ліцензією GNU LGPL версії 3 або новішої. Його ліцензія, точна версія та інформація про те, де отримати вихідний код, містяться у папці licenses там, де встановлено RemEx.</value>
+  </data>
+  <data name="About_FFmpegLicenseButton" xml:space="preserve">
+    <value>Ліцензія FFmpeg</value>
   </data>
 </root>

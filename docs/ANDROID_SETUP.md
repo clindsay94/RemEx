@@ -346,6 +346,13 @@ The app ships no analytics or crash-reporting SDK, so the Play data safety form 
 
 Adding any of these back means changing the Play data safety form first. That's Connor's call, not a fix.
 
+### The accessibility service and the data safety form
+
+The phone window's PC control (4.0) uses an accessibility service, "RemEx PC control". It does not read the screen
+or text fields and collects nothing, so the data safety answer stays "No data collected". The Play Console
+declaration, the in-app disclosure and the review video script are in `docs/PLAY-ACCESSIBILITY-DECLARATION.md`.
+Building with `-Premex.control=false` leaves the service out, if Google refuses the declaration.
+
 ---
 
 ## Extra languages from Play's machine translations

@@ -45,6 +45,10 @@ public partial class TrayBalloonWindow : Window
     private static readonly TimeSpan OutcomeDuration = TimeSpan.FromSeconds(8);
     private static readonly TimeSpan ProblemDuration = TimeSpan.FromSeconds(15);
 
+    // Matches the XAML Height; the button row needs the extra space.
+    private const double PlainHeight = 132;
+    private const double ActionsHeight = 176;
+
     /// <summary>
     /// How long the balloon lingers after a press so the ripple (RemEx-alwfa.3) gets a frame to draw.
     /// Calling <c>Hide()</c> in the same dispatcher turn as PointerPressed tears the window down
@@ -80,9 +84,21 @@ public partial class TrayBalloonWindow : Window
     /// other in the same corner, and a stack of them in the corner the user is not looking at is
     /// noise rather than information. The newest event wins and the dismissal clock restarts.
     /// </remarks>
-    public void Present(NotificationImportance importance, string title, string message)
+    public void Present(NotificationImportance importance, string title, string message) =>
+        Present(importance, title, message, Array.Empty<NotificationAction>());
+
+    /// <summary>Shows the balloon with buttons under the message (RemEx-d1od5).</summary>
+    public void Present(
+        NotificationImportance importance, string title, string message, IReadOnlyList<NotificationAction> actions)
     {
         var isProblem = importance == NotificationImportance.Problem;
+        var hasActions = actions.Count > 0;
+
+        ActionsPanel.Children.Clear();
+        foreach (var action in actions)
+            ActionsPanel.Children.Add(CreateActionButton(action));
+        ActionsPanel.IsVisible = hasActions;
+        Height = hasActions ? ActionsHeight : PlainHeight;
 
         Title = title;
         TitleText.Text = title;
@@ -104,8 +120,32 @@ public partial class TrayBalloonWindow : Window
         Show();
 
         _dismissTimer.Stop();
-        _dismissTimer.Interval = isProblem ? ProblemDuration : OutcomeDuration;
+        _dismissTimer.Interval = isProblem || hasActions ? ProblemDuration : OutcomeDuration;
         _dismissTimer.Start();
+    }
+
+    private Button CreateActionButton(NotificationAction action)
+    {
+        var button = new Button
+        {
+            Content = action.Label,
+            Classes = { "tertiary", "compact" },
+        };
+        Avalonia.Automation.AutomationProperties.SetName(button, action.Label);
+        button.Click += (_, e) =>
+        {
+            e.Handled = true;
+            HideNow();
+            try
+            {
+                action.Invoke();
+            }
+            catch (Exception ex)
+            {
+                InMemoryLogSink.Append(LogLevel.Warning, "Notification", "A balloon button failed", ex);
+            }
+        };
+        return button;
     }
 
     /// <summary>Parks the balloon just inside the bottom-right of the primary screen's work area.</summary>
@@ -173,7 +213,12 @@ public sealed class TrayBalloonSink : ITrayBalloonSink
     private TrayBalloonWindow? _window;
 
     /// <inheritdoc />
-    public bool TryShow(NotificationImportance importance, string title, string message)
+    public bool TryShow(NotificationImportance importance, string title, string message) =>
+        TryShow(importance, title, message, Array.Empty<NotificationAction>());
+
+    /// <inheritdoc />
+    public bool TryShow(
+        NotificationImportance importance, string title, string message, IReadOnlyList<NotificationAction> actions)
     {
         try
         {
@@ -183,7 +228,7 @@ public sealed class TrayBalloonSink : ITrayBalloonSink
                 _window.Closed += (_, _) => _window = null;
             }
 
-            _window.Present(importance, title, message);
+            _window.Present(importance, title, message, actions);
             return true;
         }
         catch (Exception ex)

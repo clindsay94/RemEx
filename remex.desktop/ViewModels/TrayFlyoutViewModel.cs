@@ -127,6 +127,13 @@ public sealed partial class TrayFlyoutViewModel : ObservableObject, IDisposable
 
     public PhonePresenceMonitor Presence => PhonePresenceMonitor.Instance;
 
+    /// <summary>Which phones are viewing this screen, for the header's line and Stop (RemEx-vvzv5).</summary>
+    public DesktopViewerMonitor Viewing => DesktopViewerMonitor.Instance;
+
+    /// <summary>Ends every phone's screen stream. Pairings stay as they are.</summary>
+    [RelayCommand]
+    private Task StopViewingAsync() => DesktopViewerMonitor.Instance.StopAllAsync();
+
     /// <summary>Exposed because the status strip binds <c>Connection.StatusText</c>.</summary>
     public ConnectionViewModel Connection => _shell.Connection;
 

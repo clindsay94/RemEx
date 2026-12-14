@@ -55,6 +55,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import com.clindsay94.remex.R
 import com.clindsay94.remex.ui.screens.SplashBrand
 import com.clindsay94.remex.ui.theme.LocalReducedMotion
@@ -133,10 +134,11 @@ fun LiveHandshakeSplash(
     }
 
     // Depth: game rotation vector, only while the splash is on screen, never under reduced motion.
+    // Lifecycle-scoped: Home mid-splash pauses the frame clock, so composition alone never ends.
     val parallax = remember { GyroParallax() }
-    DisposableEffect(reduced) {
+    LifecycleStartEffect(reduced) {
         if (!reduced) parallax.start(context)
-        onDispose { parallax.stop() }
+        onStopOrDispose { parallax.stop() }
     }
 
     val px = density.density

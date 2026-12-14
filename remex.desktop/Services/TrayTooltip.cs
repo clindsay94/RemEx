@@ -37,4 +37,25 @@ public static class TrayTooltip
                 LocalizationService.Instance["Tray_TooltipFormat"],
                 productName,
                 presenceText.Trim());
+
+    /// <summary>
+    /// Puts the screen-viewing line FIRST (RemEx-vvzv5), so the OS truncating a long tooltip can never
+    /// cut it. Returns <paramref name="baseText"/> unchanged when nobody is viewing.
+    /// </summary>
+    public static string WithViewing(string baseText, string? viewingText) =>
+        WithStatusLine(baseText, viewingText);
+
+    /// <summary>
+    /// Like <see cref="WithViewing(string, string?)"/>, with one status line: the viewing line when a phone is streaming,
+    /// else the peeking line, else none (RemEx-xxz5f).
+    /// </summary>
+    public static string WithViewing(string baseText, string? viewingText, string? peekingText) =>
+        WithStatusLine(baseText, string.IsNullOrWhiteSpace(viewingText) ? peekingText : viewingText);
+
+    private static string WithStatusLine(string baseText, string? viewingText) =>
+        string.IsNullOrWhiteSpace(viewingText)
+            ? baseText
+            : string.IsNullOrWhiteSpace(baseText)
+                ? viewingText.Trim()
+                : viewingText.Trim() + "\n" + baseText;
 }

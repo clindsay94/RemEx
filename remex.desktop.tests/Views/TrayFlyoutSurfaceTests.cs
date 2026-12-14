@@ -69,7 +69,7 @@ public class TrayFlyoutSurfaceTests
         text.Should().NotContain("✕", "no raw close-glyph character should survive either");
 
         var closeButton = Regex.Match(text,
-            @"<Button Grid\.Column=""4""[^>]*Click=""OnCloseFlyout""[^>]*>.*?</Button>",
+            @"<Button Grid\.Column=""5""[^>]*Click=""OnCloseFlyout""[^>]*>.*?</Button>",
             RegexOptions.Singleline);
         closeButton.Success.Should().BeTrue("the close button should still exist");
         closeButton.Value.Should().Contain("Kind=\"Close\"");

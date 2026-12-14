@@ -82,8 +82,13 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.clindsay94.remex.R
 import com.clindsay94.remex.RemexClientManager
+import com.clindsay94.remex.service.ScreenMirror
 import com.clindsay94.remex.TelemetryDemand
+import com.clindsay94.remex.DesktopPeekDemand
+import com.clindsay94.remex.data.DesktopPeekState
 import com.clindsay94.remex.data.HomePinsState
+import com.clindsay94.remex.ui.components.DesktopPeekThumbnail
+import android.graphics.Bitmap
 import com.clindsay94.remex.data.KnownPcEntry
 import com.clindsay94.remex.routines.RoutineReasonText
 import com.clindsay94.remex.ui.components.LinkGlyph
@@ -104,7 +109,14 @@ import com.clindsay94.remex.ui.components.rememberRemexHaptics
 import androidx.compose.material3.ButtonDefaults
 import com.clindsay94.remex.ui.components.RemexHaptics
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import com.clindsay94.remex.ui.theme.LocalReducedMotion
+import kotlinx.coroutines.flow.filter
 
 /** Everything Home draws, assembled by [HomeScreen] so [HomeScreenContent] stays previewable. */
 data class HomeUiState(
@@ -134,12 +146,23 @@ data class HomeUiState(
          * say when one fails rather than sit on "Offline".
          */
         val connectionError: String? = null,
+        /** The wrong-PIN wait that came with [connectionError], counted down under it. */
+        val pairingBlockedUntil: Long? = null,
         /** The error is a refusal only the app's settings page can undo; offer it. */
         val errorOpensAppSettings: Boolean = false,
+        /** The live picture of the PC's screen on the PC card (RemEx-xxz5f); Hidden draws nothing. */
+        val desktopPeek: DesktopPeekState<Bitmap> = DesktopPeekState.Hidden,
+        /** The PC came back after a while and the PC card has not played it yet (RemEx-d1od5). */
+        val pcArrivalPending: Boolean = false,
+        /** "Show this phone on PC", or "Sharing screen" with Stop (RemEx-lycq5). */
+        val screenShare: HomeScreenShare = HomeScreenShare.Hidden,
 )
 
 /** How many paired PCs the connect card lists before "Other PCs" takes over. */
 private const val CONNECT_CARD_MAX_PCS = 3
+
+/** How far the PC card grows at the top of its arrival swell; kept small so it reads as a breath. */
+private const val ARRIVAL_PULSE_SCALE = 0.015f
 
 /**
  * Home, the first tab (refresh spec, Navigation slot 1): the PC card, pinned sensors, Open Sensors,
@@ -153,6 +176,10 @@ fun HomeScreen(
         onNavigateToConnection: () -> Unit,
         onOpenDestination: (NavDestination) -> Unit,
         connectionViewModel: ConnectionViewModel,
+        /** Opens the stream route; the PC card's live peek starts it. */
+        onStartStream: () -> Unit = {},
+        /** Home is the settled, visible pager page; the live peek runs only then. */
+        isPageActive: Boolean = true,
         viewModel: HomeViewModel = viewModel(),
 ) {
     // Home is composed only while it is the visible pager page (beyondViewportPageCount = 0), and
@@ -175,10 +202,18 @@ fun HomeScreen(
     // and so does the PC card's uptime line, which froze when the lease depended on having pins.
     // The PC still pauses the stream on every other tab and in the background.
     TelemetryLeaseEffect(TelemetryDemand.HOME_PINNED)
+    DesktopPeekLeaseEffect(DesktopPeekDemand.HOME_PC_CARD, active = isPageActive)
+    val desktopPeek by RemexClientManager.desktopPeek.collectAsStateWithLifecycle()
+    // Lifecycle-aware on purpose: an arrival that lands while the app is in the background stays
+    // pending until Home is started again, so it plays when it can be seen.
+    val pcArrivalPending by viewModel.pcArrivalPending.collectAsStateWithLifecycle()
     val history by viewModel.routineHistory.collectAsStateWithLifecycle()
+    val mirrorState by ScreenMirror.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val cornerRadius by viewModel.cardCornerRadius.collectAsStateWithLifecycle()
     val knownPcRows by connectionViewModel.knownPcRows.collectAsStateWithLifecycle()
     val connectionError by connectionViewModel.connectionError.collectAsStateWithLifecycle()
+    val pairingBlockedUntil by connectionViewModel.pairingBlockedUntil.collectAsStateWithLifecycle()
     val isCertMismatch by connectionViewModel.isCertMismatch.collectAsStateWithLifecycle()
     val errorOpensAppSettings by connectionViewModel.errorOpensAppSettings.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -214,7 +249,11 @@ fun HomeScreen(
                     cornerRadius = cornerRadius,
                     connectionError =
                             connectionError?.takeUnless { isConnected }?.let { if (isCertMismatch) certChangedMessage else it },
+                    pairingBlockedUntil = pairingBlockedUntil?.takeUnless { isConnected || isCertMismatch },
                     errorOpensAppSettings = errorOpensAppSettings,
+                    desktopPeek = desktopPeek,
+                    pcArrivalPending = isConnected && pcArrivalPending,
+                    screenShare = HomeScreenShareLogic.of(isConnected, isConnected && needsPairing, mirrorState),
             )
 
     HomeScreenContent(
@@ -234,6 +273,10 @@ fun HomeScreen(
                 onNavigateToConnection()
             },
             onDisconnect = viewModel::disconnect,
+            onStartStream = onStartStream,
+            onTakePcArrival = viewModel::takePcArrival,
+            onShareScreen = { ScreenMirror.offerFromPhone(context) },
+            onStopSharing = ScreenMirror::stopFromPhone,
     )
 }
 
@@ -252,6 +295,11 @@ fun HomeScreenContent(
         onPair: () -> Unit = onNavigateToConnection,
         onDismissError: () -> Unit = {},
         onDisconnect: () -> Unit = {},
+        onStartStream: () -> Unit = {},
+        /** Takes the pending arrival; true when the PC card should play it. */
+        onTakePcArrival: suspend () -> Boolean = { false },
+        onShareScreen: () -> Unit = {},
+        onStopSharing: () -> Unit = {},
 ) {
     val haptics = rememberRemexHaptics()
     val scrollBehavior = rememberRemexTopBarScrollBehavior()
@@ -292,6 +340,10 @@ fun HomeScreenContent(
                             else onNavigateToConnection()
                         },
                         onDisconnect = onDisconnect,
+                        onStartStream = onStartStream,
+                        onTakePcArrival = onTakePcArrival,
+                        onShareScreen = onShareScreen,
+                        onStopSharing = onStopSharing,
                 )
             } else {
                 ConnectCard(
@@ -493,6 +545,7 @@ private fun StatusChip(@StringRes label: Int, online: Boolean) {
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PcCard(
         state: HomeUiState,
@@ -501,15 +554,45 @@ private fun PcCard(
         onPair: () -> Unit,
         onSwitchPc: () -> Unit,
         onDisconnect: () -> Unit,
+        onStartStream: () -> Unit,
+        onTakePcArrival: suspend () -> Boolean,
+        onShareScreen: () -> Unit,
+        onStopSharing: () -> Unit,
 ) {
     val haptics = rememberRemexHaptics()
     var confirming by rememberSaveable { mutableStateOf<String?>(null) }
     val buttonShapes = rememberRemexButtonShapes()
 
+    // The PC came back after a while (RemEx-d1od5): one buzz, and one swell of a primary ring and a
+    // hair of scale. Reduced motion keeps the buzz and drops the swell. A ring rather than a tinted
+    // container so the card's text keeps its contrast under every seed, style and contrast level.
+    val reducedMotion by rememberUpdatedState(LocalReducedMotion.current)
+    val arrivalPending by rememberUpdatedState(state.pcArrivalPending)
+    val takePcArrival by rememberUpdatedState(onTakePcArrival)
+    val swellSpec by rememberUpdatedState(MaterialTheme.motionScheme.slowEffectsSpec<Float>())
+    val arrivalPulse = remember { Animatable(0f) }
+    // Collected, not keyed on the flag: taking the arrival clears it, and a keyed effect would
+    // cancel its own swell.
+    LaunchedEffect(Unit) {
+        snapshotFlow { arrivalPending }.filter { it }.collect {
+            if (!takePcArrival()) return@collect
+            haptics.perform(RemexHapticEvent.PcArrived)
+            if (reducedMotion) return@collect
+            arrivalPulse.animateTo(1f, swellSpec)
+            arrivalPulse.animateTo(0f, swellSpec)
+        }
+    }
+    val pulse = arrivalPulse.value
+
     Card(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().graphicsLayer {
+                val scale = 1f + ARRIVAL_PULSE_SCALE * arrivalPulse.value
+                scaleX = scale
+                scaleY = scale
+            },
             shape = shape,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+            border = if (pulse > 0f) BorderStroke(2.dp, MaterialTheme.colorScheme.primary.copy(alpha = pulse)) else null,
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -546,6 +629,10 @@ private fun PcCard(
                     }
                 }
             }
+            if (!state.needsPairing) {
+                DesktopPeekThumbnail(state = state.desktopPeek, onClick = onStartStream)
+            }
+            HomeScreenShareSection(share = state.screenShare, onShare = onShareScreen, onStop = onStopSharing)
             if (state.needsPairing) {
                 // Lock and Sleep would be refused like everything else, so Pair takes their place.
                 Text(
@@ -699,6 +786,7 @@ private fun ConnectCard(
                 ) {
                     Column(modifier = Modifier.padding(start = 12.dp, top = 12.dp, end = 4.dp, bottom = 4.dp)) {
                         Text(error, style = MaterialTheme.typography.bodyMedium)
+                        state.pairingBlockedUntil?.let { PairingBlockCountdown(it, color = MaterialTheme.colorScheme.onErrorContainer) }
                         Row(modifier = Modifier.align(Alignment.End)) {
                             if (state.errorOpensAppSettings) {
                                 TextButton(

@@ -36,6 +36,69 @@ class TransferQueuePersistenceTest {
     }
 
     @Test
+    fun badElements_areSkipped_andTheRestSurvive() {
+        writeRaw("[${row("a")},42,\"x\",null,[],${row("b")}]")
+
+        val s = store()
+        assertEquals(listOf("a", "b"), s.load().map { it.id })
+        assertTrue(s.lastLoadIncomplete)
+    }
+
+    @Test
+    fun unreadableFile_isKeptAside_andANewSaveCannotDestroyIt() {
+        writeRaw("this is {not json")
+
+        val s = store()
+        assertEquals(emptyList<QueuedTransfer>(), s.load())
+        assertTrue(s.lastLoadIncomplete)
+
+        s.save(listOf(QueuedTransfer("c", FileTransferModes.UPLOAD, "c.bin", 1, "content://x/c")))
+        val aside = tmp.root.listFiles()!!.filter { it.name.startsWith("${TransferQueueStore.FILE_NAME}.corrupt-") }
+        assertEquals(1, aside.size)
+        assertEquals("this is {not json", aside.single().readText())
+    }
+
+    /** start() reads the flag after pruneStale and recoverInterrupted's save, so it must survive both. */
+    @Test
+    fun incompleteFlag_survivesPruneStaleAndASave() {
+        writeRaw("[${row("a")},42,${row("b")}]")
+
+        val s = store()
+        val rows = s.pruneStale()
+        assertEquals(listOf("a", "b"), rows.map { it.id })
+        assertTrue(s.lastLoadIncomplete)
+        s.save(rows)
+        assertTrue(s.lastLoadIncomplete)
+    }
+
+    // Source tripwire (house style, see SplashGyroLifecycleTest): the sweep must not run after a
+    // lossy load, whose dropped rows may own the partials it would delete (RemEx-8ekkp).
+    @Test
+    fun engineStart_sweepsLocalFilesOnlyAfterACompleteLoad() {
+        val relative = "src/main/java/com/clindsay94/remex/service/FileTransferEngine.kt"
+        val candidates = listOf(java.io.File(relative), java.io.File("app/$relative"))
+        val source = candidates.firstOrNull { it.isFile }
+        assertTrue("FileTransferEngine.kt not found - tried " + candidates.joinToString { it.path }, source != null)
+
+        val text = source!!.readText().replace(Regex("\\s+"), " ")
+        val calls = Regex("""(?<!fun )sweepLocalFiles\(""").findAll(text).count()
+        assertEquals("sweepLocalFiles must have exactly one call site", 1, calls)
+        assertTrue(
+            "the sweep must be launched only under !queueStore.lastLoadIncomplete",
+            text.contains("if (!queueStore.lastLoadIncomplete) scope.launch { sweepLocalFiles() }")
+        )
+    }
+
+    @Test
+    fun cleanFile_isNotReportedIncomplete() {
+        writeRaw("[${row("a")}]")
+
+        val s = store()
+        s.load()
+        assertFalse(s.lastLoadIncomplete)
+    }
+
+    @Test
     fun unknownState_keepsTheRowAsQueued_andNeighboursIntact() {
         writeRaw("[${row("a", "Done")},${row("b", "Archived")},${row("c", "Paused")}]")
 

@@ -244,6 +244,7 @@ public sealed class FileVolumesRequestSocketTests
                 ClientPublicKeyBase64 = Convert.ToBase64String(clientEcdh.PublicKey.ExportSubjectPublicKeyInfo()),
                 ClientName = clientId,
                 ClientVersion = "2.1.0",
+                PairingVersion = PairingProtocol.CurrentVersion,
                 ClientId = clientId,
             },
         }, CancellationToken.None);
@@ -281,9 +282,10 @@ public sealed class FileVolumesRequestSocketTests
 
     private static async Task<RemexMessage?> ReceiveOfTypeAsync(WebSocket socket, string type)
     {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         for (var i = 0; i < 16; i++)
         {
-            var message = await MessageSerializer.ReceiveAsync(socket, CancellationToken.None);
+            var message = await MessageSerializer.ReceiveAsync(socket, timeout.Token);
             if (message is null) return null;
             if (message.Type == type) return message;
         }

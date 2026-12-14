@@ -273,7 +273,17 @@ public sealed partial class PhonePresenceMonitor : ObservableObject
         _timer.Start();
     }
 
-    private void OnTick(object? sender, EventArgs e) => Refresh();
+    /// <summary>
+    /// Raised on the UI thread after every timed poll, changed or not, so a consumer can measure time
+    /// between polls (PresenceMomentsPresenter, RemEx-d1od5). A language refresh does not raise it.
+    /// </summary>
+    public event EventHandler? Polled;
+
+    private void OnTick(object? sender, EventArgs e)
+    {
+        Refresh();
+        Polled?.Invoke(this, EventArgs.Empty);
+    }
 
     private void OnLocalizationChanged(object? sender, PropertyChangedEventArgs e)
     {

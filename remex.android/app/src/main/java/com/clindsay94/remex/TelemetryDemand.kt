@@ -54,3 +54,14 @@ internal object TelemetryDemand {
     const val ROUTINE_EDITOR = "routine_editor"
     const val ROUTINE_TEMPLATES = "routine_templates"
 }
+
+/**
+ * Who on screen shows the live peek of the PC's screen (RemEx-xxz5f): the same keyed leases as
+ * telemetry, kept apart so a peek never keeps the sensor stream running or the other way round.
+ */
+internal object DesktopPeekDemand {
+    val leases = TelemetryLeases()
+
+    const val HOME_PC_CARD = "home_pc_card"
+    const val DESKTOP_TAB = "desktop_tab"
+}

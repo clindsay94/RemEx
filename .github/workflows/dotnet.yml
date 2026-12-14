@@ -10,24 +10,50 @@ on:
       - '**/*.axaml'
       - '**/*.csproj'
       - '**/*.resx'
+      - '**/*.props'
+      - '**/*.targets'
       - 'Remex.sln'
-      - 'Directory.Build.props'
       - 'remex.android/**'
       - '.github/workflows/dotnet.yml'
+      - '.github/actions/test-summary/**'
   push:
     branches: [main]
   workflow_dispatch:
+
+# A second push to a pull request makes the run for the first one pointless, so it is stopped.
+# Runs on main are never cancelled: each one is the record for its own commit.
+concurrency:
+  group: build-and-test-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
 
 jobs:
   windows:
     name: Windows - build and test
     runs-on: windows-latest
+    # A normal run is about six minutes. Without a limit a hung test holds the machine for six hours.
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
+
+      # Keeps the downloaded NuGet packages between runs. The key changes whenever a package
+      # version does, and restore-keys lets that run start from the previous set. Measured on PR 59:
+      # 24 s to restore, and the build went from 140 s to 68 s.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', 'Directory.Build.props', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
 
       # -t:Rebuild IS LOAD-BEARING. DO NOT SIMPLIFY IT TO `dotnet build`.
       #
@@ -45,17 +71,32 @@ jobs:
         run: dotnet build Remex.sln -c Release -t:Rebuild
 
       - name: Test
-        run: dotnet test Remex.sln -c Release --no-build
+        run: dotnet test Remex.sln -c Release --no-build --logger trx --results-directory TestResults
+
+      - name: Summary of the tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/test-summary
 
   linux:
     name: Linux - build, and test what is proven to run there
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The hosted image ships an Android SDK and sets these, which makes remex.core add its
+    # net10.0-android target (see HasAndroidSdk in remex.core.csproj). The image has no .NET Android
+    # workload, so every build then died with NETSDK1147 before compiling anything (RemEx-j88pp).
+    # This leg is the PC side only; the Android build is RemEx-t4zr.
+    env:
+      ANDROID_HOME: ''
+      ANDROID_SDK_ROOT: ''
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
+
+      # No NuGet cache on this leg, on purpose: measured on PR 59 it took 12 s to restore and saved
+      # 2 s of build. On Windows the same cache halves the build (140 s to 68 s).
 
       # The PC side must build on Linux as well as Windows (CLAUDE.md, Cross-Platform Parity).
       # remex.agent and remex.agent.tests target net10.0 here rather than net10.0-windows via an
@@ -67,13 +108,17 @@ jobs:
       - name: Build (rebuild, for the same reason as the Windows leg)
         run: dotnet build Remex.sln -c Release -t:Rebuild
 
-      # Core and Desktop tests only — 361 of the 811. Both were verified passing on Linux under
-      # WSL, including with --artifacts-path pointing outside the repo, which is what used to
-      # break AboutViewModelChangelogTests. (RemEx-6i1l fixed these two.)
+      # Core and Desktop tests only. Both were verified passing on Linux under WSL, including with
+      # --artifacts-path pointing outside the repo, which is what used to break
+      # AboutViewModelChangelogTests. (RemEx-6i1l fixed these two.)
       - name: Test (Core and Desktop)
         run: |
-          dotnet test remex.core.tests/remex.core.tests.csproj -c Release --no-build
-          dotnet test remex.desktop.tests/remex.desktop.tests.csproj -c Release --no-build
+          dotnet test remex.core.tests/remex.core.tests.csproj -c Release --no-build --logger trx --results-directory TestResults
+          dotnet test remex.desktop.tests/remex.desktop.tests.csproj -c Release --no-build --logger trx --results-directory TestResults
+
+      - name: Summary of the tests
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/test-summary
 
       # remex.agent.tests is NOT run here yet, and the reason is an unverified environment fact
       # rather than a defect. remex.agent carries <FrameworkReference Include="Microsoft.AspNetCore.App" />,

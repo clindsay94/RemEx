@@ -43,6 +43,7 @@ All messages exchanged over the WebSocket use the `RemexMessage` JSON envelope.
 | `pairingRequest` | `PairingRequest?` | Payload for the pairing handshake. |
 | `pairingResponse` | `PairingResponse?` | Payload for the pairing handshake. |
 | `pairingComplete` | `PairingComplete?` | Payload for the pairing handshake. |
+| `pairingResult` | `PairingResult?` | The host's proof of the PIN, on the v2 success reply only. |
 | `fileTransferStart` | `FileTransferStart?` | Payload for file transfer initiation. |
 | `fileTransferChunk` | `FileTransferChunk?` | Payload for file transfer data. |
 | `fileTransferEnd` | `FileTransferEnd?` | Payload for file transfer completion. |
@@ -52,9 +53,10 @@ All messages exchanged over the WebSocket use the `RemexMessage` JSON envelope.
 
 ### Message Types (New in 2.0)
 
-- `pairing_request`: Initiate ECDH pairing.
-- `pairing_response`: Host ephemeral key + PIN HMAC.
-- `pairing_complete`: Client PIN HMAC acknowledgement.
+- `pairing_request`: Initiate ECDH pairing (`pairingVersion: 2`).
+- `pairing_response`: Host ephemeral key and certificate hash; nothing derived from the PIN.
+- `pairing_complete`: Client proof of the PIN; the host's success reply carries its own proof in `pairingResult`.
+- `pairing_error`: The host refused the request or the proof.
 - `file_browse_request`: Request a directory listing.
 - `file_browse_response`: Directory listing response.
 - `file_transfer_start`: Initiate an upload/download.
@@ -66,15 +68,49 @@ All messages exchanged over the WebSocket use the `RemexMessage` JSON envelope.
 
 ## 2. Pairing Protocol (Handshake)
 
-RemEx 2.0 uses an ECDH (NIST P-256) key exchange with a 6-digit PIN out-of-band binding.
+An ECDH (NIST P-256) key exchange with a 6-digit PIN out-of-band binding. This is pairing protocol
+v2 (RemEx-i9r99, PC 4.0): the phone proves the PIN first, and the PC proves it back only once the
+phone's proof is correct, so nothing an unpaired peer receives lets it test PIN guesses offline. The
+one exception is deliberate: `pairing_pin_request` still hands the PIN to a peer when both socket ends
+are Tailscale addresses, for any session (`docs/REGRESSION-GUARDS.md`, TransportTrust).
+`SessionKey` = HKDF-SHA256(ECDH secret, salt = certificate SPKI hash, info `remex-pair-v1`), unchanged
+from v1; it becomes the reconnect secret.
 
-1. **Client → Host:** `pairing_request` with `ClientPublicKeyBase64` and `clientId`.
-2. **Host → Client:** `pairing_response` with `HostPublicKeyBase64`, `HostId`, `HostName`, `CertificateSpkiHashBase64`, and `PinHmacBase64`.
-   - Host displays 6-digit PIN to the user.
-   - `PinHmac` is `HMAC-SHA256(SessionKey, PIN)`.
+1. **Client → Host:** `pairing_request` with `ClientPublicKeyBase64`, `clientId` and `pairingVersion: 2`.
+   - A request whose `pairingVersion` is not 2 (an absent field reads as 0) gets `pairing_error`, then a
+     `pairing_response` with no payload, and the host closes the socket. It never opens or changes a
+     session, so a pairing opened on the PC survives it. The bare `pairing_response` is what makes a
+     released client's start loop stop waiting.
+   - While wrong PINs have phone-opened pairing blocked, a request that would open a new session gets
+     `pairing_error` with the same text and opens nothing, and the socket stays open. To a v2 request this
+     refusal adds `pairingErrorInfo: { "code": "blocked", "retryAfterSeconds": 1..900 }`, the whole seconds left
+     rounded up. A non-v2 request never gets it.
+2. **Host → Client:** `pairing_response` with `HostPublicKeyBase64`, `HostId`, `HostName`,
+   `CertificateSpkiHashBase64`, `supportsPinAutoFetch` and `pairingVersion: 2`. No `pinHmac`.
+   - Host displays the 6-digit PIN to the user.
 3. **Client → Host:** `pairing_complete` with `ClientPinHmacBase64` and the same `clientId`.
    - `ClientPinHmac` is `HMAC-SHA256(SessionKey, "ack:" + PIN)`.
-4. **Host → Client:** `command_response` with `Success=true` if pairing is accepted.
+   - The host checks it only when this connection's own `pairing_request` was answered for the active
+     session; otherwise the reply is the generic `pairing_error` and nothing is counted.
+4. **Host → Client:** on a correct proof, `pairing_complete` with `commandSuccess: true` and
+   `pairingResult.hostProof` = `HMAC-SHA256(SessionKey, "remex-pair-v2-host:" + PIN)`. On a wrong one,
+   `pairing_error` ("PIN verification failed. Please try again."). The two labels keep either proof from
+   standing in for the other; both sides compare in constant time.
+   - The client keeps nothing the answering device sent (trust, reconnect secret, the response's certificate
+     hash) until the host proof matches. A scanned QR code's certificate hash is stored on scan: it comes from
+     the PC's screen, not from the peer.
+   - Every 5th wrong proof, counted across sessions, cancels the session and blocks phone-opened pairing for
+     30 s, doubling per strike to 15 min. A correct proof, or the PC user creating a session, resets it.
+     The wrong proof that starts a block carries the same `pairingErrorInfo` with the full block length. It
+     reveals only that a block is active and when it ends: never the wrong-PIN count, the strike or anything
+     about the session. Every other reply (wrong proofs 1 to 4, an uncounted proof, the error path) has no
+     `pairingErrorInfo`, and a client must treat a `pairing_error` without it, with an unknown `code`, or with
+     `retryAfterSeconds` below 1 exactly as before.
+
+**Older hosts.** A `pairing_response` without `pairingVersion: 2` is the v1 shape: it carries
+`pinHmac` = `HMAC-SHA256(SessionKey, PIN)`, and the client verifies it before sending its own proof, as
+before. An updated phone therefore still pairs with a PC that has not updated; an older phone cannot pair
+afresh with an updated PC, though it keeps reconnecting.
 
 Once paired, the client pins the `CertificateSpkiHashBase64` and uses it to validate the host in future TLS handshakes. The client must also keep sending the same top-level `clientId` on subsequent WebSocket messages so the host can recognize a fresh session socket as belonging to the paired client.
 
@@ -684,3 +720,244 @@ dropped without a trace. All four slots are lenient: a wrong-typed field nulls t
   is not a finite number within ±1e12; the direction or severity is unknown; the PC does not know a sensor
   by that name (unless it already has a rule for it, which can always be edited or removed); or adding the
   rule would make more than 100.
+
+---
+
+## 12. Live peek
+
+A paired phone can ask for one small still of the PC screen, to show on its Home PC card and Desktop tab
+(RemEx-xxz5f). Payload records: `remex.core/Models/DesktopPeekRequest.cs`, `DesktopPeekResponse.cs`; validation:
+`remex.core/Validation/DesktopPeekValidation.cs`; host: `remex.agent/Services/Screenshot/DesktopPeekService.cs`.
+
+**Transport and gating.** `RemexMessage` on the authenticated `/ws` channel, `protocolVersion` stays `2`. The
+request needs a paired session (`RequiresPairing`), and the host ignores it from a loopback session or one that
+has not proven its identity. Pull-only: the host never sends a peek nobody asked for, so a phone that does not
+know the type never receives it.
+
+| Record | Field | Type | Meaning |
+| :--- | :--- | :--- | :--- |
+| `HostCapabilities` | `supportsDesktopPeek` | `bool` | The PC answers `desktop_peek_request`. Windows only for now. Absent: the phone keeps its placeholder and never asks |
+
+| `type` | Direction | Envelope property | Payload record |
+| :--- | :--- | :--- | :--- |
+| `desktop_peek_request` | phone → host | `desktopPeekRequest` | `DesktopPeekRequest { maxWidth }` |
+| `desktop_peek_response` | host → phone | `desktopPeekResponse` | `DesktopPeekResponse { state, jpegBase64, width, height }` |
+
+The response echoes the request's `correlationId`. `desktop_peek_response` has no family prefix, so the Android
+native router has its own line for it and forwards the payload (not the envelope) to `RemexCallback.onDesktopPeek`.
+
+- **Request.** `maxWidth` is 160 to 480. A request out of range, or a second one from the same phone within
+  1 second of the last, gets no reply at all; the phone's own timeout covers it.
+- **States.** `ok` carries an opaque JPEG (base64) at most `maxWidth` wide, aspect kept, at most 256 KB before
+  base64. Every other state carries no image and means nothing was captured: `held` (the person at the PC pressed
+  Stop for this phone in the last 60 seconds, or its stream is on hold), `locked` (the PC is locked), `busy` (any
+  remote-desktop stream is live), `unavailable` (the display is off, the frame was stale, or the capture failed).
+  The host checks them in that order.
+- **What it is not.** A peek is answered from the screenshot path. It never joins the `/ws/desktop` viewers, never
+  takes a stream over, never moves the capture target (it shows whatever display the capture is on) and never
+  keeps the PC awake. The PC shows a quiet dot on its tray icon from an `ok` reply until 5 seconds after the last.
+
+## 13. Phone screen
+
+The PC can show a paired phone's screen in a window, once the phone's owner agrees on the phone (RemEx-lycq5).
+Phase 2 adds control from the PC, which the phone's owner turns on separately (see **Control** below). Payload
+records: `remex.core/Messages/PhoneScreen/PhoneScreenMessages.cs`; validation:
+`remex.core/Validation/PhoneScreenValidation.cs` and `PhoneScreenInputValidation.cs`; frame header:
+`remex.core/Models/PhoneFrameEnvelope.cs`; host:
+`remex.agent/Services/PhoneScreen/PhoneScreenRelay.cs` (on `/ws`) and `PhoneScreenSessionService.cs` (the session
+and the uplink).
+
+**Capability.** `ClientCapabilities.supportsPhoneScreen` (`bool`), sent by the phone in its capabilities. The PC
+lists a phone, and asks it, only when that phone's proven session reported `true`. The Android build sets it in
+`RemexNativeClient.BuildCapabilities`.
+
+**Two sockets.** The control messages travel the phone's authenticated `/ws` channel as `RemexMessage`,
+`protocolVersion` stays `2`. The picture travels a second socket the phone opens, `WSS /ws/phone-screen`, which
+also carries `phone_screen_meta`, `phone_screen_keyframe`, `phone_screen_tune` and `phone_screen_input`. The phone opens every socket;
+the PC never dials out.
+
+| `type` | Socket | Direction | Envelope property | Payload record |
+| :--- | :--- | :--- | :--- | :--- |
+| `phone_screen_request` | `/ws` | PC → phone | `phoneScreenRequest` | `{ requestId, inReplyTo?, streamToken, pcName, wantsControl, maxFps, maxLongEdge, bitrateKbps }` |
+| `phone_screen_stop` | `/ws` | PC → phone | `phoneScreenStop` | `{ sessionId }` |
+| `phone_screen_offer` | `/ws` | phone → PC | `phoneScreenOffer` | `{ offerId }` |
+| `phone_screen_response` | `/ws` | phone → PC | `phoneScreenResponse` | `{ requestId, accepted, reason?, capabilities? }` |
+| `phone_screen_state` | `/ws` | phone → PC | `phoneScreenState` | `{ sessionId, state, reason? }` |
+| `phone_screen_meta` | uplink | phone → PC | `phoneScreenMeta` | `{ sessionId, streamSerial, width, height, rotation, fps, bitrateKbps, encoderName?, capturedScope, capabilities? }` |
+| `phone_screen_keyframe` | uplink | PC → phone | `phoneScreenKeyframe` | `{ sessionId }` |
+| `phone_screen_tune` | uplink | PC → phone | `phoneScreenTune` | `{ sessionId, fps, bitrateKbps }` |
+| `phone_screen_input` | uplink | PC → phone | `phoneScreenInput` | `{ sessionId, seq, streamSerial, kind, x?, y?, x2?, y2?, durationMs?, dy?, scale?, keyName?, meta?, text? }` |
+
+- **Ids.** `sessionId` is always the `requestId` the PC minted. Ids are at most 64 characters. `inReplyTo` is set
+  when the request answers a phone's `phone_screen_offer`, and carries its `offerId`.
+- **Request.** `streamToken` is 43 characters of base64url, single use, bound to that phone and that request, and
+  expires after 90 seconds. `wantsControl` asks for control; the PC window always sets it, and a phone whose
+  owner chose "share one app" then shows the whole-screen dialog instead when control is on (control needs the whole
+  screen). Limits: `maxFps` 1 to 120, `bitrateKbps` 1 to 100000, `maxLongEdge` 1 to 8192.
+- **Response.** `accepted: false` ends the session with `reason`: `declined`, `busy`, `unsupported`, `locked`,
+  `battery`, `thermal` or `expired`. `capabilities` is `{ control, typing, apps, copy }`, what the phone allows at
+  the moment it accepts. The PC reads `control` and `typing`; `apps` and `copy` are always `false` and unused. A
+  phone that sends no `capabilities` (a phase 1 phone) gets no control.
+- **State.** `state` is `started` or `stopped`. `stopped` ends the session with `reason`: `user`, `pc`, `system`,
+  `locked`, `thermal`, `battery`, `disconnected`, `uplink`, `expired` or `error`.
+- **Reasons the PC does not recognise** are read as `unknown`. Free text is never shown as a reason.
+- **Replies count only** from a proven, non-loopback session of the phone that was asked, and only for the
+  request in progress.
+- **One session per PC.** A new request stops the one in progress first. An offer that arrives while one is in
+  progress is dropped.
+
+**`/ws/phone-screen` admission**, in this order. The first failure ends it.
+
+1. The connection is not loopback (IPv4-mapped loopback included), and the remote address is known. There is no
+   loopback bypass of any kind. Refused with HTTP 403 and logged.
+2. The `clientId` query parameter names a paired phone. Refused with HTTP 401.
+3. The socket is accepted and the phone proves possession of its pairing secret: the same `reconnect_challenge`
+   / `reconnect_proof` exchange as `/ws/files`. Refused by closing with `1008` (policy violation).
+4. The `token` query parameter is that phone's pending `streamToken`. It is spent only here, after the proof, so a
+   failed proof leaves it usable. Refused by closing with `1008`.
+
+An admitted uplink that is not for the session in progress, or arrives after one is attached, is closed with
+`1008`.
+
+**Uplink messages.** Text messages are at most 16 KiB; binary messages at most 28 bytes plus 4 MiB. Anything larger
+closes the uplink with `1008` and ends the session with `protocol`. Text other than `phone_screen_meta` is ignored.
+
+- **Meta.** Must name the session, pass validation (`rotation` 0, 90, 180 or 270; `capturedScope` `screen` or
+  `app`; `streamSerial` not negative) and have a long edge no larger than `maxLongEdge` rounded up to a multiple of
+  16. Otherwise the session ends with `protocol`. The first meta makes the session live. A meta with a larger
+  `streamSerial` starts a new stream at its size; a smaller one is ignored. Optional `capabilities` is
+  `{ control, typing }`: absent means unchanged, and the latest report (response or meta) wins in either direction.
+  The phone re-sends meta whenever either value changes, including when Android unbinds its control service. Its
+  `apps` and `copy` fields, if present, are ignored.
+- **Keyframe requests** from the PC are sent at most once a second. **Tune** changes the phone's frame rate and
+  bitrate within the request's limits.
+
+**Frames.** Each binary message is one H.264 access unit (Annex B) behind a 28-byte header, little-endian:
+
+| Bytes | Field | Value |
+| :--- | :--- | :--- |
+| 0 to 3 | magic | `RPXF` (ASCII) |
+| 4 | version | `1` |
+| 5 | codec | `1` = H.264 |
+| 6 | flags | bit 0 = keyframe; other bits `0` |
+| 7 | reserved | `0` |
+| 8 to 15 | `streamSerial` | `int64`, the meta it belongs to |
+| 16 to 23 | `sequence` | `int64` |
+| 24 to 27 | `payloadLength` | `int32`, 0 to 4 MiB, equal to the bytes that follow |
+
+A message that does not parse as this header (a `/ws/desktop` `RDXF` frame included) ends the session with
+`protocol`. Frames that arrive before the first meta, or whose `streamSerial` is not the current one, are dropped.
+
+**Control (phase 2).** `phone_screen_input` carries one tap, gesture, key or piece of text from the PC window to the
+phone, as a text message down the uplink the phone already opened; there is no new socket and no new message type,
+and `protocolVersion` stays `2`. Both sides validate every field: the PC before it queues the input
+(`PhoneScreenInputValidation.TryNormalize`), the phone again before it acts (`PhoneScreenWire.kt`, `ControlGate.kt`).
+A field the kind does not use refuses the input, and an explicit `null` counts as omitted.
+
+| Field | Meaning |
+| :--- | :--- |
+| `sessionId` | The session's `requestId`. |
+| `seq` | `int64` from 1, +1 per message the PC sends, per session. The phone drops `seq` at or below the last one it saw. |
+| `streamSerial` | The serial of the latest meta the PC had when the input was made. The phone drops a mismatch, so an input aimed at the picture before a rotation never lands. |
+| `x`, `y`, `x2`, `y2` | `float`, 0 to 1 of the meta's width and height, origin top-left. Not finite refuses on both sides. Finite but out of range is clamped to the edge by the PC and refused by the phone. |
+| `durationMs` | `int`, milliseconds. |
+| `dy` | `float`, wheel detents, positive = wheel up. |
+| `scale` | `float`, end span divided by start span. |
+| `keyName` | A global action or a named key, by kind. |
+| `meta` | Bitmask, 1 Shift, 2 Ctrl, 4 Alt (0 to 7). Sent for `key` only; the PC leaves it out of every other kind. |
+| `text` | Committed characters. |
+| `phase` | `touch` only: `down`, `move`, `up` or `cancel`. Any other value, or `phase` on any other kind, refuses the input on both sides. |
+
+| `kind` | Fields | Bounds and what the phone does |
+| :--- | :--- | :--- |
+| `touch` | `phase, x, y` | One step of a held finger the phone follows live (RemEx-lycq5.18). `down` puts a finger down at `x, y`, lifting any finger already down first. `move` moves the held finger (only the latest target matters), `up` moves it there and lifts it, `cancel` lifts it where it is and ignores `x, y`. `move`, `up` and `cancel` with no finger down do nothing. The phone lifts a finger that hears no `touch` for 1500 ms, and when control is switched off, the share stops or becomes one app, the `streamSerial` changes, or its control service is interrupted. Gated like `tap`; `typing` is not needed. |
+| `tap` | `x, y` | One 50 ms stroke. |
+| `longPress` | `x, y`, optional `durationMs` | 300 to 3000 ms; omitted means 600. |
+| `swipe` | `x, y, x2, y2, durationMs` | 30 to 3000 ms, required. |
+| `scroll` | `x, y, dy` | -10 to 10, not 0. The phone swipes 0.12 of the screen height per detent, at most 0.8, finger moving down for positive `dy`. |
+| `pinch` | `x, y, scale`, optional `durationMs` | `scale` 0.25 to 4 and at least 0.01 away from 1; `x, y` is the centre; 50 to 1000 ms, omitted means 200. Two symmetric strokes. |
+| `global` | `keyName` | `back`, `home`, `recents`, `notifications`, `lock`, `allApps` (the phone's app search; added by RemEx-lycq5.17). A phone older than a name refuses it as invalid, like any unknown name, and the session carries on. |
+| `key` | `keyName, meta` | `Enter`, `Backspace`, `Delete`, `ArrowLeft`, `ArrowRight`, `ArrowUp`, `ArrowDown`, `Tab`, `Escape`. Enter uses the field's editor action when it declares one. |
+| `text` | `text` | 1 to 4096 UTF-16 units; CRLF becomes LF; a lone surrogate or a control character other than LF and Tab refuses it. |
+
+**The PC's gate** (`PhoneScreenSessionService.SendInput`, the only place a `phone_screen_input` is built). It never
+throws and never blocks; it answers `Queued` or why not (`NotLive`, `ControlOff`, `AppScoped`, `TypingOff`,
+`Invalid`, `Busy`, `Throttled`). An input is admitted only while the session is live, asked for control, shares the
+whole screen (`capturedScope` `screen`), and the phone's latest report says `control`; `key` and `text` also need
+`typing`. Admitted inputs go into a per-session queue of at most 32 (a full queue refuses the new one) and one pump
+sends them in order through the same per-socket send gate as keyframe and tune. The pump checks each input again
+as it leaves the queue: if control or typing has gone off, the share became one app, or a new `streamSerial`
+arrived, the input is discarded. Anything queued longer than 750 ms is discarded, never sent late. Scrolls at the
+same point merge into the last queued scroll (same direction, at most 10 detents) and go at most once per 50 ms;
+everything else shares a budget of 60 a second with bursts of 20. Ending the session empties the queue and stops
+the pump, even when sending `phone_screen_stop` fails.
+
+Touch inputs have their own queue rules, so a finger the PC put down is always lifted. A `touch` `move` replaces a
+`move` of the same `streamSerial` at the tail of the queue (with a fresh age), and a `move` the budget refuses is
+just dropped, since the next one carries the position. `up` and `cancel` are never refused for the budget or a full
+queue while the gate allows them: they take no budget, and the 750 ms age rule never discards them. A full queue
+makes room for one by dropping a queued touch input, its oldest `move`, else its oldest `down`. It never drops a
+tap, key or text it already answered `Queued`: with no touch input to drop, the lift goes in one over the cap of 32.
+That can happen only once at a time. An `up` or `cancel` straight after another one is answered `Queued` without
+being queued again, because the phone would ignore it, and every other input finds the queue full, so nothing joins
+behind the lift until the queue drains below the cap. The queue therefore never holds more than 33. A queued lift is
+still discarded as it leaves the queue if control went off, the share became one app or the `streamSerial` changed;
+the phone lifts the finger itself in each of those cases. `down` uses the normal budget.
+
+**The PC window's left button** (`PhonePointerMapper`, `PhoneWindow`). Pressing on the picture sends `down` at once
+(after the click that only activates the window, which sends nothing); if the `down` is refused the press is
+forgotten and nothing more is sent for it. While the button is held the pointer is captured, a pointer off the
+picture is clamped to its edge, moves go as `move` at most every 33 ms (one that is refused is tried again 33 ms
+later, even if the pointer has not moved since), and a pointer held still repeats its `move`
+every 400 ms so the phone's 1500 ms watchdog keeps the finger down. Releasing sends `up` (or `cancel`, if the picture
+changed shape under it). Losing the pointer capture, the window losing focus or closing, control being paused or
+switched off, the picture going away and the session ending send `cancel`; a `cancel` is the one input the window
+sends while control is paused or the picture and meta disagree, and the service's gate still decides. The left
+button no longer sends `tap`, `longPress` or `swipe`; the other buttons, the wheel, Ctrl+wheel, the navigation
+buttons and keys are unchanged.
+
+**Frame size.** The phone drops any uplink text message over 16,384 bytes of UTF-8 without reading it. The PC cuts
+typed and pasted text so that each piece is at most 4096 units **and** at most 15 KiB once escaped as JSON
+(`PhoneScreenInputValidation.SplitText`, `MaxTextJsonBytes`), and refuses a single `text` over that; the remaining
+KiB is room for the envelope. Characters outside the Basic Multilingual Plane, such as emoji, are always escaped
+(12 bytes each), so 4096 units of emoji would otherwise come to about 24 KiB.
+
+**The phone's gate** (`ControlGate.kt`, one input at a time on one consumer, never the socket's reader thread). The
+phone is the trust boundary and refuses an input, sending nothing back, when:
+- the APK was built with `-Premex.control=false` (the Gradle property removes the accessibility service from the
+  merged manifest, and the phone reports `control: false`);
+- `screen_pc_may_control` is off. It is read fresh from DataStore for every input, never from a cached value;
+- the session, `seq` or `streamSerial` does not match, or the share is one app;
+- the control service is not connected, or the phone is locked;
+- the phone did not report `control` (or, for `key` and `text`, `typing`) for this session.
+
+`key` and `text` wait up to 1.5 s for a focused field with an input connection, then are dropped. After one such
+timeout the next keys and text are refused at once, until a field is focused or a tap or global action is
+performed. Gestures do not wait: each `dispatchGesture` returns before the next input starts, so a burst never
+cancels the gesture in flight, and neighbouring queued scrolls at the same point are merged. The phone reports
+`control: true` only when the build switch, `screen_pc_may_control` and the connected service all allow it and the
+capture is the whole screen; `typing` follows `control`. While a live session reports `control: true` the phone's
+notification says the PC is controlling it.
+
+**Live touch on the phone** (`touch` with `phase` `down`, `move`, `up` or `cancel`; RemEx-lycq5.18). `phase` is
+required on a `touch` and refused on every other kind; any other value, a missing `x` or `y`, or any other field
+refuses the input. Every touch message goes through the gate above like a `tap`, `screen_pc_may_control` read fresh
+each time, and never waits for typing. The phone holds one finger (`LiveTouch.kt`, replayed by
+`RemexControlService` as one continued stroke): `down` presses at `x, y` (lifting a finger already down first),
+`move` moves it, `up` moves there and lifts, `cancel` lifts where it is and ignores its point. `move`, `up` and
+`cancel` with no finger down are ignored. The finger advances in 30 ms segments, each starting where the last
+ended and sent only once the last has finished, so a burst of moves goes straight to the latest point; when the
+pointer is still, a segment that holds in place keeps the finger down. The finger is lifted where it is when no
+touch message arrives for 1.5 s, when a touch message is refused because control is off, the phone locked, the
+service is gone, the share is one app, control was not reported or the `streamSerial` is stale, and when the
+switch turns off, the share stops or a new `streamSerial` starts. If Android cancels a segment (the owner touched
+the screen), the finger is dropped and moves and ups are ignored until the next `down`. Any other gesture drops a
+held finger before it runs.
+
+**How a session ends on the PC.** The PC reports one machine code: the phone's reason as above, or its own:
+`timeout` (no live picture before the token expired), `disconnected` (the phone's `/ws` session or its uplink
+closed), `not_connected` (the phone was not reachable when asked), `unsupported` (the phone did not report
+`supportsPhoneScreen`), `decoder_missing` (no ffmpeg on this PC; the phone is not asked), `decoder_failed`,
+`protocol`, `replaced` (a new request took over), or the reason the PC's window gave when it stopped (`closed`,
+`idle`). When the PC ends a session it sends `phone_screen_stop` unless the phone ended it, revokes the token and
+closes the uplink.

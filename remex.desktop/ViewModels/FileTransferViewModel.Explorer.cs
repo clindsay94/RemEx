@@ -190,7 +190,9 @@ public sealed partial class FileTransferViewModel
     /// </summary>
     private void TrackQueueItems()
     {
-        foreach (var gone in _trackedQueueItems.Where(i => !TransferQueue.Items.Contains(i)).ToList())
+        // A set, because Items.Contains per tracked row made a folder transfer cubic (RemEx-ctcxv.8).
+        var live = new HashSet<FileTransferQueueItem>(TransferQueue.Items);
+        foreach (var gone in _trackedQueueItems.Where(i => !live.Contains(i)).ToList())
         {
             gone.PropertyChanged -= OnQueueItemChanged;
             _trackedQueueItems.Remove(gone);

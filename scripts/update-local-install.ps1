@@ -125,6 +125,10 @@ if ($SkipPublish) {
     }
 }
 
+# The phone window's ffmpeg.exe and its licences (RemEx-lycq5.5). Re-run even with -SkipPublish: it is
+# cheap once the verified download is cached, and a publish made before the bundle existed lacks it.
+& (Join-Path $PSScriptRoot "stage-bundled-ffmpeg.ps1") -PublishDir $PublishDir
+
 # ─────────────────────────────────────────────────────────────────────────────
 # 3. Copy the WHOLE publish folder over the install directory.
 # ─────────────────────────────────────────────────────────────────────────────
@@ -148,6 +152,11 @@ try {
     Write-Warning "Remote control of UAC prompts will not work until this succeeds (see scripts\sign-uiaccess.ps1)."
 }
 
+# The signing step decides how the task has to start the host, so re-point the task after it (RemEx-zd0cu).
+if ($task) {
+    & (Join-Path $PSScriptRoot "autostart-remex.ps1") -Action RepairTask -HostPath $InstallDir
+}
+
 # ─────────────────────────────────────────────────────────────────────────────
 # 4. Start RemEx again (unless -NoRestart).
 # ─────────────────────────────────────────────────────────────────────────────
@@ -157,7 +166,17 @@ if ($NoRestart) {
     if ($task) {
         Write-Host "Starting RemEx via the '$TaskName' logon task (elevated)..." -ForegroundColor Cyan
         Start-ScheduledTask -TaskName $TaskName
-        Write-Host "RemEx started." -ForegroundColor Green
+        for ($i = 0; $i -lt 20 -and -not (Get-Process -Name $ProcessName -ErrorAction SilentlyContinue); $i++) {
+            Start-Sleep -Milliseconds 500
+        }
+        if (Get-Process -Name $ProcessName -ErrorAction SilentlyContinue) {
+            Write-Host "RemEx started." -ForegroundColor Green
+        } else {
+            $result = (Get-ScheduledTaskInfo -TaskName $TaskName -ErrorAction SilentlyContinue).LastTaskResult
+            Write-Warning ("The '$TaskName' logon task ran but RemEx did not start (result 0x{0:X})." -f $result)
+            Write-Warning "Start RemEx from the Start menu, then run: .\scripts\autostart-remex.ps1 -Action RepairTask -HostPath `"$InstallDir`""
+            exit 1
+        }
     } else {
         $exe = Join-Path $InstallDir "Remex.Agent.exe"
         if (Test-Path $exe) {

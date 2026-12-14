@@ -86,4 +86,69 @@ public sealed class FFmpegDetectionCacheTests
         Assert.False(afterWindow.IsAvailable);
         Assert.Equal(2, lookups);
     }
+
+    // ─── The decoder's bundled copy (RemEx-lycq5, spec §7) ───────────────────────
+
+    [Fact]
+    public void TheCopyBesideTheExeWinsOverPath()
+    {
+        var detector = new FFmpegH264Encoder.FFmpegDetector(
+            _ => FakeFfmpegPath, bundledPath: () => "/app/ffmpeg");
+
+        Assert.Equal("/app/ffmpeg", detector.GetResult().Path);
+    }
+
+    [Fact]
+    public void ABundledCopyMeansPathIsNeverSearched()
+    {
+        // The agent runs elevated: an ffmpeg.exe planted earlier on PATH must not even be looked up while the
+        // installer's verified copy is there (RemEx-lycq5.5).
+        var pathLookups = 0;
+        var detector = new FFmpegH264Encoder.FFmpegDetector(
+            _ =>
+            {
+                pathLookups++;
+                return @"C:\Users\Public\planted\ffmpeg.exe";
+            },
+            bundledPath: () => @"C:\Program Files\RemEx\ffmpeg.exe");
+
+        Assert.Equal(@"C:\Program Files\RemEx\ffmpeg.exe", detector.GetResult().Path);
+        Assert.Equal(0, pathLookups);
+    }
+
+    [Fact]
+    public void PathIsUsedWhenNothingIsBundled()
+    {
+        var detector = new FFmpegH264Encoder.FFmpegDetector(
+            _ => FakeFfmpegPath, bundledPath: () => null);
+
+        Assert.Equal(FakeFfmpegPath, detector.GetResult().Path);
+    }
+
+    [Fact]
+    public void TheEncoderStillLooksOnPathOnly()
+    {
+        // An LGPL bundle has no libx264, which the encoder falls back to, so the encoder keeps PATH.
+        Assert.Null(FFmpegH264Encoder.Shared.BundledPath);
+        Assert.NotNull(Remex.Agent.Services.Video.FFmpegH264Decoder.SharedDetector.BundledPath);
+    }
+
+    [Fact]
+    public void TheDecodersBundledLookupFindsFFmpegBesideTheExeOnly()
+    {
+        var dir = Directory.CreateTempSubdirectory("remex-ffmpeg-bundle-");
+        try
+        {
+            Assert.Null(Remex.Agent.Services.Video.FFmpegH264Decoder.BundledFFmpegPath(dir.FullName));
+
+            var exe = Path.Combine(dir.FullName, OperatingSystem.IsWindows() ? "ffmpeg.exe" : "ffmpeg");
+            File.WriteAllBytes(exe, []);
+
+            Assert.Equal(exe, Remex.Agent.Services.Video.FFmpegH264Decoder.BundledFFmpegPath(dir.FullName));
+        }
+        finally
+        {
+            dir.Delete(recursive: true);
+        }
+    }
 }

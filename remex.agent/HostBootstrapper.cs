@@ -84,6 +84,7 @@ public static class HostBootstrapper
         {
             EnablePerMonitorV2DpiAwareness();
             ConfigureWindowsEventLog(builder.Logging);
+            RemoveConsoleLoggerProvider(builder.Services);
         }
 
         builder.Services.AddSingleton<Remex.Core.Services.Network.IWakeOnLanService, Remex.Core.Services.Network.WakeOnLanService>();
@@ -462,7 +463,45 @@ public static class HostBootstrapper
             sp => sp.GetRequiredService<PhoneFileRelay>());
         builder.Services.AddSingleton<Remex.Desktop.Services.FileTransfer.IPhoneFileTransfers>(
             sp => sp.GetRequiredService<PhoneFileRelay>());
+
+        // The phone's screen on the PC (RemEx-lycq5): the uplink's admission tokens, and the request /
+        // response / state / offer messages on the phone's own /ws session, which PingPongHandler hands in.
+        builder.Services.AddSingleton<Remex.Agent.Services.PhoneScreen.PhoneScreenOfferRegistry>();
+        builder.Services.AddSingleton<Remex.Agent.Services.PhoneScreen.PhoneScreenRelay>();
+        // The session itself, and the same instance under the interface the phone window resolves through
+        // EmbeddedHostServiceLocator. The decoder factory is its own registration so tests can swap ffmpeg out.
+        builder.Services.AddSingleton<Func<Remex.Agent.Services.Video.IH264Decoder>>(sp =>
+        {
+            var loggerFactory = sp.GetRequiredService<ILoggerFactory>();
+            return () => new Remex.Agent.Services.Video.FFmpegH264Decoder(
+                loggerFactory.CreateLogger<Remex.Agent.Services.Video.FFmpegH264Decoder>());
+        });
+        builder.Services.AddSingleton(sp => new Remex.Agent.Services.PhoneScreen.PhoneScreenSessionService(
+            sp.GetRequiredService<ILogger<Remex.Agent.Services.PhoneScreen.PhoneScreenSessionService>>(),
+            sp.GetRequiredService<Remex.Agent.Services.PhoneScreen.PhoneScreenRelay>(),
+            sp.GetRequiredService<Remex.Agent.Services.PhoneScreen.PhoneScreenOfferRegistry>(),
+            sp.GetRequiredService<ClientSessionRegistry>(),
+            sp.GetRequiredService<Remex.Desktop.Services.IPairedDeviceSource>(),
+            sp.GetRequiredService<Func<Remex.Agent.Services.Video.IH264Decoder>>()));
+        builder.Services.AddSingleton<Remex.Core.Services.PhoneScreen.IPhoneScreenService>(
+            sp => sp.GetRequiredService<Remex.Agent.Services.PhoneScreen.PhoneScreenSessionService>());
         builder.Services.AddSingleton<Remex.Agent.Services.RemoteDesktop.DesktopSessionRegistry>();
+
+        // The same registry under the interface the desktop's watching indicator reads (RemEx-vvzv5).
+        // A forward, not a second AddSingleton<Interface, Impl>, which would build an empty registry.
+        builder.Services.AddSingleton<Remex.Desktop.Services.IDesktopViewerSource>(
+            sp => sp.GetRequiredService<Remex.Agent.Services.RemoteDesktop.DesktopSessionRegistry>());
+
+        // Live peek (RemEx-xxz5f), and the same instance under the interface the tray dot reads.
+        builder.Services.AddSingleton<Remex.Agent.Services.Screenshot.DesktopPeekService>(sp =>
+            new Remex.Agent.Services.Screenshot.DesktopPeekService(
+                sp.GetRequiredService<Remex.Agent.Services.Screenshot.IScreenshotService>(),
+                sp.GetRequiredService<IScreenCaptureService>(),
+                sp.GetRequiredService<Remex.Agent.Services.Routines.ISessionLockProbe>(),
+                sp.GetRequiredService<Remex.Agent.Services.RemoteDesktop.DesktopSessionRegistry>(),
+                sp.GetRequiredService<ILogger<Remex.Agent.Services.Screenshot.DesktopPeekService>>()));
+        builder.Services.AddSingleton<Remex.Desktop.Services.IDesktopPeekSource>(
+            sp => sp.GetRequiredService<Remex.Agent.Services.Screenshot.DesktopPeekService>());
 
         // Headless: suppress browser launch and Kestrel HTTPS dev-cert noise.
         // Clients (Android + desktop) dial the canonical port. If a stale/duplicate Remex.Agent
@@ -613,6 +652,10 @@ public static class HostBootstrapper
         var app = builder.Build();
         var hostCapabilitiesProvider = app.Services.GetRequiredService<IHostCapabilitiesProvider>();
 
+        // Built now, not when the phone window first asks: it subscribes to the relay, and a phone's offer
+        // that arrives before then would otherwise be heard by nobody.
+        app.Services.GetRequiredService<Remex.Agent.Services.PhoneScreen.PhoneScreenSessionService>();
+
         PrintStartupBanner(actualPort.ToString());
 
         if (OperatingSystem.IsWindows())
@@ -644,8 +687,9 @@ public static class HostBootstrapper
 
         // Minimal, unauthenticated health-check / discovery handshake. Deliberately does NOT expose
         // host capabilities or the remote-desktop diagnostic report (OS, capture backend, capability
-        // and failure detail) to anonymous callers — that detail aids targeting and is delivered to
-        // paired clients over the authenticated /ws channel instead (VULN-6, RemEx-s032.6).
+        // and failure detail) to anonymous callers — that detail aids targeting (VULN-6, RemEx-s032.6).
+        // On /ws the launcher list, telemetry and now-playing wait for authentication (RemEx-ctcxv.7),
+        // but host_info, which carries this detail, still goes out on connect until RemEx-35new trims it.
         app.MapGet("/", () => Results.Ok(new
         {
             service = "Remex.Agent",
@@ -740,7 +784,9 @@ public static class HostBootstrapper
                 context.RequestServices.GetRequiredService<Remex.Core.Services.Home.IHomePinnedSensorsStore>(),
                 context.RequestServices.GetRequiredService<PhoneFileRelay>(),
                 context.RequestServices.GetRequiredService<Remex.Agent.Services.Diagnostics.PhoneDiagnosticsService>(),
-                context.RequestServices.GetRequiredService<Remex.Core.Services.Alerts.IPhoneSensorAlerts>());
+                context.RequestServices.GetRequiredService<Remex.Core.Services.Alerts.IPhoneSensorAlerts>(),
+                context.RequestServices.GetRequiredService<Remex.Agent.Services.Screenshot.DesktopPeekService>(),
+                context.RequestServices.GetRequiredService<Remex.Agent.Services.PhoneScreen.PhoneScreenRelay>());
 
             // Loopback / in-process connections come from the embedded host on the same machine
             // (or in-process test servers). Pairing adds no security here — it would prompt for
@@ -838,8 +884,19 @@ public static class HostBootstrapper
                     authLogger.LogWarning(
                         "Rejected /ws/desktop from {RemoteIp} (clientIdPrefix={ClientIdPrefix}): proof-of-possession failed.",
                         remoteIp, RedactClientId(clientId));
-                    await ws.CloseAsync(
-                        System.Net.WebSockets.WebSocketCloseStatus.PolicyViolation, "Proof-of-possession required.", context.RequestAborted);
+                    await CloseRefusedAsync(ws, "Proof-of-possession required.");
+                    return;
+                }
+
+                // Stop on the PC holds this phone off for a minute (RemEx-vvzv5); it retries dropped
+                // streams by itself, so without this Stop would be undone seconds later. After auth, so
+                // an unproven caller learns nothing, and before any capture starts.
+                if (registry.RefusesStream(clientId, isLoopbackDesktop))
+                {
+                    authLogger.LogInformation(
+                        "Refused /ws/desktop for clientIdPrefix={ClientIdPrefix}: stopped from the PC.",
+                        RedactClientId(clientId));
+                    await Remex.Agent.Services.RemoteDesktop.DesktopStopRefusal.RefuseAsync(ws, context.RequestAborted);
                     return;
                 }
 
@@ -864,6 +921,23 @@ public static class HostBootstrapper
                     }
                 }
 
+                // The PC's watching indicator (RemEx-vvzv5). Gated on loopback, not on a blank id:
+                // loopback can arrive with a blank or an unpaired id, and is never a phone.
+                Action<Remex.Core.Models.DesktopCaptureTarget?, bool>? onViewingTarget = null;
+                if (!isLoopbackDesktop)
+                {
+                    var viewerCapture = context.RequestServices.GetRequiredService<IScreenCaptureService>();
+                    var ownerDirectory = context.RequestServices
+                        .GetRequiredService<Remex.Agent.Services.Routines.IRoutineOwnerDirectory>();
+                    onViewingTarget = (target, supportsStopNotice) =>
+                    {
+                        var (captureMode, displays) = Remex.Agent.Services.RemoteDesktop.DesktopViewerDisplays.Resolve(
+                            registry.ResolveReportedTarget(target), viewerCapture.GetDisplayCatalog());
+                        registry.ReportViewing(
+                            sessionCts, clientId, ownerDirectory.DisplayName(clientId), captureMode, displays, supportsStopNotice);
+                    };
+                }
+
                 // AWAIT using: teardown waits up to 2 s for the input thread to drain, and that wait
                 // should not park a request thread (perf audit P3-40).
                 await using var handler = new RemoteDesktopHandler(
@@ -872,11 +946,12 @@ public static class HostBootstrapper
                     context.RequestServices.GetRequiredService<IInputSimulationService>(),
                     context.RequestServices.GetRequiredService<IDesktopWindowControlService>(),
                     context.RequestServices.GetRequiredService<IHostCapabilitiesProvider>(),
-                    context.RequestServices.GetRequiredService<Remex.Agent.Services.Session.IInteractiveSessionGuard>());
+                    context.RequestServices.GetRequiredService<Remex.Agent.Services.Session.IInteractiveSessionGuard>(),
+                    onViewingTarget);
 
                 // Pass sessionCts.Token (not context.RequestAborted) so the registry
                 // can cancel this loop independently of the HTTP connection lifetime.
-                await handler.HandleAsync(ws, sessionCts.Token);
+                await handler.HandleAsync(ws, sessionCts.Token, registry.StopNoticeFor(sessionCts));
             }
             finally
             {
@@ -940,8 +1015,7 @@ public static class HostBootstrapper
                 authLogger.LogWarning(
                     "Rejected /ws/files from {RemoteIp} (clientIdPrefix={ClientIdPrefix}): proof-of-possession failed.",
                     remoteIp, RedactClientId(clientId));
-                await ws.CloseAsync(
-                    System.Net.WebSockets.WebSocketCloseStatus.PolicyViolation, "Proof-of-possession required.", context.RequestAborted);
+                await CloseRefusedAsync(ws, "Proof-of-possession required.");
                 return;
             }
 
@@ -952,6 +1026,51 @@ public static class HostBootstrapper
             // backpressure), and on exit suspends this client's receive sessions (partials kept for resume)
             // and cancels its sends. It never throws out to here.
             await sessions.RunChannelAsync(clientId, ws, context.RequestAborted);
+        });
+
+        // The phone's screen, phone to PC (RemEx-lycq5, spec §3.1). The phone opens it after its owner agreed
+        // to a phone_screen_request; admission is all four steps, in order, with no loopback bypass.
+        app.Map("/ws/phone-screen", async (HttpContext context, PairedClientRegistry pairedClientRegistry) =>
+        {
+            var authLogger = context.RequestServices.GetRequiredService<ILoggerFactory>()
+                .CreateLogger("Remex.Agent.PhoneScreenAuth");
+
+            var remoteIp = context.Connection.RemoteIpAddress;
+            var clientId = context.Request.Query["clientId"].ToString();
+
+            var evaluation = EvaluatePhoneScreenAuth(remoteIp, clientId, pairedClientRegistry);
+            if (evaluation.StatusCode != StatusCodes.Status200OK)
+            {
+                authLogger.LogWarning(
+                    "Rejected /ws/phone-screen from {RemoteIp} (clientIdPrefix={ClientIdPrefix}): {Reason}",
+                    remoteIp, RedactClientId(clientId), evaluation.Reason);
+                context.Response.StatusCode = evaluation.StatusCode;
+                await context.Response.WriteAsync(evaluation.Reason ?? "Unauthorized.");
+                return;
+            }
+
+            if (!context.WebSockets.IsWebSocketRequest)
+            {
+                context.Response.StatusCode = StatusCodes.Status400BadRequest;
+                await context.Response.WriteAsync("WebSocket connections only.");
+                return;
+            }
+
+            using var ws = await context.WebSockets.AcceptWebSocketAsync();
+            var requestId = await AdmitUplinkAsync(
+                ws,
+                clientId,
+                context.Request.Query["token"].ToString(),
+                (socket, ct) => Remex.Agent.Services.Security.ChannelReconnectAuth.ChallengeAndVerifyAsync(
+                    socket, clientId, pairedClientRegistry, authLogger, ct),
+                context.RequestServices.GetRequiredService<Remex.Agent.Services.PhoneScreen.PhoneScreenOfferRegistry>(),
+                authLogger,
+                context.RequestAborted);
+            if (requestId is null)
+                return;
+
+            await context.RequestServices.GetRequiredService<Remex.Agent.Services.PhoneScreen.PhoneScreenSessionService>()
+                .RunUplinkAsync(clientId, requestId, ws, context.RequestAborted);
         });
 
         return app;
@@ -1157,6 +1276,100 @@ public static class HostBootstrapper
         return (StatusCodes.Status200OK, null);
     }
 
+    /// <summary>
+    /// Steps 1 and 2 of <c>/ws/phone-screen</c> admission (spec §3.1): not loopback, then a paired
+    /// <paramref name="clientId"/>. Steps 3 and 4 are <see cref="AdmitUplinkAsync"/>.
+    /// </summary>
+    /// <remarks>
+    /// NO LOOPBACK BYPASS, UNLIKE <see cref="EvaluateFilesAuth"/> AND <see cref="EvaluateDesktopAuth"/>. Those admit
+    /// the PC's own UI; nothing on this PC has a reason to send a phone's screen to it, and an admitted local
+    /// process would be painting a picture in a window that says it is the phone. A null address is what the
+    /// TestServer reports and is treated as loopback, as everywhere else.
+    /// </remarks>
+    internal static (int StatusCode, string? Reason) EvaluatePhoneScreenAuth(
+        System.Net.IPAddress? remoteIp,
+        string clientId,
+        PairedClientRegistry registry)
+    {
+        if (remoteIp is null
+            || System.Net.IPAddress.IsLoopback(remoteIp.IsIPv4MappedToIPv6 ? remoteIp.MapToIPv4() : remoteIp))
+        {
+            return (StatusCodes.Status403Forbidden, "The phone screen uplink does not accept connections from this PC.");
+        }
+
+        if (string.IsNullOrWhiteSpace(clientId) || !registry.IsClientPaired(clientId))
+        {
+            return (StatusCodes.Status401Unauthorized, "Client is not paired.");
+        }
+
+        return (StatusCodes.Status200OK, null);
+    }
+
+    /// <summary>
+    /// Steps 3 and 4 of <c>/ws/phone-screen</c> admission: proof of possession, then the single-use token.
+    /// Returns the request id the token was minted for, or null after closing <paramref name="ws"/>.
+    /// </summary>
+    /// <remarks>
+    /// PROOF FIRST, AND THE ORDER IS THE RULE. The token travels in a query string; redeeming it before the proof
+    /// would let anyone who saw one, and can name the phone, spend it and lock the real phone out of its own
+    /// session. A refused proof leaves the token pending.
+    /// </remarks>
+    internal static async Task<string?> AdmitUplinkAsync(
+        System.Net.WebSockets.WebSocket ws,
+        string clientId,
+        string? token,
+        Func<System.Net.WebSockets.WebSocket, CancellationToken, Task<bool>> proveAsync,
+        Remex.Agent.Services.PhoneScreen.PhoneScreenOfferRegistry tokens,
+        ILogger logger,
+        CancellationToken ct)
+    {
+        string? refusal = null;
+        var requestId = string.Empty;
+        if (!await proveAsync(ws, ct))
+            refusal = "proof-of-possession failed";
+        else if (string.IsNullOrEmpty(token) || !tokens.TryRedeem(clientId, token, out requestId))
+            refusal = "the token is not this phone's pending one";
+
+        if (refusal is null)
+            return requestId;
+
+        logger.LogWarning(
+            "Rejected /ws/phone-screen (clientIdPrefix={ClientIdPrefix}): {Reason}.", RedactClientId(clientId), refusal);
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+            await ws.CloseAsync(
+                System.Net.WebSockets.WebSocketCloseStatus.PolicyViolation, "Not admitted.", timeout.Token);
+        }
+        catch (Exception ex) when (ex is System.Net.WebSockets.WebSocketException or IOException
+                                       or ObjectDisposedException or OperationCanceledException)
+        {
+            // The phone is already gone; refusing it is done either way.
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Closes a refused secondary channel. A failed proof often means the socket is already aborted (the proof
+    /// timeout cancels the receive, which aborts it) or the request was cancelled, so this never throws (RemEx-1w1li).
+    /// </summary>
+    internal static async Task CloseRefusedAsync(System.Net.WebSockets.WebSocket ws, string reason)
+    {
+        if (ws.State is not (System.Net.WebSockets.WebSocketState.Open or System.Net.WebSockets.WebSocketState.CloseReceived))
+            return;
+
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+            await ws.CloseAsync(System.Net.WebSockets.WebSocketCloseStatus.PolicyViolation, reason, timeout.Token);
+        }
+        catch (Exception ex) when (ex is System.Net.WebSockets.WebSocketException or IOException
+                                       or ObjectDisposedException or OperationCanceledException)
+        {
+        }
+    }
+
     private static string RedactClientId(string clientId)
         => Remex.Agent.Services.Security.LogRedaction.RedactClientId(clientId);
 
@@ -1195,6 +1408,15 @@ public static class HostBootstrapper
             settings.LogName = WindowsEventLogName;
             settings.SourceName = WindowsEventSourceName;
         });
+    }
+
+    // Same reason as the P3-50 note in the certificate logger factory: a WinExe's stdout goes nowhere.
+    private static void RemoveConsoleLoggerProvider(IServiceCollection services)
+    {
+        var console = services.FirstOrDefault(s => s.ServiceType == typeof(ILoggerProvider)
+            && s.ImplementationType == typeof(Microsoft.Extensions.Logging.Console.ConsoleLoggerProvider));
+        if (console is not null)
+            services.Remove(console);
     }
 
     [SupportedOSPlatform("windows")]

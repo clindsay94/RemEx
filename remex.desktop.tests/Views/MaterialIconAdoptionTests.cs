@@ -57,6 +57,14 @@ public class MaterialIconAdoptionTests
             "cursor-arrow",   // the remote pointer itself, drawn inline
             "cursor-crosshair",
         ],
+        // RemEx-lycq5.17: the phone's own navigation glyphs, drawn to match Samsung's One UI bar.
+        // Material's nearest icons (menu, home, chevron) read as app actions, not as the phone's keys.
+        ["PhoneWindow.axaml"] =
+        [
+            "NavRecentsPath",
+            "NavHomePath",
+            "NavBackPath",
+        ],
         // NOT AN APP VIEW — a verbatim copy of Material.Avalonia 3.19.0's window-decorations
         // template, taken to clear the opaque underlay that was hiding the OS backdrop
         // (RemEx-c437b; see WindowChromeBackdropTests). These are upstream's caption-button
