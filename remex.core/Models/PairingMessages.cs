@@ -2,12 +2,30 @@ using System.Text.Json.Serialization;
 
 namespace Remex.Core.Models;
 
+/// <summary>
+/// Pairing protocol v2 (RemEx-i9r99): the phone proves the PIN first, and the PC sends its own proof
+/// only in the success reply, so nothing an unpaired peer receives lets it test PIN guesses offline.
+/// </summary>
+public static class PairingProtocol
+{
+    public const int CurrentVersion = 2;
+
+    /// <summary>
+    /// Prefix of the PC's proof, HMAC(sessionKey, label + PIN). The phone's proof uses "ack:", so
+    /// neither can be replayed as the other.
+    /// </summary>
+    public const string HostProofLabel = "remex-pair-v2-host:";
+}
+
 public sealed record PairingRequest
 {
     [JsonPropertyName("clientPublicKey")] public required string ClientPublicKeyBase64 { get; init; }
     [JsonPropertyName("clientName")] public required string ClientName { get; init; }
     [JsonPropertyName("clientVersion")] public required string ClientVersion { get; init; }
     [JsonPropertyName("clientId")] public string? ClientId { get; init; }
+
+    // No initializer on purpose: an older client omits the field and must read as 0, never as 2.
+    [JsonPropertyName("pairingVersion")] public int PairingVersion { get; init; }
 }
 
 public sealed record PairingResponse
@@ -16,7 +34,15 @@ public sealed record PairingResponse
     [JsonPropertyName("hostId")] public required string HostId { get; init; }
     [JsonPropertyName("hostName")] public required string HostName { get; init; }
     [JsonPropertyName("certificateSpkiHash")] public required string CertificateSpkiHashBase64 { get; init; }
-    [JsonPropertyName("pinHmac")] public required string PinHmacBase64 { get; init; }
+
+    /// <summary>
+    /// v1 only: HMAC(sessionKey, PIN), which let any peer test PIN guesses offline. A v2 host never
+    /// sends it; the client still reads it from an older host that answers in the v1 shape.
+    /// </summary>
+    [JsonPropertyName("pinHmac")] public string? PinHmacBase64 { get; init; }
+
+    // Absent (0) means a v1 host. No initializer, for the same reason as on PairingRequest.
+    [JsonPropertyName("pairingVersion")] public int PairingVersion { get; init; }
 
     /// <summary>
     /// True when this host can relay the active pairing PIN over the pairing <c>/ws</c> socket via
@@ -31,6 +57,16 @@ public sealed record PairingComplete
 {
     [JsonPropertyName("clientPinHmac")] public required string ClientPinHmacBase64 { get; init; }
     [JsonPropertyName("clientId")] public string? ClientId { get; init; }
+}
+
+/// <summary>
+/// v2 success payload, carried on the host's <c>pairing_complete</c> reply only after the phone's proof
+/// checked out. The phone must verify it before it keeps any trust, secret or certificate pin.
+/// </summary>
+public sealed record PairingResult
+{
+    /// <summary>Base64 HMAC-SHA256(sessionKey, <see cref="PairingProtocol.HostProofLabel"/> + PIN).</summary>
+    [JsonPropertyName("hostProof")] public string? HostProofBase64 { get; init; }
 }
 
 /// <summary>

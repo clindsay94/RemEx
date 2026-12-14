@@ -120,6 +120,12 @@ public class PairingClient
             var expectedHostHmac = HMACSHA256.HashData(_sessionKey, Encoding.UTF8.GetBytes(pin));
             var expectedHostHmacBase64 = Convert.ToBase64String(expectedHostHmac);
 
+            if (pairingResponse.PinHmacBase64 is null)
+            {
+                _log?.Invoke("Host response carried no PIN HMAC; refusing to send a proof.");
+                return false;
+            }
+
             var receivedHostHmac = Convert.FromBase64String(pairingResponse.PinHmacBase64);
             if (!CryptographicOperations.FixedTimeEquals(expectedHostHmac, receivedHostHmac))
             {

@@ -105,6 +105,7 @@ namespace Remex.Core.Serialization;
 [JsonSerializable(typeof(PairingRequest))]
 [JsonSerializable(typeof(PairingResponse))]
 [JsonSerializable(typeof(PairingComplete))]
+[JsonSerializable(typeof(PairingResult))]
 [JsonSerializable(typeof(ReconnectChallenge))]
 [JsonSerializable(typeof(ReconnectProof))]
 [JsonSerializable(typeof(ReconnectResult))]

@@ -195,6 +195,10 @@ public sealed record RemexMessage
     [JsonPropertyName("pairingComplete")]
     public PairingComplete? PairingComplete { get; init; }
 
+    /// <summary>v2 host proof, set only on a successful <c>pairing_complete</c> reply.</summary>
+    [JsonPropertyName("pairingResult")]
+    public PairingResult? PairingResult { get; init; }
+
     /// <summary>Host → client reconnect challenge (proof-of-possession nonce).</summary>
     [JsonPropertyName("reconnectChallenge")]
     public ReconnectChallenge? ReconnectChallenge { get; init; }

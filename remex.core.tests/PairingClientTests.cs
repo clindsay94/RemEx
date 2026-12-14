@@ -309,7 +309,7 @@ public sealed class PairingClientTests
     public async Task Complete_HostPinHmacTampered_RejectsWithoutSendingAnAck()
     {
         var (client, socket, _, response) = await StartedAsync();
-        var forged = Convert.FromBase64String(response.PinHmacBase64);
+        var forged = Convert.FromBase64String(response.PinHmacBase64!);
         forged[0] ^= 0xFF;
         var sentBefore = socket.Sent.Count;
 
