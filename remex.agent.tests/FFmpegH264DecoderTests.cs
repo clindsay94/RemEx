@@ -82,7 +82,7 @@ public sealed class FFmpegH264DecoderTests
             Assert.True(decoder.TrySubmit(units[i].Data, units[i].IsKeyFrame));
         Assert.Equal(0, keyframeRequests);
 
-        // The seventh overflows: the oldest goes, a keyframe is asked for, and this P-frame is held.
+        // The seventh overflows: it is refused, a keyframe is asked for, and P-frames are held.
         Assert.False(decoder.TrySubmit(units[6].Data, isKeyFrame: false));
         Assert.Equal(1, keyframeRequests);
 

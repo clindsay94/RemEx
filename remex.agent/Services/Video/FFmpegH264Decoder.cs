@@ -18,9 +18,10 @@ namespace Remex.Agent.Services.Video;
 /// every frame after the first.
 /// </para>
 /// <para>
-/// THE BACKLOG IS SIX UNITS, the phone decoder's <c>MAX_INPUT_BACKLOG</c>. On overflow the oldest goes, a
-/// keyframe is asked for, and non-key units are refused until one arrives; that keyframe supersedes whatever
-/// was still queued before it, whose reference chain is broken anyway.
+/// THE BACKLOG IS SIX UNITS, the phone decoder's <c>MAX_INPUT_BACKLOG</c>. A non-key unit that would overflow
+/// it is refused, a keyframe is asked for, and non-key units are refused until one arrives; what is queued stays
+/// contiguous, so it still decodes cleanly. That keyframe, or a keyframe that overflows the backlog, supersedes
+/// whatever was still queued before it.
 /// </para>
 /// </remarks>
 public sealed class FFmpegH264Decoder : IH264Decoder
@@ -189,6 +190,14 @@ public sealed class FFmpegH264Decoder : IH264Decoder
 
     internal void ResumeWriterForTest() => Interlocked.Exchange(ref _writerGate, null)?.TrySetResult();
 
+    internal byte[][] QueuedForTest()
+    {
+        Run? run;
+        lock (_gate)
+            run = _run;
+        return run?.QueuedForTest() ?? [];
+    }
+
     private void RaiseFrame(Run run, in H264DecodedFrame frame)
     {
         if (!IsCurrent(run))
@@ -279,7 +288,7 @@ public sealed class FFmpegH264Decoder : IH264Decoder
 
                 if (_queue.Count >= MaxBacklog)
                 {
-                    _queue.Dequeue();
+                    // The head is the next unit ffmpeg needs, so dropping it would break every unit behind it.
                     if (!isKeyFrame)
                     {
                         _holdForKeyframe = true;
@@ -287,6 +296,7 @@ public sealed class FFmpegH264Decoder : IH264Decoder
                         askForKeyframe = true;
                         return false;
                     }
+                    _queue.Clear();
                 }
 
                 // Copied: the caller's receive buffer is reused for the next message.
@@ -295,6 +305,12 @@ public sealed class FFmpegH264Decoder : IH264Decoder
 
             _signal.Release();
             return true;
+        }
+
+        public byte[][] QueuedForTest()
+        {
+            lock (_lock)
+                return [.. _queue];
         }
 
         public async Task CompleteAsync()
