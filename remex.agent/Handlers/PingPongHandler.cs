@@ -1447,6 +1447,11 @@ public sealed class PingPongHandler(
             // disposed socket.
             try { await mediaTask; } catch (OperationCanceledException) { /* expected on cancel */ } catch (Exception ex) { logger.LogTrace(ex, "Media state stream ended with error."); }
 
+            // A graceful close does not cancel ct, so a running search would otherwise keep walking
+            // the disk for a socket nobody reads. The detached task's finally still disposes it.
+            try { Interlocked.Exchange(ref searchCts, null)?.Cancel(); }
+            catch (ObjectDisposedException) { }
+
             if (webSocket.State == WebSocketState.Open)
             {
                 await webSocket.CloseAsync(
