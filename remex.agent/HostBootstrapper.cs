@@ -882,8 +882,7 @@ public static class HostBootstrapper
                     authLogger.LogWarning(
                         "Rejected /ws/desktop from {RemoteIp} (clientIdPrefix={ClientIdPrefix}): proof-of-possession failed.",
                         remoteIp, RedactClientId(clientId));
-                    await ws.CloseAsync(
-                        System.Net.WebSockets.WebSocketCloseStatus.PolicyViolation, "Proof-of-possession required.", context.RequestAborted);
+                    await CloseRefusedAsync(ws, "Proof-of-possession required.");
                     return;
                 }
 
@@ -1014,8 +1013,7 @@ public static class HostBootstrapper
                 authLogger.LogWarning(
                     "Rejected /ws/files from {RemoteIp} (clientIdPrefix={ClientIdPrefix}): proof-of-possession failed.",
                     remoteIp, RedactClientId(clientId));
-                await ws.CloseAsync(
-                    System.Net.WebSockets.WebSocketCloseStatus.PolicyViolation, "Proof-of-possession required.", context.RequestAborted);
+                await CloseRefusedAsync(ws, "Proof-of-possession required.");
                 return;
             }
 
@@ -1348,6 +1346,26 @@ public static class HostBootstrapper
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Closes a refused secondary channel. A failed proof often means the socket is already aborted (the proof
+    /// timeout cancels the receive, which aborts it) or the request was cancelled, so this never throws (RemEx-1w1li).
+    /// </summary>
+    internal static async Task CloseRefusedAsync(System.Net.WebSockets.WebSocket ws, string reason)
+    {
+        if (ws.State is not (System.Net.WebSockets.WebSocketState.Open or System.Net.WebSockets.WebSocketState.CloseReceived))
+            return;
+
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+            await ws.CloseAsync(System.Net.WebSockets.WebSocketCloseStatus.PolicyViolation, reason, timeout.Token);
+        }
+        catch (Exception ex) when (ex is System.Net.WebSockets.WebSocketException or IOException
+                                       or ObjectDisposedException or OperationCanceledException)
+        {
+        }
     }
 
     private static string RedactClientId(string clientId)
