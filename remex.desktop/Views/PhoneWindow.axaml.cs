@@ -154,6 +154,10 @@ public partial class PhoneWindow : Window
     /// <summary>Re-checks the window against the screens that exist now; a vanished monitor moves it home.</summary>
     internal void HandleScreensChanged()
     {
+        // A minimized window sits at (-32000, -32000) on Windows: nothing to judge until it is restored.
+        if (WindowState == WindowState.Minimized)
+            return;
+
         if (_viewModel is not null)
             ApplyPlacement(CurrentBounds(_viewModel), onlyIfMoved: true);
 
@@ -162,7 +166,7 @@ public partial class PhoneWindow : Window
 
     internal void ScheduleSave()
     {
-        if (!IsVisible || _closeHandled)
+        if (!IsVisible || _closeHandled || WindowState == WindowState.Minimized)
             return;
 
         _saveTimer.Stop();
@@ -183,7 +187,12 @@ public partial class PhoneWindow : Window
     {
         base.OnPropertyChanged(change);
         if (change.Property == WindowStateProperty || change.Property == IsVisibleProperty)
+        {
             PushAttention();
+            // Restored: re-check and save the real spot, which a monitor change while minimized may have left off-screen.
+            if (change.Property == WindowStateProperty && change.GetOldValue<WindowState>() == WindowState.Minimized)
+                ScheduleSave();
+        }
         else if (change.Property == ActualTransparencyLevelProperty && IsVisible)
             UpdateOpaqueBackground();
     }
@@ -730,7 +739,7 @@ public partial class PhoneWindow : Window
 
     private void SaveNow()
     {
-        if (_viewModel is null)
+        if (_viewModel is null || WindowState == WindowState.Minimized)
             return;
 
         var bounds = CurrentBounds(_viewModel);
