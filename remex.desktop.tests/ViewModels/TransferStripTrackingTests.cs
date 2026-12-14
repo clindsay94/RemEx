@@ -27,20 +27,35 @@ public sealed class TransferStripTrackingTests
         condition().Should().BeTrue(because);
     }
 
-    [Fact]
-    public async Task EnqueueingALargeFolder_KeepsTrackingLinear_AndTheCountsRight()
+    private static TimeSpan TimeEnqueueing(FileTransferQueue queue, int files)
     {
-        const int files = 6000;
-        using var queue = new FileTransferQueue(UiThreadStandIn());
-        using var vm = new FileTransferViewModel(new ConnectionViewModel(), transferQueue: queue);
-
         var clock = Stopwatch.StartNew();
         for (var i = 0; i < files; i++)
             queue.Enqueue(FileTransferQueueKind.Upload, $"photo-{i}.jpg", (_, ct) => Task.Delay(Timeout.Infinite, ct));
         clock.Stop();
+        return clock.Elapsed;
+    }
 
-        // The old per-change List.Contains scan made this sum(k^2) reference compares: tens of seconds here.
-        clock.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(3));
+    [Fact]
+    public async Task EnqueueingALargeFolder_KeepsTrackingLinear_AndTheCountsRight()
+    {
+        const int files = 6000;
+
+        // A ratio, not a wall-clock bound, so a loaded machine cannot turn it red. Quadrupling the rows costs about 16x
+        // with linear work per change; the old per-change List.Contains scan cost about 64x.
+        TimeSpan small;
+        using (var warmQueue = new FileTransferQueue(UiThreadStandIn()))
+        using (var warmVm = new FileTransferViewModel(new ConnectionViewModel(), transferQueue: warmQueue))
+        {
+            small = TimeEnqueueing(warmQueue, files / 4);
+            warmQueue.CancelAll();
+        }
+
+        using var queue = new FileTransferQueue(UiThreadStandIn());
+        using var vm = new FileTransferViewModel(new ConnectionViewModel(), transferQueue: queue);
+        var large = TimeEnqueueing(queue, files);
+
+        (large / small).Should().BeLessThan(30, $"{files / 4} rows took {small}, {files} took {large}");
         vm.ActiveTransferCount.Should().Be(files);
         vm.HasActiveTransfers.Should().BeTrue();
 
