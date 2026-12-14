@@ -122,7 +122,7 @@
 
                         <!-- Wrong-PIN pause on phone-opened pairing (RemEx-ctcxv.27): only the time left, never a PIN or count. -->
                         <Border IsVisible="{Binding Connection.IsPhonePairingPaused}"
-                                Background="{DynamicResource GlassBaseDarkBrush}"
+                                Background="{DynamicResource CardPlateNeutralBrush}"
                                 CornerRadius="12" Padding="20"
                                 BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
                             <StackPanel Spacing="6">
