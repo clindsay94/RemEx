@@ -27,6 +27,7 @@ import com.clindsay94.remex.data.SettingsManager
 import com.clindsay94.remex.screenmirror.CapturedScope
 import com.clindsay94.remex.screenmirror.ControlRefusal
 import com.clindsay94.remex.screenmirror.ControlSession
+import com.clindsay94.remex.screenmirror.InputAdmission
 import com.clindsay94.remex.screenmirror.MirrorCapabilities
 import com.clindsay94.remex.screenmirror.MirrorFrameQueue
 import com.clindsay94.remex.screenmirror.MirrorLimits
@@ -35,7 +36,9 @@ import com.clindsay94.remex.screenmirror.MirrorStreamConfig
 import com.clindsay94.remex.screenmirror.PhoneFrameEnvelopeWriter
 import com.clindsay94.remex.screenmirror.PhoneScreenInbound
 import com.clindsay94.remex.screenmirror.PhoneScreenWire
-import com.clindsay94.remex.screenmirror.coalesceScrolls
+import com.clindsay94.remex.screenmirror.QueuedInput
+import com.clindsay94.remex.screenmirror.coalesceQueued
+import com.clindsay94.remex.screenmirror.isStaleAt
 import com.clindsay94.remex.screenmirror.mirrorStreamConfig
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
@@ -158,7 +161,8 @@ class ScreenMirrorService : Service() {
     // Main: the control service's input-method state is written there. Cancelled at teardown, so nothing is
     // performed after the share stops, even mid-hold or mid-gesture.
     private val inputScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val inputs = Channel<PhoneScreenInbound.Input>(INPUT_QUEUE)
+    private val inputs = Channel<QueuedInput>(Channel.UNLIMITED)
+    private val inputAdmission = InputAdmission(INPUT_QUEUE)
     private val mainHandler by lazy { Handler(mainLooper) }
     private val tornDown = AtomicBoolean(false)
 
@@ -332,8 +336,9 @@ class ScreenMirrorService : Service() {
         when (inbound) {
             is PhoneScreenInbound.Keyframe -> if (inbound.sessionId == id) encoder?.requestKeyframe()
             is PhoneScreenInbound.Tune -> if (inbound.sessionId == id) encoder?.tune(inbound.fps, inbound.bitrateKbps)
-            // OkHttp's reader thread: queue only. A full queue drops the new input, as the PC's does.
-            is PhoneScreenInbound.Input -> inputs.trySend(inbound)
+            // OkHttp's reader thread: queue only. A full queue drops the new input, lifts aside, as the PC's does.
+            is PhoneScreenInbound.Input ->
+                if (inputAdmission.admit(inbound)) inputs.trySend(QueuedInput(inbound, android.os.SystemClock.uptimeMillis()))
             else -> Unit
         }
     }
@@ -342,7 +347,13 @@ class ScreenMirrorService : Service() {
         for (first in inputs) {
             val batch = mutableListOf(first)
             while (true) batch += inputs.tryReceive().getOrNull() ?: break
-            for (input in coalesceScrolls(batch)) {
+            for (queued in batch) inputAdmission.taken(queued.input)
+            for (queued in coalesceQueued(batch)) {
+                val input = queued.input
+                if (queued.isStaleAt(android.os.SystemClock.uptimeMillis())) {
+                    Log.d(TAG, "PC input ${input.kind.wire} dropped: stale")
+                    continue
+                }
                 val session = ControlSession(id, CapturedScope.of(plan?.pickOneApp ?: false), streamSerial)
                 val h = host
                 val refusal = if (h == null) ControlRefusal.WRONG_SESSION else h.onControlInput(input, session)

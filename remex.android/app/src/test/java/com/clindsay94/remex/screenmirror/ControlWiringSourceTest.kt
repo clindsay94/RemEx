@@ -250,7 +250,7 @@ class ControlWiringSourceTest {
         val service = source("service/ScreenMirrorService.kt")
         assertTrue(service.contains("CoroutineScope(SupervisorJob() + Dispatchers.Main"))
         val consume = body(service, "private suspend fun consumeInputs(")
-        assertTrue(consume, consume.contains("coalesceScrolls("))
+        assertTrue(consume, consume.contains("coalesceQueued("))
         val teardown = body(service, "private fun teardown()")
         assertTrue(teardown, teardown.contains("inputScope.cancel()"))
         val uplinkText = body(service, "private fun onUplinkText(")
