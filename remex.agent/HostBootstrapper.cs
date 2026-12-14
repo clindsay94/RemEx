@@ -1409,7 +1409,6 @@ public static class HostBootstrapper
         });
     }
 
-    [SupportedOSPlatform("windows")]
     // Same reason as the P3-50 note in the certificate logger factory: a WinExe's stdout goes nowhere.
     private static void RemoveConsoleLoggerProvider(IServiceCollection services)
     {
@@ -1419,6 +1418,7 @@ public static class HostBootstrapper
             services.Remove(console);
     }
 
+    [SupportedOSPlatform("windows")]
     private static void EnablePerMonitorV2DpiAwareness()
     {
         try
