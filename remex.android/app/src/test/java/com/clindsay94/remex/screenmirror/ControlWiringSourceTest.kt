@@ -251,12 +251,17 @@ class ControlWiringSourceTest {
         assertTrue(service.contains("CoroutineScope(SupervisorJob() + Dispatchers.Main"))
         val consume = body(service, "private suspend fun consumeInputs(")
         assertTrue(consume, consume.contains("coalesceQueued("))
+        // Without taken() the admission count never falls and every non-lift input is refused after 64.
+        assertTrue(consume, consume.contains("inputAdmission.taken("))
+        assertTrue(consume, consume.contains("isStaleAt("))
         val teardown = body(service, "private fun teardown()")
         assertTrue(teardown, teardown.contains("inputScope.cancel()"))
         val uplinkText = body(service, "private fun onUplinkText(")
         assertTrue(uplinkText, uplinkText.contains("is PhoneScreenInbound.Input"))
         // Never on the OkHttp reader thread: the uplink callback only queues.
         assertTrue(uplinkText, uplinkText.contains("inputs.trySend("))
+        // The channel is UNLIMITED so a lift is never dropped; admit() is the only cap.
+        assertTrue(uplinkText, uplinkText.contains("inputAdmission.admit(inbound)"))
         assertTrue(uplinkText, !uplinkText.contains("onControlInput"))
     }
 }
