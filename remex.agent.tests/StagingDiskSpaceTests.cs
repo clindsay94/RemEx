@@ -49,6 +49,47 @@ public sealed class StagingDiskSpaceTests : IDisposable
         Assert.True((await unknown.BeginReceiveAsync(ClientId, Offer(Guid.NewGuid().ToString("N"), 4096), default)).Accepted);
     }
 
+    private const long Margin = 64L * 1024 * 1024;
+
+    [Fact]
+    public async Task AFreshOffer_NeedsItsSizePlusTheMargin_ToTheByte()
+    {
+        const long size = 10_000;
+
+        using var short1 = NewManager(freeBytes: _ => size + Margin - 1);
+        Assert.False((await short1.BeginReceiveAsync(ClientId, Offer(Guid.NewGuid().ToString("N"), size), default)).Accepted);
+
+        using var exact = NewManager(freeBytes: _ => size + Margin);
+        Assert.True((await exact.BeginReceiveAsync(ClientId, Offer(Guid.NewGuid().ToString("N"), size), default)).Accepted);
+    }
+
+    [Fact]
+    public async Task AResume_NeedsOnlyTheMissingBytesPlusTheMargin()
+    {
+        const long size = 1000;
+        const int staged = 600;
+        var tid = Guid.NewGuid().ToString("N");
+        var partial = Path.Combine(_staging.FullName, tid + ".remexpart");
+
+        using (var first = NewManager(freeBytes: _ => long.MaxValue))
+        {
+            Assert.True((await first.BeginReceiveAsync(ClientId, Offer(tid, size), default)).Accepted);
+            await first.WriteChunkAsync(tid, 0, new byte[staged], default);
+        }
+
+        using (var oneShort = NewManager(freeBytes: _ => size - staged + Margin - 1))
+        {
+            Assert.False((await oneShort.BeginReceiveAsync(ClientId, Offer(tid, size, resume: true), default)).Accepted);
+        }
+
+        Assert.Equal(staged, new FileInfo(partial).Length);
+
+        using var enough = NewManager(freeBytes: _ => size - staged + Margin);
+        var acceptance = await enough.BeginReceiveAsync(ClientId, Offer(tid, size, resume: true), default);
+        Assert.True(acceptance.Accepted);
+        Assert.Equal(staged, acceptance.StartOffset);
+    }
+
     [Fact]
     public async Task AFailedStagedWrite_EndsThatTransferWithAnErrorFrame_AndTheChannelKeepsGoing()
     {
@@ -73,7 +114,8 @@ public sealed class StagingDiskSpaceTests : IDisposable
 
         var error = Assert.Single(ws.Sent, f => f.Kind == FileFrameKinds.Error);
         Assert.Equal(failing, error.TransferId);
-        Assert.Contains("not enough space", error.Error);
+        Assert.Equal("The PC could not save this file. Its disk may be full.", error.Error);
+        Assert.DoesNotContain(_staging.FullName, error.Error!, StringComparison.OrdinalIgnoreCase);
         Assert.False(File.Exists(Path.Combine(_staging.FullName, failing + ".remexpart")), "the partial that hit the full disk must be deleted");
         Assert.False(File.Exists(Path.Combine(_staging.FullName, failing + ".manifest.json")), "the manifest of a cancelled receive must go too");
 
@@ -97,8 +139,9 @@ public sealed class StagingDiskSpaceTests : IDisposable
             };
     }
 
-    private static FileTransferOffer Offer(string transferId, long size) => new()
+    private static FileTransferOffer Offer(string transferId, long size, bool resume = false) => new()
     {
+        ResumeRequested = resume,
         TransferId = transferId,
         Mode = "upload",
         SourcePath = "/phone/DCIM/" + transferId,
@@ -130,8 +173,8 @@ public sealed class StagingDiskSpaceTests : IDisposable
         public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
         public override long Seek(long offset, SeekOrigin origin) => inner.Seek(offset, origin);
         public override void SetLength(long value) => inner.SetLength(value);
-        public override void Write(byte[] buffer, int offset, int count) => throw DiskFull();
-        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken ct = default) => ValueTask.FromException(DiskFull());
+        public override void Write(byte[] buffer, int offset, int count) => throw DiskFull(inner.Name);
+        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken ct = default) => ValueTask.FromException(DiskFull(inner.Name));
 
         protected override void Dispose(bool disposing)
         {
@@ -139,8 +182,9 @@ public sealed class StagingDiskSpaceTests : IDisposable
             base.Dispose(disposing);
         }
 
-        // ERROR_DISK_FULL, with the message Windows gives it.
-        private static IOException DiskFull() => new("There is not enough space on the disk.", unchecked((int)0x80070070));
+        // ERROR_DISK_FULL, with the message a real FileStream write gives it, staging path included.
+        private static IOException DiskFull(string path) =>
+            new($"There is not enough space on the disk. : '{path}'", unchecked((int)0x80070070));
     }
 
     /// <summary>Replays queued binary messages, records what the host sends back, then reports Close.</summary>

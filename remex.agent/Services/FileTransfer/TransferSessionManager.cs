@@ -2062,7 +2062,10 @@ public sealed class TransferSessionManager : IDisposable
                 {
                     Kind = FileFrameKinds.Error,
                     TransferId = envelope.TransferId,
-                    Error = ex.Message,
+                    // An I/O message carries the host's staging path in the OS language, so the phone gets a fixed sentence.
+                    Error = ex is InvalidOperationException
+                        ? ex.Message
+                        : "The PC could not save this file. Its disk may be full.",
                 }, ReadOnlyMemory<byte>.Empty, ct);
             }
             catch (Exception sendEx)
