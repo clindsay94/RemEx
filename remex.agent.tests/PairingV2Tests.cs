@@ -6,10 +6,13 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 using Remex.Agent.Services;
 using Remex.Agent.Services.Security;
 using Remex.Core.Messages;
 using Remex.Core.Models;
+using Remex.Core.Services.Security;
 
 namespace Remex.Agent.Tests;
 
@@ -41,12 +44,42 @@ public sealed class PairingV2Tests
         };
     }
 
-    private static RemexHostFactory NewHost(string remote = Lan, string local = LanHost)
+    private static RemexHostFactory NewHost(string remote = Lan, string local = LanHost, TimeProvider? pairingTime = null)
     {
         var factory = new RemexHostFactory().WithServices(services =>
-            services.AddSingleton<IStartupFilter>(new ConnectionAddressStartupFilter(remote, local)));
+        {
+            services.AddSingleton<IStartupFilter>(new ConnectionAddressStartupFilter(remote, local));
+            if (pairingTime is not null)
+            {
+                services.AddSingleton(sp => new PairingService(
+                    sp.GetRequiredService<ILogger<PairingService>>(),
+                    sp.GetRequiredService<ICertificateService>(),
+                    pairingTime));
+            }
+        });
         factory.Services.GetRequiredService<PairingService>().CancelPairing();
         return factory;
+    }
+
+    /// <summary>
+    /// Closes from the client side and waits until the server has finished with the connection, so
+    /// its disconnect cleanup has run before the caller looks at the pairing session.
+    /// </summary>
+    private static async Task DisconnectAndWaitAsync(WebSocket ws)
+    {
+        await ws.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None);
+        using var budget = new CancellationTokenSource(Budget);
+        try
+        {
+            while ((await ReceiveRawAsync(ws, budget.Token)).Text is not null)
+            {
+            }
+        }
+        catch (Exception ex) when (ex is WebSocketException or IOException)
+        {
+            // The server ended the request without a close frame of its own, which it does only
+            // after HandleAsync's finally has run: also done.
+        }
     }
 
     private static Task<WebSocket> ConnectAsync(RemexHostFactory factory) =>
@@ -251,6 +284,52 @@ public sealed class PairingV2Tests
             Assert.Equal(MessageTypes.PairingError, reply.Message?.Type);
         }
 
+        Assert.True(pairing.IsPairingActive);
+        Assert.Equal(state.Pin, pairing.GetActivePin());
+
+        var key = SessionKey(phoneKey, response.Message!.PairingResponse!);
+        await MessageSerializer.SendAsync(phone, Proof(Hmac(key, "ack:" + state.Pin), "real-phone"), CancellationToken.None);
+        var done = await ReceiveUntilAsync(phone, phoneFrames, MessageTypes.PairingComplete, MessageTypes.PairingError);
+        Assert.Equal(MessageTypes.PairingComplete, done.Message?.Type);
+        Assert.True(done.Message!.CommandSuccess);
+    }
+
+    [Fact]
+    public async Task K2_ASocketAnsweredForAnEarlierSession_CanNeitherCountProofsAgainstNorCancelTheNextOne()
+    {
+        var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 14, 12, 0, 0, TimeSpan.Zero));
+        using var factory = NewHost(pairingTime: time);
+        var pairing = factory.Services.GetRequiredService<PairingService>();
+
+        // The stale socket asks to pair once, then lets that session lapse.
+        using var stale = await ConnectAsync(factory);
+        using var staleKey = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        var staleFrames = new List<Frame>();
+        await SendTextAsync(stale, PairingRequestJson(staleKey, PairingProtocol.CurrentVersion, "stale"));
+        var staleResponse = await ReceiveUntilAsync(stale, staleFrames, MessageTypes.PairingResponse, MessageTypes.PairingError);
+        Assert.Equal(MessageTypes.PairingResponse, staleResponse.Message?.Type);
+        time.Advance(TimeSpan.FromSeconds(121));
+        Assert.False(pairing.IsPairingActive);
+
+        var state = await pairing.StartPairingAsync(CancellationToken.None);
+        using var phone = await ConnectAsync(factory);
+        using var phoneKey = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        var phoneFrames = new List<Frame>();
+        await SendTextAsync(phone, PairingRequestJson(phoneKey, PairingProtocol.CurrentVersion, "real-phone"));
+        var response = await ReceiveUntilAsync(phone, phoneFrames, MessageTypes.PairingResponse, MessageTypes.PairingError);
+        Assert.Equal(MessageTypes.PairingResponse, response.Message?.Type);
+
+        for (var i = 0; i < 5; i++)
+        {
+            await MessageSerializer.SendAsync(stale, Proof(WrongProof(), "stale"), CancellationToken.None);
+            var reply = await ReceiveUntilAsync(stale, staleFrames, MessageTypes.PairingComplete, MessageTypes.PairingError);
+            Assert.Equal(MessageTypes.PairingError, reply.Message?.Type);
+        }
+
+        Assert.True(pairing.IsPairingActive);
+        Assert.Equal(state.Pin, pairing.GetActivePin());
+
+        await DisconnectAndWaitAsync(stale);
         Assert.True(pairing.IsPairingActive);
         Assert.Equal(state.Pin, pairing.GetActivePin());
 
