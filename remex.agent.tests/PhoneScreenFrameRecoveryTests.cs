@@ -21,4 +21,25 @@ public sealed class PhoneScreenFrameRecoveryTests
         await WaitForAsync(() => uplink.SentOfType(MessageTypes.PhoneScreenKeyframe).Count >= 1, "no keyframe was asked for");
         Assert.Single(uplink.SentOfType(MessageTypes.PhoneScreenKeyframe));
     }
+
+    [Fact]
+    public async Task AThrottledKeyframeAskIsSentWhenTheThrottleOpens()
+    {
+        using var f = new Fixture();
+        var (_, _, uplink, _, _) = await f.GoLiveAsync();
+        f.Now = 10_000;
+
+        f.Service.RequestKeyframe();
+        await WaitForAsync(() => uplink.SentOfType(MessageTypes.PhoneScreenKeyframe).Count == 1, "the first keyframe was not asked for");
+        f.Now = 10_500;
+        f.Decoder.AskForKeyframe();
+        Assert.Single(uplink.SentOfType(MessageTypes.PhoneScreenKeyframe));
+
+        await WaitForAsync(() => uplink.SentOfType(MessageTypes.PhoneScreenKeyframe).Count == 2, "the throttled ask was never sent");
+
+        // The rate holds: an ask straight after the deferred one waits its turn again.
+        f.Decoder.AskForKeyframe();
+        f.Decoder.AskForKeyframe();
+        Assert.Equal(2, uplink.SentOfType(MessageTypes.PhoneScreenKeyframe).Count);
+    }
 }

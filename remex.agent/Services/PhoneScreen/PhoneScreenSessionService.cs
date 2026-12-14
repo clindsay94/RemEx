@@ -723,8 +723,45 @@ public sealed class PhoneScreenSessionService : IPhoneScreenService, IDisposable
 
             var now = _nowMs();
             if (session.LastKeyframeMs is { } last && now - last < KeyframeIntervalMs)
+            {
+                // Remembered, not dropped: the decoder asks only once per hold, so a lost ask freezes the picture
+                // until the phone's own IDR.
+                if (!session.KeyframeDeferred)
+                {
+                    session.KeyframeDeferred = true;
+                    Observe(SendDeferredKeyframeAsync(session, KeyframeIntervalMs - (now - last)));
+                }
                 return;
+            }
             session.LastKeyframeMs = now;
+            session.KeyframeDeferred = false;
+        }
+
+        SendOnUplink(session, new RemexMessage
+        {
+            Type = MessageTypes.PhoneScreenKeyframe,
+            PhoneScreenKeyframe = new PhoneScreenKeyframePayload { SessionId = session.RequestId },
+        });
+    }
+
+    private async Task SendDeferredKeyframeAsync(Session session, long delayMs)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(delayMs), session.Cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        lock (_gate)
+        {
+            // An ask that got through after the throttle opened already covered this one.
+            if (!session.KeyframeDeferred || session.Ended || session.Uplink is null)
+                return;
+            session.KeyframeDeferred = false;
+            session.LastKeyframeMs = _nowMs();
         }
 
         SendOnUplink(session, new RemexMessage
@@ -1176,6 +1213,7 @@ public sealed class PhoneScreenSessionService : IPhoneScreenService, IDisposable
         public int Rotation;
         public string CapturedScope = string.Empty;
         public long? LastKeyframeMs;
+        public bool KeyframeDeferred;
         public bool Control;
         public bool Typing;
         public bool CapabilitiesFromMeta;
