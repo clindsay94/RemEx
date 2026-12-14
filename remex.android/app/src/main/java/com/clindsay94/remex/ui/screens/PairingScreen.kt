@@ -790,11 +790,13 @@ fun PairingScreenContent(
                         contentPadding = ButtonDefaults.ContentPadding
                 ) { Text(stringResource(R.string.pairing_cancel)) }
 
-                if (state.blockedUntilElapsedMs != null) {
+                val blockedUntil = state.blockedUntilElapsedMs
+                if (blockedUntil != null) {
+                    val remaining = rememberPairingBlockRemainingSeconds(blockedUntil)
                     Button(
                             onClick = onTryAgain,
                             modifier = Modifier.weight(1f),
-                            enabled = PairingBlock.mayTryAgain(0) && !state.isLoading,
+                            enabled = PairingBlock.mayTryAgain(remaining) && !state.isLoading,
                             shapes = rememberRemexButtonShapes(),
                             contentPadding = ButtonDefaults.ContentPadding
                     ) { Text(stringResource(R.string.pairing_try_again)) }

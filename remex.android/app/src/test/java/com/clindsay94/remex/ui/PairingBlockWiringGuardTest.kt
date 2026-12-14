@@ -39,6 +39,28 @@ class PairingBlockWiringGuardTest {
     }
 
     @Test
+    fun `the Try again button asks the retry rule with the live seconds left`() {
+        // So flipping PairingBlock.mayTryAgain to "only at 0" is a one-line change.
+        val text = source("ui/screens/PairingScreen.kt")
+        assertTrue("the remaining-seconds state was not found", text.contains("rememberPairingBlockRemainingSeconds(blockedUntil)"))
+        assertEquals(1, count(text, "PairingBlock.mayTryAgain("))
+        assertEquals(1, count(text, "PairingBlock.mayTryAgain(remaining)"))
+    }
+
+    @Test
+    fun `the inline countdowns use the error card's content colour`() {
+        for (file in listOf("ui/screens/ConnectionScreen.kt", "ui/screens/HomeScreen.kt")) {
+            val text = source(file)
+            assertTrue("$file does not draw the countdown", text.contains("PairingBlockCountdown("))
+            assertEquals(
+                    "$file draws the countdown in another colour than the error text",
+                    count(text, "PairingBlockCountdown("),
+                    count(text, "PairingBlockCountdown(it, color = MaterialTheme.colorScheme.onErrorContainer)"),
+            )
+        }
+    }
+
+    @Test
     fun `the Try again button calls retryPairing`() {
         val text = source("ui/screens/PairingScreen.kt")
         val start = text.indexOf("onTryAgain = {")

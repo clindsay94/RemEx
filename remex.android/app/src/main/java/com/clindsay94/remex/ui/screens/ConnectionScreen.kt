@@ -469,7 +469,7 @@ fun ConnectionScreenContent(
                                                                                         .onErrorContainer
                                                                 )
                                                                 if (!isCertMismatch) {
-                                                                        pairingBlockedUntil?.let { PairingBlockCountdown(it) }
+                                                                        pairingBlockedUntil?.let { PairingBlockCountdown(it, color = MaterialTheme.colorScheme.onErrorContainer) }
                                                                 }
                                                                 if (isCertMismatch) {
                                                                         TextButton(

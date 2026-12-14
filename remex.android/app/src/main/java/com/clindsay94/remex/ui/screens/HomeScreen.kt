@@ -786,7 +786,7 @@ private fun ConnectCard(
                 ) {
                     Column(modifier = Modifier.padding(start = 12.dp, top = 12.dp, end = 4.dp, bottom = 4.dp)) {
                         Text(error, style = MaterialTheme.typography.bodyMedium)
-                        state.pairingBlockedUntil?.let { PairingBlockCountdown(it) }
+                        state.pairingBlockedUntil?.let { PairingBlockCountdown(it, color = MaterialTheme.colorScheme.onErrorContainer) }
                         Row(modifier = Modifier.align(Alignment.End)) {
                             if (state.errorOpensAppSettings) {
                                 TextButton(
