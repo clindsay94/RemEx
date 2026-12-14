@@ -1,0 +1,325 @@
+using System.Net;
+using System.Net.WebSockets;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+using Remex.Agent.Services;
+using Remex.Agent.Services.Security;
+using Remex.Core.Messages;
+using Remex.Core.Models;
+
+namespace Remex.Agent.Tests;
+
+/// <summary>
+/// Pairing protocol v2 (RemEx-i9r99) over the real <c>/ws</c> endpoint, played from the client side
+/// with a fresh ECDH key the way an attacker on the network would.
+/// </summary>
+/// <remarks>
+/// Everything here goes through the socket, so the same tests compile against the v1 host and go red
+/// there: that is how each one was shown to test what it claims.
+/// </remarks>
+public sealed class PairingV2Tests
+{
+    private const string Lan = "192.168.1.100";
+    private const string LanHost = "192.168.1.10";
+    private static readonly TimeSpan Budget = TimeSpan.FromSeconds(15);
+
+    private sealed class ConnectionAddressStartupFilter(string remote, string local) : IStartupFilter
+    {
+        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => builder =>
+        {
+            builder.Use((context, nextMiddleware) =>
+            {
+                context.Connection.RemoteIpAddress = IPAddress.Parse(remote);
+                context.Connection.LocalIpAddress = IPAddress.Parse(local);
+                return nextMiddleware();
+            });
+            next(builder);
+        };
+    }
+
+    private static RemexHostFactory NewHost(string remote = Lan, string local = LanHost)
+    {
+        var factory = new RemexHostFactory().WithServices(services =>
+            services.AddSingleton<IStartupFilter>(new ConnectionAddressStartupFilter(remote, local)));
+        factory.Services.GetRequiredService<PairingService>().CancelPairing();
+        return factory;
+    }
+
+    private static Task<WebSocket> ConnectAsync(RemexHostFactory factory) =>
+        factory.Server.CreateWebSocketClient().ConnectAsync(new Uri("ws://localhost/ws"), CancellationToken.None);
+
+    /// <summary>One frame as the wire carried it. Text is null on a Close frame.</summary>
+    private sealed record Frame(string? Text, RemexMessage? Message);
+
+    private static async Task<Frame> ReceiveRawAsync(WebSocket ws, CancellationToken ct)
+    {
+        var buffer = new byte[64 * 1024];
+        using var stream = new MemoryStream();
+        WebSocketReceiveResult result;
+        do
+        {
+            result = await ws.ReceiveAsync(buffer, ct);
+            if (result.MessageType == WebSocketMessageType.Close)
+                return new Frame(null, null);
+            stream.Write(buffer, 0, result.Count);
+        }
+        while (!result.EndOfMessage);
+
+        var bytes = stream.ToArray();
+        return new Frame(Encoding.UTF8.GetString(bytes), MessageSerializer.Deserialize(bytes));
+    }
+
+    /// <summary>Reads until a frame of one of <paramref name="types"/>, recording every frame on the way.</summary>
+    private static async Task<Frame> ReceiveUntilAsync(WebSocket ws, List<Frame> seen, params string[] types)
+    {
+        using var budget = new CancellationTokenSource(Budget);
+        while (true)
+        {
+            var frame = await ReceiveRawAsync(ws, budget.Token);
+            seen.Add(frame);
+            if (frame.Text is null || types.Contains(frame.Message?.Type))
+                return frame;
+        }
+    }
+
+    private static Task SendTextAsync(WebSocket ws, string json) =>
+        ws.SendAsync(Encoding.UTF8.GetBytes(json), WebSocketMessageType.Text, endOfMessage: true, CancellationToken.None);
+
+    /// <summary>
+    /// A pairing_request as JSON. <paramref name="pairingVersion"/> null leaves the field out entirely,
+    /// the way every released client sends it.
+    /// </summary>
+    private static string PairingRequestJson(ECDiffieHellman key, int? pairingVersion, string clientId = "v2-test-client")
+    {
+        var message = new RemexMessage
+        {
+            Type = MessageTypes.PairingRequest,
+            ClientId = clientId,
+            PairingRequest = new PairingRequest
+            {
+                ClientPublicKeyBase64 = Convert.ToBase64String(key.PublicKey.ExportSubjectPublicKeyInfo()),
+                ClientName = "V2 Test",
+                ClientVersion = "4.0.0",
+                ClientId = clientId,
+                PairingVersion = pairingVersion ?? 0,
+            },
+        };
+
+        var node = JsonNode.Parse(MessageSerializer.Serialize(message))!;
+        var request = node["pairingRequest"]!.AsObject();
+        if (pairingVersion is null)
+            request.Remove("pairingVersion");
+        return node.ToJsonString();
+    }
+
+    private static byte[] SessionKey(ECDiffieHellman key, PairingResponse response)
+    {
+        using var hostPeer = ECDiffieHellman.Create();
+        hostPeer.ImportSubjectPublicKeyInfo(Convert.FromBase64String(response.HostPublicKeyBase64), out _);
+        return HKDF.DeriveKey(
+            HashAlgorithmName.SHA256,
+            key.DeriveRawSecretAgreement(hostPeer.PublicKey),
+            outputLength: 32,
+            salt: Convert.FromBase64String(response.CertificateSpkiHashBase64),
+            info: Encoding.UTF8.GetBytes("remex-pair-v1"));
+    }
+
+    private static string Hmac(byte[] key, string text) =>
+        Convert.ToBase64String(HMACSHA256.HashData(key, Encoding.UTF8.GetBytes(text)));
+
+    private static RemexMessage Proof(string proofBase64, string clientId = "v2-test-client") => new()
+    {
+        Type = MessageTypes.PairingComplete,
+        ClientId = clientId,
+        PairingComplete = new PairingComplete { ClientPinHmacBase64 = proofBase64, ClientId = clientId },
+    };
+
+    private static string WrongProof() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+
+    [Fact]
+    public async Task Attacker_NothingReceivedBeforeACorrectProof_LetsItTestPinGuesses()
+    {
+        using var factory = NewHost();
+        var pairing = factory.Services.GetRequiredService<PairingService>();
+        using var ws = await ConnectAsync(factory);
+        using var attackerKey = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        var beforeProof = new List<Frame>();
+
+        // The attacker opens the session itself, as any LAN device can.
+        await SendTextAsync(ws, PairingRequestJson(attackerKey, PairingProtocol.CurrentVersion));
+        var responseFrame = await ReceiveUntilAsync(ws, beforeProof, MessageTypes.PairingResponse, MessageTypes.PairingError);
+        Assert.Equal(MessageTypes.PairingResponse, responseFrame.Message?.Type);
+        var response = responseFrame.Message!.PairingResponse!;
+
+        // The attacker holds the session key, so any value f(key, PIN) it receives is an offline oracle.
+        var key = SessionKey(attackerKey, response);
+        var pin = pairing.GetActivePin();
+        string[] oracles =
+        [
+            Hmac(key, pin),
+            Hmac(key, "ack:" + pin),
+            Hmac(key, PairingProtocol.HostProofLabel + pin),
+        ];
+
+        Assert.DoesNotContain("pinHmac", responseFrame.Text!, StringComparison.Ordinal);
+        Assert.Null(response.PinHmacBase64);
+
+        // Four wrong guesses (a fifth would burn the session): every reply is a bare pairing_error.
+        for (var i = 0; i < 4; i++)
+        {
+            await MessageSerializer.SendAsync(ws, Proof(WrongProof()), CancellationToken.None);
+            var reply = await ReceiveUntilAsync(ws, beforeProof, MessageTypes.PairingComplete, MessageTypes.PairingError);
+            Assert.Equal(MessageTypes.PairingError, reply.Message?.Type);
+            Assert.Null(reply.Message!.PairingResult);
+        }
+
+        Assert.NotEmpty(beforeProof);
+        foreach (var frame in beforeProof)
+        {
+            Assert.NotNull(frame.Text);
+            foreach (var oracle in oracles)
+                Assert.DoesNotContain(oracle, frame.Text!, StringComparison.Ordinal);
+        }
+
+        // Only the correct proof gets the host's proof back, under its own label.
+        var afterProof = new List<Frame>();
+        await MessageSerializer.SendAsync(ws, Proof(Hmac(key, "ack:" + pin)), CancellationToken.None);
+        var success = await ReceiveUntilAsync(ws, afterProof, MessageTypes.PairingComplete, MessageTypes.PairingError);
+        Assert.Equal(MessageTypes.PairingComplete, success.Message?.Type);
+        Assert.True(success.Message!.CommandSuccess);
+        Assert.Equal(Hmac(key, PairingProtocol.HostProofLabel + pin), success.Message.PairingResult?.HostProofBase64);
+        Assert.NotEqual(Hmac(key, "ack:" + pin), success.Message.PairingResult?.HostProofBase64);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(3)]
+    public async Task NonV2Request_IsRefusedWithoutOpeningASession_AndTheSocketCloses(int? version)
+    {
+        using var factory = NewHost();
+        var pairing = factory.Services.GetRequiredService<PairingService>();
+        var shown = 0;
+        pairing.PinDisplayed += (_, _) => shown++;
+        using var ws = await ConnectAsync(factory);
+        using var key = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        var seen = new List<Frame>();
+
+        await SendTextAsync(ws, PairingRequestJson(key, version));
+
+        var error = await ReceiveUntilAsync(ws, seen, MessageTypes.PairingResponse, MessageTypes.PairingError);
+        Assert.Equal(MessageTypes.PairingError, error.Message?.Type);
+        // K8: then a pairing_response with no payload, so a released client's start loop stops waiting.
+        using var budget = new CancellationTokenSource(Budget);
+        var bare = await ReceiveRawAsync(ws, budget.Token);
+        Assert.Equal(MessageTypes.PairingResponse, bare.Message?.Type);
+        Assert.Null(bare.Message!.PairingResponse);
+        // Then the exchange ends.
+        var close = await ReceiveRawAsync(ws, budget.Token);
+        Assert.Null(close.Text);
+
+        Assert.False(pairing.IsPairingActive);
+        Assert.Equal(0, shown);
+    }
+
+    [Fact]
+    public async Task K2_ProofsFromASocketThatNeverAskedToPair_AreNotCountedAndTheBoundPhoneStillPairs()
+    {
+        using var factory = NewHost();
+        var pairing = factory.Services.GetRequiredService<PairingService>();
+        var state = await pairing.StartPairingAsync(CancellationToken.None);
+
+        using var phone = await ConnectAsync(factory);
+        using var phoneKey = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        var phoneFrames = new List<Frame>();
+        await SendTextAsync(phone, PairingRequestJson(phoneKey, PairingProtocol.CurrentVersion, "real-phone"));
+        var response = await ReceiveUntilAsync(phone, phoneFrames, MessageTypes.PairingResponse, MessageTypes.PairingError);
+        Assert.Equal(MessageTypes.PairingResponse, response.Message?.Type);
+
+        // A second socket that never sent pairing_request sprays wrong proofs.
+        using var intruder = await ConnectAsync(factory);
+        var intruderFrames = new List<Frame>();
+        for (var i = 0; i < 5; i++)
+        {
+            await MessageSerializer.SendAsync(intruder, Proof(WrongProof(), "intruder"), CancellationToken.None);
+            var reply = await ReceiveUntilAsync(intruder, intruderFrames, MessageTypes.PairingComplete, MessageTypes.PairingError);
+            Assert.Equal(MessageTypes.PairingError, reply.Message?.Type);
+        }
+
+        Assert.True(pairing.IsPairingActive);
+        Assert.Equal(state.Pin, pairing.GetActivePin());
+
+        var key = SessionKey(phoneKey, response.Message!.PairingResponse!);
+        await MessageSerializer.SendAsync(phone, Proof(Hmac(key, "ack:" + state.Pin), "real-phone"), CancellationToken.None);
+        var done = await ReceiveUntilAsync(phone, phoneFrames, MessageTypes.PairingComplete, MessageTypes.PairingError);
+        Assert.Equal(MessageTypes.PairingComplete, done.Message?.Type);
+        Assert.True(done.Message!.CommandSuccess);
+    }
+
+    [Fact]
+    public async Task K8_AReleasedClientIsReleasedByTheBareResponse_AndThePcOpenedSessionSurvivesIt()
+    {
+        using var factory = NewHost();
+        var pairing = factory.Services.GetRequiredService<PairingService>();
+        var sessions = factory.Services.GetRequiredService<ClientSessionRegistry>();
+        var state = await pairing.StartPairingAsync(CancellationToken.None);
+
+        using (var ws = await ConnectAsync(factory))
+        {
+            using var key = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+            await SendTextAsync(ws, PairingRequestJson(key, pairingVersion: null, "old-phone"));
+
+            // The start loop of app 2.1.0 to 3.0.0: everything but pairing_response is ignored.
+            var released = await ReceiveUntilAsync(ws, [], MessageTypes.PairingResponse);
+            Assert.Equal(MessageTypes.PairingResponse, released.Message?.Type);
+            Assert.Null(released.Message!.PairingResponse);
+
+            Assert.True(pairing.IsPairingActive);
+            Assert.Equal(state.Pin, pairing.GetActivePin());
+        }
+
+        // After the server has torn the connection down, the PC user's session is still there.
+        await PollUntil.TrueAsync(() => !sessions.Snapshot().Any(), "the refused connection never ended");
+        Assert.True(pairing.IsPairingActive);
+        Assert.Equal(state.Pin, pairing.GetActivePin());
+    }
+
+    [Fact]
+    public async Task Tailscale_APhoneOpenedPairing_StillGetsItsPinRelayedAndPairsWithNoActionOnThePc()
+    {
+        // Connor's decision (2026-12-14): he re-pairs remotely over Tailscale with nobody at the PC,
+        // so the PIN relay stays open for phone-opened sessions. The tailnet is the trust boundary.
+        using var factory = NewHost("100.64.0.5", "100.64.0.9");
+        var pairing = factory.Services.GetRequiredService<PairingService>();
+        using var ws = await ConnectAsync(factory);
+        using var phoneKey = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        var frames = new List<Frame>();
+
+        Assert.False(pairing.IsPairingActive);
+        await SendTextAsync(ws, PairingRequestJson(phoneKey, PairingProtocol.CurrentVersion, "remote-phone"));
+        var response = await ReceiveUntilAsync(ws, frames, MessageTypes.PairingResponse, MessageTypes.PairingError);
+        Assert.Equal(MessageTypes.PairingResponse, response.Message?.Type);
+
+        await MessageSerializer.SendAsync(ws, new RemexMessage
+        {
+            Type = MessageTypes.PairingPinRequest,
+            ClientId = "remote-phone",
+            CorrelationId = "remote-pin",
+        }, CancellationToken.None);
+        var relayed = await ReceiveUntilAsync(ws, frames, MessageTypes.PairingPinResponse);
+        var pin = relayed.Message?.PairingPin?.Pin;
+        Assert.NotNull(pin);
+
+        var key = SessionKey(phoneKey, response.Message!.PairingResponse!);
+        await MessageSerializer.SendAsync(ws, Proof(Hmac(key, "ack:" + pin), "remote-phone"), CancellationToken.None);
+        var done = await ReceiveUntilAsync(ws, frames, MessageTypes.PairingComplete, MessageTypes.PairingError);
+        Assert.Equal(MessageTypes.PairingComplete, done.Message?.Type);
+        Assert.True(done.Message!.CommandSuccess);
+        Assert.Equal(Hmac(key, PairingProtocol.HostProofLabel + pin), done.Message.PairingResult?.HostProofBase64);
+    }
+}
