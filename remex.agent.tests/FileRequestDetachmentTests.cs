@@ -105,6 +105,55 @@ public class FileRequestDetachmentTests
         Assert.DoesNotContain(socket.SentOf(MessageTypes.FileSearchResponse), m => m.FileSearchResponse?.RequestId == "s1");
     }
 
+    // ManagedWebSocket aborts the socket when a send's token is cancelled, so a supersede must cancel the walk only.
+    [Fact]
+    public async Task ASupersedingSearch_DoesNotCancelTheEarlierReplyStillBeingSent()
+    {
+        var files = NewFiles();
+        files.Setup(f => f.SearchAsync(RootId, It.IsAny<string>(), "first", It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.FromResult<IReadOnlyList<FileSearchEntry>>([]));
+        var secondStarted = new TaskCompletionSource();
+        files.Setup(f => f.SearchAsync(RootId, It.IsAny<string>(), "second", It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .Returns(() =>
+            {
+                secondStarted.TrySetResult();
+                return Task.FromResult<IReadOnlyList<FileSearchEntry>>([]);
+            });
+
+        var firstReplyToken = new TaskCompletionSource<CancellationToken>();
+        var releaseFirstReply = new TaskCompletionSource();
+        var socket = new ScriptedWebSocket(Search("s1", "first"), Search("s2", "second"))
+        {
+            BeforeReceive = index => index == 1 ? firstReplyToken.Task : Task.CompletedTask,
+            OnSend = (message, token) =>
+            {
+                if (message.FileSearchResponse?.RequestId != "s1") return Task.CompletedTask;
+                firstReplyToken.TrySetResult(token);
+                return releaseFirstReply.Task;
+            },
+        };
+
+        try
+        {
+            await RunAsync(socket, files.Object, async () =>
+            {
+                var token = await firstReplyToken.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                await secondStarted.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                Assert.False(token.IsCancellationRequested, "a new search must not cancel a reply already being written");
+
+                releaseFirstReply.TrySetResult();
+                Assert.True(await WaitUntilAsync(
+                        () => socket.SentOf(MessageTypes.FileSearchResponse).Any(m => m.FileSearchResponse?.RequestId == "s2"),
+                        TimeSpan.FromSeconds(3)),
+                    "the superseding search must still be answered");
+            });
+        }
+        finally
+        {
+            releaseFirstReply.TrySetResult();
+        }
+    }
+
     private static async Task RunAsync(ScriptedWebSocket socket, IFileTransferService files, Func<Task> assertWhileOpen)
     {
         var handler = NewHandler(files);
@@ -204,6 +253,12 @@ public class FileRequestDetachmentTests
         private readonly List<RemexMessage> _sent = [];
         private int _next;
 
+        /// <summary>Awaited before the script entry at the given index is delivered.</summary>
+        public Func<int, Task>? BeforeReceive { get; init; }
+
+        /// <summary>Awaited after a send is recorded, with the token the sender passed.</summary>
+        public Func<RemexMessage, CancellationToken, Task>? OnSend { get; init; }
+
         public bool HasSent(string type)
         {
             lock (_sent) return _sent.Any(m => m.Type == type);
@@ -214,15 +269,16 @@ public class FileRequestDetachmentTests
             lock (_sent) return _sent.Where(m => m.Type == type).ToList();
         }
 
-        public override Task SendAsync(ArraySegment<byte> buffer, WebSocketMessageType t, bool e, CancellationToken c)
+        public override async Task SendAsync(ArraySegment<byte> buffer, WebSocketMessageType t, bool e, CancellationToken c)
         {
             var message = MessageSerializer.Deserialize(buffer.AsSpan());
-            if (message is not null)
-            {
-                lock (_sent) _sent.Add(message);
-            }
+            if (message is null) return;
 
-            return Task.CompletedTask;
+            lock (_sent) _sent.Add(message);
+            if (OnSend is not null)
+            {
+                await OnSend(message, c);
+            }
         }
 
         public override async Task<WebSocketReceiveResult> ReceiveAsync(ArraySegment<byte> b, CancellationToken c)
@@ -230,6 +286,11 @@ public class FileRequestDetachmentTests
             if (_next >= script.Length)
             {
                 await Task.Delay(Timeout.Infinite, c);
+            }
+
+            if (BeforeReceive is not null)
+            {
+                await BeforeReceive(_next).WaitAsync(c);
             }
 
             var payload = MessageSerializer.Serialize(script[_next++]);

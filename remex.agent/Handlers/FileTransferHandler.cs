@@ -833,8 +833,12 @@ public sealed class FileTransferHandler(
     /// <c>truncated</c> is set when the cap is hit. Search runs against a configured shared root (already
     /// gated by pairing), the same as browse — it is not consent-gated.
     /// </summary>
-    public async Task HandleFileSearchRequestAsync(RemexMessage message, WebSocket ws, string? clientId, CancellationToken ct)
+    // searchCt cancels only the walk. The reply goes out on the connection's ct, because cancelling a token
+    // mid-send makes ManagedWebSocket abort the whole socket (RemEx-ctcxv.6).
+    public async Task HandleFileSearchRequestAsync(
+        RemexMessage message, WebSocket ws, string? clientId, CancellationToken ct, CancellationToken searchCt = default)
     {
+        var walkCt = searchCt.CanBeCanceled ? searchCt : ct;
         var req = message.FileSearchRequest;
         if (req is null)
         {
@@ -860,10 +864,10 @@ public sealed class FileTransferHandler(
         try
         {
             var relativePath = req.RelativePath ?? string.Empty;
-            var entries = await IsConfiguredRootAsync(req.RootId, ct)
-                ? await fileTransferService.SearchAsync(req.RootId, relativePath, req.Query, req.MaxResults, ct)
+            var entries = await IsConfiguredRootAsync(req.RootId, walkCt)
+                ? await fileTransferService.SearchAsync(req.RootId, relativePath, req.Query, req.MaxResults, walkCt)
                 : await fileTransferService.SearchVolumeAsync(
-                    (await ResolveConsentedVolumeAsync(req.RootId, clientId, ct)).Path, relativePath, req.Query, req.MaxResults, ct);
+                    (await ResolveConsentedVolumeAsync(req.RootId, clientId, walkCt)).Path, relativePath, req.Query, req.MaxResults, walkCt);
 
             var effectiveCap = req.MaxResults <= 0
                 ? FileTransferLimits.SearchMaxResults
@@ -879,6 +883,11 @@ public sealed class FileTransferHandler(
                     Truncated = entries.Count >= effectiveCap,
                 }
             };
+        }
+        catch (OperationCanceledException) when (walkCt.IsCancellationRequested)
+        {
+            // Superseded by a newer search, or the connection closed: the phone no longer wants this answer.
+            return;
         }
         catch (Exception ex)
         {

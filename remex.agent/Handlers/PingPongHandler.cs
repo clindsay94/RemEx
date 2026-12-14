@@ -1217,7 +1217,7 @@ public sealed class PingPongHandler(
                             try
                             {
                                 await Task.Run(() => fileTransferHandler.HandleFileSearchRequestAsync(
-                                    searchMsg, webSocket, searchClientId, searchSource.Token));
+                                    searchMsg, webSocket, searchClientId, ct, searchSource.Token));
                             }
                             finally
                             {
