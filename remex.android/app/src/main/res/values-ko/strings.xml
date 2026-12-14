@@ -331,7 +331,7 @@
     <string name="pairing_auto_pin_failed">PIN을 자동으로 가져올 수 없습니다. PC에 표시된 PIN을 입력하세요.</string>
     <string name="pairing_submit">페어링</string>
     <string name="pairing_cancel">취소</string>
-    <string name="pairing_error_bad_pin">PIN이 잘못되었거나 페어링이 만료되었습니다. PC에 표시된 PIN을 입력하고 다시 시도하세요.</string>
+    <string name="pairing_error_bad_pin">That PIN was wrong, or pairing on your PC had closed. On your PC, open RemEx and choose ‘Pair a phone’, then enter the new PIN and try again.</string>
     <string name="qr_scanner_title">QR 코드 스캔</string>
     <string name="cd_back">뒤로</string>
     <string name="qr_scanner_hint">PC에 표시된 QR 코드를 카메라로 비추세요</string>
@@ -568,9 +568,10 @@
     <string name="pairing_error_malformed_response">PC로부터 응답을 받았지만 읽을 수 없습니다. PC와 휴대폰의 RemEx 버전이 동일한지 확인한 후 다시 페어링하세요.</string>
     <string name="pairing_error_empty_response">PC에서 PIN을 보내지 않았습니다. PC에서 RemEx가 열려 있고 페어링 PIN이 표시되는지 확인한 후 다시 시도하십시오.</string>
     <string name="pairing_error_reach_failed">PC에 연결할 수 없습니다. 두 기기가 동일한 Wi-Fi 네트워크에 연결되어 있고 PC 주소가 올바른지 확인한 후 다시 시도하세요.</string>
-    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from this phone right now. This can happen after several wrong PINs. Wait a few minutes, or open RemEx on your PC and choose ‘Pair a phone’, then start pairing again.</string>
     <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
-    <string name="pairing_error_verify_failed">페어링을 완료할 수 없습니다. 취소를 누르고 PC에서 새 PIN을 받은 다음 다시 페어링하세요.</string>
+    <string name="pairing_error_verify_failed">Could not finish pairing. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
+    <string name="pairing_error_wrong_pin">That PIN was wrong, or it had expired. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
     <string name="pairing_error_save_failed">고정된 PC를 안전하게 저장하지 못했습니다.</string>
     <string name="qr_error_missing_hash">QR 코드에 PC 인증서 해시가 없습니다</string>
     <string name="qr_error_setup_failed">QR 설정 실패</string>

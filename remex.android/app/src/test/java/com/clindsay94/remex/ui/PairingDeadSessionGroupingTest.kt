@@ -79,9 +79,10 @@ class PairingDeadSessionGroupingTest {
 
             // The dead-session group is the only one whose message depends on the surface, because
             // the recovery differs: Cancel on the dedicated screen, re-Connect on the inline one.
+            // A wrong PIN says so in its own words on the dedicated screen (RemEx-ctcxv.27).
             assertEquals(
                 "$code must take the dedicated-surface dead-session advice",
-                R.string.pairing_error_verify_failed,
+                if (code == "PIN_REJECTED") R.string.pairing_error_wrong_pin else R.string.pairing_error_verify_failed,
                 PairingErrors.messageRes(code, PairingSurface.Dedicated),
             )
             assertEquals(

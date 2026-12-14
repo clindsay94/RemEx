@@ -334,7 +334,7 @@
     <string name="pairing_auto_pin_failed">Nepodařilo se automaticky načíst PIN – zadejte PIN zobrazený na vašem PC.</string>
     <string name="pairing_submit">Spárovat</string>
     <string name="pairing_cancel">Zrušit</string>
-    <string name="pairing_error_bad_pin">Nesprávný PIN nebo vypršela platnost párování. Zadejte PIN, který se nyní zobrazuje na vašem PC, a zkuste to znovu.</string>
+    <string name="pairing_error_bad_pin">That PIN was wrong, or pairing on your PC had closed. On your PC, open RemEx and choose ‘Pair a phone’, then enter the new PIN and try again.</string>
     <string name="qr_scanner_title">Naskenovat QR kód</string>
     <string name="cd_back">Zpět</string>
     <string name="qr_scanner_hint">Namiřte fotoaparát na QR kód zobrazený na vašem PC</string>
@@ -595,9 +595,10 @@
     <string name="pairing_error_malformed_response">Váš počítač odpověděl, ale odpověď nebylo možné přečíst. Zkontrolujte, zda v počítači běží stejná verze RemEx jako v telefonu, a poté zkuste párování znovu.</string>
     <string name="pairing_error_empty_response">Váš počítač neodeslal PIN. Zkontrolujte, zda je RemEx v počítači otevřený a zobrazuje párovací PIN, a poté to zkuste znovu.</string>
     <string name="pairing_error_reach_failed">Nepodařilo se spojit s vaším počítačem. Zkontrolujte, zda jsou obě zařízení na stejné Wi-Fi síti a zda je adresa počítače správná, poté to zkuste znovu.</string>
-    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from this phone right now. This can happen after several wrong PINs. Wait a few minutes, or open RemEx on your PC and choose ‘Pair a phone’, then start pairing again.</string>
     <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
-    <string name="pairing_error_verify_failed">Párování se nepodařilo dokončit. Klepněte na Zrušit, získejte nový kód PIN ze svého PC a poté spárujte znovu.</string>
+    <string name="pairing_error_verify_failed">Could not finish pairing. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
+    <string name="pairing_error_wrong_pin">That PIN was wrong, or it had expired. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
     <string name="pairing_error_save_failed">Nepodařilo se bezpečně uložit připnutý počítač.</string>
     <string name="qr_error_missing_hash">QR kód neobsahuje hash certifikátu PC</string>
     <string name="qr_error_setup_failed">Nastavení QR kódu selhalo</string>

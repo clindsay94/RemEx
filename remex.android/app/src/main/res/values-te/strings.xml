@@ -332,7 +332,7 @@
     <string name="pairing_auto_pin_failed">PINని స్వయంచాలకంగా పొందలేకపోయాము — మీ PCలో చూపిన PINని నమోదు చేయండి.</string>
     <string name="pairing_submit">జత చేయి</string>
     <string name="pairing_cancel">రద్దు చేయి</string>
-    <string name="pairing_error_bad_pin">తప్పు PIN లేదా పెయిరింగ్ గడువు ముగిసింది. మీ PCలో కనిపిస్తున్న PINని ఎంటర్ చేసి, మళ్ళీ ప్రయత్నించండి.</string>
+    <string name="pairing_error_bad_pin">That PIN was wrong, or pairing on your PC had closed. On your PC, open RemEx and choose ‘Pair a phone’, then enter the new PIN and try again.</string>
     <string name="qr_scanner_title">QR కోడ్‌ను స్కాన్ చేయండి</string>
     <string name="cd_back">వెనుకకు</string>
     <string name="qr_scanner_hint">మీ PCలో చూపబడిన QR కోడ్ వద్ద కెమెరాను ఉంచండి</string>
@@ -577,9 +577,10 @@
     <string name="pairing_error_malformed_response">మీ PC నుండి సమాధానం వచ్చింది, కానీ ఆ సమాధానాన్ని చదవలేకపోయాము. మీ ఫోన్‌లో ఉన్న RemEx వెర్షన్ మరియు PCలో ఉన్న వెర్షన్ ఒకటేనా అని తనిఖీ చేసి, ఆపై మళ్ళీ పెయిర్ చేయడానికి ప్రయత్నించండి.</string>
     <string name="pairing_error_empty_response">మీ PC PINని పంపలేదు. PCలో RemEx తెరిచి ఉందో లేదో మరియు జత చేసే PINని చూపుతుందో లేదో తనిఖీ చేసి, ఆపై మళ్లీ ప్రయత్నించండి.</string>
     <string name="pairing_error_reach_failed">మీ PCని చేరుకోలేకపోయాము. రెండు పరికరాలు ఒకే Wi-Fi నెట్‌వర్క్‌లో ఉన్నాయని మరియు PC అడ్రస్ సరైనదని నిర్ధారించుకుని, మళ్ళీ ప్రయత్నించండి.</string>
-    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from this phone right now. This can happen after several wrong PINs. Wait a few minutes, or open RemEx on your PC and choose ‘Pair a phone’, then start pairing again.</string>
     <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
-    <string name="pairing_error_verify_failed">పెయిరింగ్‌ను పూర్తి చేయలేకపోయాము. రద్దు చేయి (Cancel) నొక్కి, మీ PC నుండి కొత్త PINని పొంది, ఆపై మళ్ళీ పెయిర్ చేయండి.</string>
+    <string name="pairing_error_verify_failed">Could not finish pairing. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
+    <string name="pairing_error_wrong_pin">That PIN was wrong, or it had expired. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
     <string name="pairing_error_save_failed">పిన్ చేసిన PCని సురక్షితంగా సేవ్ చేయడంలో విఫలమైంది.</string>
     <string name="qr_error_missing_hash">QR కోడ్‌లో PC సర్టిఫికేట్ హ్యాష్ లేదు</string>
     <string name="qr_error_setup_failed">QR సెటప్ విఫలమైంది</string>

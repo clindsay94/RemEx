@@ -331,7 +331,7 @@
     <string name="pairing_auto_pin_failed">Tidak dapat mengambil PIN secara otomatis — masukkan PIN yang ditampilkan di PC Anda.</string>
     <string name="pairing_submit">Sandingkan</string>
     <string name="pairing_cancel">Batal</string>
-    <string name="pairing_error_bad_pin">PIN salah atau masa penyandingan telah berakhir. Masukkan PIN yang kini tampil di PC Anda, lalu coba lagi.</string>
+    <string name="pairing_error_bad_pin">That PIN was wrong, or pairing on your PC had closed. On your PC, open RemEx and choose ‘Pair a phone’, then enter the new PIN and try again.</string>
     <string name="qr_scanner_title">Pindai kode QR</string>
     <string name="cd_back">Kembali</string>
     <string name="qr_scanner_hint">Arahkan kamera ke kode QR yang ditampilkan di PC Anda</string>
@@ -568,9 +568,10 @@
     <string name="pairing_error_malformed_response">PC Anda merespons, tetapi responsnya tidak dapat dibaca. Pastikan PC menjalankan versi RemEx yang sama dengan ponsel Anda, lalu coba sandingkan lagi.</string>
     <string name="pairing_error_empty_response">PC Anda tidak mengirim PIN. Pastikan RemEx terbuka di PC dan menampilkan PIN penyandingan, lalu coba lagi.</string>
     <string name="pairing_error_reach_failed">Tidak dapat menjangkau PC Anda. Pastikan kedua perangkat berada di jaringan Wi-Fi yang sama dan alamat PC sudah benar, lalu coba lagi.</string>
-    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from this phone right now. This can happen after several wrong PINs. Wait a few minutes, or open RemEx on your PC and choose ‘Pair a phone’, then start pairing again.</string>
     <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
-    <string name="pairing_error_verify_failed">Penyandingan tidak dapat diselesaikan. Ketuk Batal, dapatkan PIN baru dari PC Anda, lalu sandingkan lagi.</string>
+    <string name="pairing_error_verify_failed">Could not finish pairing. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
+    <string name="pairing_error_wrong_pin">That PIN was wrong, or it had expired. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
     <string name="pairing_error_save_failed">Gagal menyimpan PC yang dipinkan dengan aman.</string>
     <string name="qr_error_missing_hash">Kode QR tidak memiliki hash sertifikat PC</string>
     <string name="qr_error_setup_failed">Penyusunan QR gagal</string>

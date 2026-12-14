@@ -332,7 +332,7 @@
     <string name="pairing_auto_pin_failed">PIN-koodia ei voitu hakea automaattisesti – syötä tietokoneellasi näkyvä PIN-koodi.</string>
     <string name="pairing_submit">Muodosta laitepari</string>
     <string name="pairing_cancel">Peruuta</string>
-    <string name="pairing_error_bad_pin">Virheellinen PIN-koodi tai pariliitos on vanhentunut. Syötä tietokoneellasi näkyvä PIN-koodi ja yritä uudelleen.</string>
+    <string name="pairing_error_bad_pin">That PIN was wrong, or pairing on your PC had closed. On your PC, open RemEx and choose ‘Pair a phone’, then enter the new PIN and try again.</string>
     <string name="qr_scanner_title">Skannaa QR-koodi</string>
     <string name="cd_back">Takaisin</string>
     <string name="qr_scanner_hint">Osoita kameralla tietokoneellasi näkyvää QR-koodia</string>
@@ -577,9 +577,10 @@
     <string name="pairing_error_malformed_response">PC:si vastasi, mutta vastausta ei voitu lukea. Tarkista, että tietokoneessasi on sama RemEx-versio kuin puhelimessasi, ja yritä pariliitoksen muodostamista uudelleen.</string>
     <string name="pairing_error_empty_response">Tietokoneesi ei lähettänyt PIN-koodia. Tarkista, että RemEx on auki tietokoneella ja näyttää pariliitoksen PIN-koodin, ja yritä sitten uudelleen.</string>
     <string name="pairing_error_reach_failed">PC-tietokoneeseen ei saatu yhteyttä. Varmista, että molemmat laitteet ovat samassa Wi-Fi-verkossa ja että PC:n osoite on oikein, ja yritä sitten uudelleen.</string>
-    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from this phone right now. This can happen after several wrong PINs. Wait a few minutes, or open RemEx on your PC and choose ‘Pair a phone’, then start pairing again.</string>
     <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
-    <string name="pairing_error_verify_failed">Laiteparin muodostusta ei voitu viimeistellä. Napauta Peruuta, hae uusi PIN-koodi PC:ltäsi ja yritä sitten uudelleen.</string>
+    <string name="pairing_error_verify_failed">Could not finish pairing. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
+    <string name="pairing_error_wrong_pin">That PIN was wrong, or it had expired. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
     <string name="pairing_error_save_failed">Kiinnitetyn tietokoneen tallennus suojatusti epäonnistui.</string>
     <string name="qr_error_missing_hash">QR-koodista puuttuu tietokoneen varmenne-hash</string>
     <string name="qr_error_setup_failed">QR-asennus epäonnistui</string>

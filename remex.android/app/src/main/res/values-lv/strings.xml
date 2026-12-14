@@ -333,7 +333,7 @@
     <string name="pairing_auto_pin_failed">Neizdevās automātiski iegūt PIN — ievadiet datorā redzamo PIN.</string>
     <string name="pairing_submit">Savienot pārī</string>
     <string name="pairing_cancel">Atcelt</string>
-    <string name="pairing_error_bad_pin">Nepareizs PIN vai savienošanas pārī laiks ir beidzies. Ievadiet PIN, kas tagad redzams jūsu datorā, un mēģiniet vēlreiz.</string>
+    <string name="pairing_error_bad_pin">That PIN was wrong, or pairing on your PC had closed. On your PC, open RemEx and choose ‘Pair a phone’, then enter the new PIN and try again.</string>
     <string name="qr_scanner_title">Skenēt QR kodu</string>
     <string name="cd_back">Atpakaļ</string>
     <string name="qr_scanner_hint">Pavērsiet kameru pret QR kodu, kas redzams datorā</string>
@@ -586,9 +586,10 @@
     <string name="pairing_error_malformed_response">Jūsu dators atbildēja, bet atbildi nevarēja nolasīt. Pārbaudiet, vai datorā darbojas tā pati RemEx versija, kas tālrunī, un mēģiniet savienot pārī vēlreiz.</string>
     <string name="pairing_error_empty_response">Jūsu dators nenosūtīja PIN kodu. Pārbaudiet, vai RemEx ir atvērts datorā un parāda savienošanas PIN kodu, pēc tam mēģiniet vēlreiz.</string>
     <string name="pairing_error_reach_failed">Neizdevās sasniegt jūsu datoru. Pārbaudiet, vai abas ierīces ir vienā Wi-Fi tīklā un vai datora adrese ir pareiza, pēc tam mēģiniet vēlreiz.</string>
-    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from this phone right now. This can happen after several wrong PINs. Wait a few minutes, or open RemEx on your PC and choose ‘Pair a phone’, then start pairing again.</string>
     <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
-    <string name="pairing_error_verify_failed">Neizdevās pabeigt savienošanu pārī. Pieskarieties Atcelt, iegūstiet jaunu PIN no sava datora un pēc tam mēģiniet vēlreiz.</string>
+    <string name="pairing_error_verify_failed">Could not finish pairing. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
+    <string name="pairing_error_wrong_pin">That PIN was wrong, or it had expired. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
     <string name="pairing_error_save_failed">Neizdevās droši saglabāt piesprausto datoru.</string>
     <string name="qr_error_missing_hash">QR kodam trūkst datora sertifikāta jaucējkoda</string>
     <string name="qr_error_setup_failed">QR iestatīšana neizdevās</string>

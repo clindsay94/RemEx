@@ -331,7 +331,7 @@
     <string name="pairing_auto_pin_failed">无法自动获取 PIN 码 — 请输入电脑上显示的 PIN 码。</string>
     <string name="pairing_submit">配对</string>
     <string name="pairing_cancel">取消</string>
-    <string name="pairing_error_bad_pin">PIN 码不正确或配对已过期。请输入您电脑上显示的 PIN 码并重试。</string>
+    <string name="pairing_error_bad_pin">That PIN was wrong, or pairing on your PC had closed. On your PC, open RemEx and choose ‘Pair a phone’, then enter the new PIN and try again.</string>
     <string name="qr_scanner_title">扫描二维码</string>
     <string name="cd_back">返回</string>
     <string name="qr_scanner_hint">将摄像头对准电脑上显示的二维码</string>
@@ -568,9 +568,10 @@
     <string name="pairing_error_malformed_response">您的电脑已回复，但无法读取该回复。请检查电脑是否运行着与手机相同版本的 RemEx，然后重试配对。</string>
     <string name="pairing_error_empty_response">你的电脑未发送 PIN 码。请检查电脑上的 RemEx 是否已打开并显示配对 PIN 码，然后重试。</string>
     <string name="pairing_error_reach_failed">无法连接到您的电脑。请检查两台设备是否在同一个 Wi-Fi 网络上，并确保电脑地址正确，然后重试。</string>
-    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from this phone right now. This can happen after several wrong PINs. Wait a few minutes, or open RemEx on your PC and choose ‘Pair a phone’, then start pairing again.</string>
     <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
-    <string name="pairing_error_verify_failed">无法完成配对。请点击“取消”，从电脑获取新的 PIN 码，然后重新配对。</string>
+    <string name="pairing_error_verify_failed">Could not finish pairing. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
+    <string name="pairing_error_wrong_pin">That PIN was wrong, or it had expired. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
     <string name="pairing_error_save_failed">无法安全保存已固定的电脑。</string>
     <string name="qr_error_missing_hash">二维码缺少电脑证书哈希值</string>
     <string name="qr_error_setup_failed">二维码设置失败</string>

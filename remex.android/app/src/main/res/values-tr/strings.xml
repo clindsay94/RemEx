@@ -332,7 +332,7 @@
     <string name="pairing_auto_pin_failed">PIN otomatik olarak alınamadı — bilgisayarınızda görünen PIN\'i girin.</string>
     <string name="pairing_submit">Eşleştir</string>
     <string name="pairing_cancel">İptal</string>
-    <string name="pairing_error_bad_pin">PIN kodu hatalı veya eşleştirme süresi doldu. Bilgisayarınızda şu anda görünen PIN kodunu girin, ardından tekrar deneyin.</string>
+    <string name="pairing_error_bad_pin">That PIN was wrong, or pairing on your PC had closed. On your PC, open RemEx and choose ‘Pair a phone’, then enter the new PIN and try again.</string>
     <string name="qr_scanner_title">QR kodunu tara</string>
     <string name="cd_back">Geri</string>
     <string name="qr_scanner_hint">Kamerayı bilgisayarınızda gösterilen QR koduna doğrultun</string>
@@ -577,9 +577,10 @@
     <string name="pairing_error_malformed_response">Bilgisayarınız yanıt verdi ancak yanıt okunamadı. Bilgisayardaki RemEx sürümünün telefonunuzdakiyle aynı olduğundan emin olun, ardından yeniden eşleştirmeyi deneyin.</string>
     <string name="pairing_error_empty_response">Bilgisayarınız bir PIN kodu göndermedi. Bilgisayarda RemEx uygulamasının açık olduğundan ve bir eşleştirme PIN kodu gösterdiğinden emin olun, ardından tekrar deneyin.</string>
     <string name="pairing_error_reach_failed">Bilgisayarınıza ulaşılamadı. Her iki cihazın da aynı Wi-Fi ağında olduğundan ve bilgisayar adresinin doğru olduğundan emin olun, ardından tekrar deneyin.</string>
-    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from this phone right now. This can happen after several wrong PINs. Wait a few minutes, or open RemEx on your PC and choose ‘Pair a phone’, then start pairing again.</string>
     <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
-    <string name="pairing_error_verify_failed">Eşleştirme tamamlanamadı. İptal düğmesine dokunun, bilgisayarınızdan yeni bir PIN kodu alın, ardından yeniden eşleştirin.</string>
+    <string name="pairing_error_verify_failed">Could not finish pairing. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
+    <string name="pairing_error_wrong_pin">That PIN was wrong, or it had expired. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
     <string name="pairing_error_save_failed">Sabitlenmiş PC\'yi güvenli bir şekilde kaydetme başarısız oldu.</string>
     <string name="qr_error_missing_hash">QR kodunda PC sertifikası karması eksik</string>
     <string name="qr_error_setup_failed">QR kurulumu başarısız oldu</string>

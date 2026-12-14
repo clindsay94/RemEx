@@ -336,7 +336,7 @@
     <string name="pairing_auto_pin_failed">تعذر جلب رمز PIN تلقائياً - أدخل رمز PIN المعروض على جهاز الكمبيوتر الخاص بك.</string>
     <string name="pairing_submit">اقتران</string>
     <string name="pairing_cancel">إلغاء</string>
-    <string name="pairing_error_bad_pin">رقم التعريف الشخصي (PIN) غير صحيح أو انتهت صلاحية الاقتران. أدخل رقم التعريف الشخصي المعروض الآن على جهاز الكمبيوتر الخاص بك وحاول مرة أخرى.</string>
+    <string name="pairing_error_bad_pin">That PIN was wrong, or pairing on your PC had closed. On your PC, open RemEx and choose ‘Pair a phone’, then enter the new PIN and try again.</string>
     <string name="qr_scanner_title">مسح رمز الاستجابة السريعة (QR)</string>
     <string name="cd_back">رجوع</string>
     <string name="qr_scanner_hint">وجه الكاميرا نحو رمز الاستجابة السريعة (QR) المعروض على جهاز الكمبيوتر الخاص بك</string>
@@ -613,9 +613,10 @@
     <string name="pairing_error_malformed_response">رد جهاز الكمبيوتر الخاص بك، ولكن تعذرت قراءة الرد. تأكد من أن جهاز الكمبيوتر يعمل بنفس إصدار تطبيق RemEx الموجود على هاتفك، ثم حاول الإقران مرة أخرى.</string>
     <string name="pairing_error_empty_response">لم يرسل جهاز الكمبيوتر الخاص بك رمز PIN. تأكد من فتح RemEx على جهاز الكمبيوتر وأنه يعرض رمز PIN للاقتران، ثم حاول مرة أخرى.</string>
     <string name="pairing_error_reach_failed">تعذر الوصول إلى جهاز الكمبيوتر الخاص بك. تأكد من أن كلا الجهازين على نفس شبكة Wi-Fi وأن عنوان الكمبيوتر صحيح، ثم حاول مرة أخرى.</string>
-    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from this phone right now. This can happen after several wrong PINs. Wait a few minutes, or open RemEx on your PC and choose ‘Pair a phone’, then start pairing again.</string>
     <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
-    <string name="pairing_error_verify_failed">تعذر إكمال الاقتران. اضغط على إلغاء، واحصل على رمز PIN جديد من جهاز الكمبيوتر الخاص بك، ثم حاول الاقتران مرة أخرى.</string>
+    <string name="pairing_error_verify_failed">Could not finish pairing. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
+    <string name="pairing_error_wrong_pin">That PIN was wrong, or it had expired. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
     <string name="pairing_error_save_failed">تعذر حفظ الكمبيوتر المثبت بشكل آمن.</string>
     <string name="qr_error_missing_hash">رمز QR يفتقد إلى هاش شهادة الكمبيوتر</string>
     <string name="qr_error_setup_failed">فشل إعداد رمز الاستجابة السريعة (QR)</string>

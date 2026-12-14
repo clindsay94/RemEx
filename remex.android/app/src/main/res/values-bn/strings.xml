@@ -332,7 +332,7 @@
     <string name="pairing_auto_pin_failed">স্বয়ংক্রিয়ভাবে পিন (PIN) আনা সম্ভব হয়নি — আপনার পিসিতে দেখানো পিনটি লিখুন।</string>
     <string name="pairing_submit">পেয়ার করুন</string>
     <string name="pairing_cancel">বাতিল করুন</string>
-    <string name="pairing_error_bad_pin">ভুল পিন বা পেয়ারিংয়ের মেয়াদ শেষ হয়ে গেছে। আপনার পিসিতে এখন যে পিন দেখাচ্ছে তা লিখুন এবং আবার চেষ্টা করুন।</string>
+    <string name="pairing_error_bad_pin">That PIN was wrong, or pairing on your PC had closed. On your PC, open RemEx and choose ‘Pair a phone’, then enter the new PIN and try again.</string>
     <string name="qr_scanner_title">QR কোড স্ক্যান করুন</string>
     <string name="cd_back">ফিরে যান</string>
     <string name="qr_scanner_hint">আপনার পিসিতে দেখানো কিউআর (QR) কোডের দিকে ক্যামেরা ধরুন</string>
@@ -577,9 +577,10 @@
     <string name="pairing_error_malformed_response">আপনার পিসি উত্তর দিয়েছে, কিন্তু উত্তরটি পড়া সম্ভব হয়নি। পিসিতে আপনার ফোনের মতোই RemEx-এর একই সংস্করণ চলছে কিনা তা পরীক্ষা করুন, তারপর আবার পেয়ার করার চেষ্টা করুন।</string>
     <string name="pairing_error_empty_response">আপনার পিসি কোনো পিন পাঠায়নি। পিসিতে RemEx খোলা আছে কিনা এবং পেয়ারিং পিন দেখাচ্ছে কিনা তা পরীক্ষা করুন, তারপর আবার চেষ্টা করুন।</string>
     <string name="pairing_error_reach_failed">আপনার পিসিতে পৌঁছানো যায়নি। উভয় ডিভাইস একই ওয়াই-ফাই নেটওয়ার্কে আছে কিনা এবং পিসির ঠিকানা সঠিক কিনা তা পরীক্ষা করুন, তারপর আবার চেষ্টা করুন।</string>
-    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from this phone right now. This can happen after several wrong PINs. Wait a few minutes, or open RemEx on your PC and choose ‘Pair a phone’, then start pairing again.</string>
     <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
-    <string name="pairing_error_verify_failed">পেয়ারিং সম্পন্ন করা যায়নি। বাতিল করুন ট্যাপ করুন, আপনার পিসি থেকে একটি নতুন পিন নিন, তারপর আবার পেয়ার করুন।</string>
+    <string name="pairing_error_verify_failed">Could not finish pairing. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
+    <string name="pairing_error_wrong_pin">That PIN was wrong, or it had expired. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
     <string name="pairing_error_save_failed">পিন করা পিসি নিরাপদে সংরক্ষণ করা ব্যর্থ হয়েছে।</string>
     <string name="qr_error_missing_hash">QR কোডে পিসি সার্টিফিকেট হ্যাশ নেই</string>
     <string name="qr_error_setup_failed">QR সেটআপ ব্যর্থ হয়েছে</string>

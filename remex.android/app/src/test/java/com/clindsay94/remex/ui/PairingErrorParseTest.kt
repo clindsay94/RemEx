@@ -102,16 +102,11 @@ class PairingErrorParseTest {
 
     @Test
     fun `on the pairing screen, a dead session points at Cancel and not at a bare retry`() {
-        // Submit stays enabled on a dead session (RemEx-aor9), so a message that only says
-        // "try again" sends the user round the same failure forever. All four of these must
-        // land on the string that names Cancel.
-        //
-        // PIN_REJECTED is in here deliberately. It is the most common pairing failure of all, and
-        // "Incorrect PIN, try again" is precisely the wording that invites a retype-and-resubmit —
-        // which on this surface cannot succeed. If this assertion ever fails because someone gave
-        // PIN_REJECTED its own "wrong PIN" string here, that is the regression, not the test.
+        // A message that only says "try again" sends the user round the same failure forever, so
+        // all four land on a string that names Cancel. PIN_REJECTED has its own wrong-PIN sentence
+        // (RemEx-ctcxv.27), which also names Cancel, and Submit is disabled on a dead session.
         val expected = R.string.pairing_error_verify_failed
-        assertEquals(expected, vm.pairingErrorMessageRes("PIN_REJECTED"))
+        assertEquals(R.string.pairing_error_wrong_pin, vm.pairingErrorMessageRes("PIN_REJECTED"))
         assertEquals(expected, vm.pairingErrorMessageRes("NO_SESSION"))
         assertEquals(expected, vm.pairingErrorMessageRes("SESSION_KEY_LOST"))
         assertEquals(expected, vm.pairingErrorMessageRes("PIN_CONFIRM_TIMEOUT"))

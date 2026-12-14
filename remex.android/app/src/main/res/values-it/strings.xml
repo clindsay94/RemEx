@@ -333,7 +333,7 @@
     <string name="pairing_auto_pin_failed">Impossibile recuperare il PIN automaticamente: inserisci il PIN mostrato sul tuo PC.</string>
     <string name="pairing_submit">Associa</string>
     <string name="pairing_cancel">Annulla</string>
-    <string name="pairing_error_bad_pin">PIN errato o accoppiamento scaduto. Inserisci il PIN visualizzato sul PC e riprova.</string>
+    <string name="pairing_error_bad_pin">That PIN was wrong, or pairing on your PC had closed. On your PC, open RemEx and choose ‘Pair a phone’, then enter the new PIN and try again.</string>
     <string name="qr_scanner_title">Scansiona codice QR</string>
     <string name="cd_back">Indietro</string>
     <string name="qr_scanner_hint">Punta la fotocamera verso il codice QR mostrato sul tuo PC</string>
@@ -586,9 +586,10 @@
     <string name="pairing_error_malformed_response">Il tuo PC ha risposto, ma la risposta non è stata letta. Verifica che il PC stia eseguendo la stessa versione di RemEx del tuo telefono, quindi prova ad associare di nuovo.</string>
     <string name="pairing_error_empty_response">Il tuo PC non ha inviato un PIN. Verifica che RemEx sia aperto sul PC e che mostri un PIN di accoppiamento, quindi riprova.</string>
     <string name="pairing_error_reach_failed">Impossibile raggiungere il PC. Verifica che entrambi i dispositivi siano sulla stessa rete Wi-Fi e che l\'indirizzo del PC sia corretto, quindi riprova.</string>
-    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from this phone right now. This can happen after several wrong PINs. Wait a few minutes, or open RemEx on your PC and choose ‘Pair a phone’, then start pairing again.</string>
     <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
-    <string name="pairing_error_verify_failed">Impossibile completare l\'associazione. Tocca Annulla, ottieni un nuovo PIN dal tuo PC e riprova ad associare.</string>
+    <string name="pairing_error_verify_failed">Could not finish pairing. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
+    <string name="pairing_error_wrong_pin">That PIN was wrong, or it had expired. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
     <string name="pairing_error_save_failed">Impossibile salvare il PC associato in modo sicuro.</string>
     <string name="qr_error_missing_hash">Al codice QR manca l\'hash del certificato del PC</string>
     <string name="qr_error_setup_failed">Configurazione QR non riuscita</string>

@@ -332,7 +332,7 @@
     <string name="pairing_auto_pin_failed">Kon de pincode niet automatisch ophalen — voer de pincode in die op je pc wordt weergegeven.</string>
     <string name="pairing_submit">Koppelen</string>
     <string name="pairing_cancel">Annuleren</string>
-    <string name="pairing_error_bad_pin">Onjuiste pincode of koppeling verlopen. Voer de pincode in die nu op uw pc wordt weergegeven en probeer het opnieuw.</string>
+    <string name="pairing_error_bad_pin">That PIN was wrong, or pairing on your PC had closed. On your PC, open RemEx and choose ‘Pair a phone’, then enter the new PIN and try again.</string>
     <string name="qr_scanner_title">QR-code scannen</string>
     <string name="cd_back">Terug</string>
     <string name="qr_scanner_hint">Richt de camera op de QR-code die op je pc wordt weergegeven</string>
@@ -577,9 +577,10 @@
     <string name="pairing_error_malformed_response">Uw pc heeft gereageerd, maar de reactie kon niet worden gelezen. Controleer of op uw pc dezelfde versie van RemEx draait als op uw telefoon en probeer het opnieuw koppelen.</string>
     <string name="pairing_error_empty_response">Je pc heeft geen pincode verzonden. Controleer of RemEx open staat op de pc en een koppelingspincode toont, en probeer het dan opnieuw.</string>
     <string name="pairing_error_reach_failed">Kon uw pc niet bereiken. Controleer of beide apparaten op hetzelfde wifi-netwerk zitten en of het pc-adres correct is, en probeer het dan opnieuw.</string>
-    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from this phone right now. This can happen after several wrong PINs. Wait a few minutes, or open RemEx on your PC and choose ‘Pair a phone’, then start pairing again.</string>
     <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
-    <string name="pairing_error_verify_failed">Koppelen kon niet worden voltooid. Tik op Annuleren, haal een nieuwe pincode op van uw pc en probeer het opnieuw.</string>
+    <string name="pairing_error_verify_failed">Could not finish pairing. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
+    <string name="pairing_error_wrong_pin">That PIN was wrong, or it had expired. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
     <string name="pairing_error_save_failed">Gekoppelde pc kon niet veilig worden opgeslagen.</string>
     <string name="qr_error_missing_hash">De QR-code mist de hash van het pc-certificaat</string>
     <string name="qr_error_setup_failed">QR-instelling mislukt</string>

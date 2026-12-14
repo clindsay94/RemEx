@@ -332,7 +332,7 @@
     <string name="pairing_auto_pin_failed">A PIN-kód automatikus lekérése sikertelen – adja meg a számítógépén megjelenő PIN-kódot.</string>
     <string name="pairing_submit">Párosítás</string>
     <string name="pairing_cancel">Mégse</string>
-    <string name="pairing_error_bad_pin">Helytelen PIN-kód vagy a párosítás lejárt. Add meg a számítógépeden megjelenő PIN-kódot, és próbáld újra.</string>
+    <string name="pairing_error_bad_pin">That PIN was wrong, or pairing on your PC had closed. On your PC, open RemEx and choose ‘Pair a phone’, then enter the new PIN and try again.</string>
     <string name="qr_scanner_title">QR-kód beolvasása</string>
     <string name="cd_back">Vissza</string>
     <string name="qr_scanner_hint">Irányítsa a kamerát a számítógépén megjelenő QR-kódra</string>
@@ -577,9 +577,10 @@
     <string name="pairing_error_malformed_response">A PC válaszolt, de a válasz nem olvasható. Ellenőrizze, hogy a PC-n a RemEx ugyanaz a verziója fut-e, mint a telefonján, majd próbálja meg újra a párosítást.</string>
     <string name="pairing_error_empty_response">A számítógépe nem küldött PIN-kódot. Ellenőrizze, hogy a RemEx meg van-e nyitva a számítógépen, és megjeleníti-e a párosítási PIN-kódot, majd próbálja újra.</string>
     <string name="pairing_error_reach_failed">Nem sikerült elérni a számítógépet. Ellenőrizze, hogy mindkét eszköz ugyanazon a Wi-Fi hálózaton van-e, és hogy a számítógép címe helyes-e, majd próbálja újra.</string>
-    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from this phone right now. This can happen after several wrong PINs. Wait a few minutes, or open RemEx on your PC and choose ‘Pair a phone’, then start pairing again.</string>
     <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
-    <string name="pairing_error_verify_failed">A párosítás nem fejezhető be. Koppintson a Mégse gombra, kérjen új PIN-kódot a számítógépén, majd próbálja meg újra a párosítást.</string>
+    <string name="pairing_error_verify_failed">Could not finish pairing. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
+    <string name="pairing_error_wrong_pin">That PIN was wrong, or it had expired. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
     <string name="pairing_error_save_failed">A rögzített számítógép biztonságos mentése sikertelen.</string>
     <string name="qr_error_missing_hash">A QR-kódból hiányzik a számítógép tanúsítvány-hash-e</string>
     <string name="qr_error_setup_failed">QR-beállítás sikertelen</string>

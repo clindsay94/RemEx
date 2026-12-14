@@ -332,7 +332,7 @@
     <string name="pairing_auto_pin_failed">പിൻ (PIN) സ്വയമേവ ലഭിക്കാൻ കഴിഞ്ഞില്ല - നിങ്ങളുടെ പിസി-യിൽ കാണിച്ചിരിക്കുന്ന പിൻ (PIN) നൽകുക.</string>
     <string name="pairing_submit">പെയർ ചെയ്യുക</string>
     <string name="pairing_cancel">റദ്ദാക്കുക</string>
-    <string name="pairing_error_bad_pin">പിൻ തെറ്റാണ് അല്ലെങ്കിൽ പെയറിംഗ് കാലാവധി കഴിഞ്ഞു. നിങ്ങളുടെ പിസിയിൽ കാണിക്കുന്ന പിൻ നൽകി വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="pairing_error_bad_pin">That PIN was wrong, or pairing on your PC had closed. On your PC, open RemEx and choose ‘Pair a phone’, then enter the new PIN and try again.</string>
     <string name="qr_scanner_title">QR കോഡ് സ്കാൻ ചെയ്യുക</string>
     <string name="cd_back">തിരികെ</string>
     <string name="qr_scanner_hint">നിങ്ങളുടെ പിസിയിൽ കാണുന്ന ക്യുആർ കോഡിലേക്ക് ക്യാമറ ചൂണ്ടിക്കാണിക്കുക</string>
@@ -577,9 +577,10 @@
     <string name="pairing_error_malformed_response">നിങ്ങളുടെ പിസി മറുപടി നൽകി, എന്നാൽ മറുപടി വായിക്കാൻ കഴിഞ്ഞില്ല. നിങ്ങളുടെ ഫോണിലെ അതേ പതിപ്പാണ് പിസിയിൽ പ്രവർത്തിക്കുന്നതെന്ന് ഉറപ്പാക്കുക, തുടർന്ന് വീണ്ടും പെയർ ചെയ്യാൻ ശ്രമിക്കുക.</string>
     <string name="pairing_error_empty_response">നിങ്ങളുടെ പിസി ഒരു പിൻ (PIN) അയച്ചില്ല. പിസി-യിൽ റെമെക്സ് (RemEx) തുറന്ന് പേയറിംഗ് പിൻ കാണിക്കുന്നുണ്ടോ എന്ന് പരിശോധിക്കുക, ശേഷം വീണ്ടും ശ്രമിക്കുക.</string>
     <string name="pairing_error_reach_failed">നിങ്ങളുടെ പിസിയിലേക്ക് കണക്ട് ചെയ്യാൻ സാധിച്ചില്ല. രണ്ട് ഉപകരണങ്ങളും ഒരേ വൈ-ഫൈ നെറ്റ്‌വർക്കിലാണെന്നും പിസി വിലാസം ശരിയാണെന്നും ഉറപ്പാക്കിയ ശേഷം വീണ്ടും ശ്രമിക്കുക.</string>
-    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from this phone right now. This can happen after several wrong PINs. Wait a few minutes, or open RemEx on your PC and choose ‘Pair a phone’, then start pairing again.</string>
     <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
-    <string name="pairing_error_verify_failed">പെയറിംഗ് പൂർത്തിയാക്കാൻ കഴിഞ്ഞില്ല. Cancel ടാപ്പ് ചെയ്യുക, നിങ്ങളുടെ PC-യിൽ നിന്ന് പുതിയൊരു PIN നേടുക, തുടർന്ന് വീണ്ടും പെയർ ചെയ്യുക.</string>
+    <string name="pairing_error_verify_failed">Could not finish pairing. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
+    <string name="pairing_error_wrong_pin">That PIN was wrong, or it had expired. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
     <string name="pairing_error_save_failed">പിൻ ചെയ്ത PC സുരക്ഷിതമായി സേവ് ചെയ്യാൻ പരാജയപ്പെട്ടു.</string>
     <string name="qr_error_missing_hash">ക്യുആർ കോഡിൽ പിസി സർട്ടിഫിക്കറ്റ് ഹാഷ് ലഭ്യമല്ല</string>
     <string name="qr_error_setup_failed">ക്യുആർ (QR) സജ്ജീകരണം പരാജയപ്പെട്ടു</string>

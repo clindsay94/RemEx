@@ -334,7 +334,7 @@
     <string name="pairing_auto_pin_failed">Не удалось получить PIN-код автоматически — введите PIN-код, отображаемый на вашем ПК.</string>
     <string name="pairing_submit">Сопряжение</string>
     <string name="pairing_cancel">Отмена</string>
-    <string name="pairing_error_bad_pin">Неверный PIN-код или срок действия сопряжения истек. Введите PIN-код, отображаемый на вашем ПК, и попробуйте снова.</string>
+    <string name="pairing_error_bad_pin">That PIN was wrong, or pairing on your PC had closed. On your PC, open RemEx and choose ‘Pair a phone’, then enter the new PIN and try again.</string>
     <string name="qr_scanner_title">Сканировать QR-код</string>
     <string name="cd_back">Назад</string>
     <string name="qr_scanner_hint">Наведите камеру на QR-код, отображаемый на вашем ПК</string>
@@ -595,9 +595,10 @@
     <string name="pairing_error_malformed_response">Ваш ПК ответил, но ответ не удалось прочитать. Убедитесь, что на ПК установлена та же версия RemEx, что и на телефоне, а затем попробуйте выполнить сопряжение снова.</string>
     <string name="pairing_error_empty_response">Ваш ПК не отправил PIN-код. Убедитесь, что RemEx открыт на ПК и отображает PIN-код для сопряжения, затем попробуйте снова.</string>
     <string name="pairing_error_reach_failed">Не удалось связаться с вашим ПК. Убедитесь, что оба устройства находятся в одной сети Wi-Fi и адрес ПК указан верно, затем попробуйте снова.</string>
-    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from this phone right now. This can happen after several wrong PINs. Wait a few minutes, or open RemEx on your PC and choose ‘Pair a phone’, then start pairing again.</string>
     <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
-    <string name="pairing_error_verify_failed">Не удалось завершить сопряжение. Нажмите «Отмена», получите новый PIN-код на ПК, а затем попробуйте выполнить сопряжение снова.</string>
+    <string name="pairing_error_verify_failed">Could not finish pairing. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
+    <string name="pairing_error_wrong_pin">That PIN was wrong, or it had expired. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
     <string name="pairing_error_save_failed">Не удалось безопасно сохранить закрепленный ПК.</string>
     <string name="qr_error_missing_hash">В QR-коде отсутствует хеш сертификата ПК</string>
     <string name="qr_error_setup_failed">Ошибка настройки QR</string>

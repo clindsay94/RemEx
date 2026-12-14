@@ -331,7 +331,7 @@
     <string name="pairing_auto_pin_failed">Không thể tự động lấy mã PIN — hãy nhập mã PIN hiển thị trên PC của bạn.</string>
     <string name="pairing_submit">Ghép nối</string>
     <string name="pairing_cancel">Hủy</string>
-    <string name="pairing_error_bad_pin">Mã PIN không chính xác hoặc quá trình ghép nối đã hết hạn. Hãy nhập mã PIN đang hiển thị trên PC của bạn và thử lại.</string>
+    <string name="pairing_error_bad_pin">That PIN was wrong, or pairing on your PC had closed. On your PC, open RemEx and choose ‘Pair a phone’, then enter the new PIN and try again.</string>
     <string name="qr_scanner_title">Quét mã QR</string>
     <string name="cd_back">Quay lại</string>
     <string name="qr_scanner_hint">Hướng camera vào mã QR hiển thị trên PC của bạn</string>
@@ -568,9 +568,10 @@
     <string name="pairing_error_malformed_response">PC của bạn đã phản hồi, nhưng không thể đọc được phản hồi đó. Hãy kiểm tra xem PC có đang chạy cùng phiên bản RemEx với điện thoại của bạn không, sau đó thử ghép nối lại.</string>
     <string name="pairing_error_empty_response">PC của bạn không gửi mã PIN. Hãy kiểm tra xem RemEx đã mở trên PC và đang hiển thị mã PIN ghép nối chưa, sau đó thử lại.</string>
     <string name="pairing_error_reach_failed">Không thể kết nối với PC của bạn. Kiểm tra xem cả hai thiết bị có cùng mạng Wi-Fi và địa chỉ PC có chính xác không, sau đó thử lại.</string>
-    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from this phone right now. This can happen after several wrong PINs. Wait a few minutes, or open RemEx on your PC and choose ‘Pair a phone’, then start pairing again.</string>
     <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
-    <string name="pairing_error_verify_failed">Không thể hoàn tất ghép nối. Hãy nhấn Hủy, lấy mã PIN mới từ PC của bạn, sau đó ghép nối lại.</string>
+    <string name="pairing_error_verify_failed">Could not finish pairing. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
+    <string name="pairing_error_wrong_pin">That PIN was wrong, or it had expired. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
     <string name="pairing_error_save_failed">Không thể lưu PC đã ghim một cách an toàn.</string>
     <string name="qr_error_missing_hash">Mã QR thiếu mã băm chứng chỉ máy tính</string>
     <string name="qr_error_setup_failed">Thiết lập QR thất bại</string>

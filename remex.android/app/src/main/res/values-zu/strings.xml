@@ -332,7 +332,7 @@
     <string name="pairing_auto_pin_failed">Kuhlulekile ukuthola i-PIN ngokuzenzakalelayo — faka i-PIN eboniswe kukhompyutha yakho.</string>
     <string name="pairing_submit">Bhangqa</string>
     <string name="pairing_cancel">Khansela</string>
-    <string name="pairing_error_bad_pin">I-PIN engalungile noma ukubhangqa kuphelelwe yisikhathi. Faka i-PIN eboniswe ku-PC yakho manje bese uzama futhi.</string>
+    <string name="pairing_error_bad_pin">That PIN was wrong, or pairing on your PC had closed. On your PC, open RemEx and choose ‘Pair a phone’, then enter the new PIN and try again.</string>
     <string name="qr_scanner_title">Skena ikhodi ye-QR</string>
     <string name="cd_back">Emuva</string>
     <string name="qr_scanner_hint">Khomba ikhamera kukhodi ye-QR eboniswe kwi-PC yakho</string>
@@ -577,9 +577,10 @@
     <string name="pairing_error_malformed_response">I-PC yakho iphendulile, kodwa impendulo ayikwazanga ukufundwa. Qinisekisa ukuthi i-PC isebenzisa inguqulo efanayo ye-RemEx nefoni yakho, bese uzama ukubhangqa futhi.</string>
     <string name="pairing_error_empty_response">I-PC yakho ayithumelanga i-PIN. Hlola ukuthi i-RemEx ivuliwe ku-PC futhi ikhombisa i-PIN yokubhangqa, bese uzama futhi.</string>
     <string name="pairing_error_reach_failed">Kuhlulekile ukufinyelela ku-PC yakho. Hlola ukuthi womabili amadivayisi akwinethiwekhi efanayo ye-Wi-Fi nokuthi ikheli le-PC lilungile, bese uzama futhi.</string>
-    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from this phone right now. This can happen after several wrong PINs. Wait a few minutes, or open RemEx on your PC and choose ‘Pair a phone’, then start pairing again.</string>
     <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
-    <string name="pairing_error_verify_failed">Ayikwazanga ukuqeda ukubhangqa. Thepha okuthi Khansela, thola i-PIN entsha ku-PC yakho, bese ubhangqa futhi.</string>
+    <string name="pairing_error_verify_failed">Could not finish pairing. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
+    <string name="pairing_error_wrong_pin">That PIN was wrong, or it had expired. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
     <string name="pairing_error_save_failed">Ukulondoloza i-PC ephiniwe ngokuphepha kwehlulekile.</string>
     <string name="qr_error_missing_hash">Ikhodi ye-QR ayinawo u-hash wesitifiketi se-PC</string>
     <string name="qr_error_setup_failed">Ukusetha kwe-QR kuhlulekile</string>

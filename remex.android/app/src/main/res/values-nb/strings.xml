@@ -332,7 +332,7 @@
     <string name="pairing_auto_pin_failed">Kunne ikke hente PIN-koden automatisk – skriv inn PIN-koden som vises på PC-en din.</string>
     <string name="pairing_submit">Par</string>
     <string name="pairing_cancel">Avbryt</string>
-    <string name="pairing_error_bad_pin">Feil PIN-kode eller paringen har utløpt. Skriv inn PIN-koden som vises på PC-en din og prøv igjen.</string>
+    <string name="pairing_error_bad_pin">That PIN was wrong, or pairing on your PC had closed. On your PC, open RemEx and choose ‘Pair a phone’, then enter the new PIN and try again.</string>
     <string name="qr_scanner_title">Skann QR-kode</string>
     <string name="cd_back">Tilbake</string>
     <string name="qr_scanner_hint">Pek kameraet mot QR-koden som vises på PC-en din</string>
@@ -577,9 +577,10 @@
     <string name="pairing_error_malformed_response">PC-en din svarte, men svaret kunne ikke leses. Sjekk at PC-en kjører samme versjon av RemEx som telefonen din, og prøv deretter å pare på nytt.</string>
     <string name="pairing_error_empty_response">PC-en din sendte ikke en PIN-kode. Sjekk at RemEx er åpen på PC-en og viser en parings-PIN, og prøv deretter igjen.</string>
     <string name="pairing_error_reach_failed">Kunne ikke nå PC-en din. Sjekk at begge enhetene er på samme Wi-Fi-nettverk og at PC-adressen er riktig, og prøv deretter igjen.</string>
-    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from this phone right now. This can happen after several wrong PINs. Wait a few minutes, or open RemEx on your PC and choose ‘Pair a phone’, then start pairing again.</string>
     <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
-    <string name="pairing_error_verify_failed">Kunne ikke fullføre paring. Trykk på Avbryt, hent en ny PIN-kode fra PC-en din, og prøv å pare på nytt.</string>
+    <string name="pairing_error_verify_failed">Could not finish pairing. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
+    <string name="pairing_error_wrong_pin">That PIN was wrong, or it had expired. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
     <string name="pairing_error_save_failed">Kunne ikke lagre festet PC sikkert.</string>
     <string name="qr_error_missing_hash">QR-koden mangler PC-sertifikathashen</string>
     <string name="qr_error_setup_failed">QR-oppsett mislyktes</string>

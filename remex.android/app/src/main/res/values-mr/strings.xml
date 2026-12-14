@@ -332,7 +332,7 @@
     <string name="pairing_auto_pin_failed">PIN आपोआप मिळवता आला नाही — तुमच्या PC वर दिसणारा PIN प्रविष्ट करा.</string>
     <string name="pairing_submit">पेअर करा</string>
     <string name="pairing_cancel">रद्द करा</string>
-    <string name="pairing_error_bad_pin">चुकीचा PIN किंवा पेअरिंगची मुदत संपली आहे. तुमच्या PC वर दिसणारा PIN प्रविष्ट करा आणि पुन्हा प्रयत्न करा.</string>
+    <string name="pairing_error_bad_pin">That PIN was wrong, or pairing on your PC had closed. On your PC, open RemEx and choose ‘Pair a phone’, then enter the new PIN and try again.</string>
     <string name="qr_scanner_title">QR कोड स्कॅन करा</string>
     <string name="cd_back">मागे</string>
     <string name="qr_scanner_hint">तुमच्या PC वर दिसणाऱ्या QR कोडवर कॅमेरा धरा</string>
@@ -577,9 +577,10 @@
     <string name="pairing_error_malformed_response">तुमच्या PC ने उत्तर दिले, परंतु ते वाचता आले नाही. तुमच्या PC वर तुमच्या फोनसारखीच RemEx ची आवृत्ती चालू असल्याची खात्री करा आणि पुन्हा पेअर करण्याचा प्रयत्न करा.</string>
     <string name="pairing_error_empty_response">तुमच्या PC ने PIN पाठवला नाही. PC वर RemEx उघडे असल्याची आणि पेअरिंग PIN दिसत असल्याची खात्री करा, त्यानंतर पुन्हा प्रयत्न करा.</string>
     <string name="pairing_error_reach_failed">तुमच्या PC पर्यंत पोहोचता आले नाही. दोन्ही उपकरणे एकाच वाय-फाय नेटवर्कवर असल्याची आणि PC चा पत्ता बरोबर असल्याची खात्री करा, त्यानंतर पुन्हा प्रयत्न करा.</string>
-    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from this phone right now. This can happen after several wrong PINs. Wait a few minutes, or open RemEx on your PC and choose ‘Pair a phone’, then start pairing again.</string>
     <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
-    <string name="pairing_error_verify_failed">पेअरिंग पूर्ण होऊ शकले नाही. \'रद्द करा\' वर टॅप करा, तुमच्या PC कडून नवीन PIN मिळवा आणि पुन्हा पेअर करा.</string>
+    <string name="pairing_error_verify_failed">Could not finish pairing. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
+    <string name="pairing_error_wrong_pin">That PIN was wrong, or it had expired. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
     <string name="pairing_error_save_failed">पिन केलेला PC सुरक्षितपणे सेव्ह करण्यात अयशस्वी.</string>
     <string name="qr_error_missing_hash">QR कोडमध्ये PC प्रमाणपत्र हॅश गहाळ आहे</string>
     <string name="qr_error_setup_failed">QR सेटअप अयशस्वी झाला</string>

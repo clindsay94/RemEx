@@ -22,8 +22,8 @@ internal enum class PairingSurface {
 
     /**
      * The inline PIN field on the connection screen. It has no Cancel button, and its
-     * `connect()` calls StartPairing fresh on every tap, so retyping the current PIN and
-     * tapping Connect DOES work here.
+     * `connect()` calls StartPairing fresh on every tap; a retyped PIN works only against a
+     * session opened on the PC.
      */
     InlineConnect,
 }
@@ -140,11 +140,9 @@ internal object PairingErrors {
      * its key already gone (and for SESSION_KEY_LOST the socket stays non-null, so resubmitting
      * returns it again indefinitely).
      * What they share is that none can be fixed by resubmitting, so the advice depends entirely on
-     * [surface]: on [PairingSurface.Dedicated] Submit stays enabled but re-uses that dead session
-     * (RemEx-aor9), so the only escape is Cancel; on [PairingSurface.InlineConnect] there is no
-     * Cancel and Connect restarts pairing outright, so entering the PC's current PIN does work.
-     * PIN_REJECTED is the most common pairing failure of all, which is what makes the distinction
-     * worth the parameter rather than a comment.
+     * [surface]: on [PairingSurface.Dedicated] Submit is disabled once the session is dead, so the
+     * only escape is Cancel; on [PairingSurface.InlineConnect] Connect restarts pairing, and a retyped
+     * PIN works only against a session opened on the PC. PIN_REJECTED has its own arm on Dedicated.
      */
     @StringRes
     fun messageRes(code: String?, surface: PairingSurface): Int =
@@ -170,6 +168,12 @@ internal object PairingErrors {
                 // Dead session, but its own message ahead of the group arm: the PIN was fine, the
                 // answering device failed to prove it is the PC, and nothing was saved.
                 "HOST_PROOF_INVALID" -> R.string.pairing_error_host_unverified
+                // Still a dead session; on the pairing screen it says the PIN itself was wrong.
+                "PIN_REJECTED" ->
+                        when (surface) {
+                            PairingSurface.Dedicated -> R.string.pairing_error_wrong_pin
+                            PairingSurface.InlineConnect -> R.string.pairing_error_bad_pin
+                        }
                 // The native session is unusable for all of these — see the note above. The advice
                 // has to match the recovery the surface actually offers.
                 // Derived from DEAD_SESSION_CAUSES rather than restated, so this arm and

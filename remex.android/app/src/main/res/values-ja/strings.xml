@@ -331,7 +331,7 @@
     <string name="pairing_auto_pin_failed">PINを自動取得できませんでした。PCに表示されているPINを入力してください。</string>
     <string name="pairing_submit">ペアリング</string>
     <string name="pairing_cancel">キャンセル</string>
-    <string name="pairing_error_bad_pin">PINが正しくないか、ペアリングの有効期限が切れています。PCに表示されているPINを入力して、もう一度お試しください。</string>
+    <string name="pairing_error_bad_pin">That PIN was wrong, or pairing on your PC had closed. On your PC, open RemEx and choose ‘Pair a phone’, then enter the new PIN and try again.</string>
     <string name="qr_scanner_title">QRコードをスキャン</string>
     <string name="cd_back">戻る</string>
     <string name="qr_scanner_hint">PCに表示されているQRコードにカメラを向けてください</string>
@@ -568,9 +568,10 @@
     <string name="pairing_error_malformed_response">PCから応答がありましたが、読み取ることができませんでした。PCでスマホと同じバージョンのRemExが実行されていることを確認してから、再度ペアリングを試してください。</string>
     <string name="pairing_error_empty_response">PCからPINが送信されませんでした。PCでRemExが開いており、ペアリングPINが表示されていることを確認してから、もう一度やり直してください。</string>
     <string name="pairing_error_reach_failed">PCに接続できませんでした。両方のデバイスが同じWi-Fiネットワーク上にあること、およびPCのアドレスが正しいことを確認してから、もう一度やり直してください。</string>
-    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from this phone right now. This can happen after several wrong PINs. Wait a few minutes, or open RemEx on your PC and choose ‘Pair a phone’, then start pairing again.</string>
     <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
-    <string name="pairing_error_verify_failed">ペアリングを完了できませんでした。「キャンセル」をタップし、PCから新しいPINを取得してから、再度ペアリングしてください。</string>
+    <string name="pairing_error_verify_failed">Could not finish pairing. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
+    <string name="pairing_error_wrong_pin">That PIN was wrong, or it had expired. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
     <string name="pairing_error_save_failed">ピン留めされたPCを安全に保存できませんでした。</string>
     <string name="qr_error_missing_hash">QRコードにPC証明書のハッシュが含まれていません</string>
     <string name="qr_error_setup_failed">QRセットアップに失敗しました</string>

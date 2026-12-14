@@ -334,7 +334,7 @@
     <string name="pairing_auto_pin_failed">Kode PIN ni bilo mogoče samodejno pridobiti – vnesite kodo PIN, prikazano na vašem računalniku.</string>
     <string name="pairing_submit">Seznani</string>
     <string name="pairing_cancel">Prekliči</string>
-    <string name="pairing_error_bad_pin">Napačna koda PIN ali pa je seznanjanje poteklo. Vnesite kodo PIN, ki je zdaj prikazana v računalniku, in poskusite znova.</string>
+    <string name="pairing_error_bad_pin">That PIN was wrong, or pairing on your PC had closed. On your PC, open RemEx and choose ‘Pair a phone’, then enter the new PIN and try again.</string>
     <string name="qr_scanner_title">Skeniraj kodo QR</string>
     <string name="cd_back">Nazaj</string>
     <string name="qr_scanner_hint">Usmerite kamero v kodo QR, prikazano na vašem računalniku</string>
@@ -595,9 +595,10 @@
     <string name="pairing_error_malformed_response">Vaš računalnik se je odzval, vendar odgovora ni bilo mogoče prebrati. Preverite, ali v računalniku in telefonu uporabljate isto različico aplikacije RemEx, nato poskusite znova seznaniti.</string>
     <string name="pairing_error_empty_response">Vaš računalnik ni poslal kode PIN. Preverite, ali je RemEx odprt v računalniku in prikazuje kodo PIN za seznanjanje, nato poskusite znova.</string>
     <string name="pairing_error_reach_failed">Ni bilo mogoče vzpostaviti povezave z vašim računalnikom. Preverite, ali sta obe napravi v istem omrežju Wi-Fi in ali je naslov računalnika pravilen, nato poskusite znova.</string>
-    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from this phone right now. This can happen after several wrong PINs. Wait a few minutes, or open RemEx on your PC and choose ‘Pair a phone’, then start pairing again.</string>
     <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
-    <string name="pairing_error_verify_failed">Seznanjanja ni bilo mogoče dokončati. Tapnite Prekliči, pridobite novo kodo PIN iz računalnika in se znova seznanite.</string>
+    <string name="pairing_error_verify_failed">Could not finish pairing. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
+    <string name="pairing_error_wrong_pin">That PIN was wrong, or it had expired. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
     <string name="pairing_error_save_failed">Varno shranjevanje pripetega računalnika ni uspelo.</string>
     <string name="qr_error_missing_hash">QR kodi manjka zgoščena vrednost potrdila računalnika</string>
     <string name="qr_error_setup_failed">Nastavitev QR ni uspela</string>

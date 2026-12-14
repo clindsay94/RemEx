@@ -331,7 +331,7 @@
     <string name="pairing_auto_pin_failed">ไม่สามารถดึงข้อมูล PIN โดยอัตโนมัติ โปรดป้อน PIN ที่แสดงบนพีซีของคุณ</string>
     <string name="pairing_submit">จับคู่</string>
     <string name="pairing_cancel">ยกเลิก</string>
-    <string name="pairing_error_bad_pin">PIN ไม่ถูกต้องหรือการจับคู่หมดอายุ โปรดป้อน PIN ที่แสดงบนพีซีของคุณตอนนี้แล้วลองใหม่อีกครั้ง</string>
+    <string name="pairing_error_bad_pin">That PIN was wrong, or pairing on your PC had closed. On your PC, open RemEx and choose ‘Pair a phone’, then enter the new PIN and try again.</string>
     <string name="qr_scanner_title">สแกนรหัส QR</string>
     <string name="cd_back">ย้อนกลับ</string>
     <string name="qr_scanner_hint">หันกล้องไปที่รหัส QR ที่แสดงบนพีซีของคุณ</string>
@@ -568,9 +568,10 @@
     <string name="pairing_error_malformed_response">คอมพิวเตอร์ของคุณตอบกลับมา แต่ไม่สามารถอ่านการตอบกลับนั้นได้ โปรดตรวจสอบว่าคอมพิวเตอร์กำลังใช้ RemEx เวอร์ชันเดียวกับในโทรศัพท์ของคุณ จากนั้นลองจับคู่อีกครั้ง</string>
     <string name="pairing_error_empty_response">พีซีของคุณไม่ได้ส่ง PIN โปรดตรวจสอบว่า RemEx เปิดอยู่บนพีซีและแสดง PIN สำหรับจับคู่ จากนั้นลองใหม่อีกครั้ง</string>
     <string name="pairing_error_reach_failed">ไม่สามารถเชื่อมต่อไปยังพีซีของคุณได้ โปรดตรวจสอบว่าอุปกรณ์ทั้งสองเครื่องเชื่อมต่ออยู่บนเครือข่าย Wi-Fi เดียวกันและที่อยู่ของพีซีนั้นถูกต้อง แล้วลองใหม่อีกครั้ง</string>
-    <string name="pairing_error_refused">Your PC isn’t accepting pairing from the phone right now. On your PC, open RemEx and choose ‘Pair a phone’, then try again.</string>
+    <string name="pairing_error_refused">Your PC isn’t accepting pairing from this phone right now. This can happen after several wrong PINs. Wait a few minutes, or open RemEx on your PC and choose ‘Pair a phone’, then start pairing again.</string>
     <string name="pairing_error_host_unverified">Couldn’t confirm that the device answering is your PC, so nothing was saved. Check the PC address, then pair again.</string>
-    <string name="pairing_error_verify_failed">ไม่สามารถจับคู่ให้เสร็จสมบูรณ์ได้ แตะยกเลิก รับ PIN ใหม่จากพีซีของคุณ แล้วลองจับคู่อีกครั้ง</string>
+    <string name="pairing_error_verify_failed">Could not finish pairing. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
+    <string name="pairing_error_wrong_pin">That PIN was wrong, or it had expired. Tap Cancel and connect again, then enter the new PIN your PC shows.</string>
     <string name="pairing_error_save_failed">ไม่สามารถบันทึกพีซีที่ปักหมุดไว้อย่างปลอดภัย</string>
     <string name="qr_error_missing_hash">รหัส QR ขาดแฮชใบรับรองของพีซี</string>
     <string name="qr_error_setup_failed">การตั้งค่า QR ล้มเหลว</string>

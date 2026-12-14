@@ -1565,8 +1565,8 @@ object RemexClientManager : RemexCoreClient.RemexCallback {
                                 //
                                 // InlineConnect, NOT the pairing screen's wording: this failure
                                 // renders on ConnectionScreen, which has no Cancel button, and
-                                // connect() restarts pairing on every tap — so "retype the PIN and
-                                // tap Connect" is the recovery that works here.
+                                // connect() restarts pairing on every tap; a retyped PIN works only
+                                // against a session opened on the PC.
                                 //
                                 // applicationContext because `settings.context` is whichever
                                 // context won the early-return in initialize() — usually
