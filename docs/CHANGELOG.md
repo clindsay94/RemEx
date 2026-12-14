@@ -11,6 +11,78 @@ Jump to: [Unreleased](#unreleased) · [4.0.0](#400--2026-12-13) · [3.1.0](#310-
 
 ## [Unreleased]
 
+Fixes from a readiness check of the PC app and the phone app before 4.0 ships. (RemEx-ctcxv)
+
+### Fixed (RemEx-ctcxv): phone window and screen sharing
+
+**PC**
+- When a frame from the phone goes missing, the phone window now waits for the next full picture and asks the
+  phone for one, instead of showing smeared or blocky pictures until it arrives. (RemEx-lycq5.8)
+- When the PC falls behind decoding the phone's screen, it now freezes the picture briefly instead of skipping a
+  frame the next ones depend on. (RemEx-lycq5.8)
+- A request for a full picture that came too soon after the last one is now sent as soon as it is allowed, instead
+  of being dropped. After the window regains focus the picture recovers within about a second. (RemEx-ctcxv.1)
+
+**Android**
+- When the phone's queue of frames to send overflows, it now empties the queue and waits for the next full picture,
+  so the PC never gets a frame it cannot draw. (RemEx-lycq5.8)
+- A finger lift from the PC is never dropped when inputs pile up, and inputs that waited more than 750 ms are skipped
+  instead of being replayed late. A drag lets go when you release the button, and scrolling stops when you stop.
+  (RemEx-ctcxv.14)
+- A bitrate the PC lowered now stays lowered when the phone rotates or steps down its quality. (RemEx-ctcxv.15)
+
+### Fixed (RemEx-ctcxv): file transfer
+
+**PC**
+- Cancelling a download from the phone, or losing Wi-Fi just as it starts, no longer keeps the file locked on the PC.
+  (RemEx-ctcxv.3)
+- An upload from the phone that will not fit on the PC's disk is now declined straight away with a clear message.
+  If saving fails part way, only that transfer ends: the connection stays up and the half-written file is removed.
+  (RemEx-ctcxv.4)
+- Searching files from the phone no longer goes round in circles through folder links, and stops after a fixed
+  amount of work on a very large drive. OneDrive folders are still searched. (RemEx-ctcxv.5)
+- Hashing or searching a large file or folder from the phone no longer holds up everything else on the connection,
+  and a new search stops the one before it. (RemEx-ctcxv.6)
+- A refused phone window or file connection is now closed cleanly instead of leaving an error in the log.
+  (RemEx-1w1li)
+
+**Android**
+- One damaged entry in the transfer queue no longer wipes the whole queue. If the queue file cannot be read at all,
+  it is kept to one side instead of being overwritten, and files staged for sharing are left alone. (RemEx-8ekkp)
+- A restarted background connection now sets itself up again, or stops if you disconnected on purpose or have no PC
+  saved. (RemEx-ctcxv.17)
+- The launch screen stops using the motion sensor when you leave the app. (RemEx-ctcxv.19)
+
+### Fixed (RemEx-ctcxv): PC app
+
+- The selected process on the Processes page stays selected, and the list stays where you scrolled it, as the list
+  refreshes. (RemEx-ctcxv.10)
+- The phone window remembers where you put it when it was minimized, or the screens changed while it was minimized.
+  (RemEx-ctcxv.11)
+- **Keep on top** is remembered for a phone even before its window has been moved. (RemEx-ctcxv.12)
+
+### Changed (RemEx-ctcxv): faster with large folders
+
+**PC**
+- Uploading a folder of thousands of files no longer slows the window down while the transfer rows appear.
+  (RemEx-ctcxv.8)
+- A folder you upload is read once, in the background, so the window stays responsive while it is scanned. Browsing
+  somewhere else during the scan no longer changes where the upload goes. (RemEx-ctcxv.9)
+- On Windows the app no longer writes its log to a console nobody sees, which saves work on every log line.
+  (RemEx-ctcxv.2)
+
+**Android**
+- Uploading a folder or several files to the PC adds them to the queue in one go, in the background, so the app no
+  longer freezes on a large folder. (RemEx-ctcxv.18)
+
+### Security (RemEx-ctcxv)
+
+**Android**
+- Files the PC uploads to the phone can only go into folders shared by name, never into a whole-device drive, and an
+  upload can no longer replace a folder that has the same name. (RemEx-ctcxv.20)
+- If the saved PC's address changes, the app only follows it to the same PC, checked against the one you paired
+  with, and keeps that PC's Wake details. (RemEx-ctcxv.16)
+
 ## [4.0.0] — 2026-12-13
 
 A polish pass over the parts of the PC app and the phone app that had been touched the least: about sixty small

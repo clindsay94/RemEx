@@ -159,8 +159,9 @@ No MediaProjection or encoder code exists in the app today.
   Dimensions keep the display aspect and round to multiples of 16.
 - Rotation: bump `streamSerial`, send meta, recreate the VirtualDisplay and encoder at the new size, start with an
   IDR. The PC drops frames whose serial is older than the last meta.
-- Backpressure: bounded output queue (6, drop-oldest). Three overflows in 5 s step down one preset and say so in
-  meta.
+- Backpressure: bounded output queue (6). An overflow clears the whole queue, so no delta is left without its
+  reference frame; a keyframe that overflows is queued alone, a delta holds until the next keyframe and asks for one
+  (RemEx-lycq5.8). Three overflows in 5 s step down one preset and say so in meta.
 - `phone_screen_tune`: bitrate changes at once through `PARAMETER_KEY_VIDEO_BITRATE`. The fps cap may need an
   encoder restart; the plan picks the cheapest way that returns to full rate within 300 ms.
 
