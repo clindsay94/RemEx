@@ -1152,7 +1152,7 @@ public sealed class FileTransferService : IFileTransferService, IStagedFilePromo
 
         var results = new List<FileSearchEntry>(Math.Min(cap, 64));
         if (!string.IsNullOrWhiteSpace(query) && Directory.Exists(baseDir))
-            SearchRecursive(rootPath, baseDir, query, cap, results, ct);
+            SearchSubtree(rootPath, baseDir, query, cap, FileTransferLimits.ManifestCountBudgetEntries, results, ct);
 
         return Task.FromResult<IReadOnlyList<FileSearchEntry>>(results);
     }
@@ -1296,7 +1296,7 @@ public sealed class FileTransferService : IFileTransferService, IStagedFilePromo
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // An unreadable subtree is skipped, not fatal — the same choice SearchRecursive makes. The
+            // An unreadable subtree is skipped, not fatal — the same choice SearchSubtree makes. The
             // alternative fails a whole folder transfer because one directory said no.
             return;
         }
@@ -1636,52 +1636,58 @@ public sealed class FileTransferService : IFileTransferService, IStagedFilePromo
     }
 
     /// <summary>
-    /// Recursively collects search hits (name contains <paramref name="query"/>, case-insensitive) under
-    /// <paramref name="currentDir"/>, stopping once <paramref name="cap"/> results are gathered. Restricted
-    /// system paths are skipped and unreadable subtrees are ignored rather than aborting the whole search.
+    /// Collects search hits (name contains <paramref name="query"/>, case-insensitive) under
+    /// <paramref name="baseDir"/>, stopping once <paramref name="cap"/> results are gathered or
+    /// <paramref name="visitBudget"/> entries have been looked at. Restricted system paths are skipped and
+    /// unreadable subtrees are ignored rather than aborting the whole search. Iterative, and never walks
+    /// into a reparse point, for the same reasons as <see cref="CountSubtree"/> (RemEx-ctcxv.5).
     /// </summary>
-    private static void SearchRecursive(
-        string rootPath, string currentDir, string query, int cap, List<FileSearchEntry> results, CancellationToken ct)
+    internal static void SearchSubtree(
+        string rootPath, string baseDir, string query, int cap, long visitBudget, List<FileSearchEntry> results, CancellationToken ct)
     {
-        if (results.Count >= cap)
-            return;
+        long visited = 0;
+        var pending = new Stack<DirectoryInfo>();
+        pending.Push(new DirectoryInfo(baseDir));
 
-        ct.ThrowIfCancellationRequested();
-
-        IEnumerable<FileSystemInfo> children;
-        try
+        while (pending.Count > 0)
         {
-            children = new DirectoryInfo(currentDir).EnumerateFileSystemInfos();
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return;
-        }
-
-        foreach (var child in children)
-        {
-            if (results.Count >= cap)
-                return;
             ct.ThrowIfCancellationRequested();
 
-            if (FilePathValidation.IsRestrictedSystemPath(child.FullName))
-                continue;
-
-            var isDirectory = child is DirectoryInfo;
-            if (child.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
+            FileSystemInfo[] children;
+            try
             {
-                results.Add(new FileSearchEntry
-                {
-                    Name = child.Name,
-                    RelativePath = ToRootRelative(rootPath, child.FullName),
-                    IsDirectory = isDirectory,
-                    SizeBytes = child is FileInfo fi ? fi.Length : 0,
-                    ModifiedUnixMs = ToUnixMs(child.LastWriteTimeUtc),
-                });
+                children = pending.Pop().GetFileSystemInfos();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                continue;
             }
 
-            if (isDirectory)
-                SearchRecursive(rootPath, child.FullName, query, cap, results, ct);
+            foreach (var child in children)
+            {
+                if (results.Count >= cap || ++visited > visitBudget)
+                    return;
+
+                if (FilePathValidation.IsRestrictedSystemPath(child.FullName))
+                    continue;
+
+                var isDirectory = child is DirectoryInfo;
+                if (child.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
+                {
+                    results.Add(new FileSearchEntry
+                    {
+                        Name = child.Name,
+                        RelativePath = ToRootRelative(rootPath, child.FullName),
+                        IsDirectory = isDirectory,
+                        SizeBytes = child is FileInfo fi ? fi.Length : 0,
+                        ModifiedUnixMs = ToUnixMs(child.LastWriteTimeUtc),
+                    });
+                }
+
+                // A link is still a hit by its own name, but it is not walked into.
+                if (child is DirectoryInfo subdirectory && (child.Attributes & FileAttributes.ReparsePoint) == 0)
+                    pending.Push(subdirectory);
+            }
         }
     }
 
