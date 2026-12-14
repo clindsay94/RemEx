@@ -1861,11 +1861,12 @@ so neither proof replays as the other.
 
 ### Pairing brute-force defense
 
-`PairingService` (`:49`) keeps a **host-wide** count of wrong proofs, a strike count and a
-network-block deadline. Every 5th wrong proof burns the session (new PIN) and blocks phone-opened
-pairing (`AcquireNetworkPairingSessionAsync`, `:128`) for `min(30 s × 2^(strikes−1), 900 s)`: at most
-40 guesses in the first hour. Only a correct proof (`:273`) or the PC user **creating** a session
-(`StartPairingCore(PairingSessionOrigin.Pc)`, `:450`) resets them.
+`PairingService` (`:50`) keeps a **host-wide** count of wrong proofs, a strike count and a
+network-block deadline. Every 5th wrong proof cancels the session and blocks phone-opened
+pairing (`AcquireNetworkPairingSessionAsync`, `:129`) for `min(30 s × 2^(strikes−1), 900 s)`: at most
+40 guesses in the first hour. Only a correct proof (`:274`) or the PC user **creating** a session
+(`StartPairingCore(PairingSessionOrigin.Pc)`, `:452`) resets them. The origin is only a parameter of
+`StartPairingCore`; it is not stored on the session.
 
 - **Do not reset the count in `CancelPairingCore` or `StartPairingCore`.** That is what the old
   per-session cap did, and a peer simply disconnected after four guesses and started again.
@@ -1874,8 +1875,14 @@ pairing (`AcquireNetworkPairingSessionAsync`, `:128`) for `min(30 s × 2^(strike
 - **PC-side opening never consults the block**, so the wrong-PIN limit never blocks the PC user. Its only callers,
   `ConnectionViewModel.RevealPairingPinAsync` and `GenerateQrCodeAsync`, run on user commands only;
   the expiry timer never restarts pairing. Keep it that way, or a timer becomes a throttle reset.
+- **With the RemEx phone app every wrong PIN ends the session**: the phone disposes its socket
+  (`AndroidNativeExports.cs:1189`) and the disconnect cleanup cancels the session
+  (`PingPongHandler.cs:1449`), so the PC's PIN and QR close after one wrong PIN. The count survives.
 - The throttle is in memory and resets when the agent restarts.
-- Pinned by `PairingServiceTests.Throttle_*` (fake `TimeProvider`). The former `PairingThrottle`
+- Pinned by `PairingServiceTests.Throttle_*` (fake `TimeProvider`) and, over `/ws` the way the phone
+  plays it, by `PairingV2Tests.RealPhone_FiveWrongPinsEachOnANewSocket_…`,
+  `RealPhone_FiveMoreWrongPinsAfterTheFirstBlock_…`, `RealPhone_OpeningPairingOnThePc_…` and
+  `RealPhone_APcClickThatJoinsAPhoneOpenedSession_…`. The former `PairingThrottle`
   per-IP class (removed in RemEx-0xp0) never ran.
 
 ### `CoordinateValidation` — float sanitization

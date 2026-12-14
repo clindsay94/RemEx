@@ -41,11 +41,12 @@ public sealed class PairingService : IPairingService
 
     // PIN guessing throttle (RemEx-i9r99). The count, strikes and block are host-wide and survive
     // CancelPairingCore and StartPairingCore: when they reset with every session, a peer could
-    // disconnect after four guesses and start again at once. Every 5th wrong proof burns the
-    // session (new PIN) and blocks phone-opened pairing for 30 s, doubling per strike to 15 min.
-    // Only a correct proof or the PC user CREATING a session resets them (K4): a PC click that
-    // joins a phone-opened session resets nothing, or a peer's four guesses on a live PIN would
-    // be forgiven.
+    // disconnect after four guesses and start again at once. Every 5th wrong proof cancels the
+    // session (it makes no new PIN) and blocks phone-opened pairing for 30 s, doubling per strike
+    // to 15 min. The phone app closes its socket after every wrong PIN, so every wrong PIN ends the
+    // session and only the count carries over. Only a correct proof or the PC user CREATING a
+    // session resets them (K4): a PC click that joins a phone-opened session resets nothing, or a
+    // peer's four guesses on a live PIN would be forgiven.
     private int _failedProofCount;
     private int _strikes;
     private DateTimeOffset _networkBlockedUntil = DateTimeOffset.MinValue;
@@ -446,7 +447,8 @@ public sealed class PairingService : IPairingService
         return pin.ToString("D6");
     }
 
-    // The origin is fixed here (K12): a PC click that later joins a phone-opened session leaves it Network.
+    // The origin is not stored: it only decides whether creating the session resets the throttle (K12).
+    // A PC click that joins an active session resets nothing, because nothing is created.
     private PairingState StartPairingCore(PairingSessionOrigin origin)
     {
         if (origin == PairingSessionOrigin.Pc)

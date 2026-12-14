@@ -101,6 +101,8 @@ Fixes from a readiness check of the PC app and the phone app before 4.0 ships. (
   wrong PIN the PC throws that PIN away and refuses pairing started from a phone for 30 seconds, doubling each time
   up to 15 minutes, so an hour of guessing gets at most 40 tries. The limit never stops you opening pairing on the
   PC, and opening it there when no pairing is open clears the count, as does a correct PIN. The count starts again when RemEx restarts. (RemEx-i9r99)
+  A wrong PIN from the phone app ends that pairing, so the PIN and QR on the PC close and the next try uses a new
+  PIN. (RemEx-ctcxv.27)
 - The PC only pairs with a phone app that uses the new pairing steps. An older phone app is turned away before
   anything changes on the PC, so a pairing you opened on the PC stays open; update the phone app first, then pair.
   Phones that are already paired keep reconnecting as before. (RemEx-i9r99)

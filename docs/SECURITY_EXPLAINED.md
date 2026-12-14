@@ -148,7 +148,8 @@ A guesser has to ask the PC for every single guess, and the PC limits how often 
 2. **Five wrong PINs and the PIN is gone:** wrong PINs are counted across attempts (reconnecting does not
    reset the count). Every fifth one throws the PIN away, and pairing started *from a phone* is refused
    for 30 seconds, then 60, 120 and so on up to 15 minutes. That is at most 40 guesses in the first hour
-   and 20 an hour after that, each a one-in-a-million chance.
+   and 20 an hour after that, each a one-in-a-million chance. With the RemEx phone app each wrong PIN
+   already ends that pairing attempt and the next attempt gets a new PIN, while the count carries over.
 3. **The limit never blocks the PC:** opening pairing on the PC ("Pair a phone") is never refused, and when no pairing is open it clears the
    count, and so does a correct PIN. The count also starts again when RemEx restarts.
 
@@ -310,7 +311,7 @@ Pairing protocol v2 (RemEx-i9r99):
    verifies (constant-time); otherwise `pairing_error`. The client checks the host proof (constant-time)
    before it stores anything.
 
-Throttle: a host-wide count of wrong proofs; every 5th burns the session and blocks phone-opened sessions
+Throttle: a host-wide count of wrong proofs; every 5th cancels the session and blocks phone-opened sessions
 for `min(30 s × 2^(strikes−1), 900 s)`. Reset by a correct proof or by the PC user creating a session;
 a PC click that joins a phone-opened session resets nothing. In memory only. A v1-shaped response (no
 `pairingVersion`, with `pinHmac = HMAC-SHA256(sessionKey, PIN)`) is still accepted by the client from an

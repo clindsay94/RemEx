@@ -403,4 +403,175 @@ public sealed class PairingV2Tests
         Assert.True(done.Message!.CommandSuccess);
         Assert.Equal(Hmac(key, PairingProtocol.HostProofLabel + pin), done.Message.PairingResult?.HostProofBase64);
     }
+
+    private sealed record PhoneAttempt(Frame RequestReply, Frame? ProofReply)
+    {
+        public bool Answered => RequestReply.Message?.Type == MessageTypes.PairingResponse;
+        public string? HostKey => RequestReply.Message?.PairingResponse?.HostPublicKeyBase64;
+    }
+
+    /// <summary>
+    /// What the phone app does per PIN: a new socket and key, one pairing_request, one proof when
+    /// answered, then it disposes the socket. <paramref name="whileOpen"/> runs after the request reply.
+    /// </summary>
+    private static async Task<PhoneAttempt> RealPhoneWrongPinAttemptAsync(
+        RemexHostFactory factory, Func<WebSocket, PhoneAttempt, Task>? whileOpen = null)
+    {
+        var clientId = "real-phone-" + Guid.NewGuid().ToString("N");
+        using var ws = await ConnectAsync(factory);
+        using var key = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        var frames = new List<Frame>();
+
+        await SendTextAsync(ws, PairingRequestJson(key, PairingProtocol.CurrentVersion, clientId));
+        var requestReply = await ReceiveUntilAsync(ws, frames, MessageTypes.PairingResponse, MessageTypes.PairingError);
+        Assert.NotNull(requestReply.Text);
+        var attempt = new PhoneAttempt(requestReply, null);
+        if (whileOpen is not null)
+            await whileOpen(ws, attempt);
+
+        if (attempt.Answered)
+        {
+            await MessageSerializer.SendAsync(ws, Proof(WrongProof(), clientId), CancellationToken.None);
+            var proofReply = await ReceiveUntilAsync(ws, frames, MessageTypes.PairingComplete, MessageTypes.PairingError);
+            attempt = attempt with { ProofReply = proofReply };
+        }
+
+        await DisconnectAndWaitAsync(ws);
+        return attempt;
+    }
+
+    private static async Task<List<PhoneAttempt>> WrongPinAttemptsAsync(RemexHostFactory factory, PairingService pairing, int count)
+    {
+        var attempts = new List<PhoneAttempt>();
+        for (var i = 0; i < count; i++)
+        {
+            var attempt = await RealPhoneWrongPinAttemptAsync(factory);
+            Assert.True(attempt.Answered, $"attempt {i + 1} was refused");
+            Assert.Equal(MessageTypes.PairingError, attempt.ProofReply?.Message?.Type);
+            Assert.False(pairing.IsPairingActive);
+            attempts.Add(attempt);
+        }
+
+        return attempts;
+    }
+
+    private static async Task AssertRefusedAsync(RemexHostFactory factory)
+    {
+        var attempt = await RealPhoneWrongPinAttemptAsync(factory);
+        Assert.Equal(MessageTypes.PairingError, attempt.RequestReply.Message?.Type);
+        Assert.Null(attempt.ProofReply);
+    }
+
+    private static async Task AssertAnsweredAsync(RemexHostFactory factory)
+    {
+        var attempt = await RealPhoneWrongPinAttemptAsync(factory);
+        Assert.True(attempt.Answered);
+    }
+
+    private static FakeTimeProvider NewTime() => new(new DateTimeOffset(2026, 12, 14, 12, 0, 0, TimeSpan.Zero));
+
+    [Fact]
+    public async Task RealPhone_FiveWrongPinsEachOnANewSocket_BlockTheNextRequestForThirtySeconds()
+    {
+        var time = NewTime();
+        using var factory = NewHost(pairingTime: time);
+        var pairing = factory.Services.GetRequiredService<PairingService>();
+        var shown = 0;
+        pairing.PinDisplayed += (_, _) => shown++;
+
+        var attempts = await WrongPinAttemptsAsync(factory, pairing, 5);
+        Assert.Equal(5, attempts.Select(a => a.HostKey).Distinct().Count());
+        Assert.Equal(5, shown);
+
+        var refused = await RealPhoneWrongPinAttemptAsync(factory, async (ws, attempt) =>
+        {
+            Assert.Equal(MessageTypes.PairingError, attempt.RequestReply.Message?.Type);
+            // The socket is left open: it still answers a request on it.
+            await MessageSerializer.SendAsync(ws, new RemexMessage
+            {
+                Type = MessageTypes.PairingPinRequest,
+                CorrelationId = "still-open",
+            }, CancellationToken.None);
+            var pinReply = await ReceiveUntilAsync(ws, [], MessageTypes.PairingPinResponse);
+            Assert.Equal(MessageTypes.PairingPinResponse, pinReply.Message?.Type);
+            Assert.False(pairing.IsPairingActive);
+        });
+        Assert.False(refused.Answered);
+        Assert.Null(refused.ProofReply);
+        Assert.Equal(5, shown);
+
+        // Refused requests neither count nor extend the block.
+        time.Advance(TimeSpan.FromSeconds(29));
+        await AssertRefusedAsync(factory);
+        time.Advance(TimeSpan.FromSeconds(1));
+        await AssertAnsweredAsync(factory);
+    }
+
+    [Fact]
+    public async Task RealPhone_FiveMoreWrongPinsAfterTheFirstBlock_BlockForSixtySeconds()
+    {
+        var time = NewTime();
+        using var factory = NewHost(pairingTime: time);
+        var pairing = factory.Services.GetRequiredService<PairingService>();
+
+        await WrongPinAttemptsAsync(factory, pairing, 5);
+        time.Advance(TimeSpan.FromSeconds(30));
+        await WrongPinAttemptsAsync(factory, pairing, 5);
+
+        await AssertRefusedAsync(factory);
+        time.Advance(TimeSpan.FromSeconds(59));
+        await AssertRefusedAsync(factory);
+        time.Advance(TimeSpan.FromSeconds(1));
+        await AssertAnsweredAsync(factory);
+    }
+
+    [Fact]
+    public async Task RealPhone_OpeningPairingOnThePc_ClearsTheBlockAndTheStrikes()
+    {
+        var time = NewTime();
+        using var factory = NewHost(pairingTime: time);
+        var pairing = factory.Services.GetRequiredService<PairingService>();
+
+        await WrongPinAttemptsAsync(factory, pairing, 5);
+        await AssertRefusedAsync(factory);
+
+        var pc = await pairing.GetOrStartPairingAsync(CancellationToken.None);
+        var joined = await RealPhoneWrongPinAttemptAsync(factory);
+        Assert.True(joined.Answered);
+        Assert.Equal(pc.HostPublicKeyBase64, joined.HostKey);
+        Assert.Equal(MessageTypes.PairingError, joined.ProofReply?.Message?.Type);
+
+        await WrongPinAttemptsAsync(factory, pairing, 4);
+        await AssertRefusedAsync(factory);
+        time.Advance(TimeSpan.FromSeconds(29));
+        await AssertRefusedAsync(factory);
+        time.Advance(TimeSpan.FromSeconds(1));
+        await AssertAnsweredAsync(factory);
+    }
+
+    [Fact]
+    public async Task RealPhone_APcClickThatJoinsAPhoneOpenedSession_ForgivesNothing()
+    {
+        var time = NewTime();
+        using var factory = NewHost(pairingTime: time);
+        var pairing = factory.Services.GetRequiredService<PairingService>();
+        var shown = 0;
+        pairing.PinDisplayed += (_, _) => shown++;
+
+        await WrongPinAttemptsAsync(factory, pairing, 4);
+
+        var fifth = await RealPhoneWrongPinAttemptAsync(factory, async (_, attempt) =>
+        {
+            Assert.True(attempt.Answered);
+            var pin = pairing.GetActivePin();
+            var shownBefore = shown;
+            var pc = await pairing.GetOrStartPairingAsync(CancellationToken.None);
+            Assert.Equal(pin, pc.Pin);
+            Assert.Equal(attempt.HostKey, pc.HostPublicKeyBase64);
+            Assert.Equal(shownBefore, shown);
+        });
+        Assert.Equal(MessageTypes.PairingError, fifth.ProofReply?.Message?.Type);
+
+        await AssertRefusedAsync(factory);
+    }
 }
