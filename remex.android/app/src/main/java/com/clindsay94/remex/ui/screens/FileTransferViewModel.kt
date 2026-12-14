@@ -1406,18 +1406,27 @@ class FileTransferViewModel(application: Application) : AndroidViewModel(applica
                     return@launch
                 }
 
-                for ((file, parentRelative) in files) {
-                    ensureActive() // cancel-all stops a folder mid-enqueue (live-check C4)
-                    // destRelativePath is the DIRECTORY only — the host appends the file name itself
-                    // (RemEx-y6x6). Passing the full path here doubles it into 'name/name'.
-                    val destDirectory = if (parentRelative.isEmpty()) destBase else "$destBase/$parentRelative"
-                    FileTransferEngine.enqueueUpload(
-                        localUri = file.uri.toString(),
-                        fileName = file.name ?: continue,
-                        size = file.length(),
-                        destRoot = rootId,
-                        destRelativePath = destDirectory,
-                    )
+                // Built and enqueued on IO in one queue write: per file on Main was two SAF queries
+                // and a whole-queue rewrite each, O(n^2) for a big folder (RemEx-ctcxv.18).
+                withContext(Dispatchers.IO) {
+                    val requests = ArrayList<FileTransferEngine.UploadRequest>(files.size)
+                    for ((file, parentRelative) in files) {
+                        ensureActive() // cancel-all stops a folder mid-enqueue (live-check C4)
+                        // destRelativePath is the DIRECTORY only — the host appends the file name itself
+                        // (RemEx-y6x6). Passing the full path here doubles it into 'name/name'.
+                        val destDirectory = if (parentRelative.isEmpty()) destBase else "$destBase/$parentRelative"
+                        requests.add(
+                            FileTransferEngine.UploadRequest(
+                                localUri = file.uri.toString(),
+                                fileName = file.name ?: continue,
+                                size = file.length(),
+                                destRoot = rootId,
+                                destRelativePath = destDirectory,
+                            )
+                        )
+                    }
+                    ensureActive()
+                    FileTransferEngine.enqueueUploads(requests)
                 }
 
                 FileTransferJobService.schedule(app())
@@ -1830,17 +1839,14 @@ class FileTransferViewModel(application: Application) : AndroidViewModel(applica
             return
         }
         viewModelScope.launch {
-            var queued = 0
-            for (file in files) {
-                val uri = runCatching { phoneFiles.documentUri(file.rootId, file.path) }.getOrNull() ?: continue
-                FileTransferEngine.enqueueUpload(
-                    localUri = uri,
-                    fileName = file.name,
-                    size = file.sizeBytes,
-                    destRoot = pcRootId,
-                    destRelativePath = FileTreeModel.normalize(pcFolder),
-                )
-                queued++
+            val queued = withContext(Dispatchers.IO) {
+                val destDirectory = FileTreeModel.normalize(pcFolder)
+                val requests = files.mapNotNull { file ->
+                    val uri = runCatching { phoneFiles.documentUri(file.rootId, file.path) }.getOrNull()
+                        ?: return@mapNotNull null
+                    FileTransferEngine.UploadRequest(uri, file.name, file.sizeBytes, pcRootId, destDirectory)
+                }
+                FileTransferEngine.enqueueUploads(requests).size
             }
             if (queued > 0) FileTransferJobService.schedule(app())
             _statusText.value = when {

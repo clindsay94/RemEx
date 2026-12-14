@@ -155,6 +155,38 @@ object FileTransferEngine {
         return t.id
     }
 
+    /** One upload for [enqueueUploads]: local [localUri] into a peer directory (root/relative path). */
+    data class UploadRequest(
+        val localUri: String,
+        val fileName: String,
+        val size: Long,
+        val destRoot: String,
+        val destRelativePath: String?,
+    )
+
+    /**
+     * Enqueues many uploads in one queue write and one queue emission, the upload side of
+     * [enqueueDownloads] (RemEx-ctcxv.18). Safe off the main thread.
+     */
+    fun enqueueUploads(requests: List<UploadRequest>): List<String> {
+        val transfers = uploadTransfers(requests)
+        controller.enqueue(transfers)
+        return transfers.map { it.id }
+    }
+
+    internal fun uploadTransfers(requests: List<UploadRequest>): List<QueuedTransfer> =
+        requests.map { r ->
+            QueuedTransfer(
+                id = UUID.randomUUID().toString(),
+                mode = FileTransferModes.UPLOAD,
+                fileName = r.fileName,
+                size = r.size,
+                localUri = r.localUri,
+                destRoot = r.destRoot,
+                destRelativePath = r.destRelativePath,
+            )
+        }
+
     /** One download for [enqueueDownloads]: a peer file (root/relative path) to local [destUri]. */
     data class DownloadRequest(
         val destUri: String,
