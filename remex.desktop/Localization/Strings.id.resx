@@ -814,6 +814,15 @@ Linux: ip addr  atau  hostname -I</value>
   <data name="Settings_PairingPinExpiresIn" xml:space="preserve">
     <value>Kedaluwarsa dalam {0}s</value>
   </data>
+  <data name="Settings_PhonePairingPausedTitle" xml:space="preserve">
+    <value>Penyandingan dari ponsel dijeda</value>
+  </data>
+  <data name="Settings_PhonePairingPausedCountdown" xml:space="preserve">
+    <value>Terlalu banyak PIN salah dimasukkan. Ponsel dapat meminta penyandingan lagi dalam {0}.</value>
+  </data>
+  <data name="Settings_PhonePairingPausedHelp" xml:space="preserve">
+    <value>Anda tetap bisa menyandingkan sekarang: pilih Pasangkan ponsel di PC ini.</value>
+  </data>
   <data name="Close" xml:space="preserve">
     <value>Tutup</value>
   </data>

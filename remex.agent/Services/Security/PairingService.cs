@@ -49,7 +49,8 @@ public sealed class PairingService : IPairingService
     // peer's four guesses on a live PIN would be forgiven.
     private int _failedProofCount;
     private int _strikes;
-    private DateTimeOffset _networkBlockedUntil = DateTimeOffset.MinValue;
+    // UTC ticks, 0 for none: a long so the UI can read it without the lock and without tearing.
+    private long _networkBlockedUntilTicks;
     private const int MaxFailedHmacAttempts = 5;
     private static readonly TimeSpan FirstBlock = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan MaxBlock = TimeSpan.FromMinutes(15);
@@ -61,6 +62,7 @@ public sealed class PairingService : IPairingService
 
     public event Action<string, long>? PinDisplayed;
     public event Action? PinCleared;
+    public event Action<DateTimeOffset?>? PhonePairingBlockChanged;
 
     public PairingService(
         ILogger<PairingService> logger,
@@ -74,6 +76,15 @@ public sealed class PairingService : IPairingService
 
     public bool IsPairingActive =>
         _activePin is not null && _timeProvider.GetUtcNow().ToUnixTimeMilliseconds() < _expiresAtUnixMs;
+
+    public DateTimeOffset? PhonePairingBlockedUntil
+    {
+        get
+        {
+            var until = NetworkBlockedUntil;
+            return until.UtcTicks != 0 && _timeProvider.GetUtcNow() < until ? until : null;
+        }
+    }
 
     public async Task<PairingState> StartPairingAsync(CancellationToken ct)
     {
@@ -142,11 +153,11 @@ public sealed class PairingService : IPairingService
                 return new PairingSessionAcquisition(GetActiveStateCore(), StartedNewSession: false);
             }
 
-            if (_timeProvider.GetUtcNow() < _networkBlockedUntil)
+            if (_timeProvider.GetUtcNow() < NetworkBlockedUntil)
             {
                 _logger.LogWarning(
                     "Pairing request refused: phone-opened pairing is blocked until {Until} after repeated wrong PINs.",
-                    _networkBlockedUntil);
+                    NetworkBlockedUntil);
                 return null;
             }
 
@@ -287,7 +298,7 @@ public sealed class PairingService : IPairingService
                 _failedProofCount = 0;
                 _strikes++;
                 var block = BlockFor(_strikes);
-                _networkBlockedUntil = _timeProvider.GetUtcNow() + block;
+                SetNetworkBlockCore(_timeProvider.GetUtcNow() + block);
                 _logger.LogWarning(
                     "Maximum failed PIN attempts reached — burning the pairing session and blocking phone-opened pairing for {Seconds} s (strike {Strike}). Opening pairing on the PC still works.",
                     (int)block.TotalSeconds,
@@ -346,7 +357,20 @@ public sealed class PairingService : IPairingService
     {
         _failedProofCount = 0;
         _strikes = 0;
-        _networkBlockedUntil = DateTimeOffset.MinValue;
+        SetNetworkBlockCore(DateTimeOffset.MinValue);
+    }
+
+    private DateTimeOffset NetworkBlockedUntil => new(Volatile.Read(ref _networkBlockedUntilTicks), TimeSpan.Zero);
+
+    // The only writer of the block deadline; MinValue clears it.
+    private void SetNetworkBlockCore(DateTimeOffset until)
+    {
+        var ticks = until.UtcTicks;
+        if (Interlocked.Exchange(ref _networkBlockedUntilTicks, ticks) == ticks)
+            return;
+
+        try { PhonePairingBlockChanged?.Invoke(ticks == 0 ? null : new DateTimeOffset(ticks, TimeSpan.Zero)); }
+        catch (Exception ex) { _logger.LogWarning(ex, "PhonePairingBlockChanged handler threw."); }
     }
 
     // Does not touch the throttle: a burned or abandoned session must not forgive its guesses.

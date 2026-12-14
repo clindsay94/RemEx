@@ -747,6 +747,15 @@ Linux: ip addr  lub  hostname -I</value>
   <data name="Settings_PairingPinExpiresIn" xml:space="preserve">
     <value>Wygasa za {0}s</value>
   </data>
+  <data name="Settings_PhonePairingPausedTitle" xml:space="preserve">
+    <value>Parowanie z telefonu jest wstrzymane</value>
+  </data>
+  <data name="Settings_PhonePairingPausedCountdown" xml:space="preserve">
+    <value>Wpisano zbyt wiele błędnych kodów PIN. Telefon będzie mógł ponownie poprosić o parowanie za {0}.</value>
+  </data>
+  <data name="Settings_PhonePairingPausedHelp" xml:space="preserve">
+    <value>Nadal możesz sparować teraz: wybierz Sparuj telefon na tym komputerze.</value>
+  </data>
   <data name="Close" xml:space="preserve">
     <value>Zamknij</value>
   </data>

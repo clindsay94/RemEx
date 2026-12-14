@@ -22,6 +22,19 @@ public interface IPairingService
     /// Raised when an active PIN session ends (consumed, expired, or cancelled).
     /// </summary>
     event Action? PinCleared;
+
+    /// <summary>
+    /// The instant until which pairing opened from a phone is refused after too many wrong PINs, or
+    /// null when there is no block or it has passed. Only the deadline is exposed, never the count.
+    /// </summary>
+    DateTimeOffset? PhonePairingBlockedUntil { get; }
+
+    /// <summary>
+    /// Raised under the service lock when a block starts or grows (the new instant) or a reset clears
+    /// it (null, possibly for a deadline that had already passed). Not raised when a block runs out.
+    /// Handlers must post elsewhere and never call back into the service.
+    /// </summary>
+    event Action<DateTimeOffset?>? PhonePairingBlockChanged;
 }
 
 public sealed record PairingState(string HostPublicKeyBase64, string Pin, long ExpiresAtUnixMs);

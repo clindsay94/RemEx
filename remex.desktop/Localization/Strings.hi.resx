@@ -814,6 +814,15 @@ Linux: ip addr  या  hostname -I</value>
   <data name="Settings_PairingPinExpiresIn" xml:space="preserve">
     <value>{0} सेकंड में समाप्त</value>
   </data>
+  <data name="Settings_PhonePairingPausedTitle" xml:space="preserve">
+    <value>फ़ोन से पेयरिंग रोकी गई है</value>
+  </data>
+  <data name="Settings_PhonePairingPausedCountdown" xml:space="preserve">
+    <value>बहुत सारे गलत PIN डाले गए। फ़ोन {0} में फिर से पेयर करने के लिए कह सकता है।</value>
+  </data>
+  <data name="Settings_PhonePairingPausedHelp" xml:space="preserve">
+    <value>आप अभी भी पेयर कर सकते हैं: इस PC पर फ़ोन पेयर करें चुनें।</value>
+  </data>
   <data name="Close" xml:space="preserve">
     <value>बंद करें</value>
   </data>

@@ -814,6 +814,15 @@ Linux : ip addr  ou  hostname -I</value>
   <data name="Settings_PairingPinExpiresIn" xml:space="preserve">
     <value>Expire dans {0}s</value>
   </data>
+  <data name="Settings_PhonePairingPausedTitle" xml:space="preserve">
+    <value>L’association depuis un téléphone est en pause</value>
+  </data>
+  <data name="Settings_PhonePairingPausedCountdown" xml:space="preserve">
+    <value>Trop de codes PIN erronés ont été saisis. Un téléphone pourra redemander l’association dans {0}.</value>
+  </data>
+  <data name="Settings_PhonePairingPausedHelp" xml:space="preserve">
+    <value>Vous pouvez quand même associer maintenant : choisissez Associer un téléphone sur ce PC.</value>
+  </data>
   <data name="Close" xml:space="preserve">
     <value>Fermer</value>
   </data>

@@ -814,6 +814,15 @@ Linux: ip addr  ou  hostname -I</value>
   <data name="Settings_PairingPinExpiresIn" xml:space="preserve">
     <value>Expira em {0}s</value>
   </data>
+  <data name="Settings_PhonePairingPausedTitle" xml:space="preserve">
+    <value>O emparelhamento por um telefone está pausado</value>
+  </data>
+  <data name="Settings_PhonePairingPausedCountdown" xml:space="preserve">
+    <value>Foram digitados PINs errados demais. Um telefone poderá pedir o emparelhamento de novo em {0}.</value>
+  </data>
+  <data name="Settings_PhonePairingPausedHelp" xml:space="preserve">
+    <value>Você ainda pode emparelhar agora: escolha Emparelhar um telefone neste PC.</value>
+  </data>
   <data name="Close" xml:space="preserve">
     <value>Fechar</value>
   </data>

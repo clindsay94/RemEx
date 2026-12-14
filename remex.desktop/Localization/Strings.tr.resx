@@ -814,6 +814,15 @@ Linux: ip addr  veya  hostname -I</value>
   <data name="Settings_PairingPinExpiresIn" xml:space="preserve">
     <value>{0} sn içinde sona erer</value>
   </data>
+  <data name="Settings_PhonePairingPausedTitle" xml:space="preserve">
+    <value>Telefondan eşleştirme duraklatıldı</value>
+  </data>
+  <data name="Settings_PhonePairingPausedCountdown" xml:space="preserve">
+    <value>Çok fazla yanlış PIN girildi. Bir telefon {0} sonra yeniden eşleştirme isteyebilir.</value>
+  </data>
+  <data name="Settings_PhonePairingPausedHelp" xml:space="preserve">
+    <value>Yine de şimdi eşleştirebilirsiniz: bu bilgisayarda Telefon eşleştir seçeneğini seçin.</value>
+  </data>
   <data name="Close" xml:space="preserve">
     <value>Kapat</value>
   </data>

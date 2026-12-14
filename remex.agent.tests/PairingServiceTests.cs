@@ -576,4 +576,95 @@ public sealed class PairingServiceTests
 
         Assert.Equal(40, guesses);
     }
+
+    private static List<DateTimeOffset?> RecordBlockEvents(PairingService svc)
+    {
+        var events = new List<DateTimeOffset?>();
+        svc.PhonePairingBlockChanged += events.Add;
+        return events;
+    }
+
+    [Fact]
+    public async Task Block_TheFifthWrongProof_ExposesTheDeadlineAndAnnouncesItOnce()
+    {
+        var (svc, handler, time) = CreateThrottleRig();
+        var events = RecordBlockEvents(svc);
+        Assert.NotNull(await PhoneOpensAsync(handler));
+        await BurnAsync(svc);
+
+        var expected = time.GetUtcNow().AddSeconds(30);
+        Assert.Equal(expected, svc.PhonePairingBlockedUntil);
+        Assert.Equal([expected], events);
+
+        time.Advance(TimeSpan.FromSeconds(29));
+        Assert.Equal(expected, svc.PhonePairingBlockedUntil);
+        time.Advance(TimeSpan.FromSeconds(1));
+        Assert.Null(svc.PhonePairingBlockedUntil);
+        Assert.Single(events);
+    }
+
+    [Fact]
+    public async Task Block_TheSecondStrike_AnnouncesALaterDeadline()
+    {
+        var (svc, handler, time) = CreateThrottleRig();
+        var events = RecordBlockEvents(svc);
+        Assert.NotNull(await PhoneOpensAsync(handler));
+        await BurnAsync(svc);
+        time.Advance(TimeSpan.FromSeconds(30));
+        Assert.NotNull(await PhoneOpensAsync(handler));
+        await BurnAsync(svc);
+
+        var expected = time.GetUtcNow().AddSeconds(60);
+        Assert.Equal(2, events.Count);
+        Assert.Equal(expected, events[1]);
+        Assert.Equal(expected, svc.PhonePairingBlockedUntil);
+    }
+
+    [Fact]
+    public async Task Block_OpeningPairingOnThePc_AnnouncesItCleared()
+    {
+        var (svc, handler, _) = CreateThrottleRig();
+        var events = RecordBlockEvents(svc);
+        Assert.NotNull(await PhoneOpensAsync(handler));
+        await BurnAsync(svc);
+
+        await svc.GetOrStartPairingAsync(CancellationToken.None);
+
+        Assert.Equal(2, events.Count);
+        Assert.Null(events[1]);
+        Assert.Null(svc.PhonePairingBlockedUntil);
+    }
+
+    [Fact]
+    public async Task Block_ACorrectProofAfterTheBlockRanOut_AnnouncesItCleared()
+    {
+        var (svc, handler, time) = CreateThrottleRig();
+        var events = RecordBlockEvents(svc);
+        Assert.NotNull(await PhoneOpensAsync(handler));
+        await BurnAsync(svc);
+        time.Advance(TimeSpan.FromSeconds(30));
+        Assert.Single(events);
+
+        var key = await PhoneOpensAsync(handler);
+        Assert.NotNull(key);
+        Assert.True(await ProveAsync(svc, key!, svc.GetActivePin()));
+
+        Assert.Equal(2, events.Count);
+        Assert.Null(events[1]);
+    }
+
+    [Fact]
+    public async Task Block_NothingIsAnnounced_WhenNoBlockChanges()
+    {
+        var (svc, handler, _) = CreateThrottleRig();
+        var events = RecordBlockEvents(svc);
+
+        await svc.StartPairingAsync(CancellationToken.None);
+        svc.CancelPairing();
+        Assert.NotNull(await PhoneOpensAsync(handler));
+        await BurnAsync(svc, 4);
+
+        Assert.Empty(events);
+        Assert.Null(svc.PhonePairingBlockedUntil);
+    }
 }

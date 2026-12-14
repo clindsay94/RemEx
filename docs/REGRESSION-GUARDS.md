@@ -1863,9 +1863,9 @@ so neither proof replays as the other.
 
 `PairingService` (`:50`) keeps a **host-wide** count of wrong proofs, a strike count and a
 network-block deadline. Every 5th wrong proof cancels the session and blocks phone-opened
-pairing (`AcquireNetworkPairingSessionAsync`, `:129`) for `min(30 s × 2^(strikes−1), 900 s)`: at most
-40 guesses in the first hour. Only a correct proof (`:274`) or the PC user **creating** a session
-(`StartPairingCore(PairingSessionOrigin.Pc)`, `:452`) resets them. The origin is only a parameter of
+pairing (`AcquireNetworkPairingSessionAsync`, `:140`) for `min(30 s × 2^(strikes−1), 900 s)`: at most
+40 guesses in the first hour. Only a correct proof (`:285`) or the PC user **creating** a session
+(`StartPairingCore(PairingSessionOrigin.Pc)`, `:476`) resets them. The origin is only a parameter of
 `StartPairingCore`; it is not stored on the session.
 
 - **Do not reset the count in `CancelPairingCore` or `StartPairingCore`.** That is what the old
@@ -1878,6 +1878,11 @@ pairing (`AcquireNetworkPairingSessionAsync`, `:129`) for `min(30 s × 2^(strike
 - **With the RemEx phone app every wrong PIN ends the session**: the phone disposes its socket
   (`AndroidNativeExports.cs:1189`) and the disconnect cleanup cancels the session
   (`PingPongHandler.cs:1449`), so the PC's PIN and QR close after one wrong PIN. The count survives.
+- **Only the block deadline leaves the service**, read-only and in process:
+  `IPairingService.PhonePairingBlockedUntil` and `PhonePairingBlockChanged` (one writer,
+  `SetNetworkBlockCore`). Never expose the count, the strikes or a PIN through them. The event is raised
+  under the service lock, so a handler must post (the Settings card's `ConnectionViewModel` does) and
+  never call back into the service. Pinned by `PairingServiceTests.Block_*` and `PairingBlockNoticeTests`.
 - The throttle is in memory and resets when the agent restarts.
 - Pinned by `PairingServiceTests.Throttle_*` (fake `TimeProvider`) and, over `/ws` the way the phone
   plays it, by `PairingV2Tests.RealPhone_FiveWrongPinsEachOnANewSocket_…`,

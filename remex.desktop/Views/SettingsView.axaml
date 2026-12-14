@@ -120,6 +120,18 @@
                             </Button>
                         </StackPanel>
 
+                        <!-- Wrong-PIN pause on phone-opened pairing (RemEx-ctcxv.27): only the time left, never a PIN or count. -->
+                        <Border IsVisible="{Binding Connection.IsPhonePairingPaused}"
+                                Background="{DynamicResource GlassBaseDarkBrush}"
+                                CornerRadius="12" Padding="20"
+                                BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="{local:Localize Settings_PhonePairingPausedTitle}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding Connection.PhonePairingPausedText}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{local:Localize Settings_PhonePairingPausedHelp}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+
                         <!-- QR Code Display Panel — contents in PairingQrPanelView (RemEx-xmgw). -->
                         <Border IsVisible="{Binding Connection.ShowQrCode}"
                                 Background="{DynamicResource GlassBaseDarkBrush}"

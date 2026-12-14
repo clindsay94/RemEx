@@ -856,6 +856,15 @@ Linux: ip addr  or  hostname -I</value>
   <data name="Settings_PairingPinExpiresIn" xml:space="preserve">
     <value>Expires in {0}s</value>
   </data>
+  <data name="Settings_PhonePairingPausedTitle" xml:space="preserve">
+    <value>Pairing from a phone is paused</value>
+  </data>
+  <data name="Settings_PhonePairingPausedCountdown" xml:space="preserve">
+    <value>Too many wrong PINs were entered. A phone can ask to pair again in {0}.</value>
+  </data>
+  <data name="Settings_PhonePairingPausedHelp" xml:space="preserve">
+    <value>You can still pair right now: choose Pair a phone on this PC.</value>
+  </data>
   <data name="Close" xml:space="preserve">
     <value>Close</value>
   </data>

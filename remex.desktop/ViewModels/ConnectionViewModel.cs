@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
+using System.Globalization;
 using System.Net.Security;
 using System.Net.WebSockets;
 using System.Text.Json;
@@ -173,6 +174,9 @@ public partial class ConnectionViewModel : ObservableValidator, IDisposable, IFi
     /// </remarks>
     internal Func<DateTimeOffset> PairingClock { get; init; } = () => DateTimeOffset.UtcNow;
 
+    /// <summary>Where pairing-service events are posted; a test holds the work instead of binding the UI thread.</summary>
+    internal Action<Action> PairingDispatch { get; init; } = static work => Dispatcher.UIThread.Post(work);
+
     /// <summary>When this PIN was learned, so the countdown has a window to measure.</summary>
     /// <remarks>
     /// <see cref="PairingPinCountdown.Evaluate"/> takes an issue time and a validity window rather
@@ -329,6 +333,9 @@ public partial class ConnectionViewModel : ObservableValidator, IDisposable, IFi
             {
                 ClearActivePairingPin();
             });
+        // Raised under the service lock, so post: never call back into the service from here.
+        service.PhonePairingBlockChanged += until => PairingDispatch(() => ApplyPhonePairingBlock(until));
+        ApplyPhonePairingBlock(service.PhonePairingBlockedUntil);
 
         if (service.TryGetActivePinInfo(out var activePin, out var activeExpiresAt))
         {
@@ -436,6 +443,75 @@ public partial class ConnectionViewModel : ObservableValidator, IDisposable, IFi
         _pairingExpiryTimer = null;
     }
 
+    // Wrong-PIN pause on phone-opened pairing (RemEx-ctcxv.27). Only the deadline reaches the UI.
+    // Deliberately untouched by ClearActivePairingPin: PinCleared fires at the moment a block starts.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPhonePairingPaused))]
+    [NotifyPropertyChangedFor(nameof(PhonePairingPausedText))]
+    private DateTimeOffset? _phonePairingBlockedUntil;
+
+    private DispatcherTimer? _phonePairingBlockTimer;
+
+    public bool IsPhonePairingPaused => PhonePairingBlockedUntil is { } until && PairingClock() < until;
+
+    /// <summary>Localized "a phone can ask again in m:ss" line, refreshed once per second.</summary>
+    public string PhonePairingPausedText
+    {
+        get
+        {
+            if (PhonePairingBlockedUntil is not { } until || PairingClock() >= until) return string.Empty;
+            return string.Format(
+                LocalizationService.Instance["Settings_PhonePairingPausedCountdown"],
+                FormatMinutesSeconds(RemainingBlockSeconds(until - PairingClock())));
+        }
+    }
+
+    internal static int RemainingBlockSeconds(TimeSpan remaining) =>
+        (int)Math.Clamp(Math.Ceiling(remaining.TotalSeconds), 1, 900);
+
+    internal static string FormatMinutesSeconds(int seconds) =>
+        (seconds / 60).ToString(CultureInfo.InvariantCulture) + ":" +
+        (seconds % 60).ToString("00", CultureInfo.InvariantCulture);
+
+    internal void ApplyPhonePairingBlock(DateTimeOffset? until)
+    {
+        if (until is { } deadline && PairingClock() < deadline)
+        {
+            PhonePairingBlockedUntil = deadline;
+            StartPhonePairingBlockTimer();
+            return;
+        }
+
+        StopPhonePairingBlockTimer();
+        PhonePairingBlockedUntil = null;
+    }
+
+    internal void OnPhonePairingBlockTick()
+    {
+        if (IsPhonePairingPaused)
+        {
+            OnPropertyChanged(nameof(PhonePairingPausedText));
+            return;
+        }
+
+        StopPhonePairingBlockTimer();
+        PhonePairingBlockedUntil = null;
+    }
+
+    private void StartPhonePairingBlockTimer()
+    {
+        if (_phonePairingBlockTimer is not null) return;
+        _phonePairingBlockTimer = new DispatcherTimer(
+            TimeSpan.FromSeconds(1), DispatcherPriority.Background, (_, _) => OnPhonePairingBlockTick());
+        _phonePairingBlockTimer.Start();
+    }
+
+    private void StopPhonePairingBlockTimer()
+    {
+        _phonePairingBlockTimer?.Stop();
+        _phonePairingBlockTimer = null;
+    }
+
     [RelayCommand]
     private void ShowPairingPinPanel() => ShowPairingPin = HasActivePairingPin;
 
@@ -502,6 +578,7 @@ public partial class ConnectionViewModel : ObservableValidator, IDisposable, IFi
             // an exemption list is a rule nobody can check mechanically.
             OnPropertyChanged(nameof(HostRuntimeSummary));
             OnPropertyChanged(nameof(PairingPinExpiresInText));
+            OnPropertyChanged(nameof(PhonePairingPausedText));
         });
 
         // Refresh idle status when language changes

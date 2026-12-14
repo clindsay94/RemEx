@@ -818,6 +818,15 @@ Linux: ip addr  o  hostname -I</value>
   <data name="Settings_PairingPinExpiresIn" xml:space="preserve">
     <value>Caduca en {0} s</value>
   </data>
+  <data name="Settings_PhonePairingPausedTitle" xml:space="preserve">
+    <value>La vinculación desde un teléfono está en pausa</value>
+  </data>
+  <data name="Settings_PhonePairingPausedCountdown" xml:space="preserve">
+    <value>Se introdujeron demasiados PIN incorrectos. Un teléfono podrá volver a pedir la vinculación dentro de {0}.</value>
+  </data>
+  <data name="Settings_PhonePairingPausedHelp" xml:space="preserve">
+    <value>Puedes vincular ahora mismo: elige Vincular un teléfono en este PC.</value>
+  </data>
   <data name="Close" xml:space="preserve">
     <value>Cerrar</value>
   </data>

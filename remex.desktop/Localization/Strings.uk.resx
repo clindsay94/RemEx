@@ -814,6 +814,15 @@ Linux: ip addr  або  hostname -I</value>
   <data name="Settings_PairingPinExpiresIn" xml:space="preserve">
     <value>Діє ще {0} с</value>
   </data>
+  <data name="Settings_PhonePairingPausedTitle" xml:space="preserve">
+    <value>Пов’язування з телефона призупинено</value>
+  </data>
+  <data name="Settings_PhonePairingPausedCountdown" xml:space="preserve">
+    <value>Введено забагато неправильних PIN-кодів. Телефон зможе знову попросити пов’язування через {0}.</value>
+  </data>
+  <data name="Settings_PhonePairingPausedHelp" xml:space="preserve">
+    <value>Ви все одно можете пов’язати зараз: виберіть Пов’язати телефон на цьому ПК.</value>
+  </data>
   <data name="Close" xml:space="preserve">
     <value>Закрити</value>
   </data>
