@@ -630,6 +630,11 @@ public sealed class PhoneScreenSessionService : IPhoneScreenService, IDisposable
             }
 
             session.Serial = meta.StreamSerial;
+            if (restart)
+            {
+                session.NextSequence = null;
+                session.AwaitingKeyframe = false;
+            }
             session.Width = meta.Width;
             session.Height = meta.Height;
             session.Rotation = meta.Rotation;
@@ -665,8 +670,29 @@ public sealed class PhoneScreenSessionService : IPhoneScreenService, IDisposable
         if (serial != header.StreamSerial)
             return null;
 
+        var keyFrame = (header.Flags & PhoneFrameFlags.KeyFrame) != 0;
+        bool drop, ask;
+        lock (_gate)
+        {
+            // The phone counts every unit it encodes, so a gap means a dropped unit and the deltas behind it
+            // reference a picture the decoder never got.
+            var gap = session.NextSequence is { } next && header.Sequence != next;
+            session.NextSequence = header.Sequence + 1;
+            ask = !keyFrame && gap && !session.AwaitingKeyframe;
+            if (keyFrame)
+                session.AwaitingKeyframe = false;
+            else if (gap)
+                session.AwaitingKeyframe = true;
+            drop = session.AwaitingKeyframe;
+        }
+
+        if (ask)
+            SendKeyframe(session);
+        if (drop)
+            return null;
+
         // Copied: the receive buffer is reused for the next message while the decoder may still hold this one.
-        session.Decoder.TrySubmit(payload.ToArray(), (header.Flags & PhoneFrameFlags.KeyFrame) != 0);
+        session.Decoder.TrySubmit(payload.ToArray(), keyFrame);
         return null;
     }
 
@@ -1143,6 +1169,8 @@ public sealed class PhoneScreenSessionService : IPhoneScreenService, IDisposable
         public bool Ended;
         public WebSocket? Uplink;
         public long? Serial;
+        public long? NextSequence;
+        public bool AwaitingKeyframe;
         public int Width;
         public int Height;
         public int Rotation;
