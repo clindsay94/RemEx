@@ -264,4 +264,13 @@ class ControlWiringSourceTest {
         assertTrue(uplinkText, uplinkText.contains("inputAdmission.admit(inbound)"))
         assertTrue(uplinkText, !uplinkText.contains("onControlInput"))
     }
+
+    @Test
+    fun encoderRebuild_keepsThePcsTunedBitrateCap() {
+        val encoder = source("service/ScreenMirrorEncoder.kt")
+        val tune = body(encoder, "fun tune(fps: Int, bitrateKbps: Int)")
+        assertTrue(tune, tune.contains("bitrateCapKbps = bitrateKbps"))
+        val open = body(encoder, "private fun open(c: MirrorStreamConfig)")
+        assertTrue(open, open.contains("encoderFormatSpec(c, bitrateCapKbps)"))
+    }
 }
