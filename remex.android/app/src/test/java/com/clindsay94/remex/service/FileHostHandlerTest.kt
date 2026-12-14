@@ -2360,6 +2360,37 @@ class FileHostHandlerTest {
         assertTrue(pushArrivals.isEmpty())
     }
 
+    /** A folder that appears between the offer and the commit is not deleted to make room (RemEx-ctcxv.20). */
+    @Test
+    fun aFolderThatAppearsAfterTheOffer_isNotReplacedAtCommit() = runBlocking {
+        val tree = sampleTree()
+        val (h, sender, _) = build(tree, granted = true)
+        h.handleControlMessage(
+            """
+            {"type":"file_transfer_offer","fileTransferOffer":{
+              "transferId":"up-late","mode":"upload","destRoot":"root1","fileName":"late","size":0}}
+            """.trimIndent()
+        )
+        val ready = sender.sent.map { JSONObject(it) }.last { it.optString("type") == "file_transfer_ready" }
+            .getJSONObject("fileTransferReady")
+        assertTrue("the offer must be accepted while nothing is in the way", ready.getBoolean("accepted"))
+
+        val late = FakeNode("late", true, parent = tree)
+        late.children["inside.txt"] = FakeNode("inside.txt", false, content = "keep".toByteArray(), parent = late)
+        tree.children["late"] = late
+
+        h.handleControlMessage(
+            """{"type":"file_transfer_complete","fileTransferComplete":{"transferId":"up-late"}}"""
+        )
+
+        val result = sender.sent.map { JSONObject(it) }.last { it.optString("type") == "file_transfer_result" }
+            .getJSONObject("fileTransferResult")
+        assertFalse(result.getBoolean("verified"))
+        assertEquals(FOLDER_IN_THE_WAY_MESSAGE, result.getString("error"))
+        assertTrue(tree.children["late"] === late)
+        assertEquals(listOf("inside.txt"), late.children.keys.toList())
+    }
+
     /** A finished push cannot be replayed as a fresh one under the same id. */
     @Test
     fun completingAPush_releasesItsGrant() = runBlocking {
