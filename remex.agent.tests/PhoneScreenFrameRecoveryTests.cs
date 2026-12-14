@@ -55,11 +55,13 @@ public sealed class PhoneScreenFrameRecoveryTests
         f.Decoder.AskForKeyframe();
         Assert.Single(uplink.SentOfType(MessageTypes.PhoneScreenKeyframe));
 
+        f.Now = 11_000;
         await WaitForAsync(() => uplink.SentOfType(MessageTypes.PhoneScreenKeyframe).Count == 2, "the throttled ask was never sent");
 
-        // The rate holds: an ask straight after the deferred one waits its turn again.
-        f.Decoder.AskForKeyframe();
+        // The deferred send restarts the throttle and clears its flag, so the next ask is deferred again, then sent.
+        f.Now = 11_500;
         f.Decoder.AskForKeyframe();
         Assert.Equal(2, uplink.SentOfType(MessageTypes.PhoneScreenKeyframe).Count);
+        await WaitForAsync(() => uplink.SentOfType(MessageTypes.PhoneScreenKeyframe).Count == 3, "a second deferral was never sent");
     }
 }
