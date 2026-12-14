@@ -469,6 +469,10 @@ internal sealed class FakePairingService : IPairingService
     public event Action<string, long>? PinDisplayed;
     public event Action? PinCleared;
 
+    public void RaisePinDisplayed(string pin, long expiresAtUnixMs) => PinDisplayed?.Invoke(pin, expiresAtUnixMs);
+
+    public void RaisePinCleared() => PinCleared?.Invoke();
+
     public DateTimeOffset? PhonePairingBlockedUntil { get; set; }
 
     private Action<DateTimeOffset?>? _blockChanged;

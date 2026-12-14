@@ -142,6 +142,28 @@ public class PairingBlockNoticeTests
         vm.PhonePairingPausedText.Should().Contain("0:30");
     }
 
+    [Fact]
+    public void Attach_PostsThePinEventsThroughTheSameSeamAsTheBlock()
+    {
+        var (vm, service) = Attached(null);
+        var expires = Start.AddMinutes(5).ToUnixTimeMilliseconds();
+
+        service.RaisePinDisplayed("654321", expires);
+        vm.ShowPairingPin.Should().BeFalse("the event is posted, not run on the service's thread");
+        _posted.Should().NotBeNull();
+        var shown = _posted!;
+        _posted = null;
+        shown();
+        vm.ActivePairingPin.Should().Be("654321");
+        vm.ShowPairingPin.Should().BeTrue();
+
+        service.RaisePinCleared();
+        vm.ShowPairingPin.Should().BeTrue("the clear is posted too");
+        _posted.Should().NotBeNull();
+        _posted!();
+        vm.ShowPairingPin.Should().BeFalse();
+    }
+
     [Theory]
     [InlineData(30, "0:30")]
     [InlineData(60, "1:00")]

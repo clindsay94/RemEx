@@ -1896,8 +1896,8 @@ pairing (`AcquireNetworkPairingSessionAsync`, `:155`) for `min(30 s × 2^(strike
 - **Only the block deadline leaves the service**, read-only and in process:
   `IPairingService.PhonePairingBlockedUntil` and `PhonePairingBlockChanged` (one writer,
   `SetNetworkBlockCore`). Never expose the count, the strikes or a PIN through them. The event is raised
-  under the service lock, so a handler must post (the Settings card's `ConnectionViewModel` does) and
-  never call back into the service. Pinned by `PairingServiceTests.Block_*` and `PairingBlockNoticeTests`.
+  under the service lock, so a handler must post (`ConnectionViewModel` posts it, `PinDisplayed` and
+  `PinCleared` through the one `PairingDispatch` seam) and never call back into the service. Pinned by `PairingServiceTests.Block_*` and `PairingBlockNoticeTests`.
 - The throttle is in memory and resets when the agent restarts.
 - Pinned by `PairingServiceTests.Throttle_*` (fake `TimeProvider`) and, over `/ws` the way the phone
   plays it, by `PairingV2Tests.RealPhone_FiveWrongPinsEachOnANewSocket_…`,

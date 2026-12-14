@@ -320,20 +320,16 @@ public partial class ConnectionViewModel : ObservableValidator, IDisposable, IFi
         Guard.NotNull(service);
         _pairingService = service;
         CanRevealPairingPin = true;
+        // All three are raised under the service lock, so post: never call back into the service from here.
         service.PinDisplayed += (pin, expires) =>
-            Dispatcher.UIThread.Post(() =>
+            PairingDispatch(() =>
             {
                 ActivePairingPin = pin;
                 ActivePairingExpiresAt = DateTimeOffset.FromUnixTimeMilliseconds(expires);
                 ShowPairingPin = true;
                 StartPairingExpiryTimer();
             });
-        service.PinCleared += () =>
-            Dispatcher.UIThread.Post(() =>
-            {
-                ClearActivePairingPin();
-            });
-        // Raised under the service lock, so post: never call back into the service from here.
+        service.PinCleared += () => PairingDispatch(ClearActivePairingPin);
         service.PhonePairingBlockChanged += until => PairingDispatch(() => ApplyPhonePairingBlock(until));
         ApplyPhonePairingBlock(service.PhonePairingBlockedUntil);
 
