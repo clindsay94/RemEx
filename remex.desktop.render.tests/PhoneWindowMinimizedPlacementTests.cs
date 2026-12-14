@@ -64,6 +64,24 @@ public sealed class PhoneWindowMinimizedPlacementTests : IDisposable
     }
 
     [AvaloniaFact]
+    public void AMoveSavedJustBeforeMinimizing_IsNotWrittenWhileMinimized()
+    {
+        // Win32's own order for a taskbar or Win+D minimize: WM_MOVE to the parked spot (state still Normal, so the
+        // save timer starts), then WM_SIZE to minimized, then the timer fires.
+        var (presenter, window) = OpenPlaced();
+        var saved = presenter.ViewModel.SavedBounds;
+
+        window.Position = Parked;
+        window.ScheduleSave();
+        window.WindowState = WindowState.Minimized;
+        window.FlushPendingSave();
+
+        presenter.ViewModel.SavedBounds.Should().Be(saved);
+        window.Position.Should().Be(Parked);
+        window.Close();
+    }
+
+    [AvaloniaFact]
     public void Restoring_RechecksTheWindowAgainstTheScreens()
     {
         var (presenter, window) = OpenPlaced();
