@@ -11,6 +11,10 @@ Jump to: [Unreleased](#unreleased) · [4.0.0](#400--2026-12-13) · [3.1.0](#310-
 
 ## [Unreleased]
 
+### Changed (RemEx-6f8a2): Android versionCode 41
+
+Version name stays 4.0.0. Play had already taken versionCode 40 for the build it rejected.
+
 ### Changed (RemEx-n4fut): PC control disclosure, after Google Play's review
 
 **Android**
