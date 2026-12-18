@@ -1015,6 +1015,17 @@ class SettingsManager(val context: Context) {
                 context.dataStore.edit { prefs -> prefs[screenPcControlConsentedKey] = true }
         }
 
+        // "No thanks" on the disclosure opened from Home's offer hides that offer for good. Backup-excluded and not
+        // exported, like the consent above; Settings > Screen sharing still offers control.
+        private val screenPcControlHomeOfferDismissedKey = booleanPreferencesKey("screen_pc_control_home_offer_dismissed")
+
+        val pcControlHomeOfferDismissedFlow: Flow<Boolean> =
+                context.dataStore.data.map { prefs -> prefs[screenPcControlHomeOfferDismissedKey] ?: false }
+
+        suspend fun dismissPcControlHomeOffer() {
+                context.dataStore.edit { prefs -> prefs[screenPcControlHomeOfferDismissedKey] = true }
+        }
+
         // Home's Disconnect, kept across process death (RemEx-172ba). Not exported: it is this phone's
         // connection state, not a preference to carry to another phone.
         private val userDisconnectedKey = booleanPreferencesKey("user_disconnected")

@@ -21,8 +21,8 @@ PHONE WINDOW
 • Back, Home and Recents buttons sit under the screen, and Ctrl+F opens your phone's app list
 • Control is off until you turn it on. It needs your agreement and Android's accessibility permission, only works while you share your whole screen, and a notification shows while your PC is in control
 
-ACCESSIBILITY PERMISSION
-RemEx uses an Android accessibility service only for the PC control above. It taps, swipes, types and presses system buttons when your paired PC asks. It does not read your screen, your apps or what you type, and it collects and shares no data. You can turn it off any time in RemEx or in Android's Accessibility settings.
+ACCESSIBILITY SERVICE API
+RemEx uses the AccessibilityService API for one optional feature: letting your paired PC control this phone while you share its whole screen. RemEx taps, swipes, types and presses system buttons such as Back and Home when your PC asks. It does not read your screen, your apps or what you type, and collects and shares no data through it. It stays off until you agree to a disclosure inside the app and turn on RemEx PC control in Android's Accessibility settings. Turn it off any time.
 
 HOME
 • Your PC at a glance: online status, uptime, a live picture of its screen and the sensors you pin

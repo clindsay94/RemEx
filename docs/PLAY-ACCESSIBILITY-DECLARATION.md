@@ -1,9 +1,10 @@
 # Play accessibility declaration: RemEx PC control
 
-**Status: wording approved by Connor on 2026-12-13.** Submitting the declaration in the Play Console is still
-Connor's step and needs his go-ahead (`docs/SPEC-PHONE-MIRROR.md` §8.1, Phase 2). It was checked against
-`remex.android/app/src/main/res/values/strings.xml` on the same day: the disclosure and the service label, summary
-and description match.
+**Status: wording revised on 2026-12-16 after Play rejected the first submission; awaiting Connor's approval.**
+The revision names the AccessibilityService API and the data it accesses (none) in the disclosure, and puts the
+disclosure one tap from Home with no menu (RemEx-n4fut). Wording approved on 2026-12-13 is superseded. Submitting
+the declaration in the Play Console is still Connor's step and needs his go-ahead (`docs/SPEC-PHONE-MIRROR.md`
+§8.1, Phase 2). The text below matches `remex.android/app/src/main/res/values/strings.xml` as of 2026-12-16.
 
 Policy: Google Play "Use of the AccessibilityService API" (Play Console Help answer 10964491, read 2026-12-09).
 RemEx is not an accessibility tool, so the service sets `isAccessibilityTool="false"` and Play requires a
@@ -20,6 +21,7 @@ Console declaration, an in-app prominent disclosure with consent, and a review v
 | Pinned by | `ControlServiceConfigTest` (config, manifest and the source's banned reads) |
 | Switch | "Let your PC control this phone", DataStore key `screen_pc_may_control`, off by default |
 | Consent | DataStore key `screen_pc_control_consented`, set only by "Agree and continue"; the switch cannot be stored on without it. Not backed up, so cleared data or a reinstall resets it |
+| Home offer | DataStore key `screen_pc_control_home_offer_dismissed`, set by "No thanks" on the disclosure opened from Home; hides only the Home row. Not backed up or exported, like the consent |
 | Build switch | `-Premex.control=false` removes the service from the merged manifest (`ControlBuildSwitchTest`) |
 
 The phone performs a PC input only when all of these hold, checked again for every input (`ControlGate`): the
@@ -64,27 +66,38 @@ matches the data safety form ("No data collected").
 
 ## In-app disclosure (exact text)
 
-Shown full screen by `ControlDisclosureScreen` (`remex.android/.../ui/screens/ControlDisclosureScreen.kt`) the
-first time the person turns on the switch in Settings > Screen sharing, even if the service is already enabled (it
-may have been enabled by hand), and from the "Turn it on" button while no consent is recorded. It is separate from
-every other disclosure. Nothing changes until the person taps Agree; Back or No thanks leaves the switch off on
-every path (from the "Turn it on" row, where the switch was on, it turns it off), records no consent, the app works
-as before, and the disclosure shows again next time.
+Shown full screen by `ControlDisclosureScreen` (`remex.android/.../ui/screens/ControlDisclosureScreen.kt`). It is
+separate from every other disclosure. There are two entry points, both through one host,
+`rememberControlOptInController` (`ui/components/ControlOptInHost.kt`):
+
+- **Home, no menu.** On a fresh install Home shows a "Let your PC control this phone" row directly under the PC (or
+  Connect) card, with or without a PC connected. One tap opens the disclosure. The row stays until the person agrees
+  or taps No thanks there; after either it never returns. Builds made with `-Premex.control=false` never show it.
+- **Settings > Screen sharing.** The first time the person turns on the switch, even if the service is already
+  enabled (it may have been enabled by hand), and from the "Turn it on" button while no consent is recorded.
+
+Nothing changes until the person taps Agree. Back or No thanks leaves the switch off on every path (from the "Turn
+it on" row, where the switch was on, it turns it off), records no consent, the app works as before, and the
+disclosure shows again next time from Settings.
 
 Tapping "Agree and continue" records `screen_pc_control_consented` before the switch is written, and later
 turn-ons skip the disclosure (Connor's decision, RemEx-lycq5.17). With consent recorded and the service off,
 turning the switch on goes straight to Android's Accessibility settings, with the "Finish turning on control" row
-as guidance. Clearing the app's data, or reinstalling (the settings store is excluded from backup), shows the
-disclosure again.
+as guidance. If the service is enabled in Android but Android hasn't started it yet, the row reads "Android is
+still starting RemEx PC control" instead. Clearing the app's data, or reinstalling (the settings store is excluded
+from backup), shows the disclosure again and brings back the Home row.
 
 > **Let your PC control this phone?**
 >
-> RemEx uses an Android accessibility service to tap, swipe, type and use system buttons like Back and Home on
-> this phone. It only acts on what you send from your paired PC, while you share your whole screen.
+> RemEx uses the AccessibilityService API, through an Android accessibility service called RemEx PC control, to
+> tap, swipe, type and use system buttons like Back and Home on this phone. It only acts on what you send from your
+> paired PC, while you share your whole screen.
 >
-> The accessibility service does not read your screen or other apps, and does not collect or share any data.
+> Personal or sensitive data accessed, collected or shared: none. The accessibility service does not read your screen or other apps, and
+> does not collect or share any data. Your PC sees your screen only through screen sharing, which you start and
+> stop yourself.
 >
-> Turn it off any time in RemEx or in Android's Accessibility settings.
+> It stays off unless you agree below. Turn it off any time in RemEx or in Android's Accessibility settings.
 >
 > Android's Accessibility settings open next. Turn on RemEx PC control there.
 > *(shown only when the service is off, so agreeing really opens settings)*
@@ -95,10 +108,11 @@ disclosure again.
 field's Enter action (above), which is not screen content.
 
 Agreeing with the service already on turns control on and opens nothing. Agreeing with it off turns control on,
-then opens `Settings.ACTION_ACCESSIBILITY_SETTINGS`; that is the app's only call to it
-(`ControlWiringSourceTest.accessibilitySettings_openOnlyAfterTheDisclosureIsAccepted`). The decisions are
-`ControlOptIn` (`ControlOptInTest`); `ControlWiringSourceTest.consent_isRecordedOnlyByAgree_beforeTheSwitchCanTurnOn`
-pins the consent write.
+then opens `Settings.ACTION_ACCESSIBILITY_SETTINGS`. `ControlOptInHost.kt` is the only file that records consent
+or opens that screen, and `ControlWiringSourceTest` pins both, including that consent is written before the
+switch. The decisions are `ControlOptIn` (`ControlOptInTest`); the Settings row's state is
+`ControlServiceStatusResolver` (`ControlServiceStatusResolverTest`); the Home row's visibility is
+`HomeControlOfferLogic` (`HomeControlOfferLogicTest`).
 
 What Android's Accessibility settings show for the service:
 - Label: "RemEx PC control"
@@ -114,21 +128,27 @@ share's consent step also says "Your PC will also be able to tap, swipe and type
 
 ## Review video script
 
-Record on a phone with a Play-installed build (no "restricted settings" step), screen recording on, one take.
-Start from a fresh install or cleared app data, so no consent is recorded and the disclosure shows.
+Record on a phone with a fresh Play-installed build (no "restricted settings" step), screen recording on, one
+take. Install it fresh (or clear the app's data), so no consent is recorded and the Home row shows. Add on-screen
+captions naming each step as it happens.
 
-1. **Open the app.** Launch RemEx from the home screen. Show the home page with a paired PC.
-2. **Find the switch.** Settings > Screen sharing. Show "Let your PC control this phone", off.
-3. **Decline path.** Turn the switch on. The full disclosure appears; scroll it so every line is visible. Tap
-   "No thanks". Show the switch is still off and the app still works (open another tab and come back).
-4. **Accept path.** Turn the switch on again. The same disclosure appears again. Tap "Agree and continue".
-   Android's Accessibility settings open. Tap "RemEx PC control", show its description, turn it on, accept
-   Android's own confirmation. Go back to RemEx: the switch is on and no "Finish turning on control" row shows.
+1. **Open the app.** Launch RemEx from the home screen. Home shows "Let your PC control this phone" under the
+   Connect card, with no menu opened and no PC needed. Caption: "Disclosure entry point on Home".
+2. **Decline path.** Tap the row. The full disclosure appears; scroll it slowly so every line is visible,
+   including "AccessibilityService API" and "Personal or sensitive data accessed, collected or shared: none". Tap "No thanks". Show the row
+   is gone and the app still works (open another tab and come back to Home). Caption: "Declined: nothing turned on".
+3. **Second entry point.** Open Settings > Screen sharing. Show "Let your PC control this phone", off. Turn the
+   switch on: the same disclosure appears again. Caption: "Same disclosure from Settings".
+4. **Accept path.** Tap "Agree and continue". Android's Accessibility settings open. Tap "RemEx PC control", show
+   its description, turn it on, accept Android's own confirmation. Go back to RemEx: the switch is on and no
+   "Finish turning on control" row shows. Caption: "Agreed, then enabled in Android".
 5. **Feature in use.** On the PC, open the phone window and start a whole-screen share; accept on the phone.
    Show the notification "Your PC is controlling this phone". From the PC: tap an app icon, swipe the home screen,
-   press Back and Home, open the app list, click into a text field and type a few words, press Enter.
+   press Back and Home, open the app list, click into a text field and type a few words, press Enter. Caption:
+   "PC mouse and keyboard controlling the phone".
 6. **Turning it off.** Back in RemEx, turn the switch off. On the PC, show that clicks no longer do anything on
-   the phone. Stop the share. (Turning it back on now skips the disclosure, because it was agreed in step 4.)
+   the phone. Stop the share. Caption: "Switched off: PC input ignored". (Turning it back on now skips the
+   disclosure, because it was agreed in step 4.)
 
 ## Before submitting
 
@@ -136,4 +156,5 @@ Start from a fresh install or cleared app data, so no consent is recorded and th
   content, stop: that changes this declaration and needs Connor's decision first.
 - The wording above matches `values/strings.xml` on the release being submitted, and the `values-*` machine
   translations of the disclosure and description strings have been re-imported from Play since that wording
-  changed (`--fill-english` only adds missing keys; it leaves the older translations in place).
+  changed. The 2026-12-16 revision renamed those keys, so every machine locale carries English for them until the
+  next Play import.
