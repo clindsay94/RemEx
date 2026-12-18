@@ -65,10 +65,10 @@ class ControlServiceConfigTest {
     @Test
     fun service_statesItsPurposeInSettings() {
         // Play reviews this text, and it is what Android's Accessibility settings show before anyone turns it on.
-        assertEquals("@string/remex_control_service_description", configAttributes()["description"])
+        assertEquals("@string/remex_control_service_details", configAttributes()["description"])
         assertEquals("@string/remex_control_service_summary", configAttributes()["summary"])
-        val description = englishString("remex_control_service_description")
-        val disclosure = englishString("screen_control_disclosure_does") + " " + englishString("screen_control_disclosure_never")
+        val description = englishString("remex_control_service_details")
+        val disclosure = englishString("screen_control_disclosure_uses") + " " + englishString("screen_control_disclosure_data")
         // The subject is named: screen sharing does send the screen, so "RemEx shares no data" would be false.
         val shared =
             listOf(
@@ -89,7 +89,7 @@ class ControlServiceConfigTest {
             for (promise in said) assertTrue("should say \"$promise\": $text", text.contains(promise))
         }
         // Play's disclosure must say the app uses the Accessibility API, by that name.
-        assertTrue(disclosure, disclosure.startsWith("RemEx uses an Android accessibility service"))
+        assertTrue(disclosure, disclosure.startsWith("RemEx uses the AccessibilityService API"))
 
         val nodes = parse(moduleFile("src/main/AndroidManifest.xml")).getElementsByTagName("service")
         val control = (0 until nodes.length).map { nodes.item(it) as Element }

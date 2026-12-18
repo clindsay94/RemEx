@@ -237,6 +237,10 @@ One build, declared to Play (policy: "Use of the AccessibilityService API", Play
   other disclosure, saying what the service does and requiring a tap to accept; declining must leave the app usable
   and offer the screen again later;
 - a video of opening the app, the full disclosure, the accept path, the decline path, and the feature in use.
+Play rejected the first submission (2026-12-16), so the disclosure now names the AccessibilityService API and the
+data it accesses (none), and Home offers it in one tap with no menu until the person agrees or declines there
+(RemEx-n4fut). Home's row and the Settings switch share one host, `ui/components/ControlOptInHost.kt`, the only
+file that records consent or opens Accessibility settings. See `docs/PLAY-ACCESSIBILITY-DECLARATION.md`.
 The policy bans services that "autonomously initiate, plan, and execute actions"; RemEx only replays what the
 person at the PC does, one input at a time, and the declaration says so.
 

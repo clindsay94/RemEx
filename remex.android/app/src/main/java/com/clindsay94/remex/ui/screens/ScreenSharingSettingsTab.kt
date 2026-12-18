@@ -25,11 +25,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -41,13 +38,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.clindsay94.remex.BuildConfig
 import com.clindsay94.remex.R
 import com.clindsay94.remex.data.SettingsManager
-import com.clindsay94.remex.screenmirror.ControlOptIn
+import com.clindsay94.remex.screenmirror.ControlServiceStatus
 import com.clindsay94.remex.screenmirror.MirrorPreset
-import com.clindsay94.remex.screenmirror.OptInStep
-import com.clindsay94.remex.service.RemexControlService
 import com.clindsay94.remex.ui.components.RemexFlexibleTopBar
 import com.clindsay94.remex.ui.components.RemexHapticEvent
 import com.clindsay94.remex.ui.components.RemexHaptics
+import com.clindsay94.remex.ui.components.rememberControlOptInController
 import com.clindsay94.remex.ui.components.rememberRemexHaptics
 import com.clindsay94.remex.ui.components.rememberRemexTopBarScrollBehavior
 import com.clindsay94.remex.ui.navigation.Screen
@@ -138,49 +134,37 @@ internal fun ScreenSharingSettingsTab() {
 @Composable
 private fun PcControlCard(settingsManager: SettingsManager) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val haptics = rememberRemexHaptics()
-    val pcMayControl by settingsManager.pcMayControlFlow.collectAsStateWithLifecycle(initialValue = false)
-    val consented by settingsManager.pcControlConsentedFlow.collectAsStateWithLifecycle(initialValue = false)
-    val serviceOn by RemexControlService.connected.collectAsStateWithLifecycle()
-    var showDisclosure by rememberSaveable { mutableStateOf(false) }
+    val control = rememberControlOptInController(settingsManager)
     val restricted = remember { isRestrictedSettingsLikely(context) }
-
-    fun applyOptIn(step: OptInStep) {
-        when (step) {
-            OptInStep.SHOW_DISCLOSURE -> showDisclosure = true
-            OptInStep.SET_ON -> scope.launch { settingsManager.setPcMayControl(true) }
-            OptInStep.SET_ON_THEN_OPEN_SETTINGS ->
-                scope.launch {
-                    settingsManager.setPcMayControl(true)
-                    openAccessibilitySettings(context)
-                }
-            OptInStep.SET_OFF -> scope.launch { settingsManager.setPcMayControl(false) }
-        }
-    }
+    val status = control.serviceStatus
 
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SwitchRow(R.string.screen_control_title, R.string.screen_control_summary, pcMayControl) { enabled ->
+            SwitchRow(R.string.screen_control_title, R.string.screen_control_summary, control.pcMayControl) { enabled ->
                 haptics.perform(RemexHaptics.toggle(enabled))
-                applyOptIn(ControlOptIn.onSwitch(requestedOn = enabled, consented = consented, serviceEnabled = serviceOn))
+                control.request(enabled)
             }
-            if (pcMayControl && !serviceOn) {
+            if (control.pcMayControl && status != ControlServiceStatus.CONNECTED) {
+                val starting = status == ControlServiceStatus.ENABLED_NOT_RUNNING
                 HorizontalDivider()
-                Text(stringResource(R.string.screen_control_needs_service_title), style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    stringResource(R.string.screen_control_needs_service_summary),
+                    stringResource(if (starting) R.string.screen_control_starting_title else R.string.screen_control_needs_service_title),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    stringResource(if (starting) R.string.screen_control_starting_summary else R.string.screen_control_needs_service_summary),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 FilledTonalButton(
                     onClick = {
                         haptics.perform(RemexHapticEvent.Press)
-                        applyOptIn(ControlOptIn.onSwitch(requestedOn = true, consented = consented, serviceEnabled = serviceOn))
+                        control.request(true)
                     },
                     shapes = rememberRemexButtonShapes(),
                 ) { Text(stringResource(R.string.screen_control_needs_service_action)) }
-                if (restricted) {
+                if (restricted && !starting) {
                     Text(
                         stringResource(R.string.screen_control_restricted_help),
                         style = MaterialTheme.typography.bodySmall,
@@ -196,24 +180,6 @@ private fun PcControlCard(settingsManager: SettingsManager) {
                 }
             }
         }
-    }
-
-    if (showDisclosure) {
-        ControlDisclosureScreen(
-            opensSettings = ControlOptIn.onDisclosure(accepted = true, serviceEnabled = serviceOn) == OptInStep.SET_ON_THEN_OPEN_SETTINGS,
-            onAgree = {
-                showDisclosure = false
-                // Consent lands first: setPcMayControl refuses true until it is recorded.
-                scope.launch {
-                    settingsManager.recordPcControlConsent()
-                    applyOptIn(ControlOptIn.onDisclosure(accepted = true, serviceEnabled = serviceOn))
-                }
-            },
-            onDecline = {
-                showDisclosure = false
-                applyOptIn(ControlOptIn.onDisclosure(accepted = false, serviceEnabled = serviceOn))
-            },
-        )
     }
 }
 

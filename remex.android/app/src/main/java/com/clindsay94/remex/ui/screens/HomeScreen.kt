@@ -80,8 +80,14 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.runtime.rememberCoroutineScope
+import com.clindsay94.remex.BuildConfig
 import com.clindsay94.remex.R
 import com.clindsay94.remex.RemexClientManager
+import com.clindsay94.remex.data.SettingsManager
+import com.clindsay94.remex.ui.components.rememberControlOptInController
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 import com.clindsay94.remex.service.ScreenMirror
 import com.clindsay94.remex.TelemetryDemand
 import com.clindsay94.remex.DesktopPeekDemand
@@ -222,6 +228,24 @@ fun HomeScreen(
     val permissionGate =
             rememberConnectPermissionGate { permanently -> connectionViewModel.reportLocalNetworkRefused(permanently) }
     val certChangedMessage = stringResource(R.string.connection_error_cert_changed)
+    val settingsManager = remember(context) { SettingsManager(context) }
+    val scope = rememberCoroutineScope()
+    val control =
+            if (BuildConfig.CONTROL_ENABLED) {
+                rememberControlOptInController(settingsManager) {
+                    scope.launch { settingsManager.dismissPcControlHomeOffer() }
+                }
+            } else {
+                null
+            }
+    // One combined read, so the row can't flash between the two flows' first values.
+    val showControlOffer by
+            remember(settingsManager) {
+                        combine(settingsManager.pcControlConsentedFlow, settingsManager.pcControlHomeOfferDismissedFlow) { consented, dismissed ->
+                            HomeControlOfferLogic.visible(BuildConfig.CONTROL_ENABLED, consented, dismissed)
+                        }
+                    }
+                    .collectAsStateWithLifecycle(initialValue = false)
 
     // A result is shown only while Home is started, never minutes later somewhere else.
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -277,6 +301,8 @@ fun HomeScreen(
             onTakePcArrival = viewModel::takePcArrival,
             onShareScreen = { ScreenMirror.offerFromPhone(context) },
             onStopSharing = ScreenMirror::stopFromPhone,
+            showControlOffer = showControlOffer && control != null,
+            onOpenControlOffer = { control?.request(true) },
     )
 }
 
@@ -300,6 +326,8 @@ fun HomeScreenContent(
         onTakePcArrival: suspend () -> Boolean = { false },
         onShareScreen: () -> Unit = {},
         onStopSharing: () -> Unit = {},
+        showControlOffer: Boolean = false,
+        onOpenControlOffer: () -> Unit = {},
 ) {
     val haptics = rememberRemexHaptics()
     val scrollBehavior = rememberRemexTopBarScrollBehavior()
@@ -356,6 +384,8 @@ fun HomeScreenContent(
                         onDismissError = onDismissError,
                 )
             }
+
+            HomeControlOffer(visible = showControlOffer, onOpen = onOpenControlOffer, shape = tileShape)
 
             PinnedSensorsSection(
                     state = state,

@@ -11,6 +11,18 @@ Jump to: [Unreleased](#unreleased) · [4.0.0](#400--2026-12-13) · [3.1.0](#310-
 
 ## [Unreleased]
 
+### Changed (RemEx-n4fut): PC control disclosure, after Google Play's review
+
+**Android**
+- Home now offers "Let your PC control this phone" right under the PC card, with or without a PC connected. One
+  tap opens the full disclosure; agreeing or tapping No thanks there hides the row for good, and Settings > Screen
+  sharing still has the switch.
+- The disclosure now says RemEx uses the AccessibilityService API, that the data it accesses is none, and that it
+  stays off unless you agree. The service's description in Android's Accessibility settings is unchanged.
+- Settings > Screen sharing now tells apart "RemEx PC control is off in Android" from "Android is still starting
+  it", instead of asking you to turn it on when it already is.
+- Translations of the disclosure and the service description show in English until the next Play import.
+
 ## [4.0.0] — 2026-12-13
 
 A polish pass over the parts of the PC app and the phone app that had been touched the least: about sixty small

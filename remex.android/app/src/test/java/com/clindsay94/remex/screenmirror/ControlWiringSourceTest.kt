@@ -92,47 +92,87 @@ class ControlWiringSourceTest {
         assertTrue(build, build.contains("if (control) getString(R.string.screen_share_control_notification_title)"))
     }
 
+    private fun mainRoot(): File = listOf(File("src/main/java"), File("app/src/main/java")).first { it.isDirectory }
+
+    // Every main .kt file whose text matches [call], by file name. Anti-vacuity: the scan must have seen real sources.
+    private fun callers(call: Regex): List<String> {
+        val files = mainRoot().walk().filter { it.extension == "kt" }.toList()
+        assertTrue("scanned no main sources", files.isNotEmpty())
+        assertTrue("host file missing from the scan", files.any { it.name == HOST })
+        return files.filter { call.containsMatchIn(it.readText()) }.map { it.name }
+    }
+
     @Test
     fun settingsSwitch_goesThroughTheDisclosure() {
         val tab = source("ui/screens/ScreenSharingSettingsTab.kt")
         assertTrue(tab.contains("if (BuildConfig.CONTROL_ENABLED)"))
-        assertTrue(tab.contains("ControlOptIn.onSwitch("))
-        assertTrue(tab.contains("ControlOptIn.onDisclosure(accepted = true, serviceEnabled = serviceOn)"))
-        assertTrue(tab.contains("ControlOptIn.onDisclosure(accepted = false, serviceEnabled = serviceOn)"))
-        // "Settings open next" shows exactly when agreeing would open them.
-        assertTrue(
-            tab.contains(
-                "opensSettings = ControlOptIn.onDisclosure(accepted = true, serviceEnabled = serviceOn) == " +
-                    "OptInStep.SET_ON_THEN_OPEN_SETTINGS",
-            ),
-        )
+        // Both surfaces share one controller; neither writes the switch or the consent itself.
+        assertTrue(tab.contains("rememberControlOptInController("))
+        assertTrue(!tab.contains("setPcMayControl") && !tab.contains("recordPcControlConsent"))
+        val home = source("ui/screens/HomeScreen.kt")
+        assertTrue(home.contains("rememberControlOptInController("))
+        assertTrue(!home.contains("setPcMayControl") && !home.contains("recordPcControlConsent"))
+
+        val host = source("ui/components/$HOST")
+        assertTrue(host.contains("ControlOptIn.onSwitch("))
+        assertTrue(host.contains("ControlOptIn.onDisclosure(accepted = true"))
+        assertTrue(host.contains("ControlOptIn.onDisclosure(accepted = false"))
         // The switch writes nothing itself; only an OptInStep does.
-        val apply = body(tab, "fun applyOptIn(")
+        val apply = body(host, "fun applyOptIn(")
         val setOn = apply.substringAfter("OptInStep.SET_ON_THEN_OPEN_SETTINGS ->").substringBefore("OptInStep.SET_OFF")
         assertTrue(setOn, setOn.indexOf("setPcMayControl(true)") in 0 until setOn.indexOf("openAccessibilitySettings("))
-        val switchRow = tab.substringAfter("R.string.screen_control_title").substringBefore("}\n")
-        assertTrue(switchRow, !switchRow.contains("setPcMayControl"))
 
         val disclosure = source("ui/screens/ControlDisclosureScreen.kt")
         assertTrue(disclosure.contains("Settings.ACTION_ACCESSIBILITY_SETTINGS"))
         assertTrue(disclosure.contains("PackageInstaller.PACKAGE_SOURCE_STORE"))
-        assertTrue(disclosure.contains("if (opensSettings) Text(stringResource(R.string.screen_control_disclosure_next)"))
+        // "Settings open next" shows exactly when agreeing would open them, and only then.
+        assertTrue(disclosure.contains("if (opensSettings) Text(stringResource(R.string.screen_control_disclosure_settings_next)"))
+        assertTrue(
+            host.contains(
+                "opensSettings = ControlOptIn.onDisclosure(accepted = true, serviceEnabled = serviceOn) == " +
+                    "OptInStep.SET_ON_THEN_OPEN_SETTINGS",
+            ),
+        )
+    }
+
+    @Test
+    fun serviceOn_meansConnected_andFeedsEveryOptInDecision() {
+        val host = source("ui/components/$HOST")
+        // Enabled-but-not-running must not count as on: agreeing would then skip opening Settings.
+        assertTrue(line(host, "val serviceOn ="), line(host, "val serviceOn =").trim() == "val serviceOn = status == ControlServiceStatus.CONNECTED")
+        val decisions = Regex("""ControlOptIn\.on(?:Switch|Disclosure)\(([^)]*)\)""").findAll(host).map { it.groupValues[1] }.toList()
+        // opensSettings, agree, decline, switch.
+        assertTrue(decisions.toString(), decisions.size >= 4)
+        for (args in decisions) assertTrue(args, args.contains("serviceEnabled = serviceOn"))
+    }
+
+    @Test
+    fun homeOffer_isWiredToTheControllerTheBuildSwitchAndDismissal() {
+        val home = source("ui/screens/HomeScreen.kt")
+        val gated = body(home, "if (BuildConfig.CONTROL_ENABLED) {")
+        assertTrue(gated, gated.contains("rememberControlOptInController("))
+        // Declining the disclosure retires the offer.
+        val declined = body(home, "rememberControlOptInController(settingsManager)")
+        assertTrue(declined, declined.contains("settingsManager.dismissPcControlHomeOffer()"))
+        assertTrue(home.contains("HomeControlOfferLogic.visible(BuildConfig.CONTROL_ENABLED, consented, dismissed)"))
+        assertTrue(home.contains("HomeControlOffer(visible = showControlOffer"))
+        assertTrue(home.contains("settingsManager.pcControlHomeOfferDismissedFlow"))
     }
 
     @Test
     fun accessibilitySettings_openOnlyAfterTheDisclosureIsAccepted() {
-        val root = listOf(File("src/main/java"), File("app/src/main/java")).first { it.isDirectory }
-        val calls =
-            root.walk().filter { it.extension == "kt" }.flatMap { file ->
-                Regex("""(?<!fun )openAccessibilitySettings\(""").findAll(file.readText()).map { file.name }
-            }.toList()
-        // One deep link in the whole app, in the branch only an accepted disclosure produces.
-        assertTrue(calls.toString(), calls == listOf("ScreenSharingSettingsTab.kt"))
-        assertTrue(!root.walk().filter { it.extension == "kt" }.any { it.readText().contains("ACTION_ACCESSIBILITY_SETTINGS") && it.name != "ControlDisclosureScreen.kt" })
-        val tab = source("ui/screens/ScreenSharingSettingsTab.kt")
-        val apply = body(tab, "fun applyOptIn(")
+        // One deep link in the whole app, in the host's branch that only an accepted disclosure produces.
+        val calls = callers(Regex("""(?<!fun )openAccessibilitySettings\("""))
+        assertTrue(calls.toString(), calls == listOf(HOST))
+        val root = mainRoot()
+        assertTrue(
+            !root.walk().filter { it.extension == "kt" }
+                .any { it.readText().contains("ACTION_ACCESSIBILITY_SETTINGS") && it.name != "ControlDisclosureScreen.kt" },
+        )
+        val host = source("ui/components/$HOST")
+        val apply = body(host, "fun applyOptIn(")
         val branch = apply.substringAfter("OptInStep.SET_ON_THEN_OPEN_SETTINGS ->").substringBefore("OptInStep.SET_OFF")
-        assertTrue(branch, branch.contains("openAccessibilitySettings(context)"))
+        assertTrue(branch, branch.contains("openAccessibilitySettings("))
     }
 
     @Test
@@ -143,28 +183,24 @@ class ControlWiringSourceTest {
         val set = body(settings, "suspend fun setPcMayControl(")
         assertTrue(set, set.contains("prefs[screenPcMayControlKey] = enabled && prefs[screenPcControlConsentedKey] == true"))
 
-        val tab = source("ui/screens/ScreenSharingSettingsTab.kt")
-        val agree = body(tab, "onAgree =")
+        val host = source("ui/components/$HOST")
+        val agree = body(host, "onAgree =")
         val recorded = agree.indexOf("settingsManager.recordPcControlConsent()")
         assertTrue(agree, recorded in 0 until agree.indexOf("ControlOptIn.onDisclosure(accepted = true"))
         assertTrue(agree, recorded < agree.indexOf("applyOptIn("))
-        val decline = body(tab, "onDecline =")
+        val decline = body(host, "onDecline =")
         assertTrue(decline, decline.contains("ControlOptIn.onDisclosure(accepted = false") && !decline.contains("Consent"))
 
-        val root = listOf(File("src/main/java"), File("app/src/main/java")).first { it.isDirectory }
-        val recorders =
-            root.walk().filter { it.extension == "kt" }.flatMap { file ->
-                Regex("""\.recordPcControlConsent\(""").findAll(file.readText()).map { file.name }
-            }.toList()
-        assertTrue(recorders.toString(), recorders == listOf("ScreenSharingSettingsTab.kt"))
+        val recorders = callers(Regex("""\.recordPcControlConsent\("""))
+        assertTrue(recorders.toString(), recorders == listOf(HOST))
 
-        // Both turn-on paths (the switch and the "Turn it on" row) pass the remembered consent and the service state.
-        val switches = Regex("""ControlOptIn\.onSwitch\(([^)]*)\)""").findAll(tab).map { it.groupValues[1] }.toList()
-        assertTrue(switches.toString(), switches.size == 2)
+        // Every turn-on path passes the remembered consent and the service state.
+        val switches = Regex("""ControlOptIn\.onSwitch\(([^)]*)\)""").findAll(host).map { it.groupValues[1] }.toList()
+        assertTrue(switches.toString(), switches.isNotEmpty())
         for (args in switches) {
             assertTrue(args, args.contains("consented = consented") && args.contains("serviceEnabled = serviceOn"))
         }
-        assertTrue(tab.contains("settingsManager.pcControlConsentedFlow.collectAsStateWithLifecycle(initialValue = false)"))
+        assertTrue(host.contains("settingsManager.pcControlConsentedFlow.collectAsStateWithLifecycle(initialValue = false)"))
     }
 
     @Test
@@ -272,5 +308,9 @@ class ControlWiringSourceTest {
         assertTrue(tune, tune.contains("bitrateCapKbps = bitrateKbps"))
         val open = body(encoder, "private fun open(c: MirrorStreamConfig)")
         assertTrue(open, open.contains("encoderFormatSpec(c, bitrateCapKbps)"))
+    }
+
+    private companion object {
+        const val HOST = "ControlOptInHost.kt"
     }
 }

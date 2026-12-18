@@ -61,7 +61,7 @@ internal fun ControlDisclosureScreen(opensSettings: Boolean, onAgree: () -> Unit
                     for (paragraph in DISCLOSURE_PARAGRAPHS) {
                         Text(stringResource(paragraph), style = MaterialTheme.typography.bodyLarge)
                     }
-                    if (opensSettings) Text(stringResource(R.string.screen_control_disclosure_next), style = MaterialTheme.typography.bodyLarge)
+                    if (opensSettings) Text(stringResource(R.string.screen_control_disclosure_settings_next), style = MaterialTheme.typography.bodyLarge)
                 }
                 Button(
                     onClick = {
@@ -100,7 +100,7 @@ internal fun isRestrictedSettingsLikely(context: Context): Boolean =
 
 private val DISCLOSURE_PARAGRAPHS =
     listOf(
-        R.string.screen_control_disclosure_does,
-        R.string.screen_control_disclosure_never,
-        R.string.screen_control_disclosure_off,
+        R.string.screen_control_disclosure_uses,
+        R.string.screen_control_disclosure_data,
+        R.string.screen_control_disclosure_turn_off,
     )
