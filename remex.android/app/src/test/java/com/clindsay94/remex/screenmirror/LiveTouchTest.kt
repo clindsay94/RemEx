@@ -1,5 +1,6 @@
 package com.clindsay94.remex.screenmirror
 
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -11,7 +12,7 @@ class LiveTouchTest {
     }
 
     private var now = 0L
-    private var refuse = false
+    private var refuse: (TouchSegment) -> Boolean = { false }
     private val dispatched = mutableListOf<Pair<TouchSegment, Long>>()
     private val timers = mutableListOf<Timer>()
     private val scheduler =
@@ -22,7 +23,7 @@ class LiveTouchTest {
         }
     private val touch =
         LiveTouch(
-            injector = { segment, token -> if (refuse) false else dispatched.add(segment to token) },
+            injector = { segment, token -> if (refuse(segment)) false else dispatched.add(segment to token) },
             scheduler = scheduler,
         ) { now }
 
@@ -51,6 +52,49 @@ class LiveTouchTest {
         }
     }
 
+    // Android rounds each point to a whole pixel, injects nothing for a continuation that then neither moves nor
+    // lifts, and cancels it with the finger still down (RemEx-mvikw).
+    @After
+    fun everyContinuation_movesAWholePixelOrLifts() {
+        for ((s, _) in dispatched) {
+            if (s.first || s.last) continue
+            val moves = Math.round(s.fromX) != Math.round(s.toX) || Math.round(s.fromY) != Math.round(s.toY)
+            assertTrue("a continuation Android would not inject was sent: $s", moves)
+        }
+    }
+
+    @Test
+    fun subPixelMove_waits_untilTheFingerReachesTheNextPixel() {
+        touch.onTouch(TouchPhase.DOWN, 100f, 100f)
+        complete()
+        touch.onTouch(TouchPhase.MOVE, 100.2f, 100f)
+        assertEquals(1, segments().size)
+        touch.onTouch(TouchPhase.MOVE, 101.2f, 100f)
+        complete()
+        touch.onTouch(TouchPhase.UP, 101.2f, 100f)
+        complete()
+        assertEquals(
+            listOf(
+                seg(100f, 100f, first = true),
+                seg(100f, 100f, 101.2f, 100f),
+                seg(101.2f, 100f, last = true),
+            ),
+            segments(),
+        )
+        assertFalse(touch.held)
+    }
+
+    @Test
+    fun cancelledLift_ofAFingerAtRest_stillStartsTheDownThatAskedForIt() {
+        touch.onTouch(TouchPhase.DOWN, 1f, 1f)
+        complete()
+        touch.onTouch(TouchPhase.DOWN, 9f, 9f)
+        assertEquals(seg(1f, 1f, last = true), segments().last())
+        complete(ok = false)
+        assertEquals(seg(9f, 9f, first = true), segments().last())
+        assertTrue(touch.held)
+    }
+
     @Test
     fun downMoveUp_isOneContinuedStroke_inOrder() {
         touch.onTouch(TouchPhase.DOWN, 100f, 200f)
@@ -61,14 +105,12 @@ class LiveTouchTest {
         touch.onTouch(TouchPhase.MOVE, 150f, 250f)
         complete()
         touch.onTouch(TouchPhase.UP, 160f, 260f)
-        complete()
         assertTrue(touch.held)
         complete()
 
         assertEquals(
             listOf(
                 seg(100f, 200f, first = true),
-                seg(100f, 200f),
                 seg(100f, 200f, 150f, 250f),
                 seg(150f, 250f, 160f, 260f, last = true),
             ),
@@ -76,6 +118,18 @@ class LiveTouchTest {
         )
         assertFalse(touch.held)
         assertContinuous()
+    }
+
+    @Test
+    fun click_isTheDownThenTheLift_withNothingBetween() {
+        touch.onTouch(TouchPhase.DOWN, 300f, 400f)
+        complete()
+        advance(100)
+        assertEquals(1, segments().size)
+        touch.onTouch(TouchPhase.UP, 300f, 400f)
+        complete()
+        assertEquals(listOf(seg(300f, 400f, first = true), seg(300f, 400f, last = true)), segments())
+        assertFalse(touch.held)
     }
 
     @Test
@@ -91,13 +145,15 @@ class LiveTouchTest {
     }
 
     @Test
-    fun stillPointer_keepsTheFingerDownWithHoldSegments() {
+    fun stillPointer_sendsNothing_andTheFingerStaysDown() {
         touch.onTouch(TouchPhase.DOWN, 300f, 400f)
-        repeat(5) { complete() }
-        val holds = segments().drop(1)
-        assertEquals(5, holds.size)
-        for (h in holds) assertEquals(seg(300f, 400f), h)
+        complete()
+        advance(TOUCH_WATCHDOG_MS - 1)
+        assertEquals(1, segments().size)
         assertTrue(touch.held)
+
+        touch.onTouch(TouchPhase.MOVE, 300f, 410f)
+        assertEquals(seg(300f, 400f, 300f, 410f), segments().last())
     }
 
     @Test
@@ -126,14 +182,10 @@ class LiveTouchTest {
     @Test
     fun noMessageFor1500ms_liftsInPlace() {
         touch.onTouch(TouchPhase.DOWN, 5f, 5f)
-        while (now < TOUCH_WATCHDOG_MS - TOUCH_SEGMENT_MS) {
-            advance(TOUCH_SEGMENT_MS)
-            complete()
-            assertFalse("lifted at $now", segments().last().last)
-        }
-        advance(TOUCH_SEGMENT_MS)
         complete()
-        assertTrue(now >= TOUCH_WATCHDOG_MS)
+        advance(TOUCH_WATCHDOG_MS - 1)
+        assertFalse(segments().last().last)
+        advance(1)
         assertEquals(seg(5f, 5f, last = true), segments().last())
         complete()
         assertFalse(touch.held)
@@ -142,13 +194,13 @@ class LiveTouchTest {
     @Test
     fun keepAliveMove_resetsTheWatchdog() {
         touch.onTouch(TouchPhase.DOWN, 5f, 5f)
+        complete()
         while (now < 2_900) {
             advance(TOUCH_SEGMENT_MS)
             if (now % 390 < TOUCH_SEGMENT_MS) touch.onTouch(TouchPhase.MOVE, 5f, 5f)
-            complete()
         }
         assertTrue(touch.held)
-        assertTrue(segments().none { it.last })
+        assertEquals(1, segments().size)
     }
 
     @Test
@@ -159,7 +211,6 @@ class LiveTouchTest {
         touch.onTouch(TouchPhase.DOWN, 7f, 8f)
         complete()
         touch.release()
-        complete()
         assertEquals(seg(7f, 8f, last = true), segments().last())
         complete()
         val count = segments().size
@@ -170,19 +221,65 @@ class LiveTouchTest {
     }
 
     @Test
-    fun segmentCancelledOnScreen_dropsTheTouch_untilTheNextDown() {
+    fun segmentCancelledOnScreen_liftsTheFinger_thenIgnoresTheTouch_untilTheNextDown() {
         touch.onTouch(TouchPhase.DOWN, 1f, 2f)
         complete()
+        touch.onTouch(TouchPhase.MOVE, 5f, 5f)
         complete(ok = false)
-        assertFalse(touch.held)
+        // Android may have refused it with the finger still down, so a lift follows rather than nothing.
+        assertEquals(seg(5f, 5f, last = true), segments().last())
         val count = segments().size
         touch.onTouch(TouchPhase.MOVE, 3f, 4f)
         touch.onTouch(TouchPhase.UP, 3f, 4f)
+        assertEquals(count, segments().size)
+        complete()
+        assertFalse(touch.held)
         touch.onTouch(TouchPhase.CANCEL, 3f, 4f)
         assertEquals(count, segments().size)
 
         touch.onTouch(TouchPhase.DOWN, 9f, 9f)
         assertEquals(seg(9f, 9f, first = true), segments().last())
+    }
+
+    @Test
+    fun firstSegmentCancelled_isLiftedToo() {
+        touch.onTouch(TouchPhase.DOWN, 1f, 2f)
+        complete(ok = false)
+        assertEquals(seg(1f, 2f, last = true), segments().last())
+        complete()
+        assertFalse(touch.held)
+    }
+
+    @Test
+    fun cancelledLiftAfterACancel_isNotRetried() {
+        touch.onTouch(TouchPhase.DOWN, 1f, 2f)
+        complete()
+        touch.onTouch(TouchPhase.MOVE, 5f, 5f)
+        complete(ok = false)
+        complete(ok = false)
+        assertEquals(3, segments().size)
+        assertFalse(touch.held)
+    }
+
+    @Test
+    fun refusedContinuation_liftsFromWhereTheFingerWas() {
+        touch.onTouch(TouchPhase.DOWN, 1f, 1f)
+        complete()
+        refuse = { !it.last }
+        touch.onTouch(TouchPhase.MOVE, 40f, 40f)
+        assertEquals(listOf(seg(1f, 1f, first = true), seg(1f, 1f, last = true)), segments())
+        assertTrue(touch.held)
+        complete()
+        assertFalse(touch.held)
+    }
+
+    @Test
+    fun refusedLift_dropsTheTouch() {
+        touch.onTouch(TouchPhase.DOWN, 1f, 1f)
+        complete()
+        refuse = { true }
+        touch.onTouch(TouchPhase.UP, 1f, 1f)
+        assertFalse(touch.held)
     }
 
     @Test
@@ -201,7 +298,6 @@ class LiveTouchTest {
         touch.onTouch(TouchPhase.DOWN, 500f, 500f)
         // Belongs to the new touch, not the one lifting.
         touch.onTouch(TouchPhase.MOVE, 520f, 530f)
-        complete()
         assertEquals(seg(100f, 100f, last = true), segments().last())
         complete()
         assertEquals(seg(500f, 500f, first = true), segments().last())
@@ -217,19 +313,18 @@ class LiveTouchTest {
         complete()
         touch.onTouch(TouchPhase.DOWN, 2f, 2f)
         touch.onTouch(TouchPhase.CANCEL, 2f, 2f)
-        complete()
         assertEquals(seg(1f, 1f, last = true), segments().last())
         complete()
-        assertEquals(3, segments().size)
+        assertEquals(2, segments().size)
         assertFalse(touch.held)
     }
 
     @Test
     fun refusedDispatch_dropsTheTouch() {
-        refuse = true
+        refuse = { true }
         touch.onTouch(TouchPhase.DOWN, 1f, 1f)
         assertFalse(touch.held)
-        refuse = false
+        refuse = { false }
         touch.onTouch(TouchPhase.MOVE, 2f, 2f)
         assertTrue(segments().isEmpty())
     }
@@ -237,18 +332,17 @@ class LiveTouchTest {
     @Test
     fun lostCallback_liftsTheFingerInsteadOfForgettingIt() {
         touch.onTouch(TouchPhase.DOWN, 1f, 1f)
-        complete()
         val stale = dispatched.last().second
         // An up not yet on screen must not move the finger once its segment has been given up on.
         touch.onTouch(TouchPhase.UP, 50f, 50f)
         advance(TOUCH_SEGMENT_MS + TOUCH_STALL_GRACE_MS - 1)
-        assertEquals(2, segments().size)
+        assertEquals(1, segments().size)
         advance(1)
         assertEquals(seg(1f, 1f, last = true), segments().last())
         assertTrue(touch.held)
         // The lost segment's callback, arriving after all, changes nothing.
         touch.onSegmentDone(stale, completed = true)
-        assertEquals(3, segments().size)
+        assertEquals(2, segments().size)
         complete()
         assertFalse(touch.held)
     }
@@ -258,11 +352,10 @@ class LiveTouchTest {
         touch.onTouch(TouchPhase.DOWN, 1f, 1f)
         complete()
         touch.onTouch(TouchPhase.UP, 2f, 2f)
-        complete()
         assertTrue(segments().last().last)
         advance(TOUCH_SEGMENT_MS + TOUCH_STALL_GRACE_MS)
         assertFalse(touch.held)
-        assertEquals(3, segments().size)
+        assertEquals(2, segments().size)
         touch.onTouch(TouchPhase.DOWN, 4f, 4f)
         assertEquals(seg(4f, 4f, first = true), segments().last())
     }
@@ -271,7 +364,6 @@ class LiveTouchTest {
     fun lostCallback_thenReleaseOrCancel_stillLifts() {
         for (lift in listOf<() -> Unit>({ touch.release() }, { touch.onTouch(TouchPhase.CANCEL, 0f, 0f) })) {
             touch.onTouch(TouchPhase.DOWN, 1f, 1f)
-            complete()
             advance(TOUCH_SEGMENT_MS + TOUCH_STALL_GRACE_MS)
             // The stall itself put a lift on screen; control going away while it runs must not lose it.
             lift()
@@ -284,13 +376,12 @@ class LiveTouchTest {
     @Test
     fun releaseBeforeAnUpReachesTheScreen_liftsInPlace() {
         touch.onTouch(TouchPhase.DOWN, 1f, 1f)
-        complete()
         touch.onTouch(TouchPhase.UP, 50f, 60f)
         touch.release()
         complete()
         assertEquals(seg(1f, 1f, last = true), segments().last())
         complete()
-        assertEquals(3, segments().size)
+        assertEquals(2, segments().size)
         assertFalse(touch.held)
     }
 
@@ -299,7 +390,6 @@ class LiveTouchTest {
         touch.onTouch(TouchPhase.DOWN, 1f, 1f)
         complete()
         touch.onTouch(TouchPhase.UP, 1f, 1f)
-        complete()
         touch.onTouch(TouchPhase.DOWN, 9f, 9f)
         complete(ok = false)
         assertEquals(seg(9f, 9f, first = true), segments().last())
@@ -307,12 +397,15 @@ class LiveTouchTest {
     }
 
     @Test
-    fun cancelledHold_dropsADownThatCameBeforeIt() {
+    fun cancelledSegment_dropsADownThatCameBeforeIt_butStillLifts() {
         touch.onTouch(TouchPhase.DOWN, 1f, 1f)
         complete()
+        touch.onTouch(TouchPhase.MOVE, 5f, 5f)
         touch.onTouch(TouchPhase.DOWN, 9f, 9f)
         complete(ok = false)
-        assertEquals(2, segments().size)
+        assertEquals(seg(5f, 5f, last = true), segments().last())
+        complete()
+        assertEquals(3, segments().size)
         assertFalse(touch.held)
     }
 

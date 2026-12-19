@@ -26,11 +26,15 @@ internal const val TOUCH_WATCHDOG_MS = 1_500L
 // A segment whose callback has not come this long after it should have ended is treated as finished.
 internal const val TOUCH_STALL_GRACE_MS = 1_000L
 
+// Android rounds every gesture point to a whole pixel (GestureDescription.getPointsForTime).
+private fun samePixel(ax: Float, ay: Float, bx: Float, by: Float): Boolean =
+    Math.round(ax) == Math.round(bx) && Math.round(ay) == Math.round(by)
+
 /**
  * The PC's held touch, replayed as one continued stroke. A new gesture dispatched while one runs cancels it, so
  * exactly one segment is ever in flight and the next is chosen only when it completes: towards the latest target
- * (moves coalesce), or a hold in place so the finger stays down, or the lift. Main thread only; [clock] and
- * [scheduler] are injected so the JVM tests drive time.
+ * (moves coalesce), or the lift. A still finger sends nothing and stays down until the pointer moves, lifts or goes
+ * quiet. Main thread only; [clock] and [scheduler] are injected so the JVM tests drive time.
  */
 class LiveTouch(
     private val injector: TouchInjector,
@@ -59,6 +63,9 @@ class LiveTouch(
     private var inFlightLifts = false
     private var tokens = NONE
     private var stall: MirrorScheduler.Cancel? = null
+
+    // The watchdog while a still finger rests with nothing on screen.
+    private var rest: MirrorScheduler.Cancel? = null
     private var lastMessageAt = 0L
 
     /** True from a `down` until its lift has been put on screen or the touch was dropped. */
@@ -84,6 +91,8 @@ class LiveTouch(
                 }
             TouchPhase.CANCEL -> if (next != null) next = null else release()
         }
+        // A resting finger has nothing on screen to finish and pump the next segment.
+        if (phase == TouchPhase.MOVE || phase == TouchPhase.UP) pump()
     }
 
     /** Lifts the held touch where it is (control off, the share stopped or changed); nothing when none is held. */
@@ -103,6 +112,8 @@ class LiveTouch(
         inFlight = NONE
         stall?.cancel()
         stall = null
+        rest?.cancel()
+        rest = null
     }
 
     fun onSegmentDone(token: Long, completed: Boolean) {
@@ -110,9 +121,14 @@ class LiveTouch(
         inFlight = NONE
         stall?.cancel()
         stall = null
-        // Cancelled: the owner touched the screen, or Android refused the continuation. Nothing follows until a down.
         if (!completed) {
-            val after = if (inFlightLifts && nextAfterLift) next else null
+            // Android refuses some continuations without lifting the finger, so a cancelled segment is followed by a
+            // lift (harmless if the finger is already gone). Nothing else follows until a down.
+            if (!inFlightLifts) {
+                liftAfterFailure()
+                return
+            }
+            val after = if (nextAfterLift) next else null
             abandon()
             if (after != null) {
                 stroke = after
@@ -121,6 +137,12 @@ class LiveTouch(
             return
         }
         finishSegment()
+    }
+
+    private fun liftAfterFailure() {
+        next = null
+        stroke?.end = End.IN_PLACE
+        pump()
     }
 
     private fun finishSegment() {
@@ -152,6 +174,8 @@ class LiveTouch(
         }
         if (current.end == null) current.end = End.IN_PLACE
         next = Stroke(x, y)
+        pump()
+        // After the pump: a finger at rest has just been given its lift, and this down came for it.
         nextAfterLift = inFlight != NONE && inFlightLifts
     }
 
@@ -161,7 +185,16 @@ class LiveTouch(
     private fun pump() {
         val s = stroke ?: return
         if (inFlight != NONE) return
-        if (s.started && s.end == null && clock() - lastMessageAt >= TOUCH_WATCHDOG_MS) s.end = End.IN_PLACE
+        rest?.cancel()
+        rest = null
+        val idle = clock() - lastMessageAt
+        if (s.started && s.end == null && idle >= TOUCH_WATCHDOG_MS) s.end = End.IN_PLACE
+        // Android injects nothing for a continuation that neither moves nor lifts, then cancels it with the finger
+        // still down (RemEx-mvikw). A still finger stays down on its own, so nothing is sent until it moves or lifts.
+        if (s.started && s.end == null && samePixel(s.targetX, s.targetY, s.lastX, s.lastY)) {
+            rest = scheduler.after(TOUCH_WATCHDOG_MS - idle) { pump() }
+            return
+        }
         val segment =
             when {
                 !s.started -> TouchSegment(s.startX, s.startY, s.startX, s.startY, TOUCH_SEGMENT_MS, first = true, last = false)
@@ -181,7 +214,19 @@ class LiveTouch(
         s.lastX = segment.toX
         s.lastY = segment.toY
         stall = scheduler.after(segment.durationMs + TOUCH_STALL_GRACE_MS) { onStalled(token) }
-        if (!injector.dispatch(segment, token) && inFlight == token) abandon()
+        if (!injector.dispatch(segment, token) && inFlight == token) {
+            if (segment.first || segment.last) {
+                abandon()
+                return
+            }
+            // The finger is still down where the last segment left it.
+            inFlight = NONE
+            stall?.cancel()
+            stall = null
+            s.lastX = segment.fromX
+            s.lastY = segment.fromY
+            liftAfterFailure()
+        }
     }
 
     private companion object {
@@ -212,9 +257,11 @@ class ContinuedStrokes<S : Any>(
                     extend(continued ?: error("no stroke to continue"), segment, willContinue)
                 }
             }.getOrNull() ?: return false
+        val previous = continued
         continued = stroke.takeIf { willContinue }
         val dispatched = runCatching { dispatch(stroke) { completed -> report(token, completed) } }.getOrDefault(false)
-        if (!dispatched) continued = null
+        // A segment not sent leaves the one before it as what Android holds, so a lift can still continue it.
+        if (!dispatched) continued = previous
         return dispatched
     }
 }

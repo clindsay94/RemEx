@@ -947,11 +947,13 @@ each time, and never waits for typing. The phone holds one finger (`LiveTouch.kt
 `move` moves it, `up` moves there and lifts, `cancel` lifts where it is and ignores its point. `move`, `up` and
 `cancel` with no finger down are ignored. The finger advances in 30 ms segments, each starting where the last
 ended and sent only once the last has finished, so a burst of moves goes straight to the latest point; when the
-pointer is still, a segment that holds in place keeps the finger down. The finger is lifted where it is when no
+pointer has not reached another whole pixel, nothing is sent and the finger stays down (Android rounds gesture
+points to pixels and cancels a continuation that neither moves nor lifts, without lifting the finger, RemEx-mvikw). The finger is lifted where it is when no
 touch message arrives for 1.5 s, when a touch message is refused because control is off, the phone locked, the
 service is gone, the share is one app, control was not reported or the `streamSerial` is stale, and when the
-switch turns off, the share stops or a new `streamSerial` starts. If Android cancels a segment (the owner touched
-the screen), the finger is dropped and moves and ups are ignored until the next `down`. Any other gesture drops a
+switch turns off, the share stops or a new `streamSerial` starts. If Android cancels or refuses a segment (the owner
+touched the screen, or Android would not continue the stroke), the finger is lifted where it is and moves and ups are
+ignored until the next `down`. Any other gesture drops a
 held finger before it runs.
 
 **How a session ends on the PC.** The PC reports one machine code: the phone's reason as above, or its own:

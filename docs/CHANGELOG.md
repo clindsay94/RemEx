@@ -11,9 +11,20 @@ Jump to: [Unreleased](#unreleased) · [4.0.0](#400--2026-12-13) · [3.1.0](#310-
 
 ## [Unreleased]
 
-### Changed (RemEx-6f8a2): Android versionCode 41
+### Fixed (RemEx-mvikw): clicking and dragging on the phone from the PC
 
-Version name stays 4.0.0. Play had already taken versionCode 40 for the build it rejected.
+**Android**
+- A left click on the phone window is a tap again, and a left drag moves the finger. Every click had become a long
+  press and drags did nothing: while the pointer was still, the phone sent Android a "hold the finger here" step,
+  which Android cancels without lifting the finger. A still finger now sends nothing and simply stays down, and a
+  slow drag that moves less than a pixel at a time no longer lets go part way.
+- If Android refuses or cancels a step of a held touch, the phone now lifts the finger straight away instead of
+  leaving it pressed until the next click.
+
+### Changed (RemEx-6f8a2, RemEx-mvikw): Android versionCode 42
+
+Version name stays 4.0.0. Play had already taken versionCode 40 for the build it rejected, and 41 went to internal
+testing before the PC control click fix below.
 
 ### Changed (RemEx-n4fut): PC control disclosure, after Google Play's review
 
