@@ -164,7 +164,7 @@ public class PersonalizationSheetLayoutTests
         var tabControlStyle = Regex.Match(host, @"<Style Selector=""TabControl"">[\s\S]*?</Style>");
         tabControlStyle.Success.Should().BeTrue("the strip's panel is what shares width evenly, so the host has to replace it");
         tabControlStyle.Value.Should().MatchRegex(
-            @"<ItemsPanelTemplate>\s*<StackPanel Orientation=""Horizontal"" Spacing=""\d+""\s*/>\s*</ItemsPanelTemplate>",
+            @"<ItemsPanelTemplate>\s*<StackPanel Orientation=""Horizontal"" Spacing=""\{DynamicResource Spacing\d+\}""\s*/>\s*</ItemsPanelTemplate>",
             "a horizontal StackPanel gives each tab its content width; Spacing keeps neighbours apart without an inset");
 
         Regex.IsMatch(host, @"Property=""Template""").Should().BeFalse("all of this is setters, never a template override");

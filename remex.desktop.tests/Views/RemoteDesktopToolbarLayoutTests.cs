@@ -100,7 +100,7 @@ public class RemoteDesktopToolbarLayoutTests
         // Spacing is the only clearance between the slider's own box and the captions. The
         // Material thumb is ~20px tall on a 6px slider box and overlapped the captions by ~5-6px
         // at Spacing="1"; 8 clears it with headroom.
-        Attr(stack, "Spacing").Should().Be("8",
+        Attr(stack, "Spacing").Should().Be("{DynamicResource Spacing8}",
             "the Low/High captions must sit clear of the slider thumb (measured ~5-6px overlap at Spacing 1)");
     }
 

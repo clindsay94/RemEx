@@ -7,14 +7,14 @@
     x:Class="Remex.Desktop.Views.Personalize.PersonalizeTextTab" x:DataType="vm:CustomizationViewModel">
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Spacing="16">
+        <StackPanel Spacing="{DynamicResource Spacing16}">
 
             <!-- ═══ Text (RemEx-jt6w5) ═══ Readability first: per-section size and bold, the
                  legibility halo, and the sensor-title backdrop. Every value applies live
                  (ApplyAndSave → ThemeService → TypographyService) and persists with the rest of
                  Personalize; the sheet is made of these roles, so it previews itself. -->
-            <material:Card Padding="20">
-                <StackPanel Spacing="16">
+            <material:Card Padding="{DynamicResource Thickness16}">
+                <StackPanel Spacing="{DynamicResource Spacing16}">
                     <!-- ColumnDefinitions="Auto,*,Auto,Auto": label, slider (fills remaining width), value
                          label, Bold switch (no On/Off content — the sheet is too narrow for it; the
                          accessible name below carries the label a sighted user gets from the content). -->
@@ -66,7 +66,7 @@
                     </Grid>
                     <Grid ColumnDefinitions="*,2*" IsEnabled="{Binding TextShadowEnabled}">
                         <TextBlock Text="{local:Localize Custom_TextShadowStrength}" VerticalAlignment="Center" Margin="16,0,0,0"/>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12">
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Spacing12}">
                             <Slider Minimum="0" Maximum="100" SmallChange="1" LargeChange="10" TickFrequency="10" Value="{Binding TextShadowStrength}" Width="160" TickPlacement="BottomRight" VerticalAlignment="Center" AutomationProperties.Name="{local:Localize Custom_TextShadowStrength}"/>
                             <TextBlock Text="{Binding TextShadowStrength, StringFormat={}{0:F0}}" VerticalAlignment="Center" MinWidth="42" Foreground="{DynamicResource TextSecondaryBrush}"/>
                         </StackPanel>

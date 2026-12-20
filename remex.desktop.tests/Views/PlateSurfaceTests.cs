@@ -18,7 +18,7 @@ namespace Remex.Desktop.Tests.Views;
 public class PlateSurfaceTests
 {
     [Theory]
-    [InlineData("RemoteView.axaml", @"<Border Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""\{DynamicResource CornerRadiusSmall\}"" Padding=""14,12""")]
+    [InlineData("RemoteView.axaml", @"<Border Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""\{DynamicResource CornerRadiusSmall\}"" Padding=""\{DynamicResource Thickness12\}""")]
     public void RemoteViewMacPlateUsesTheContainerTierBrush(string file, string pattern)
         => Markup(file).Should().MatchRegex(pattern, "the MAC-address plate must use the container-tier plate brush");
 

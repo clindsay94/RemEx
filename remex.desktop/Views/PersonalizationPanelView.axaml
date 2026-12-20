@@ -26,7 +26,7 @@
         <Style Selector="TabControl">
             <Setter Property="ItemsPanel">
                 <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal" Spacing="24"/>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing24}"/>
                 </ItemsPanelTemplate>
             </Setter>
         </Style>
@@ -37,6 +37,13 @@
         </Style>
         <Style Selector="TabItem /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="HorizontalAlignment" Value="Left"/>
+        </Style>
+        <!-- Each tab's ScrollViewer reaches 12 into the sheet's right gutter and pads its content back
+             by 12, so the overlay scrollbar sits in the gutter instead of over the cards, and the cards
+             keep the same 16 px margin on both sides (L-040). -->
+        <Style Selector="UserControl > ScrollViewer">
+            <Setter Property="Margin" Value="0,0,-12,0"/>
+            <Setter Property="Padding" Value="0,0,12,0"/>
         </Style>
     </UserControl.Styles>
 

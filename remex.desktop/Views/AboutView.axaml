@@ -9,25 +9,27 @@
 
 
     <ScrollViewer Background="Transparent" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Classes="page-content" Margin="32" Spacing="24">
+        <StackPanel Classes="page-content" Margin="{DynamicResource PageMargin}" Spacing="{DynamicResource Spacing24}">
 
             <!-- Back Button -->
             <Button Classes="secondary" Content="{local:Localize Settings_Back}" Command="{Binding NavigateBackCommand}" HorizontalAlignment="Left"/>
 
-            <!-- Header -->
-            <TextBlock Classes="page-title" Text="{local:Localize About_Header}" HorizontalAlignment="Center"/>
-            <TextBlock Classes="page-subtitle" Text="{local:Localize About_Subheader}" HorizontalAlignment="Center"/>
+            <!-- Header: grouped so the title-to-subtitle gap is the 4 every page uses, not the column's 24 (L-039). -->
+            <StackPanel Spacing="{DynamicResource Spacing4}">
+                <TextBlock Classes="page-title" Text="{local:Localize About_Header}" HorizontalAlignment="Center"/>
+                <TextBlock Classes="page-subtitle" Text="{local:Localize About_Subheader}" HorizontalAlignment="Center"/>
+            </StackPanel>
 
             <!-- ═══ RESPONSIVE TWO-COLUMN CONTENT ═══ -->
             <WrapPanel x:Name="AboutCards" HorizontalAlignment="Stretch">
 
                 <!-- LEFT COLUMN -->
-                <StackPanel Width="{Binding #AboutCards.Bounds.Width, Converter={x:Static local:ResponsiveColumnWidthConverter.Instance}}" Spacing="24" Margin="0,0,24,16">
+                <StackPanel Width="{Binding #AboutCards.Bounds.Width, Converter={x:Static local:ResponsiveColumnWidthConverter.Instance}}" Spacing="{DynamicResource Spacing24}" Margin="0,0,24,16">
 
                     <!-- App Logo and Name -->
                     <material:ColorZone Mode="PrimaryMid" assists:ShadowAssist.ShadowDepth="Depth0"
-                                         CornerRadius="{DynamicResource CardCornerRadius}" Padding="16">
-                        <StackPanel Spacing="12" HorizontalAlignment="Center">
+                                         CornerRadius="{DynamicResource CardCornerRadius}" Padding="{DynamicResource Thickness16}">
+                        <StackPanel Spacing="{DynamicResource Spacing12}" HorizontalAlignment="Center">
                             <Border Width="100" Height="100" CornerRadius="{DynamicResource CornerRadiusLarge}" ClipToBounds="True" HorizontalAlignment="Center">
                                 <controls:BrandMark/>
                             </Border>
@@ -49,8 +51,8 @@
                     <Button Classes="secondary" Content="{local:Localize About_KeyboardShortcuts}" HorizontalAlignment="Center" Margin="0,-8,0,0">
                         <Button.Flyout>
                             <Flyout Placement="Bottom">
-                                <Border Background="{DynamicResource GlassBaseDarkBrush}" CornerRadius="12" Padding="16" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
-                                    <StackPanel Spacing="12">
+                                <Border Background="{DynamicResource GlassBaseDarkBrush}" CornerRadius="12" Padding="{DynamicResource Thickness16}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                                    <StackPanel Spacing="{DynamicResource Spacing12}">
                                         <TextBlock Text="{local:Localize About_KeyboardShortcuts}" Theme="{StaticResource Subtitle1TextBlock}" FontWeight="Bold" Foreground="{DynamicResource AccentPrimaryBrush}" Margin="0,0,0,8"/>
 
                                         <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" Margin="0,4">
@@ -79,11 +81,11 @@
                     </Button>
 
                     <!-- Version Info Card -->
-                    <material:Card Padding="20" Background="{DynamicResource CardBackgroundBrush}">
-                        <StackPanel Spacing="16">
+                    <material:Card Padding="{DynamicResource Thickness16}" Background="{DynamicResource CardBackgroundBrush}">
+                        <StackPanel Spacing="{DynamicResource Spacing16}">
                             <!-- This RemEx app's own version (remex.agent is one process — there is no separate desktop client) -->
-                            <StackPanel Spacing="8">
-                                <StackPanel Orientation="Horizontal" Spacing="12">
+                            <StackPanel Spacing="{DynamicResource Spacing8}">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing12}">
                                     <mi:MaterialIcon Kind="Laptop" Foreground="{DynamicResource AccentPrimaryBrush}" Width="18" Height="18" VerticalAlignment="Center"/>
                                     <TextBlock Text="{local:Localize About_DesktopClient}" Theme="{StaticResource Body2TextBlock}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                 </StackPanel>
@@ -106,8 +108,8 @@
                             <Separator Height="1" Background="{DynamicResource CardBorderBrush}" Opacity="0.5"/>
 
                             <!-- Embedded host connection status / version ("Your PC") -->
-                            <StackPanel Spacing="8">
-                                <StackPanel Orientation="Horizontal" Spacing="12">
+                            <StackPanel Spacing="{DynamicResource Spacing8}">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing12}">
                                     <mi:MaterialIcon Kind="Monitor" Foreground="{DynamicResource AccentPrimaryBrush}" Width="18" Height="18" VerticalAlignment="Center"/>
                                     <TextBlock Text="{local:Localize About_PCHost}" Theme="{StaticResource Body2TextBlock}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                 </StackPanel>
@@ -133,8 +135,8 @@
                                  PC's certificate changed, and tells the user to check it here — so this is
                                  monospaced (the groups must line up against a phone screen) and selectable
                                  (so it can be pasted into a support thread). -->
-                            <StackPanel Spacing="8">
-                                <StackPanel Orientation="Horizontal" Spacing="12">
+                            <StackPanel Spacing="{DynamicResource Spacing8}">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing12}">
                                     <mi:MaterialIcon Kind="LinkVariant" Foreground="{DynamicResource AccentPrimaryBrush}" Width="18" Height="18" VerticalAlignment="Center"/>
                                     <TextBlock Text="{local:Localize About_HostFingerprint}" Theme="{StaticResource Body2TextBlock}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                 </StackPanel>
@@ -146,8 +148,8 @@
                             <Separator Height="1" Background="{DynamicResource CardBorderBrush}" Opacity="0.5"/>
 
                             <!-- Software Update -->
-                            <StackPanel Spacing="8">
-                                <StackPanel Orientation="Horizontal" Spacing="12">
+                            <StackPanel Spacing="{DynamicResource Spacing8}">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing12}">
                                     <mi:MaterialIcon Kind="Sync" Foreground="{DynamicResource AccentPrimaryBrush}" Width="18" Height="18" VerticalAlignment="Center"/>
                                     <TextBlock Text="{local:Localize About_Update_Title}" Theme="{StaticResource Body2TextBlock}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                 </StackPanel>
@@ -180,16 +182,16 @@
                 </StackPanel>
 
                 <!-- RIGHT COLUMN -->
-                <StackPanel Width="{Binding #AboutCards.Bounds.Width, Converter={x:Static local:ResponsiveColumnWidthConverter.Instance}}" Spacing="24" Margin="0,0,0,16">
+                <StackPanel Width="{Binding #AboutCards.Bounds.Width, Converter={x:Static local:ResponsiveColumnWidthConverter.Instance}}" Spacing="{DynamicResource Spacing24}" Margin="0,0,0,16">
 
                     <!-- What's New Section -->
-                    <material:Card Padding="20" Background="{DynamicResource CardBackgroundBrush}">
-                        <StackPanel Spacing="16">
+                    <material:Card Padding="{DynamicResource Thickness16}" Background="{DynamicResource CardBackgroundBrush}">
+                        <StackPanel Spacing="{DynamicResource Spacing16}">
                             <TextBlock Text="{local:Localize About_WhatsNew}" Theme="{StaticResource Headline6TextBlock}" FontWeight="Black" Foreground="{DynamicResource TextPrimaryBrush}"/>
                             <ItemsControl ItemsSource="{Binding WhatsNewItems}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <StackPanel Spacing="4" Margin="0,0,0,12">
+                                        <StackPanel Spacing="{DynamicResource Spacing4}" Margin="0,0,0,12">
                                             <TextBlock Text="{Binding Version}" Theme="{StaticResource Subtitle2TextBlock}" FontWeight="Bold" Foreground="{DynamicResource AccentPrimaryBrush}" TextWrapping="Wrap"/>
                                             <!-- Not clamped (L-026): MaxLines drops its ellipsis when the cut lands on a line break, so a sentence just stopped. -->
                                             <TextBlock Text="{Binding Description}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
@@ -201,9 +203,9 @@
                     </material:Card>
 
                     <!-- GitHub Section -->
-                    <material:Card Padding="20" Background="{DynamicResource CardBackgroundBrush}">
-                        <StackPanel Spacing="16" HorizontalAlignment="Stretch">
-                            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                    <material:Card Padding="{DynamicResource Thickness16}" Background="{DynamicResource CardBackgroundBrush}">
+                        <StackPanel Spacing="{DynamicResource Spacing16}" HorizontalAlignment="Stretch">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing8}" HorizontalAlignment="Center">
                                 <mi:MaterialIcon Kind="Star" Width="18" Height="18" Foreground="{DynamicResource SystemWarningBrush}" VerticalAlignment="Center"/>
                                 <TextBlock Text="{local:Localize About_GitHubStar}" Theme="{StaticResource Body2TextBlock}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                             </StackPanel>
@@ -212,7 +214,7 @@
 
                             <Button Classes="primary" Command="{Binding OpenGitHubCommand}" HorizontalAlignment="Stretch"
                                     AutomationProperties.Name="{local:Localize About_ViewGitHub}">
-                                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing8}" HorizontalAlignment="Center">
                                     <mi:MaterialIcon Kind="OpenInNew" Width="18" Height="18"/>
                                     <TextBlock Text="{local:Localize About_ViewGitHub}"/>
                                 </StackPanel>
@@ -221,14 +223,14 @@
                     </material:Card>
 
                     <!-- Third-party notice: the LGPL FFmpeg the Windows installer ships (RemEx-lycq5.5) -->
-                    <material:Card Padding="20" Background="{DynamicResource CardBackgroundBrush}"
+                    <material:Card Padding="{DynamicResource Thickness16}" Background="{DynamicResource CardBackgroundBrush}"
                                    IsVisible="{Binding ShowsBundledFFmpegNotice}">
-                        <StackPanel Spacing="12" HorizontalAlignment="Stretch">
+                        <StackPanel Spacing="{DynamicResource Spacing12}" HorizontalAlignment="Stretch">
                             <TextBlock Text="{local:Localize About_ThirdParty_Title}" Theme="{StaticResource Body2TextBlock}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                             <TextBlock Text="{local:Localize About_FFmpegNotice}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"/>
                             <Button Classes="secondary" Command="{Binding OpenFFmpegLicenseCommand}" HorizontalAlignment="Left"
                                     AutomationProperties.Name="{local:Localize About_FFmpegLicenseButton}">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing8}">
                                     <mi:MaterialIcon Kind="OpenInNew" Width="18" Height="18"/>
                                     <TextBlock Text="{local:Localize About_FFmpegLicenseButton}"/>
                                 </StackPanel>
@@ -241,12 +243,12 @@
             </WrapPanel>
 
             <!-- FAQ (merged from the former standalone FAQ page) -->
-            <StackPanel Spacing="12" MaxWidth="900" HorizontalAlignment="Stretch" Margin="0,8,0,0">
+            <StackPanel Spacing="{DynamicResource Spacing12}" MaxWidth="900" HorizontalAlignment="Stretch" Margin="0,8,0,0">
                 <TextBlock Text="{local:Localize Nav_Faq}" Theme="{StaticResource Headline6TextBlock}" FontWeight="Black" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
                 <ItemsControl ItemsSource="{Binding FaqItems}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Expander Margin="0,0,0,8" Padding="4" Header="{Binding Question}">
+                            <Expander Margin="0,0,0,8" Padding="{DynamicResource Thickness4}" Header="{Binding Question}">
                                 <TextBlock Text="{Binding Answer}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
                             </Expander>
                         </DataTemplate>

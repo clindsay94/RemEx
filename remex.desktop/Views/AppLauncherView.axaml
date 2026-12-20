@@ -128,13 +128,13 @@
     </UserControl.Styles>
 
     <ScrollViewer Background="Transparent" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Name="LauncherSections" Margin="32" Spacing="24">
+        <StackPanel Name="LauncherSections" Margin="{DynamicResource PageMargin}" Spacing="{DynamicResource Spacing24}">
 
             <!-- ═══ Header ═══ (with the save-failure line, so this stays ONE section for the entrance
                  animation's nth-child count) -->
-            <StackPanel Spacing="12">
+            <StackPanel Spacing="{DynamicResource Spacing12}">
                 <Grid ColumnDefinitions="*, Auto, Auto">
-                    <StackPanel Spacing="4" Grid.Column="0">
+                    <StackPanel Spacing="{DynamicResource Spacing4}" Grid.Column="0">
                         <TextBlock Classes="page-title" Text="{local:Localize AppLauncher_Header}"/>
                         <TextBlock Classes="page-subtitle" Text="{local:Localize AppLauncher_Subheader}"/>
                     </StackPanel>
@@ -193,7 +193,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <material:Card Classes="launcher-card interactive" Margin="8" Padding="0" InsideClipping="True">
+                        <material:Card Classes="launcher-card interactive" Margin="{DynamicResource Thickness8}" Padding="0" InsideClipping="True">
                             <material:Card.ContextMenu>
                                 <ContextMenu>
                                     <MenuItem Header="{local:Localize AppLauncher_MoveLeft}" Command="{Binding $parent[UserControl].((vm:AppLauncherViewModel)DataContext).MoveLeftCommand}" CommandParameter="{Binding}" />
@@ -215,7 +215,7 @@
                                 <!-- Main Launch Button (Top Area). tertiary: the click target is
                                      transparent chrome over the Card's own per-app colour, which is
                                      already the tile's whole look (RemEx-z7pnx.1). -->
-                                <Button Grid.Row="0" Classes="tertiary" Cursor="Hand" Padding="12" BorderThickness="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" AutomationProperties.Name="{Binding DisplayName}" Command="{Binding $parent[UserControl].((vm:AppLauncherViewModel)DataContext).LaunchAppCommand}" CommandParameter="{Binding}" IsEnabled="{Binding $parent[UserControl].((vm:AppLauncherViewModel)DataContext).Connection.IsConnected}">
+                                <Button Grid.Row="0" Classes="tertiary" Cursor="Hand" Padding="{DynamicResource Thickness12}" BorderThickness="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" AutomationProperties.Name="{Binding DisplayName}" Command="{Binding $parent[UserControl].((vm:AppLauncherViewModel)DataContext).LaunchAppCommand}" CommandParameter="{Binding}" IsEnabled="{Binding $parent[UserControl].((vm:AppLauncherViewModel)DataContext).Connection.IsConnected}">
                                     <Grid RowDefinitions="*, Auto" HorizontalAlignment="Center">
                                         <!-- 80px, up from 64 (RemEx-u4244). The source is now a 256px
                                              shell icon rather than a 32px one, so the art can carry
@@ -256,13 +256,13 @@
                  matching the current search. Keying the second on ShowNoSearchResults rather than
                  on an empty FilteredApps is what keeps them from both firing at once and telling a
                  user with no apps to refine a search they never made (RemEx-n69m). -->
-            <controls:StateMessage x:Name="NoSearchResultsState" Margin="0,40,0,0" IsVisible="{Binding ShowNoSearchResults}"
+            <controls:StateMessage x:Name="NoSearchResultsState" Margin="0,32,0,0" IsVisible="{Binding ShowNoSearchResults}"
                                    Title="{local:Localize AppLauncher_NoSearchResults}" Hint="{local:Localize State_SearchHint}"/>
 
             <!-- An empty Apps page offers the one thing to do next as its PRIMARY action (3.0 comb,
                  apps-empty-no-action). It used to be an italic sentence with only the header's small
                  tertiary "+ Add Program" to act on. -->
-            <controls:StateMessage x:Name="NoAppsState" Margin="0,40,0,0" IsVisible="{Binding !Launchers.Count}" IsPrimaryAction="True"
+            <controls:StateMessage x:Name="NoAppsState" Margin="0,32,0,0" IsVisible="{Binding !Launchers.Count}" IsPrimaryAction="True"
                                    Title="{local:Localize AppLauncher_NoApps}" Hint="{local:Localize AppLauncher_EmptyBody}"
                                    ActionText="{local:Localize AppLauncher_EmptyAddButton}" ActionCommand="{Binding OpenAddProgramDialogCommand}"/>
 

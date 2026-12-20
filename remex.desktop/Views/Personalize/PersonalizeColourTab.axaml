@@ -11,28 +11,30 @@
          the mapping strategy, and see it previewed. Moved verbatim off PersonalizationPanelView
          (RemEx-4kv0g.4.3); only the two section headers are gone - the tab strip is the header now. -->
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Spacing="16">
+        <StackPanel Spacing="{DynamicResource Spacing16}">
 
-            <material:Card Padding="20">
-                <StackPanel Spacing="16">
+            <material:Card Padding="{DynamicResource Thickness16}">
+                <StackPanel Spacing="{DynamicResource Spacing16}">
                     <!-- Persisted and honoured for a while with no UI (RemEx-5u0vy). -->
+                    <!-- The description sits under the picker in the wide column, as Layout's viewing-border
+                         descriptions do, rather than squeezed into the narrow one beside it (L-040). -->
                     <Grid ColumnDefinitions="*,2*">
-                        <StackPanel VerticalAlignment="Center">
+                        <StackPanel Grid.Column="1" Spacing="{DynamicResource Spacing4}">
+                            <!-- ITEM ORDER IS THE CONTRACT with ThemeModeToIndex: 0 Light, 1 Dark, 2 System
+                                 (RemEx-zk5bc) - reordering silently remaps every saved choice. -->
+                            <ComboBox SelectedIndex="{Binding ThemeModeIndex}" HorizontalAlignment="Left" MinWidth="160" AutomationProperties.Name="{local:Localize Custom_BaseMode}" assists:ComboBoxAssist.Label="{local:Localize Custom_BaseMode}">
+                                <ComboBoxItem Content="{local:Localize Custom_ModeLight}"/>
+                                <ComboBoxItem Content="{local:Localize Custom_ModeDark}"/>
+                                <ComboBoxItem Content="{local:Localize Custom_ModeSystem}"/>
+                            </ComboBox>
                             <TextBlock Text="{local:Localize Custom_BaseModeDesc}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"/>
                         </StackPanel>
-                        <!-- ITEM ORDER IS THE CONTRACT with ThemeModeToIndex: 0 Light, 1 Dark, 2 System
-                             (RemEx-zk5bc) - reordering silently remaps every saved choice. -->
-                        <ComboBox Grid.Column="1" SelectedIndex="{Binding ThemeModeIndex}" HorizontalAlignment="Left" MinWidth="160" AutomationProperties.Name="{local:Localize Custom_BaseMode}" assists:ComboBoxAssist.Label="{local:Localize Custom_BaseMode}">
-                            <ComboBoxItem Content="{local:Localize Custom_ModeLight}"/>
-                            <ComboBoxItem Content="{local:Localize Custom_ModeDark}"/>
-                            <ComboBoxItem Content="{local:Localize Custom_ModeSystem}"/>
-                        </ComboBox>
                     </Grid>
                 </StackPanel>
             </material:Card>
 
-            <material:Card Padding="20">
-                <StackPanel Spacing="16">
+            <material:Card Padding="{DynamicResource Thickness16}">
+                <StackPanel Spacing="{DynamicResource Spacing16}">
                     <Grid ColumnDefinitions="*,2*">
                         <ComboBox Grid.Column="1" SelectedItem="{Binding ColorSource}" ItemsSource="{Binding AvailableColorSources}" HorizontalAlignment="Left" Width="160" AutomationProperties.Name="{local:Localize Custom_ColorSource}" assists:ComboBoxAssist.Label="{local:Localize Custom_ColorSource}">
                             <ComboBox.ItemTemplate>
@@ -54,12 +56,12 @@
                          (not disabled) when no phone has synced a palette (RemEx-y06a0.1). -->
                     <Button Classes="secondary compact" Content="{local:Localize Custom_MatchPhoneTheme}" Command="{Binding MatchPhoneThemeCommand}" IsVisible="{Binding HasPhoneTheme}" AutomationProperties.Name="{local:Localize Custom_MatchPhoneTheme}"/>
 
-                    <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsWindowsAccentSource}">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing8}" IsVisible="{Binding IsWindowsAccentSource}">
                         <Border x:CompileBindings="False" Width="28" Height="28" CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Background="{Binding SourceAccentHex}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" ToolTip.Tip="{Binding SourceAccentHex}" AutomationProperties.Name="{local:Localize Custom_CurrentWindowsAccent}"/>
                         <TextBlock Text="{Binding SourceAccentHex}" VerticalAlignment="Center" FontFamily="{StaticResource JetBrainsMono}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"/>
                     </StackPanel>
 
-                    <StackPanel Spacing="6" IsVisible="{Binding IsWallpaperSource}">
+                    <StackPanel Spacing="{DynamicResource Spacing4}" IsVisible="{Binding IsWallpaperSource}">
                         <Button Classes="secondary compact" Content="{local:Localize Custom_RefreshWallpaperSeeds}" Command="{Binding RefreshWallpaperSeedsCommand}" AutomationProperties.Name="{local:Localize Custom_RefreshWallpaperSeeds}"/>
                         <ItemsControl ItemsSource="{Binding WallpaperSeedCandidates}" IsVisible="{Binding HasWallpaperSeedCandidates}">
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -72,19 +74,19 @@
                     </StackPanel>
 
                     <!-- Custom: the wheel, hex box and recent-seeds row - all three axes. -->
-                    <StackPanel Spacing="12" IsVisible="{Binding IsCustomSource}">
+                    <StackPanel Spacing="{DynamicResource Spacing12}" IsVisible="{Binding IsCustomSource}">
                         <controls:HctColorWheel Width="176" Height="176" HorizontalAlignment="Center"
                             Hue="{Binding SeedHue, Mode=TwoWay}" Chroma="{Binding SeedChroma, Mode=TwoWay}" Tone="{Binding SeedTone, Mode=TwoWay}"
                             IsDragging="{Binding IsSeedDragging, Mode=OneWayToSource}" SeedCommitted="OnSeedCommitted"
                             AutomationProperties.Name="{local:Localize Custom_SeedWheel}" ToolTip.Tip="{local:Localize Custom_SeedWheelTooltip}"/>
 
-                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource Spacing8}">
                             <TextBlock Text="{local:Localize Custom_SeedHue}" VerticalAlignment="Center" MinWidth="52"/>
                             <Slider Grid.Column="1" Minimum="0" Maximum="360" SmallChange="1" LargeChange="15" Value="{Binding SeedHue}" VerticalAlignment="Center" AutomationProperties.Name="{local:Localize Custom_SeedHue}"/>
                             <TextBlock Grid.Column="2" Text="{Binding SeedHue, StringFormat={}{0:F0}°}" VerticalAlignment="Center" MinWidth="36" TextAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}"/>
                         </Grid>
 
-                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="{DynamicResource Spacing8}">
                             <TextBox Text="{Binding CustomAccentHex}" PlaceholderText="{Binding AccentColor}" FontFamily="{StaticResource JetBrainsMono}" FontSize="12" MaxLength="9" AutomationProperties.Name="{local:Localize Custom_SeedHex}" Classes="outline" UseFloatingPlaceholder="True" assists:TextFieldAssist.Label="{local:Localize Custom_SeedHex}">
                                 <TextBox.KeyBindings>
                                     <KeyBinding Gesture="Enter" Command="{Binding ConfirmCustomAccentCommand}"/>
@@ -97,7 +99,7 @@
                             <Border Grid.Column="2" x:CompileBindings="False" Width="28" Height="28" CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Background="{Binding AccentColor}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" ToolTip.Tip="{Binding AccentColor}"/>
                         </Grid>
 
-                        <StackPanel Spacing="6" IsVisible="{Binding HasRecentSeeds}">
+                        <StackPanel Spacing="{DynamicResource Spacing4}" IsVisible="{Binding HasRecentSeeds}">
                             <TextBlock Text="{local:Localize Custom_RecentSeeds}" FontSize="11" Foreground="{DynamicResource TextMutedBrush}"/>
                             <!-- Wrapping: eight swatches do not fit one row without pushing the last past
                                  the drawer's edge (unreachable, not merely ugly). -->
@@ -113,7 +115,7 @@
                     </StackPanel>
 
                     <!-- Vibrancy: the seed's chroma - every source keeps this slider. -->
-                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="{DynamicResource Spacing8}">
                         <TextBlock Text="{local:Localize Custom_Vibrancy}" VerticalAlignment="Center" MinWidth="52"/>
                         <Slider Grid.Column="1" Minimum="0" Maximum="120" SmallChange="1" LargeChange="10" Value="{Binding SeedChroma}" VerticalAlignment="Center" AutomationProperties.Name="{local:Localize Custom_Vibrancy}"/>
                         <TextBlock Grid.Column="2" Text="{Binding SeedChroma, StringFormat={}{0:F0}}" VerticalAlignment="Center" MinWidth="36" TextAlignment="Right" Foreground="{DynamicResource TextSecondaryBrush}"/>
@@ -121,7 +123,7 @@
 
                     <Grid ColumnDefinitions="*,2*" ToolTip.Tip="{local:Localize Custom_ContrastTooltip}">
                         <TextBlock Text="{local:Localize Custom_ContrastLevel}" VerticalAlignment="Center"/>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12">
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Spacing12}">
                             <StackPanel Spacing="2" VerticalAlignment="Center">
                                 <Slider Minimum="-1" Maximum="1" SmallChange="0.1" LargeChange="0.25" Value="{Binding ThemeContrast}" ValueChanged="OnContrastValueChanged" Width="160" TickFrequency="0.1" TickPlacement="BottomRight" VerticalAlignment="Center" AutomationProperties.Name="{local:Localize Custom_ContrastLevel}"/>
                                 <Grid ColumnDefinitions="*,*" Width="160">
@@ -136,7 +138,7 @@
                     <!-- THE ROW PREVIEWS ITSELF (RemEx-lrxyo): each strip is DynamicColorGenerator run
                          with that strip's OWN variant against the live seed/mode/contrast, so a strip
                          cannot show a colour a click would not produce. -->
-                    <StackPanel Spacing="8">
+                    <StackPanel Spacing="{DynamicResource Spacing8}">
                         <TextBlock Text="{local:Localize Custom_Strategy}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}"/>
                         <ItemsControl ItemsSource="{Binding SchemeVariantStrips}">
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -145,7 +147,7 @@
                                     <!-- PaletteChip (RemEx-9ql7v, spec §3): the fill IS Primary/Secondary/
                                          Tertiary, so a variant cannot show a colour a click would not
                                          produce; no separate OnSurfaceBrush dot needed any more. -->
-                                    <Button Classes="tile" Margin="4" Padding="0" HorizontalAlignment="Stretch"
+                                    <Button Classes="tile" Margin="{DynamicResource Thickness4}" Padding="0" HorizontalAlignment="Stretch"
                                             AutomationProperties.Name="{Binding DisplayName}" Classes.selected="{Binding IsSelected}"
                                             AutomationProperties.HelpText="{Binding SelectionStatus}"
                                             ToolTip.Tip="{Binding Description}"
@@ -161,42 +163,42 @@
 
                     <!-- ═══ Preview ═══ Tonal ramp, then a live sample card so the palette's effect on
                          real content - not just swatches - is visible at a glance. -->
-                    <StackPanel Spacing="8">
+                    <StackPanel Spacing="{DynamicResource Spacing8}">
                         <TextBlock Text="{local:Localize Custom_Preview}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                        <StackPanel Spacing="6">
+                        <StackPanel Spacing="{DynamicResource Spacing4}">
                             <!-- One Grid per palette; the DataTemplate is shared by copy, matching how the
                                  rest of this view templates ItemsControl rows - colours are never literals. -->
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource Spacing8}">
                                 <TextBlock Text="{local:Localize Custom_TonalRamp_Primary}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" MinWidth="56"/>
                                 <ItemsControl Grid.Column="1" ItemsSource="{Binding TonalRamp.PrimaryTones}" AutomationProperties.Name="{local:Localize Custom_TonalRamp_Primary}">
-                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing4}"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:TonalRampSwatch">
                                         <Border Width="20" Height="20" CornerRadius="3" Background="{Binding Brush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0.5" ToolTip.Tip="{Binding Tone}"/>
                                     </DataTemplate></ItemsControl.ItemTemplate>
                                 </ItemsControl>
                             </Grid>
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource Spacing8}">
                                 <TextBlock Text="{local:Localize Custom_TonalRamp_Secondary}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" MinWidth="56"/>
                                 <ItemsControl Grid.Column="1" ItemsSource="{Binding TonalRamp.SecondaryTones}" AutomationProperties.Name="{local:Localize Custom_TonalRamp_Secondary}">
-                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing4}"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:TonalRampSwatch">
                                         <Border Width="20" Height="20" CornerRadius="3" Background="{Binding Brush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0.5" ToolTip.Tip="{Binding Tone}"/>
                                     </DataTemplate></ItemsControl.ItemTemplate>
                                 </ItemsControl>
                             </Grid>
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource Spacing8}">
                                 <TextBlock Text="{local:Localize Custom_TonalRamp_Tertiary}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" MinWidth="56"/>
                                 <ItemsControl Grid.Column="1" ItemsSource="{Binding TonalRamp.TertiaryTones}" AutomationProperties.Name="{local:Localize Custom_TonalRamp_Tertiary}">
-                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing4}"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:TonalRampSwatch">
                                         <Border Width="20" Height="20" CornerRadius="3" Background="{Binding Brush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0.5" ToolTip.Tip="{Binding Tone}"/>
                                     </DataTemplate></ItemsControl.ItemTemplate>
                                 </ItemsControl>
                             </Grid>
-                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource Spacing8}">
                                 <TextBlock Text="{local:Localize Custom_TonalRamp_Neutral}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" MinWidth="56"/>
                                 <ItemsControl Grid.Column="1" ItemsSource="{Binding TonalRamp.NeutralTones}" AutomationProperties.Name="{local:Localize Custom_TonalRamp_Neutral}">
-                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="3"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing4}"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:TonalRampSwatch">
                                         <Border Width="20" Height="20" CornerRadius="3" Background="{Binding Brush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0.5" ToolTip.Tip="{Binding Tone}"/>
                                     </DataTemplate></ItemsControl.ItemTemplate>
@@ -206,7 +208,7 @@
 
                         <!-- Role pairs as foreground text ON their own background - an unreadable pair
                              looks unreadable here, not merely similar to its neighbour. -->
-                        <StackPanel Orientation="Horizontal" Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing8}">
                             <Border Width="76" Height="44" CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Background="{Binding TonalRamp.PrimaryBrush}">
                                 <TextBlock Text="{local:Localize Custom_TonalRamp_PrimaryPair}" Theme="{StaticResource CaptionTextBlock}" Foreground="{Binding TonalRamp.OnPrimaryBrush}" TextAlignment="Center" TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
@@ -220,11 +222,11 @@
 
                         <!-- Sample card: the same TonalRamp brushes on actual content - cards and text
                              will look exactly like this once Apply is pressed. -->
-                        <Border Name="SampleCard" Background="{Binding TonalRamp.SurfaceBrush}" CornerRadius="{Binding SampleCardCornerRadius}" Opacity="{Binding AppWindowOpacity}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" Padding="12">
-                            <StackPanel Spacing="8">
+                        <Border Name="SampleCard" Background="{Binding TonalRamp.SurfaceBrush}" CornerRadius="{Binding SampleCardCornerRadius}" Opacity="{Binding AppWindowOpacity}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" Padding="{DynamicResource Thickness12}">
+                            <StackPanel Spacing="{DynamicResource Spacing8}">
                                 <TextBlock Text="{local:Localize Custom_SampleCardTitle}" FontWeight="SemiBold" Foreground="{Binding TonalRamp.OnSurfaceBrush}"/>
                                 <TextBlock Text="{local:Localize Custom_SampleCardBody}" FontSize="12" TextWrapping="Wrap" Foreground="{Binding TonalRamp.OnSurfaceBrush}"/>
-                                <Border Background="{Binding TonalRamp.PrimaryBrush}" CornerRadius="{Binding SampleCardCornerRadius}" Padding="10,5" HorizontalAlignment="Left">
+                                <Border Background="{Binding TonalRamp.PrimaryBrush}" CornerRadius="{Binding SampleCardCornerRadius}" Padding="8,4" HorizontalAlignment="Left">
                                     <TextBlock Text="{local:Localize Btn_Apply}" FontSize="12" FontWeight="SemiBold" Foreground="{Binding TonalRamp.OnPrimaryBrush}"/>
                                 </Border>
                             </StackPanel>

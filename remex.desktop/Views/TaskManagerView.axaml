@@ -23,10 +23,10 @@
          measured against a real viewport and its VirtualizingStackPanel realizes only what fits.
          A ScrollViewer>StackPanel root measured it with infinite height, which realized all ~200
          rows (RemEx-3oy7x). Header and search stay pinned; only the list scrolls. -->
-    <Grid Background="Transparent" Margin="32,24,32,32" RowDefinitions="Auto,Auto,Auto,*">
+    <Grid Background="Transparent" Margin="{DynamicResource PageMargin}" RowDefinitions="Auto,Auto,Auto,*">
 
         <!-- Header -->
-        <StackPanel Grid.Row="0" Spacing="4" Margin="0,0,0,24">
+        <StackPanel Grid.Row="0" Spacing="{DynamicResource Spacing4}" Margin="0,0,0,24">
             <TextBlock Classes="page-title" Text="{local:Localize TaskMgr_Header}"/>
             <TextBlock Classes="page-subtitle" Text="{local:Localize TaskMgr_Subheader}"/>
         </StackPanel>
@@ -36,7 +36,7 @@
             <TextBox Classes="clearButton" Text="{Binding SearchText}" PlaceholderText="{local:Localize TaskMgr_SearchPlaceholder}" FontSize="13" VerticalAlignment="Center" AutomationProperties.Name="{local:Localize TaskMgr_SearchPlaceholder}"/>
 
             <Button Grid.Column="1" Margin="12,0,0,0" Command="{Binding SortCommand}" CommandParameter="Name" AutomationProperties.Name="{local:Localize TaskMgr_SortName}" Classes="secondary pill compact" VerticalAlignment="Center">
-                <StackPanel Orientation="Horizontal" Spacing="4">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing4}">
                     <TextBlock Text="{local:Localize TaskMgr_SortName}"/>
                     <Panel IsVisible="{Binding IsSortedByName}" VerticalAlignment="Center">
                         <mi:MaterialIcon Kind="ArrowDown" Width="14" Height="14" IsVisible="{Binding SortDescending}"/>
@@ -45,7 +45,7 @@
                 </StackPanel>
             </Button>
             <Button Grid.Column="2" Margin="8,0,0,0" Command="{Binding SortCommand}" CommandParameter="Cpu" AutomationProperties.Name="{local:Localize TaskMgr_SortCpu}" Classes="secondary pill compact" VerticalAlignment="Center">
-                <StackPanel Orientation="Horizontal" Spacing="4">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing4}">
                     <TextBlock Text="{local:Localize TaskMgr_SortCpu}"/>
                     <Panel IsVisible="{Binding IsSortedByCpu}" VerticalAlignment="Center">
                         <mi:MaterialIcon Kind="ArrowDown" Width="14" Height="14" IsVisible="{Binding SortDescending}"/>
@@ -54,7 +54,7 @@
                 </StackPanel>
             </Button>
             <Button Grid.Column="3" Margin="8,0,0,0" Command="{Binding SortCommand}" CommandParameter="Memory" AutomationProperties.Name="{local:Localize TaskMgr_SortRam}" Classes="secondary pill compact" VerticalAlignment="Center">
-                <StackPanel Orientation="Horizontal" Spacing="4">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing4}">
                     <TextBlock Text="{local:Localize TaskMgr_SortRam}"/>
                     <Panel IsVisible="{Binding IsSortedByMemory}" VerticalAlignment="Center">
                         <mi:MaterialIcon Kind="ArrowDown" Width="14" Height="14" IsVisible="{Binding SortDescending}"/>
@@ -65,7 +65,7 @@
         </Grid>
 
         <!-- Kill error and "list is out of date" (3.0 comb, taskmgr-poll-fault) share the row, stacked so both stay readable. -->
-        <StackPanel Grid.Row="2" Spacing="8">
+        <StackPanel Grid.Row="2" Spacing="{DynamicResource Spacing8}">
             <Border Margin="0,0,0,16" Background="{DynamicResource SystemErrorBackgroundBrush}" BorderBrush="{DynamicResource SystemErrorBrush}" BorderThickness="1" CornerRadius="12" Padding="12,8" IsVisible="{Binding KillError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                 <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Text="{Binding KillError}" Theme="{StaticResource Body2TextBlock}" Foreground="{DynamicResource SystemErrorBrush}" TextWrapping="Wrap" VerticalAlignment="Center"/>
@@ -96,7 +96,7 @@
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="models:ProcessInfo">
                         <!-- List Item Surface -->
-                        <Border Background="Transparent" Padding="20,16" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1">
+                        <Border Background="Transparent" Padding="{DynamicResource Thickness16}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1">
                             <Border.ContextMenu>
                                 <ContextMenu>
                                     <MenuItem Header="{local:Localize Launch_OpenFileLocation}" Command="{Binding $parent[UserControl].((vm:TaskManagerViewModel)DataContext).OpenFileLocationCommand}" CommandParameter="{Binding}" />
@@ -108,7 +108,7 @@
 
                             <Grid ColumnDefinitions="*,Auto,Auto">
                                 <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
-                                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
+                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing8}" VerticalAlignment="Bottom">
                                         <TextBlock Text="{Binding Name}" Theme="{StaticResource Subtitle2TextBlock}" Foreground="{DynamicResource TextPrimaryBrush}" />
                                         <TextBlock Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Bottom" Margin="0,0,0,2">
                                             <TextBlock.Text>
@@ -140,7 +140,7 @@
                                 </StackPanel>
 
                                 <!-- Metrics -->
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="24" VerticalAlignment="Center" Margin="16,0,0,0">
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Spacing24}" VerticalAlignment="Center" Margin="16,0,0,0">
                                     <StackPanel Width="60">
                                         <TextBlock Text="{local:Localize TaskMgr_CpuLabel}" Theme="{StaticResource OverlineTextBlock}" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Right"/>
                                         <TextBlock Text="{Binding CpuUsage, StringFormat='{}{0:F1}%'}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" Foreground="{DynamicResource AccentPrimaryBrush}" HorizontalAlignment="Right"/>
@@ -164,11 +164,11 @@
             </controls:BusyPlaceholder>
         </material:Card>
 
-        <controls:StateMessage x:Name="NoMatchesState" Grid.Row="3" Margin="24" IsVisible="{Binding ShowNoMatches}"
+        <controls:StateMessage x:Name="NoMatchesState" Grid.Row="3" Margin="{DynamicResource Thickness24}" IsVisible="{Binding ShowNoMatches}"
                                Title="{local:Localize TaskMgr_NoMatches}" Hint="{local:Localize State_SearchHint}"/>
-        <controls:StateMessage x:Name="NoProcessesState" Grid.Row="3" Margin="24" IsVisible="{Binding ShowNoProcesses}"
+        <controls:StateMessage x:Name="NoProcessesState" Grid.Row="3" Margin="{DynamicResource Thickness24}" IsVisible="{Binding ShowNoProcesses}"
                                Title="{local:Localize TaskMgr_NoProcesses_Title}" Hint="{local:Localize TaskMgr_NoProcesses_Hint}"/>
-        <controls:StateMessage x:Name="LoadErrorState" Grid.Row="3" Margin="24" IsError="True" IsVisible="{Binding ShowLoadError}"
+        <controls:StateMessage x:Name="LoadErrorState" Grid.Row="3" Margin="{DynamicResource Thickness24}" IsError="True" IsVisible="{Binding ShowLoadError}"
                                Title="{local:Localize TaskMgr_LoadFailed_Title}" Hint="{local:Localize TaskMgr_LoadFailed_Hint}"
                                ActionText="{local:Localize State_TryAgain}" ActionCommand="{Binding RefreshCommand}"/>
     </Grid>
