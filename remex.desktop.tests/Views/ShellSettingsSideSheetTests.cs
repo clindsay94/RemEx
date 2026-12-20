@@ -407,8 +407,8 @@ public class ShellSettingsSideSheetTests
         openTag.Value.Should().NotMatchRegex(@"\bMargin=",
             "a Margin on the element carrying MaxHeight sits outside the clamp and overflows the sheet " +
             "by exactly twice its value - the gutter has to be Padding instead");
-        openTag.Value.Should().MatchRegex(@"\bPadding=""20""",
-            "the 20px gutter has to be Padding, which lies inside the MaxHeight bound, not Margin, " +
+        openTag.Value.Should().MatchRegex(@"\bPadding=""\{DynamicResource Thickness16\}""",
+            "the 16px gutter has to be Padding, which lies inside the MaxHeight bound, not Margin, " +
             "which lies outside it");
     }
 

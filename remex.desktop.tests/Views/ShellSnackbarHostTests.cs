@@ -68,10 +68,10 @@ public class ShellSnackbarHostTests
     {
         // The bottom margin used to be 88 to clear the floating Personalize button (52 tall at a 20
         // inset, plus a 16 gap). RemEx-kq10x.6 moved Personalize into the drawer footer, so the
-        // snackbar is the shell's one floating element and sits at the same 20px inset on both edges.
-        // An 88 here now would just float toasts over empty space.
+        // snackbar is the shell's one floating element and sits at the same inset on both edges, 16 on
+        // the spacing scale (RemEx-a17sh.4). An 88 here now would just float toasts over empty space.
         Assert.Matches(
-            new Regex(@"material:SnackbarHost[^>]*Margin=""0,0,20,20"""),
+            new Regex(@"material:SnackbarHost[^>]*Margin=""0,0,16,16"""),
             ShellMarkup());
     }
 
