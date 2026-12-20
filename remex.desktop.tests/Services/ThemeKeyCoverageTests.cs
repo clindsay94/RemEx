@@ -30,8 +30,8 @@ namespace Remex.Desktop.Tests.Services;
 public class ThemeKeyCoverageTests
 {
     /// <summary>
-    /// The keys that are deliberately NOT seed-derived. All five are geometry, not palette: they
-    /// have their own sliders on the customization page and no colour meaning at all.
+    /// The keys that are deliberately NOT seed-derived. All of them are geometry, not palette: the
+    /// radius ramp and the spacing scale, with no colour meaning at all.
     /// </summary>
     /// <remarks>
     /// CardBorderThickness LEFT THIS LIST (RemEx-bnz2x). It used to be hand-authored per theme file
@@ -43,6 +43,10 @@ public class ThemeKeyCoverageTests
     {
         "CornerRadiusExtraSmall", "CornerRadiusSmall", "CornerRadiusMedium", "CornerRadiusLarge",
         "CornerRadiusExtraLarge",
+        // The spacing scale (RemEx-a17sh.4): fixed geometry with no slider, the same class as the radii.
+        "Spacing4", "Spacing8", "Spacing12", "Spacing16", "Spacing24", "Spacing32", "Spacing48",
+        "Thickness4", "Thickness8", "Thickness12", "Thickness16", "Thickness24", "Thickness32", "Thickness48",
+        "PageMargin",
     };
 
     [Fact]
@@ -89,7 +93,7 @@ public class ThemeKeyCoverageTests
         // keys at all — a changed element name, a moved directory, a regex that stopped matching.
         // It is ALSO satisfied by someone widening the exemption list until the rule means nothing.
         // Pin both: the scan really does find the theme surface, and the exemptions really are only
-        // the five geometry tokens.
+        // the geometry tokens.
         var allKeys = ThemeFiles().SelectMany(AllKeysIn).Distinct().ToArray();
         var colourKeys = ThemeFiles().SelectMany(ColourKeysIn).Distinct().ToArray();
 
