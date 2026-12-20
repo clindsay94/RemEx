@@ -44,6 +44,10 @@
         <Style Selector=":is(UserControl) > ScrollViewer">
             <Setter Property="Padding" Value="0,0,12,0"/>
         </Style>
+        <!-- The same 12 off the strip, so its separator ends where the cards do. -->
+        <Style Selector="TabControl /template/ Panel#PART_TabsPanel">
+            <Setter Property="Margin" Value="0,0,12,0"/>
+        </Style>
     </UserControl.Styles>
 
     <!-- Personalize as five tabs (RemEx-4kv0g.4.3, spec §1/§2): the strip stays pinned at the top of

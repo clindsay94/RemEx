@@ -47,6 +47,9 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
     /// </summary>
     private FileTransferClient _client;
 
+    /// <summary>Bumped by every browse, so only the newest one may change the listing or its error.</summary>
+    private int _browseRequest;
+
     /// <summary>Resolves the host's phone relay on every use; see the constructor.</summary>
     private readonly Func<IPhoneFileAccess?> _resolvePhoneAccess;
 
@@ -612,7 +615,12 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
                     IsPhoneSource ? "FileTransfer_PhoneNoSharedFolders" : "FileTransfer_NoSharedFolders"]);
             }
         }
-        catch (Exception ex) when (IsPhoneSource && ReferenceEquals(client, _client))
+        catch (Exception ex) when (!ReferenceEquals(client, _client))
+        {
+            // The error state replaces the listing, so a superseded source's failure must not reach it.
+            _logger.LogDebug(ex, "Listing the shared folders failed for a source that is no longer selected");
+        }
+        catch (Exception ex) when (IsPhoneSource)
         {
             _logger.LogWarning(ex, "Listing the phone's shared folders failed");
             ShowPhoneFailure(ex);
@@ -704,12 +712,17 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
                 return;
         }
 
+        var client = _client;
+        var request = ++_browseRequest;
+        bool IsCurrent() => request == _browseRequest && ReferenceEquals(client, _client);
         try
         {
             IsLoading = true;
             StatusText = string.Empty;
             HasBrowseError = false;
-            var entries = await _client.BrowseRemoteAsync(SelectedRemoteRoot.RootId, RemotePath, CancellationToken.None);
+            var entries = await client.BrowseRemoteAsync(SelectedRemoteRoot.RootId, RemotePath, CancellationToken.None);
+            if (!IsCurrent())
+                return; // A newer folder or another source was asked for meanwhile.
             _rawEntries.Clear();
             if (RemotePath != "/" && RemotePath != "\\")
                 _rawEntries.Add(new FileEntry { Name = "..", IsDirectory = true });
@@ -717,6 +730,10 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
             RebuildEntryDisplay();
             RebuildBreadcrumbs();
             AfterBrowse();
+        }
+        catch (Exception ex) when (!IsCurrent())
+        {
+            _logger.LogDebug(ex, "A superseded browse failed");
         }
         catch (Exception ex)
         {
@@ -729,7 +746,8 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
         }
         finally
         {
-            IsLoading = false;
+            if (request == _browseRequest)
+                IsLoading = false;
         }
     }
 
