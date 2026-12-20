@@ -4895,4 +4895,16 @@ To stop routines from starting on their own, click Pause all on the Routines pag
   <data name="About_FFmpegLicenseButton" xml:space="preserve">
     <value>FFmpeg license</value>
   </data>
+  <data name="A11y_ScrollUp" xml:space="preserve">
+    <value>Scroll up</value>
+  </data>
+  <data name="A11y_ScrollDown" xml:space="preserve">
+    <value>Scroll down</value>
+  </data>
+  <data name="A11y_ScrollLeft" xml:space="preserve">
+    <value>Scroll left</value>
+  </data>
+  <data name="A11y_ScrollRight" xml:space="preserve">
+    <value>Scroll right</value>
+  </data>
 </root>

@@ -4889,4 +4889,16 @@ Pour empêcher les routines de démarrer seules, cliquez sur Tout mettre en paus
   <data name="About_FFmpegLicenseButton" xml:space="preserve">
     <value>Licence de FFmpeg</value>
   </data>
+  <data name="A11y_ScrollUp" xml:space="preserve">
+    <value>Défiler vers le haut</value>
+  </data>
+  <data name="A11y_ScrollDown" xml:space="preserve">
+    <value>Défiler vers le bas</value>
+  </data>
+  <data name="A11y_ScrollLeft" xml:space="preserve">
+    <value>Défiler vers la gauche</value>
+  </data>
+  <data name="A11y_ScrollRight" xml:space="preserve">
+    <value>Défiler vers la droite</value>
+  </data>
 </root>

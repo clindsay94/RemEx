@@ -98,9 +98,14 @@ public class PlateSurfaceTests
             @"<Flyout Placement=""Top"">\s*<Border Background=""\{DynamicResource GlassBaseDarkBrush\}""",
             "the Play card's QR flyout is a floating surface and keeps the window glass brush");
 
-        Count(Markup("HomeView.axaml"), @"\{DynamicResource GlassBaseDarkBrush\}").Should().Be(1,
-            "every in-content plate in HomeView was swept — only the Play card's flyout surface should "
-            + "still reference the window glass brush");
+        // The second is the docked footer band (L-006), a window-level bar like the app bar it copies.
+        Markup("HomeView.axaml").Should().MatchRegex(
+            @"<Border Grid\.Row=""1"" Name=""FooterBand"" IsHitTestVisible=""False""\s*Background=""\{DynamicResource GlassBaseDarkBrush\}""",
+            "the footer band is window chrome, the app bar's surface, not a plate inside a card");
+
+        Count(Markup("HomeView.axaml"), @"\{DynamicResource GlassBaseDarkBrush\}").Should().Be(2,
+            "every in-content plate in HomeView was swept — only the Play card's flyout surface and the "
+            + "docked footer band should still reference the window glass brush");
     }
 
     [Fact]

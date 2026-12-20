@@ -260,8 +260,13 @@ public class ThemeService : IDisposable
         try
         {
             if (Application.Current is not { } app) return;
-            var materialTheme = app.LocateMaterialTheme<Material.Styles.Themes.MaterialThemeBase>();
-            if (materialTheme is null) return;
+            if (app.LocateMaterialTheme<Material.Styles.Themes.MaterialThemeBase>()
+                is not Material.Styles.Themes.CustomMaterialTheme materialTheme) return;
+
+            // The colour properties are what the theme re-applies on every light/dark flip; on their
+            // own they land through a 100ms debounce timer, so CurrentTheme is written too, to apply now.
+            materialTheme.PrimaryColor = primary;
+            materialTheme.SecondaryColor = secondary;
 
             var theme = materialTheme.CurrentTheme.ToMutable();
             theme.SetPrimaryColor(primary);
@@ -479,11 +484,12 @@ public class ThemeService : IDisposable
         // every control template from its Primary/Secondary swatches; leaving those on the
         // App.axaml placeholders would make this a two-palette app — RemEx surfaces following
         // the seed while every Material control stays brand-purple, the exact failure the
-        // component-library evaluation warned about. The seed itself as Primary and the
-        // scheme's own secondary, through the supported SetPrimaryColor/SetSecondaryColor API.
+        // component-library evaluation warned about. The scheme's primary and secondary roles, the
+        // colours AccentPrimaryBrush and AccentHoverBrush carry, not the raw seed: a near-white
+        // seed such as Chalk would otherwise put white slider tracks on a white page (L-023).
         // (BaseTheme="Inherit" follows RequestedThemeVariant set above, so light/dark and the
         // System mode's live OS-follow carry over without a second wire.)
-        PushSeedIntoMaterialTheme(accentColor, palette.Secondary);
+        PushSeedIntoMaterialTheme(palette.Primary, palette.Secondary);
 
         SetResourceOverrideInternal("AccentPrimary", palette.Primary);
         SetResourceOverrideInternal("AccentPrimaryBrush", new SolidColorBrush(palette.Primary));

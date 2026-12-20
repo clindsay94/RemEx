@@ -318,9 +318,9 @@ public class HomeViewCharacterisationTests
         // The earlier version of this comment enumerated seven controls, called it eighteen, and
         // claimed all eighteen were icon-or-glyph. Review caught it against §7 of the document, which
         // had the split right.
-        Count(Home(), @"AutomationProperties\.Name").Should().Be(23,
-            "23 controls (the Routines, Settings and Remote desktop quick-launch tiles included, plus the Pair a phone button, which also has a visible caption, plus the Play "
-            + "flyout's QR code image, RemEx-2p7um) on this view carry an automation name and 15 of them have no other "
+        Count(Home(), @"AutomationProperties\.Name").Should().Be(24,
+            "24 controls (the Routines, Settings and Remote desktop quick-launch tiles included, plus the Pair a phone button, which also has a visible caption, plus the Play "
+            + "flyout's QR code image, RemEx-2p7um, plus the pinned-sensor list item, L-003) on this view carry an automation name and 15 of them have no other "
             + "accessible label; a restyle that drops one makes that control unreachable to a screen "
             + "reader with no visible sign");
     }

@@ -4889,4 +4889,16 @@ Para impedir que as rotinas comecem sozinhas, clique em Pausar tudo na página R
   <data name="About_FFmpegLicenseButton" xml:space="preserve">
     <value>Licença do FFmpeg</value>
   </data>
+  <data name="A11y_ScrollUp" xml:space="preserve">
+    <value>Rolar para cima</value>
+  </data>
+  <data name="A11y_ScrollDown" xml:space="preserve">
+    <value>Rolar para baixo</value>
+  </data>
+  <data name="A11y_ScrollLeft" xml:space="preserve">
+    <value>Rolar para a esquerda</value>
+  </data>
+  <data name="A11y_ScrollRight" xml:space="preserve">
+    <value>Rolar para a direita</value>
+  </data>
 </root>

@@ -4890,4 +4890,16 @@ Aby rutyny nie startowały same, kliknij Wstrzymaj wszystko na stronie Rutyny. N
   <data name="About_FFmpegLicenseButton" xml:space="preserve">
     <value>Licencja FFmpeg</value>
   </data>
+  <data name="A11y_ScrollUp" xml:space="preserve">
+    <value>Przewiń w górę</value>
+  </data>
+  <data name="A11y_ScrollDown" xml:space="preserve">
+    <value>Przewiń w dół</value>
+  </data>
+  <data name="A11y_ScrollLeft" xml:space="preserve">
+    <value>Przewiń w lewo</value>
+  </data>
+  <data name="A11y_ScrollRight" xml:space="preserve">
+    <value>Przewiń w prawo</value>
+  </data>
 </root>

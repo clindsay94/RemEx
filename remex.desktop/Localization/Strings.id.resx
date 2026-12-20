@@ -4892,4 +4892,16 @@ Agar rutinitas tidak mulai sendiri, klik Jeda semua di halaman Rutinitas. Tidak 
   <data name="About_FFmpegLicenseButton" xml:space="preserve">
     <value>Lisensi FFmpeg</value>
   </data>
+  <data name="A11y_ScrollUp" xml:space="preserve">
+    <value>Gulir ke atas</value>
+  </data>
+  <data name="A11y_ScrollDown" xml:space="preserve">
+    <value>Gulir ke bawah</value>
+  </data>
+  <data name="A11y_ScrollLeft" xml:space="preserve">
+    <value>Gulir ke kiri</value>
+  </data>
+  <data name="A11y_ScrollRight" xml:space="preserve">
+    <value>Gulir ke kanan</value>
+  </data>
 </root>

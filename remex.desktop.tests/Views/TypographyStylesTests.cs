@@ -119,7 +119,8 @@ public class TypographyStylesTests
         const string include = @"<StyleInclude Source=""avares://Remex.Desktop/Styles/Typography.axaml""/>";
 
         var includeAt = app.IndexOf(include, System.StringComparison.Ordinal);
-        includeAt.Should().BeGreaterThan(app.IndexOf("<themes:MaterialTheme", System.StringComparison.Ordinal),
+        app.Should().Contain("<themes:CustomMaterialTheme", "the Material theme must be found, or the order check below is vacuous");
+        includeAt.Should().BeGreaterThan(app.IndexOf("<themes:CustomMaterialTheme", System.StringComparison.Ordinal),
             "the overrides must load with Material's resources already reachable and must win the reverse-order lookup");
         includeAt.Should().BeLessThan(app.IndexOf("</Application.Styles>", System.StringComparison.Ordinal));
     }
