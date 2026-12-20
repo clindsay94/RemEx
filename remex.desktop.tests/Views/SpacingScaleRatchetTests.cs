@@ -28,13 +28,13 @@ public class SpacingScaleRatchetTests
     /// Off-scale spacing literals left. LOWER THIS when a sweep moves more onto the scale. Never raise
     /// it without a reason in the same commit.
     /// </summary>
-    private const int OffScaleLiteralBaseline = 246;
+    private const int OffScaleLiteralBaseline = 215;
 
     /// <summary>
     /// Uniform, non-zero, on-scale literals (<c>Spacing="8"</c>, <c>Padding="16"</c>) that should be a
     /// token. LOWER THIS as views migrate.
     /// </summary>
-    private const int UniformLiteralBaseline = 194;
+    private const int UniformLiteralBaseline = 160;
 
     private const int RatchetSlack = 10;
 

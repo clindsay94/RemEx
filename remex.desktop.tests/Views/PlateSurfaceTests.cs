@@ -24,16 +24,16 @@ public class PlateSurfaceTests
 
     [Theory]
     [InlineData(
-        @"<Border Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""12"" Padding=""16"" BorderBrush=""\{DynamicResource CardBorderBrush\}"" BorderThickness=""1"">\s*<StackPanel Spacing=""10"">",
+        @"<Border Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""12"" Padding=""\{DynamicResource Thickness16\}"" BorderBrush=""\{DynamicResource CardBorderBrush\}"" BorderThickness=""1"">\s*<StackPanel Spacing=""\{DynamicResource Spacing8\}"">",
         "the connection status plate")]
     [InlineData(
-        @"<Border Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""12"" Padding=""16"" BorderBrush=""\{DynamicResource CardBorderBrush\}"" BorderThickness=""1"" Margin=""0,0,0,12"">\s*<Grid ColumnDefinitions=""\*,Auto,Auto"">",
+        @"<Border Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""12"" Padding=""\{DynamicResource Thickness16\}"" BorderBrush=""\{DynamicResource CardBorderBrush\}"" BorderThickness=""1"" Margin=""0,0,0,12"">\s*<Grid ColumnDefinitions=""\*,Auto,Auto"">",
         "the shared-root item plate")]
     [InlineData(
-        @"<Border Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""12"" Padding=""16"" BorderBrush=""\{DynamicResource CardBorderBrush\}"" BorderThickness=""1"" Margin=""0,0,0,12"">\s*<Grid ColumnDefinitions=""Auto,\*"">",
+        @"<Border Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""12"" Padding=""\{DynamicResource Thickness16\}"" BorderBrush=""\{DynamicResource CardBorderBrush\}"" BorderThickness=""1"" Margin=""0,0,0,12"">\s*<Grid ColumnDefinitions=""Auto,\*"">",
         "the paired-device item plate")]
     [InlineData(
-        @"<Border Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""12"" Padding=""16"" BorderBrush=""\{DynamicResource CardBorderBrush\}"" BorderThickness=""1"" Margin=""0,0,0,12"">\s*<StackPanel Spacing=""12"">",
+        @"<Border Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""12"" Padding=""\{DynamicResource Thickness16\}"" BorderBrush=""\{DynamicResource CardBorderBrush\}"" BorderThickness=""1"" Margin=""0,0,0,12"">\s*<StackPanel Spacing=""\{DynamicResource Spacing12\}"">",
         "the trust-device item plate")]
     public void SettingsViewItemPlatesUseTheContainerTierBrush(string pattern, string because)
         => Markup("SettingsView.axaml").Should().MatchRegex(pattern, because);

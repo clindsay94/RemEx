@@ -53,18 +53,18 @@
     </UserControl.Styles>
 
     <ScrollViewer Background="Transparent" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Name="SettingsSections" Classes="page-content" Margin="40" Spacing="32">
+        <StackPanel Name="SettingsSections" Classes="page-content" Margin="{DynamicResource PageMargin}" Spacing="{DynamicResource Spacing32}">
 
             <!-- ═══ Header ═══ -->
             <Grid ColumnDefinitions="Auto,*,Auto">
                 <Button Grid.Column="0" Classes="secondary" Content="{local:Localize Settings_Back}" Command="{Binding NavigateBackCommand}" VerticalAlignment="Center"/>
 
-                <StackPanel Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <StackPanel Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="{DynamicResource Spacing4}">
                     <TextBlock Classes="page-title" Text="{local:Localize Settings_Header}" HorizontalAlignment="Center"/>
                     <TextBlock Classes="page-subtitle" Text="{local:Localize Settings_Subheader}" HorizontalAlignment="Center"/>
                 </StackPanel>
 
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource Spacing16}" VerticalAlignment="Center">
                     <TextBlock Text="{Binding SavedStatus}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource SystemSuccessBrush}" VerticalAlignment="Center" FontWeight="SemiBold"/>
                     <!-- NO SAVE BUTTON (3.0 comb, redundant-save). Every control on this page saves the
                          moment it changes, so a "Save changes" CTA told the user there were unsaved
@@ -74,15 +74,15 @@
             </Grid>
 
             <!-- ═══ Sections, one column, in task order (RemEx-172ba) ═══ -->
-            <StackPanel Spacing="24" Margin="0,10,0,0">
+            <StackPanel Spacing="{DynamicResource Spacing24}" Margin="0,8,0,0">
                 <!-- ═══ Connection & pairing ═══ -->
-                <material:Card Padding="24">
-                    <StackPanel Spacing="20">
+                <material:Card Padding="{DynamicResource Thickness24}">
+                    <StackPanel Spacing="{DynamicResource Spacing16}">
                         <TextBlock Text="{local:Localize Settings_ConnectionPairing}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" Foreground="{DynamicResource AccentPrimaryBrush}" LetterSpacing="2"/>
 
-                        <Border Background="{DynamicResource CardPlateNeutralBrush}" CornerRadius="12" Padding="16" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
-                            <StackPanel Spacing="10">
-                                <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Border Background="{DynamicResource CardPlateNeutralBrush}" CornerRadius="12" Padding="{DynamicResource Thickness16}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                            <StackPanel Spacing="{DynamicResource Spacing8}">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing12}">
                                     <!-- Phone presence, not the loopback link (RemEx-7zzw). Connection.IsConnected is this app's
                                          socket to its own background service and is up essentially always, so a dot
                                          bound to it was green whether or not a phone was there. The host link
@@ -105,14 +105,14 @@
                              rule 1). They made this PC a client that could be pointed at ANOTHER PC; the
                              phone is the only client. The UI's link to its own host is internal plumbing,
                              and the only thing a user does from this card is pair a phone. -->
-                        <StackPanel Orientation="Horizontal" Spacing="10">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing8}">
                             <!-- ONE BUTTON, NOT TWO (RemEx-7ykyn, item 3): the QR and the PIN are one act. -->
                             <Button
                                     Classes="secondary"
                                     Command="{Binding Connection.GenerateQrCodeCommand}"
                                     IsVisible="{Binding Connection.CanRevealPairingPin}"
                                     Foreground="{DynamicResource TextSecondaryBrush}"
-                                    Padding="18,10" Cursor="Hand"
+                                    Padding="16,8" Cursor="Hand"
                                     ToolTip.Tip="{local:Localize Home_PairPhoneTooltip}"
                                     AutomationProperties.Name="{local:Localize Home_PairPhoneButton}">
                                 <TextBlock Text="{local:Localize Home_PairPhoneButton}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold"/>
@@ -122,9 +122,9 @@
                         <!-- Wrong-PIN pause on phone-opened pairing (RemEx-ctcxv.27): only the time left, never a PIN or count. -->
                         <Border IsVisible="{Binding Connection.IsPhonePairingPaused}"
                                 Background="{DynamicResource CardPlateNeutralBrush}"
-                                CornerRadius="12" Padding="20"
+                                CornerRadius="12" Padding="{DynamicResource Thickness16}"
                                 BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
-                            <StackPanel Spacing="6">
+                            <StackPanel Spacing="{DynamicResource Spacing4}">
                                 <TextBlock Text="{local:Localize Settings_PhonePairingPausedTitle}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"/>
                                 <TextBlock Text="{Binding Connection.PhonePairingPausedText}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
                                 <TextBlock Text="{local:Localize Settings_PhonePairingPausedHelp}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"/>
@@ -134,7 +134,7 @@
                         <!-- QR Code Display Panel — contents in PairingQrPanelView (RemEx-xmgw). -->
                         <Border IsVisible="{Binding Connection.ShowQrCode}"
                                 Background="{DynamicResource GlassBaseDarkBrush}"
-                                CornerRadius="12" Padding="20"
+                                CornerRadius="12" Padding="{DynamicResource Thickness16}"
                                 BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
                             <views:PairingQrPanelView DataContext="{Binding Connection}"/>
                         </Border>
@@ -142,7 +142,7 @@
                         <!-- Pairing PIN Display Panel — contents in PairingPinPanelView -->
                         <Border IsVisible="{Binding Connection.ShowPairingPin}"
                                 Background="{DynamicResource GlassBaseDarkBrush}"
-                                CornerRadius="12" Padding="20"
+                                CornerRadius="12" Padding="{DynamicResource Thickness16}"
                                 BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
                             <views:PairingPinPanelView DataContext="{Binding Connection}"/>
                         </Border>
@@ -153,7 +153,7 @@
                             Background="{DynamicResource CardPlateNeutralBrush}"
                             CornerRadius="12" Padding="16,12"
                             BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
-                        <StackPanel Orientation="Horizontal" Spacing="10">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing8}">
                             <mi:MaterialIcon Kind="CheckCircle" Width="18" Height="18" Foreground="{DynamicResource SystemSuccessBrush}" VerticalAlignment="Center"/>
                             <TextBlock Theme="{StaticResource Body2TextBlock}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" VerticalAlignment="Center">
                                 <TextBlock.Text>
@@ -174,11 +174,11 @@
                      pairing. One list would let a user revoke the wrong thing, and on this side that
                      costs them a phone that has to pair again with a new PIN. Second on the page so it
                      sits with Connection & pairing (RemEx-172ba). -->
-                <material:Card Padding="24" IsVisible="{Binding CanListPairedDevices}">
-                    <StackPanel Spacing="16">
+                <material:Card Padding="{DynamicResource Thickness24}" IsVisible="{Binding CanListPairedDevices}">
+                    <StackPanel Spacing="{DynamicResource Spacing16}">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Grid.Column="0" Text="{local:Localize Settings_PairedDevices}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" Foreground="{DynamicResource AccentPrimaryBrush}" LetterSpacing="2" VerticalAlignment="Center"/>
-                            <Button Grid.Column="1" Classes="secondary" Command="{Binding RefreshPairedDeviceListCommand}" Padding="14,8" Cursor="Hand" AutomationProperties.Name="{local:Localize Settings_PairedDevicesRefresh}">
+                            <Button Grid.Column="1" Classes="secondary" Command="{Binding RefreshPairedDeviceListCommand}" Padding="12,8" Cursor="Hand" AutomationProperties.Name="{local:Localize Settings_PairedDevicesRefresh}">
                                 <TextBlock Text="{local:Localize Settings_PairedDevicesRefresh}" Theme="{StaticResource CaptionTextBlock}" FontWeight="SemiBold"/>
                             </Button>
                         </Grid>
@@ -189,13 +189,13 @@
                         <ItemsControl ItemsSource="{Binding PairedDevices}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:PairedDeviceItem">
-                                    <Border Background="{DynamicResource CardPlateNeutralBrush}" CornerRadius="12" Padding="16" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" Margin="0,0,0,12">
+                                    <Border Background="{DynamicResource CardPlateNeutralBrush}" CornerRadius="12" Padding="{DynamicResource Thickness16}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" Margin="0,0,0,12">
                                         <Grid ColumnDefinitions="Auto,*">
                                             <!-- PER-DEVICE, from this row's own session lookup — not the shell's
                                                  "is any phone attached" (RemEx-porg / RemEx-7zzw). Binding the
                                                  whole-app presence here would light every row at once. -->
-                                            <Ellipse AutomationProperties.Name="{Binding StatusAccessibleName}" Grid.Column="0" Width="10" Height="10" VerticalAlignment="Top" Margin="0,4,14,0" Classes="status-dot" Classes.connected="{Binding IsOnline}"/>
-                                            <StackPanel Grid.Column="1" Spacing="4">
+                                            <Ellipse AutomationProperties.Name="{Binding StatusAccessibleName}" Grid.Column="0" Width="10" Height="10" VerticalAlignment="Top" Margin="0,4,12,0" Classes="status-dot" Classes.connected="{Binding IsOnline}"/>
+                                            <StackPanel Grid.Column="1" Spacing="{DynamicResource Spacing4}">
                                                 <!-- RENAME IS DISPLAY ONLY and never reaches the pairing
                                                      registry (RemEx-4gbp2). At rest the row shows the name;
                                                      Rename swaps this line for the field (RemEx-kq10x.2), so
@@ -204,24 +204,24 @@
                                                      Cancel reverts. Blank still means "fall back to the device
                                                      id", which the hint under the field says. -->
                                                 <TextBlock Text="{Binding DisplayName}" Theme="{StaticResource Body2TextBlock}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis" IsVisible="{Binding !IsEditing}"/>
-                                                <StackPanel Spacing="8" IsVisible="{Binding IsEditing}" PropertyChanged="OnPairedDeviceRenameEditorPropertyChanged">
+                                                <StackPanel Spacing="{DynamicResource Spacing8}" IsVisible="{Binding IsEditing}" PropertyChanged="OnPairedDeviceRenameEditorPropertyChanged">
                                                     <TextBox Text="{Binding PendingName}" PlaceholderText="{local:Localize Settings_PairedDeviceNewName}" MaxWidth="320" HorizontalAlignment="Left" MinWidth="220" FontSize="12" Foreground="{DynamicResource TextPrimaryBrush}" Classes="outline" UseFloatingPlaceholder="True" assists:TextFieldAssist.Label="{local:Localize Settings_PairedDeviceNewName}" AutomationProperties.Name="{local:Localize Settings_PairedDeviceNewName}">
                                                         <TextBox.KeyBindings>
                                                             <KeyBinding Gesture="Enter" Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).ApplyPairedDeviceRenameCommand}" CommandParameter="{Binding}"/>
                                                             <KeyBinding Gesture="Escape" Command="{Binding CancelRenameCommand}"/>
                                                         </TextBox.KeyBindings>
                                                     </TextBox>
-                                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                                        <Button Classes="secondary" Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).ApplyPairedDeviceRenameCommand}" CommandParameter="{Binding}" Padding="14,6" CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Cursor="Hand" AutomationProperties.Name="{local:Localize Btn_Save}">
+                                                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing8}">
+                                                        <Button Classes="secondary" Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).ApplyPairedDeviceRenameCommand}" CommandParameter="{Binding}" Padding="12,4" CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Cursor="Hand" AutomationProperties.Name="{local:Localize Btn_Save}">
                                                             <TextBlock Text="{local:Localize Btn_Save}" Theme="{StaticResource CaptionTextBlock}" FontWeight="SemiBold"/>
                                                         </Button>
-                                                        <Button Classes="tertiary" Command="{Binding CancelRenameCommand}" Padding="14,6" CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Cursor="Hand" AutomationProperties.Name="{local:Localize Btn_Cancel}">
+                                                        <Button Classes="tertiary" Command="{Binding CancelRenameCommand}" Padding="12,4" CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Cursor="Hand" AutomationProperties.Name="{local:Localize Btn_Cancel}">
                                                             <TextBlock Text="{local:Localize Btn_Cancel}" Theme="{StaticResource CaptionTextBlock}" FontWeight="SemiBold"/>
                                                         </Button>
                                                     </StackPanel>
                                                     <TextBlock Text="{local:Localize Settings_PairedDeviceRenameHint}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"/>
                                                 </StackPanel>
-                                                <StackPanel Orientation="Horizontal" Spacing="16">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing16}">
                                                     <TextBlock Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}">
                                                         <Run Text="{local:Localize Settings_PairedDeviceFirstPaired}"/><Run Text=": "/><Run Text="{Binding FirstPairedText}"/>
                                                     </TextBlock>
@@ -234,12 +234,12 @@
                                                      hidden while editing (Save/Cancel take over) and Rename
                                                      carries its own gate, so Unpair no longer disappears just
                                                      because the rename service is missing. -->
-                                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,10,0,0" IsVisible="{Binding !IsEditing}">
+                                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing8}" Margin="0,8,0,0" IsVisible="{Binding !IsEditing}">
                                                     <Button
                                                             Classes="secondary"
                                                             Command="{Binding BeginRenameCommand}"
                                                             IsVisible="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).CanRenamePairedDevices}"
-                                                            Foreground="{DynamicResource TextSecondaryBrush}" Padding="14,6" CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Cursor="Hand"
+                                                            Foreground="{DynamicResource TextSecondaryBrush}" Padding="12,4" CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Cursor="Hand"
                                                             AutomationProperties.Name="{local:Localize Settings_PairedDeviceRename}">
                                                         <TextBlock Text="{local:Localize Settings_PairedDeviceRename}" Theme="{StaticResource CaptionTextBlock}" FontWeight="SemiBold"/>
                                                     </Button>
@@ -255,7 +255,7 @@
                                                             CommandParameter="{Binding}"
                                                             IsVisible="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).CanUnpairDevices}"
                                                             Margin="12,0,0,0"
-                                                            BorderBrush="{DynamicResource SystemErrorBrush}" BorderThickness="1" Padding="14,6" CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Cursor="Hand"
+                                                            BorderBrush="{DynamicResource SystemErrorBrush}" BorderThickness="1" Padding="12,4" CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Cursor="Hand"
                                                             AutomationProperties.Name="{local:Localize Confirm_Unpair_Btn}">
                                                         <TextBlock Text="{local:Localize Confirm_Unpair_Btn}" Theme="{StaticResource CaptionTextBlock}" FontWeight="SemiBold"/>
                                                     </Button>
@@ -270,8 +270,8 @@
                 </material:Card>
 
                 <!-- ═══ General Section ═══ -->
-                <material:Card Padding="24">
-                    <StackPanel Spacing="16">
+                <material:Card Padding="{DynamicResource Thickness24}">
+                    <StackPanel Spacing="{DynamicResource Spacing16}">
                         <TextBlock Text="{local:Localize Settings_General}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" Foreground="{DynamicResource AccentPrimaryBrush}" LetterSpacing="2"/>
 
                         <ComboBox ItemsSource="{Binding AvailableLanguages}" SelectedValue="{Binding Language}" SelectedValueBinding="{Binding Code}" HorizontalAlignment="Stretch" AutomationProperties.Name="{local:Localize Settings_Language}" assists:ComboBoxAssist.Label="{local:Localize Settings_Language}">
@@ -341,7 +341,7 @@
                              placed after the switch while all nine translations say "the switch below",
                              and gated only by coincidence - the flag happened never to be set when the
                              feature is unsupported, which is a fact in a different file. (RemEx-h5lr) -->
-                        <StackPanel Spacing="4" IsVisible="{Binding IsLaunchAtLoginSupported}">
+                        <StackPanel Spacing="{DynamicResource Spacing4}" IsVisible="{Binding IsLaunchAtLoginSupported}">
                             <TextBlock Text="{local:Localize Settings_LaunchAtLoginStateUnknown}"
                                        IsVisible="{Binding IsLaunchAtLoginStateUnknown}"
                                        Theme="{StaticResource CaptionTextBlock}"
@@ -357,7 +357,7 @@
                         </StackPanel>
 
                         <!-- Keep session unlocked while a paired client is connected (opt-in unattended access) (RemEx-l6o) -->
-                        <StackPanel Spacing="4" IsVisible="{Binding IsKeepSessionUnlockedSupported}">
+                        <StackPanel Spacing="{DynamicResource Spacing4}" IsVisible="{Binding IsKeepSessionUnlockedSupported}">
                             <Grid ColumnDefinitions="*,Auto" ToolTip.Tip="{local:Localize Settings_KeepSessionUnlockedTooltip}">
                                 <StackPanel Spacing="2">
                                     <TextBlock Text="{local:Localize Settings_KeepSessionUnlocked}" Theme="{StaticResource Body2TextBlock}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
@@ -376,7 +376,7 @@
                             </StackPanel>
                             <!-- Background/Foreground removed: pre-vocabulary danger shape, see the
                                  Disconnect button above (RemEx-cgrv3). -->
-                            <Button Grid.Column="1" Classes="secondary danger" Command="{Binding ExitApplicationCommand}" BorderBrush="{DynamicResource SystemErrorBrush}" BorderThickness="1" Padding="18,10" Cursor="Hand" VerticalAlignment="Center" AutomationProperties.Name="{local:Localize Settings_ExitAppButton}">
+                            <Button Grid.Column="1" Classes="secondary danger" Command="{Binding ExitApplicationCommand}" BorderBrush="{DynamicResource SystemErrorBrush}" BorderThickness="1" Padding="16,8" Cursor="Hand" VerticalAlignment="Center" AutomationProperties.Name="{local:Localize Settings_ExitAppButton}">
                                 <TextBlock Text="{local:Localize Settings_ExitAppButton}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold"/>
                             </Button>
                         </Grid>
@@ -385,41 +385,41 @@
 
                 <!-- ═══ Tray pop-up ═══ Moved from Personalize › Layout (RemEx-172ba): it chooses what the
                      pop-up shows, not how RemEx looks. Bound to the shell's one CustomizationViewModel. -->
-                <material:Card Padding="24" IsVisible="{Binding TrayFlyoutSettings, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <material:Card Padding="{DynamicResource Thickness24}" IsVisible="{Binding TrayFlyoutSettings, Converter={x:Static ObjectConverters.IsNotNull}}">
                     <views:TrayFlyoutSettingsView DataContext="{Binding TrayFlyoutSettings}"/>
                 </material:Card>
 
                 <!-- ═══ Files & sharing (RemEx-172ba) ═══ Shared folders and file-sharing trust under one
                      heading. Still two lists: the folders are what this PC shares, trust is what each
                      paired phone may do with them. -->
-                <material:Card Padding="24">
-                    <StackPanel Spacing="16">
+                <material:Card Padding="{DynamicResource Thickness24}">
+                    <StackPanel Spacing="{DynamicResource Spacing16}">
                         <TextBlock Text="{local:Localize Settings_FilesSharing}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" Foreground="{DynamicResource AccentPrimaryBrush}" LetterSpacing="2"/>
 
-                        <StackPanel Spacing="16" IsVisible="{Binding SupportsSharedFolderConfiguration}">
+                        <StackPanel Spacing="{DynamicResource Spacing16}" IsVisible="{Binding SupportsSharedFolderConfiguration}">
                             <TextBlock Text="{local:Localize Settings_FileTransferSection}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
                             <Grid ColumnDefinitions="*,Auto">
                                 <TextBlock Grid.Column="0" Text="{local:Localize Settings_FileTransferDesc}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,16,0" VerticalAlignment="Center"/>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
-                                    <Button Classes="secondary" Command="{Binding AddSharedFolderCommand}" Padding="16,10" Cursor="Hand" AutomationProperties.Name="{local:Localize Settings_FileTransferAddFolder}">
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Spacing8}">
+                                    <Button Classes="secondary" Command="{Binding AddSharedFolderCommand}" Padding="16,8" Cursor="Hand" AutomationProperties.Name="{local:Localize Settings_FileTransferAddFolder}">
                                         <TextBlock Text="{local:Localize Settings_FileTransferAddFolder}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold"/>
                                     </Button>
-                                    <Button Classes="secondary" Command="{Binding RestoreDefaultSharedFoldersCommand}" Padding="16,10" Cursor="Hand" AutomationProperties.Name="{local:Localize Settings_FileTransferRestoreDefaults}">
+                                    <Button Classes="secondary" Command="{Binding RestoreDefaultSharedFoldersCommand}" Padding="16,8" Cursor="Hand" AutomationProperties.Name="{local:Localize Settings_FileTransferRestoreDefaults}">
                                         <TextBlock Text="{local:Localize Settings_FileTransferRestoreDefaults}" Theme="{StaticResource CaptionTextBlock}" FontWeight="SemiBold"/>
                                     </Button>
                                 </StackPanel>
                             </Grid>
 
-                            <ItemsControl ItemsSource="{Binding SharedRoots}" Margin="0,10,0,0">
+                            <ItemsControl ItemsSource="{Binding SharedRoots}" Margin="0,8,0,0">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:FileTransferSharedRootItem">
-                                        <Border Background="{DynamicResource CardPlateNeutralBrush}" CornerRadius="12" Padding="16" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" Margin="0,0,0,12">
+                                        <Border Background="{DynamicResource CardPlateNeutralBrush}" CornerRadius="12" Padding="{DynamicResource Thickness16}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" Margin="0,0,0,12">
                                             <Grid ColumnDefinitions="*,Auto,Auto">
-                                                <StackPanel Spacing="4">
+                                                <StackPanel Spacing="{DynamicResource Spacing4}">
                                                     <TextBlock Text="{Binding DisplayName}" Theme="{StaticResource Body2TextBlock}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                                     <TextBlock Text="{Binding AbsolutePath}" Theme="{StaticResource CaptionTextBlock}" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextMutedBrush}"/>
                                                 </StackPanel>
-                                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="24,0">
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Spacing8}" VerticalAlignment="Center" Margin="24,0">
                                                     <TextBlock Text="{local:Localize Settings_FileTransferWritable}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}"/>
                                                     <ToggleSwitch AutomationProperties.Name="{local:Localize Settings_FileTransferWritable}" IsChecked="{Binding IsWritable}" OnContent="" OffContent=""/>
                                                 </StackPanel>
@@ -432,11 +432,11 @@
                             </ItemsControl>
                         </StackPanel>
 
-                        <StackPanel Spacing="16" IsVisible="{Binding SupportsTrustManagement}">
+                        <StackPanel Spacing="{DynamicResource Spacing16}" IsVisible="{Binding SupportsTrustManagement}">
                             <Separator Background="{DynamicResource CardBorderBrush}" Opacity="0.3"/>
                             <Grid ColumnDefinitions="*,Auto">
                                 <TextBlock Grid.Column="0" Text="{local:Localize Settings_TrustSection}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
-                                <Button Grid.Column="1" Classes="secondary" Command="{Binding RefreshTrustedDevicesCommand}" Padding="14,8" Cursor="Hand" AutomationProperties.Name="{local:Localize Settings_TrustRefresh}">
+                                <Button Grid.Column="1" Classes="secondary" Command="{Binding RefreshTrustedDevicesCommand}" Padding="12,8" Cursor="Hand" AutomationProperties.Name="{local:Localize Settings_TrustRefresh}">
                                     <TextBlock Text="{local:Localize Settings_TrustRefresh}" Theme="{StaticResource CaptionTextBlock}" FontWeight="SemiBold"/>
                                 </Button>
                             </Grid>
@@ -453,8 +453,8 @@
                             <ItemsControl ItemsSource="{Binding TrustedDevices}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:FileTrustDeviceItem">
-                                        <Border Background="{DynamicResource CardPlateNeutralBrush}" CornerRadius="12" Padding="16" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" Margin="0,0,0,12">
-                                            <StackPanel Spacing="12">
+                                        <Border Background="{DynamicResource CardPlateNeutralBrush}" CornerRadius="12" Padding="{DynamicResource Thickness16}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" Margin="0,0,0,12">
+                                            <StackPanel Spacing="{DynamicResource Spacing12}">
                                                 <Grid ColumnDefinitions="*,Auto">
                                                     <!-- Name first, id underneath (RemEx-9me77). The id stays because it is the
                                                          one thing here comparable against what the phone shows; it is just no
@@ -483,8 +483,8 @@
                 </material:Card>
 
                 <!-- ═══ Sensor Alerts Section (RemEx-8wpvr.5) ═══ -->
-                <material:Card Padding="24">
-                    <StackPanel Spacing="16" DataContext="{Binding AlertsSection}">
+                <material:Card Padding="{DynamicResource Thickness24}">
+                    <StackPanel Spacing="{DynamicResource Spacing16}" DataContext="{Binding AlertsSection}">
                         <TextBlock Text="{local:Localize Settings_Alerts_Title}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" Foreground="{DynamicResource AccentPrimaryBrush}" LetterSpacing="2"/>
 
                         <!-- Secondary (OnSurfaceVariant), not Muted (Outline): this is the card's only content
@@ -506,14 +506,14 @@
                             </ListBox.Styles>
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="vm:SensorAlertRowViewModel">
-                                    <Grid ColumnDefinitions="*,Auto" Margin="0,6">
+                                    <Grid ColumnDefinitions="*,Auto" Margin="0,4">
                                         <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding DisplayName}" Theme="{StaticResource Body2TextBlock}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"
                                                        Opacity="{Binding IsDisconnected, Converter={x:Static local:BoolToDoubleConverter.Instance}, ConverterParameter='0.55|1.0'}"/>
                                             <TextBlock Text="{Binding Summary}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}"/>
                                             <TextBlock Text="{Binding TrippedSummary}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource SystemErrorBrush}" IsVisible="{Binding IsTripped}"/>
                                         </StackPanel>
-                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Spacing4}" VerticalAlignment="Center">
                                             <Button Classes="tertiary compact" Content="{local:Localize Settings_Alerts_Edit}" Command="{Binding EditCommand}" AutomationProperties.Name="{local:Localize Settings_Alerts_Edit}"/>
                                             <Button Classes="tertiary compact" Content="{local:Localize Settings_Alerts_CopyTo}" Command="{Binding CopyToCommand}" AutomationProperties.Name="{local:Localize Settings_Alerts_CopyTo}"/>
                                             <Button Classes="tertiary danger compact" Content="{local:Localize Settings_Alerts_Remove}" Command="{Binding RemoveCommand}" AutomationProperties.Name="{local:Localize Settings_Alerts_Remove}"/>
@@ -523,7 +523,7 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
 
-                        <StackPanel Orientation="Horizontal" Spacing="10">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing8}">
                             <Button Classes="secondary" Content="{local:Localize Settings_Alerts_AcknowledgeAll}" Command="{Binding AcknowledgeAllCommand}" AutomationProperties.Name="{local:Localize Settings_Alerts_AcknowledgeAll}"/>
                             <Button Classes="secondary danger" Content="{local:Localize Settings_Alerts_ResetAll}" Command="{Binding ResetAllCommand}" AutomationProperties.Name="{local:Localize Settings_Alerts_ResetAll}"/>
                         </StackPanel>
@@ -531,16 +531,16 @@
                 </material:Card>
 
                 <!-- ═══ Backup &amp; Restore Section ═══ -->
-                <material:Card Padding="24">
-                    <StackPanel Spacing="16">
+                <material:Card Padding="{DynamicResource Thickness24}">
+                    <StackPanel Spacing="{DynamicResource Spacing16}">
                         <TextBlock Text="{local:Localize Settings_BackupSection}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" Foreground="{DynamicResource AccentPrimaryBrush}" LetterSpacing="2"/>
                         <TextBlock Text="{local:Localize Settings_BackupDescription}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Opacity="0.85"/>
 
-                        <StackPanel Orientation="Horizontal" Spacing="10">
-                            <Button Classes="secondary" Command="{Binding ExportSettingsCommand}" Padding="16,10" Cursor="Hand" AutomationProperties.Name="{local:Localize Settings_ExportButton}">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing8}">
+                            <Button Classes="secondary" Command="{Binding ExportSettingsCommand}" Padding="16,8" Cursor="Hand" AutomationProperties.Name="{local:Localize Settings_ExportButton}">
                                 <TextBlock Text="{local:Localize Settings_ExportButton}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold"/>
                             </Button>
-                            <Button Classes="secondary" Command="{Binding ImportSettingsCommand}" Padding="16,10" Cursor="Hand" AutomationProperties.Name="{local:Localize Settings_ImportButton}">
+                            <Button Classes="secondary" Command="{Binding ImportSettingsCommand}" Padding="16,8" Cursor="Hand" AutomationProperties.Name="{local:Localize Settings_ImportButton}">
                                 <TextBlock Text="{local:Localize Settings_ImportButton}" Theme="{StaticResource CaptionTextBlock}" FontWeight="SemiBold"/>
                             </Button>
                             <Button Classes="tertiary" Command="{Binding OpenBackupsFolderCommand}" Content="{local:Localize Settings_OpenBackupsFolder}" ToolTip.Tip="{local:Localize Settings_OpenBackupsFolderTip}" AutomationProperties.Name="{local:Localize Settings_OpenBackupsFolder}"/>
@@ -549,13 +549,13 @@
                 </material:Card>
 
                 <!-- ═══ Help Section ═══ -->
-                <material:Card Padding="24">
+                <material:Card Padding="{DynamicResource Thickness24}">
                     <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Spacing="4">
+                        <StackPanel Spacing="{DynamicResource Spacing4}">
                             <TextBlock Text="{local:Localize Settings_Help}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" Foreground="{DynamicResource AccentPrimaryBrush}" LetterSpacing="2"/>
                             <TextBlock Text="{local:Localize Settings_HelpPrompt}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}"/>
                         </StackPanel>
-                        <Button Grid.Column="1" Classes="secondary" Command="{Binding ReplayTutorialCommand}" Padding="18,10" Cursor="Hand" ToolTip.Tip="{local:Localize Settings_ReplayTutorialTooltip}" AutomationProperties.Name="{local:Localize Settings_ReplayTutorial}">
+                        <Button Grid.Column="1" Classes="secondary" Command="{Binding ReplayTutorialCommand}" Padding="16,8" Cursor="Hand" ToolTip.Tip="{local:Localize Settings_ReplayTutorialTooltip}" AutomationProperties.Name="{local:Localize Settings_ReplayTutorial}">
                             <TextBlock Text="{local:Localize Settings_ReplayTutorial}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold"/>
                         </Button>
                     </Grid>
