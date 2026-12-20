@@ -178,13 +178,13 @@ public class CommandPaletteSelectionFillTests
             "the ripple/hover template-part selectors below need the ripple: xmlns in scope");
 
         var rippleStyle = ExtractStyleBlock(palette, "ListBoxItem /template/ ripple|RippleEffect#PART_Ripple");
-        rippleStyle.Should().Contain("Property=\"CornerRadius\" Value=\"6\"",
+        rippleStyle.Should().Contain("Property=\"CornerRadius\" Value=\"{DynamicResource CornerRadiusExtraSmall}\"",
             "the ripple must clip to this row's corner radius instead of flashing square");
         rippleStyle.Should().Contain("Property=\"RippleFill\"").And.Contain("TextPrimaryBrush",
             "the ripple should tint from the app palette, not Material's default MaterialBodyBrush");
 
         var hoverStyle = ExtractStyleBlock(palette, "ListBoxItem /template/ Border#PART_HoverEffect");
-        hoverStyle.Should().Contain("Property=\"CornerRadius\" Value=\"6\"",
+        hoverStyle.Should().Contain("Property=\"CornerRadius\" Value=\"{DynamicResource CornerRadiusExtraSmall}\"",
             "the hover state layer must clip to the same radius as the ripple and the row");
     }
 

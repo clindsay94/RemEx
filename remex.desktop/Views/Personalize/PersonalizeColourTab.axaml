@@ -55,8 +55,8 @@
                     <Button Classes="secondary compact" Content="{local:Localize Custom_MatchPhoneTheme}" Command="{Binding MatchPhoneThemeCommand}" IsVisible="{Binding HasPhoneTheme}" AutomationProperties.Name="{local:Localize Custom_MatchPhoneTheme}"/>
 
                     <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsWindowsAccentSource}">
-                        <Border x:CompileBindings="False" Width="28" Height="28" CornerRadius="6" Background="{Binding SourceAccentHex}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" ToolTip.Tip="{Binding SourceAccentHex}" AutomationProperties.Name="{local:Localize Custom_CurrentWindowsAccent}"/>
-                        <TextBlock Text="{Binding SourceAccentHex}" VerticalAlignment="Center" FontFamily="Consolas, monospace" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        <Border x:CompileBindings="False" Width="28" Height="28" CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Background="{Binding SourceAccentHex}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" ToolTip.Tip="{Binding SourceAccentHex}" AutomationProperties.Name="{local:Localize Custom_CurrentWindowsAccent}"/>
+                        <TextBlock Text="{Binding SourceAccentHex}" VerticalAlignment="Center" FontFamily="{StaticResource JetBrainsMono}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}"/>
                     </StackPanel>
 
                     <StackPanel Spacing="6" IsVisible="{Binding IsWallpaperSource}">
@@ -85,7 +85,7 @@
                         </Grid>
 
                         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                            <TextBox Text="{Binding CustomAccentHex}" PlaceholderText="{Binding AccentColor}" FontFamily="Consolas, monospace" FontSize="12" MaxLength="9" AutomationProperties.Name="{local:Localize Custom_SeedHex}" Classes="outline" UseFloatingPlaceholder="True" assists:TextFieldAssist.Label="{local:Localize Custom_SeedHex}">
+                            <TextBox Text="{Binding CustomAccentHex}" PlaceholderText="{Binding AccentColor}" FontFamily="{StaticResource JetBrainsMono}" FontSize="12" MaxLength="9" AutomationProperties.Name="{local:Localize Custom_SeedHex}" Classes="outline" UseFloatingPlaceholder="True" assists:TextFieldAssist.Label="{local:Localize Custom_SeedHex}">
                                 <TextBox.KeyBindings>
                                     <KeyBinding Gesture="Enter" Command="{Binding ConfirmCustomAccentCommand}"/>
                                 </TextBox.KeyBindings>
@@ -94,7 +94,7 @@
                                  literal Background/Foreground/Padding - .primary/.compact already supply
                                  them (RemEx-cgrv3). -->
                             <Button Grid.Column="1" Classes="primary compact" Content="{local:Localize Btn_Apply}" Command="{Binding ConfirmCustomAccentCommand}" FontSize="12" FontWeight="SemiBold" CornerRadius="6" VerticalAlignment="Stretch"/>
-                            <Border Grid.Column="2" x:CompileBindings="False" Width="28" Height="28" CornerRadius="6" Background="{Binding AccentColor}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" ToolTip.Tip="{Binding AccentColor}"/>
+                            <Border Grid.Column="2" x:CompileBindings="False" Width="28" Height="28" CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Background="{Binding AccentColor}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" ToolTip.Tip="{Binding AccentColor}"/>
                         </Grid>
 
                         <StackPanel Spacing="6" IsVisible="{Binding HasRecentSeeds}">
@@ -207,13 +207,13 @@
                         <!-- Role pairs as foreground text ON their own background - an unreadable pair
                              looks unreadable here, not merely similar to its neighbour. -->
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Border Width="76" Height="44" CornerRadius="6" Background="{Binding TonalRamp.PrimaryBrush}">
+                            <Border Width="76" Height="44" CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Background="{Binding TonalRamp.PrimaryBrush}">
                                 <TextBlock Text="{local:Localize Custom_TonalRamp_PrimaryPair}" Theme="{StaticResource CaptionTextBlock}" Foreground="{Binding TonalRamp.OnPrimaryBrush}" TextAlignment="Center" TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
-                            <Border Width="76" Height="44" CornerRadius="6" Background="{Binding TonalRamp.SurfaceBrush}">
+                            <Border Width="76" Height="44" CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Background="{Binding TonalRamp.SurfaceBrush}">
                                 <TextBlock Text="{local:Localize Custom_TonalRamp_SurfacePair}" Theme="{StaticResource CaptionTextBlock}" Foreground="{Binding TonalRamp.OnSurfaceBrush}" TextAlignment="Center" TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
-                            <Border Width="76" Height="44" CornerRadius="6" Background="{Binding TonalRamp.ErrorBrush}">
+                            <Border Width="76" Height="44" CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Background="{Binding TonalRamp.ErrorBrush}">
                                 <TextBlock Text="{local:Localize Custom_TonalRamp_ErrorPair}" Theme="{StaticResource CaptionTextBlock}" Foreground="{Binding TonalRamp.OnErrorBrush}" TextAlignment="Center" TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                         </StackPanel>

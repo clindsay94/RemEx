@@ -745,7 +745,7 @@
                                         <Button Classes="tertiary compact" Command="{Binding OpenCommandPaletteCommand}" BorderThickness="0" Cursor="Hand" Margin="0,8,0,0" ToolTip.Tip="{conv:Localize Shell_OpenCommandPaletteTooltip}" AutomationProperties.Name="{conv:Localize Shell_OpenCommandPaletteTooltip}">
                                             <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" Opacity="0.85">
                                                 <mi:MaterialIcon Kind="Magnify" Foreground="{DynamicResource MaterialPrimaryMidForegroundBrush}" Width="11" Height="11" VerticalAlignment="Center"/>
-                                                <TextBlock Text="Ctrl+K" FontSize="10" FontWeight="Bold" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource MaterialPrimaryMidForegroundBrush}" VerticalAlignment="Center"/>
+                                                <Border Classes="kbd"><TextBlock Text="Ctrl+K" FontSize="10"/></Border>
                                             </StackPanel>
                                         </Button>
                                     </StackPanel>
@@ -806,7 +806,7 @@
                                         <ToolTip.Tip>
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <TextBlock Text="{conv:Localize Nav_Home}"/>
-                                                <TextBlock Text="Ctrl+1" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextMutedBrush}"/>
+                                                <Border Classes="kbd"><TextBlock Text="Ctrl+1"/></Border>
                                             </StackPanel>
                                         </ToolTip.Tip>
                                         <Grid ColumnDefinitions="64,*">
@@ -821,7 +821,7 @@
                                         <ToolTip.Tip>
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <TextBlock Text="{conv:Localize Nav_RemoteDesktop}"/>
-                                                <TextBlock Text="Ctrl+2" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextMutedBrush}"/>
+                                                <Border Classes="kbd"><TextBlock Text="Ctrl+2"/></Border>
                                             </StackPanel>
                                         </ToolTip.Tip>
                                         <Grid ColumnDefinitions="64,*">
@@ -835,7 +835,7 @@
                                         <ToolTip.Tip>
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <TextBlock Text="{conv:Localize Nav_Files}"/>
-                                                <TextBlock Text="Ctrl+3" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextMutedBrush}"/>
+                                                <Border Classes="kbd"><TextBlock Text="Ctrl+3"/></Border>
                                             </StackPanel>
                                         </ToolTip.Tip>
                                         <Grid ColumnDefinitions="64,*">
@@ -859,7 +859,7 @@
                                         <ToolTip.Tip>
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <TextBlock Text="{conv:Localize Nav_Commands}"/>
-                                                <TextBlock Text="Ctrl+4" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextMutedBrush}"/>
+                                                <Border Classes="kbd"><TextBlock Text="Ctrl+4"/></Border>
                                             </StackPanel>
                                         </ToolTip.Tip>
                                         <Grid ColumnDefinitions="64,*">
@@ -873,7 +873,7 @@
                                         <ToolTip.Tip>
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <TextBlock Text="{conv:Localize Nav_Launcher}"/>
-                                                <TextBlock Text="Ctrl+5" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextMutedBrush}"/>
+                                                <Border Classes="kbd"><TextBlock Text="Ctrl+5"/></Border>
                                             </StackPanel>
                                         </ToolTip.Tip>
                                         <Grid ColumnDefinitions="64,*">
@@ -887,7 +887,7 @@
                                         <ToolTip.Tip>
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <TextBlock Text="{conv:Localize Nav_Processes}"/>
-                                                <TextBlock Text="Ctrl+6" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextMutedBrush}"/>
+                                                <Border Classes="kbd"><TextBlock Text="Ctrl+6"/></Border>
                                             </StackPanel>
                                         </ToolTip.Tip>
                                         <Grid ColumnDefinitions="64,*">
@@ -912,7 +912,7 @@
                                         <ToolTip.Tip>
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <TextBlock Text="{conv:Localize Nav_Sensors}"/>
-                                                <TextBlock Text="Ctrl+7" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextMutedBrush}"/>
+                                                <Border Classes="kbd"><TextBlock Text="Ctrl+7"/></Border>
                                             </StackPanel>
                                         </ToolTip.Tip>
                                         <Grid ColumnDefinitions="64,*">
@@ -942,7 +942,7 @@
                                         <ToolTip.Tip>
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <TextBlock Text="{conv:Localize Nav_Routines}"/>
-                                                <TextBlock Text="Ctrl+8" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextMutedBrush}"/>
+                                                <Border Classes="kbd"><TextBlock Text="Ctrl+8"/></Border>
                                             </StackPanel>
                                         </ToolTip.Tip>
                                         <Grid ColumnDefinitions="64,*">
@@ -961,7 +961,7 @@
                                         <ToolTip.Tip>
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <TextBlock Text="{conv:Localize Nav_Settings}"/>
-                                                <TextBlock Text="Ctrl+9" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextMutedBrush}"/>
+                                                <Border Classes="kbd"><TextBlock Text="Ctrl+9"/></Border>
                                             </StackPanel>
                                         </ToolTip.Tip>
                                         <Grid ColumnDefinitions="64,*">
@@ -1147,8 +1147,8 @@
                                 <TextBlock Grid.Column="1" Text="{Binding ConnectionBannerMessage}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                 <!-- No "Open Settings" beside Connect (3.0 comb, feature-banner-dead-end):
                                      Settings has nothing that fixes this link, so it was a dead end. -->
-                                <Button Grid.Column="2" Classes="primary success compact" Content="{conv:Localize Btn_Connect}" Command="{Binding Connection.ConnectCommand}" CornerRadius="6" FontSize="11" FontWeight="SemiBold" Margin="12,0,6,0" Cursor="Hand"/>
-                                <Button Classes="tertiary icon-button compact" AutomationProperties.Name="{conv:Localize A11y_Dismiss}" Grid.Column="4" Command="{Binding DismissConnectionBannerCommand}" Padding="6,4" CornerRadius="6" Cursor="Hand" BorderThickness="0">
+                                <Button Grid.Column="2" Classes="primary success compact" Content="{conv:Localize Btn_Connect}" Command="{Binding Connection.ConnectCommand}" CornerRadius="{DynamicResource CornerRadiusExtraSmall}" FontSize="11" FontWeight="SemiBold" Margin="12,0,6,0" Cursor="Hand"/>
+                                <Button Classes="tertiary icon-button compact" AutomationProperties.Name="{conv:Localize A11y_Dismiss}" Grid.Column="4" Command="{Binding DismissConnectionBannerCommand}" Padding="6,4" CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Cursor="Hand" BorderThickness="0">
                                     <mi:MaterialIcon Kind="Close" Foreground="{DynamicResource TextMutedBrush}" Width="10" Height="10"/>
                                 </Button>
                             </Grid>
@@ -1164,7 +1164,7 @@
                             <Grid ColumnDefinitions="Auto,*,Auto">
                                 <mi:MaterialIcon Grid.Column="0" Kind="AlertOutline" Foreground="{DynamicResource SystemWarningBrush}" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                 <TextBlock Grid.Column="1" Text="{Binding LayoutLoadWarningMessage}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                                <Button Classes="tertiary icon-button compact" AutomationProperties.Name="{conv:Localize A11y_Dismiss}" Grid.Column="2" Command="{Binding DismissLayoutLoadWarningCommand}" Padding="6,4" CornerRadius="6" Cursor="Hand" BorderThickness="0">
+                                <Button Classes="tertiary icon-button compact" AutomationProperties.Name="{conv:Localize A11y_Dismiss}" Grid.Column="2" Command="{Binding DismissLayoutLoadWarningCommand}" Padding="6,4" CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Cursor="Hand" BorderThickness="0">
                                     <mi:MaterialIcon Kind="Close" Foreground="{DynamicResource TextMutedBrush}" Width="10" Height="10"/>
                                 </Button>
                             </Grid>
@@ -1481,7 +1481,7 @@
                     </Transitions>
                 </Border.Transitions>
                 <Grid>
-                    <material:Card Classes="surface" Width="520" MaxWidth="540" Padding="32,28" CornerRadius="28" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <material:Card Classes="surface" Width="520" MaxWidth="540" Padding="32,28" CornerRadius="{DynamicResource CornerRadiusLarge}" HorizontalAlignment="Center" VerticalAlignment="Center">
                         <!-- PipsPager theme (RemEx-9iz00.1 fix round, MEDIUM): Material.Styles ships its own
                              PipsPager ControlTheme (Resources/Themes/PipsPager.axaml, plus PipsPagerAssist),
                              merged app-wide through App.axaml's MaterialTheme, so this is not filling a gap -
@@ -1542,7 +1542,7 @@
                                                                 <Border Background="Transparent"
                                                                         BorderBrush="{TemplateBinding BorderBrush}"
                                                                         BorderThickness="{TemplateBinding BorderThickness}"
-                                                                        CornerRadius="6">
+                                                                        CornerRadius="{DynamicResource CornerRadiusExtraSmall}">
                                                                     <Ellipse Name="Pip" Width="8" Height="8" Fill="{DynamicResource TextMutedBrush}">
                                                                         <Ellipse.Transitions>
                                                                             <Transitions>
@@ -1626,7 +1626,7 @@
                                 <TextBlock Text="{conv:Localize Tutorial_P1_Title}" Theme="{StaticResource Headline5TextBlock}" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
                                 <TextBlock TextWrapping="Wrap" Theme="{StaticResource Body2TextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextAlignment="Center" Text="{conv:Localize Tutorial_P1_Body1}"/>
                                 <TextBlock TextWrapping="Wrap" Theme="{StaticResource Body2TextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextAlignment="Center" Text="{conv:Localize Tutorial_P1_Body2}"/>
-                                <Border Background="{DynamicResource GlassBaseMediumBrush}" CornerRadius="8" Padding="12" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                                <Border Background="{DynamicResource GlassBaseMediumBrush}" CornerRadius="{DynamicResource CornerRadiusSmall}" Padding="12" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
                                     <TextBlock Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" TextAlignment="Center" Text="{conv:Localize Tutorial_P1_Diagram}"/>
                                 </Border>
                             </StackPanel>
@@ -1636,7 +1636,7 @@
                                 <mi:MaterialIcon Kind="ChartLineVariant" Width="48" Height="48" Foreground="{DynamicResource AccentPrimaryBrush}" HorizontalAlignment="Center"/>
                                 <TextBlock Text="{conv:Localize Tutorial_P4_Title}" Theme="{StaticResource Headline5TextBlock}" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
                                 <TextBlock TextWrapping="Wrap" Theme="{StaticResource Body2TextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextAlignment="Center" Text="{conv:Localize Tutorial_P4_Body1}"/>
-                                <Border Background="{DynamicResource GlassBaseMediumBrush}" CornerRadius="8" Padding="12" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                                <Border Background="{DynamicResource GlassBaseMediumBrush}" CornerRadius="{DynamicResource CornerRadiusSmall}" Padding="12" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
                                     <TextBlock Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Text="{conv:Localize Tutorial_P4_Steps}"/>
                                 </Border>
                                 <TextBlock TextWrapping="Wrap" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource SystemWarningBrush}" FontStyle="Italic" TextAlignment="Center" Text="{conv:Localize Tutorial_P4_Warning}"/>
@@ -1647,7 +1647,7 @@
                                 <mi:MaterialIcon Kind="AccessPoint" Width="48" Height="48" Foreground="{DynamicResource AccentPrimaryBrush}" HorizontalAlignment="Center"/>
                                 <TextBlock Text="{conv:Localize Tutorial_P5_Title}" Theme="{StaticResource Headline5TextBlock}" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
                                 <TextBlock TextWrapping="Wrap" Theme="{StaticResource Body2TextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextAlignment="Center" Text="{conv:Localize Tutorial_P5_Body1}"/>
-                                <Border Background="{DynamicResource GlassBaseMediumBrush}" CornerRadius="8" Padding="12" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                                <Border Background="{DynamicResource GlassBaseMediumBrush}" CornerRadius="{DynamicResource CornerRadiusSmall}" Padding="12" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
                                     <StackPanel Spacing="8">
                                         <TextBlock Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Text="{conv:Localize Tutorial_P5_HWInfo}"/>
                                         <TextBlock Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Text="{conv:Localize Tutorial_P5_BuiltIn}"/>
@@ -1661,7 +1661,7 @@
                                 <mi:MaterialIcon Kind="RocketLaunch" Width="48" Height="48" Foreground="{DynamicResource AccentPrimaryBrush}" HorizontalAlignment="Center"/>
                                 <TextBlock Text="{conv:Localize Tutorial_P6_Title}" Theme="{StaticResource Headline5TextBlock}" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
                                 <TextBlock TextWrapping="Wrap" Theme="{StaticResource Body2TextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextAlignment="Center" Text="{conv:Localize Tutorial_P6_Body1}"/>
-                                <Border Background="{DynamicResource GlassBaseMediumBrush}" CornerRadius="8" Padding="12" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                                <Border Background="{DynamicResource GlassBaseMediumBrush}" CornerRadius="{DynamicResource CornerRadiusSmall}" Padding="12" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
                                     <TextBlock Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Text="{conv:Localize Tutorial_P6_Steps}"/>
                                 </Border>
                                 <TextBlock TextWrapping="Wrap" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" FontStyle="Italic" TextAlignment="Center" Text="{conv:Localize Tutorial_P6_Note}"/>
@@ -1673,7 +1673,7 @@
                                 <TextBlock Text="{conv:Localize Tutorial_P7_Title}" Theme="{StaticResource Headline5TextBlock}" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
                                 <TextBlock TextWrapping="Wrap" Theme="{StaticResource Body2TextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextAlignment="Center" Text="{conv:Localize Tutorial_P7_Body1}"/>
                                 <TextBlock TextWrapping="Wrap" Theme="{StaticResource Body2TextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextAlignment="Center" Text="{conv:Localize Tutorial_P7_Body2}"/>
-                                <Border Background="{DynamicResource GlassBaseMediumBrush}" CornerRadius="8" Padding="12" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                                <Border Background="{DynamicResource GlassBaseMediumBrush}" CornerRadius="{DynamicResource CornerRadiusSmall}" Padding="12" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
                                     <TextBlock Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Text="{conv:Localize Tutorial_P7_IpSteps}"/>
                                 </Border>
                                 <TextBlock TextWrapping="Wrap" Theme="{StaticResource Body2TextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextAlignment="Center" Text="{conv:Localize Tutorial_P7_Body3}"/>
@@ -1684,7 +1684,7 @@
                                 <mi:MaterialIcon Kind="Cellphone" Width="48" Height="48" Foreground="{DynamicResource AccentPrimaryBrush}" HorizontalAlignment="Center"/>
                                 <TextBlock Text="{conv:Localize Tutorial_P8_QR_Title}" Theme="{StaticResource Headline5TextBlock}" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
                                 <TextBlock TextWrapping="Wrap" Theme="{StaticResource Body2TextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextAlignment="Center" Text="{conv:Localize Tutorial_P8_QR_Body1}"/>
-                                <Border Background="{DynamicResource GlassBaseMediumBrush}" CornerRadius="8" Padding="12" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                                <Border Background="{DynamicResource GlassBaseMediumBrush}" CornerRadius="{DynamicResource CornerRadiusSmall}" Padding="12" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
                                     <TextBlock Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Text="{conv:Localize Tutorial_P8_QR_Steps}"/>
                                 </Border>
                                 <TextBlock TextWrapping="Wrap" Theme="{StaticResource Body2TextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextAlignment="Center" Text="{conv:Localize Tutorial_P8_QR_Body2}"/>
@@ -1695,7 +1695,7 @@
                                 <mi:MaterialIcon Kind="FolderOutline" Width="48" Height="48" Foreground="{DynamicResource AccentPrimaryBrush}" HorizontalAlignment="Center"/>
                                 <TextBlock Text="{conv:Localize Tutorial_P9_Title}" Theme="{StaticResource Headline5TextBlock}" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
                                 <TextBlock TextWrapping="Wrap" Theme="{StaticResource Body2TextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextAlignment="Center" Text="{conv:Localize Tutorial_P9_Body1}"/>
-                                <Border Background="{DynamicResource GlassBaseMediumBrush}" CornerRadius="8" Padding="12" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                                <Border Background="{DynamicResource GlassBaseMediumBrush}" CornerRadius="{DynamicResource CornerRadiusSmall}" Padding="12" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
                                     <TextBlock Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Text="{conv:Localize Tutorial_P9_Steps}"/>
                                 </Border>
                                 <TextBlock TextWrapping="Wrap" Theme="{StaticResource Body2TextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextAlignment="Center" Text="{conv:Localize Tutorial_P9_Body2}"/>
@@ -1763,7 +1763,7 @@
                                 <mi:MaterialIcon Kind="Routes" Width="48" Height="48" Foreground="{DynamicResource AccentPrimaryBrush}" HorizontalAlignment="Center"/>
                                 <TextBlock Text="{conv:Localize Tutorial_P16_Routines_Title}" Theme="{StaticResource Headline5TextBlock}" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
                                 <TextBlock TextWrapping="Wrap" Theme="{StaticResource Body2TextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextAlignment="Center" Text="{conv:Localize Tutorial_P16_Routines_Body}"/>
-                                <Border Background="{DynamicResource GlassBaseMediumBrush}" CornerRadius="8" Padding="12" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                                <Border Background="{DynamicResource GlassBaseMediumBrush}" CornerRadius="{DynamicResource CornerRadiusSmall}" Padding="12" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
                                     <TextBlock Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" TextAlignment="Center" Text="{conv:Localize Tutorial_P16_Routines_Safety}"/>
                                 </Border>
                             </StackPanel>

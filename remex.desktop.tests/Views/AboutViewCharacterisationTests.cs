@@ -194,8 +194,8 @@ public class AboutViewCharacterisationTests
     public void ShortcutsFlyoutListsNavigationAndPersonalize()
     {
         var flyout = Between(About(), "<Flyout ", "</Flyout>");
-        flyout.Should().Contain(@"Text=""Ctrl + 1–9""").And.Contain("Home_ScNav");
-        flyout.Should().Contain(@"Text=""Ctrl + ,""").And.Contain("Home_ScSettings");
+        flyout.Should().Contain(@"Text=""Ctrl+1–9""").And.Contain("Home_ScNav");
+        flyout.Should().Contain(@"Text=""Ctrl+,""").And.Contain("Home_ScSettings");
     }
 
     [Fact]

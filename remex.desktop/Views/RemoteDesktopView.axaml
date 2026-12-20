@@ -170,7 +170,7 @@
         <material:Card Grid.Row="1" Classes="surface" CornerRadius="0" Padding="16,10" IsVisible="{Binding ShowConnectionPanel}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1">
             <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto">
                 <TextBlock Text="{local:Localize RemoteDesktop_Host}" Foreground="{DynamicResource TextMutedBrush}" Theme="{StaticResource CaptionTextBlock}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                <TextBox Grid.Column="1" Text="{Binding Connection.HostAddress}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="11" FontFamily="Consolas, monospace" PlaceholderText="{local:Localize RemoteDesktop_HostWatermark}" IsEnabled="{Binding !IsStreaming}" AutomationProperties.Name="{local:Localize RemoteDesktop_Host}"/>
+                <TextBox Grid.Column="1" Text="{Binding Connection.HostAddress}" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="11" FontFamily="{StaticResource JetBrainsMono}" PlaceholderText="{local:Localize RemoteDesktop_HostWatermark}" IsEnabled="{Binding !IsStreaming}" AutomationProperties.Name="{local:Localize RemoteDesktop_Host}"/>
                 <Button Grid.Column="2" Content="{local:Localize Btn_Save}" Classes="tertiary compact" Margin="8,0,0,0" Command="{Binding SaveConnectionCommand}"/>
             </Grid>
         </material:Card>
@@ -189,7 +189,7 @@
                 </Grid>
 
                 <Grid ColumnDefinitions="2*,Auto" ColumnSpacing="12">
-                    <ListBox ItemsSource="{Binding AvailableWindows}" SelectedItem="{Binding SelectedWindow}" Height="140" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource CardBorderBrush}" CornerRadius="8">
+                    <ListBox ItemsSource="{Binding AvailableWindows}" SelectedItem="{Binding SelectedWindow}" Height="140" Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource CardBorderBrush}" CornerRadius="{DynamicResource CornerRadiusSmall}">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="models:DesktopWindowInfo">
                                 <StackPanel Spacing="2" Margin="0,2">
@@ -244,7 +244,7 @@
                     <TextBlock Text="{local:Localize RemoteDesktop_PlaceholderHint}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center"/>
                     <TextBlock Text="{Binding RemoteDesktopCapabilityText}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" TextWrapping="Wrap" MaxWidth="560" TextAlignment="Center"/>
                     <TextBlock Text="{Binding StatusText}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource SystemErrorBrush}" HorizontalAlignment="Center" Margin="0,4,0,0" TextWrapping="Wrap" MaxWidth="500"/>
-                    <material:Card Classes="surface" CornerRadius="8" Padding="14,10" Margin="0,8,0,0" MaxWidth="500">
+                    <material:Card Classes="surface" Padding="14,10" Margin="0,8,0,0" MaxWidth="500">
                         <StackPanel Spacing="4">
                             <TextBlock Text="{local:Localize RemoteDesktop_TouchHint}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"/>
                             <TextBlock Text="{local:Localize RemoteDesktop_StylusHint}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}"/>
@@ -299,7 +299,7 @@
                 </Panel>
 
                 <!-- Error overlay (shown during streaming when no frames arrive) -->
-                <material:Card IsVisible="{Binding HasStreamError}" Classes="surface" HorizontalAlignment="Center" VerticalAlignment="Center" CornerRadius="12" Padding="24,16" MaxWidth="520">
+                <material:Card IsVisible="{Binding HasStreamError}" Classes="surface" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24,16" MaxWidth="520">
                     <StackPanel Spacing="8" HorizontalAlignment="Center">
                         <TextBlock Text="{local:Localize RemoteDesktop_StreamError}" Theme="{StaticResource Headline6TextBlock}" FontWeight="Bold" Foreground="{DynamicResource SystemErrorBrush}" HorizontalAlignment="Center"/>
                         <TextBlock Text="{Binding StatusText}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" HorizontalAlignment="Center" TextAlignment="Center"/>

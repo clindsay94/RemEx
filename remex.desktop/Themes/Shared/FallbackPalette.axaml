@@ -203,6 +203,7 @@
 
     <!-- UI Geometry (Material 3 Expressive Tokens). Shared because all four presets agreed on them
          and nothing per-preset ever set them. -->
+    <CornerRadius x:Key="CornerRadiusExtraSmall">6</CornerRadius>
     <CornerRadius x:Key="CornerRadiusSmall">8</CornerRadius>
     <CornerRadius x:Key="CornerRadiusMedium">16</CornerRadius>
     <CornerRadius x:Key="CornerRadiusLarge">28</CornerRadius>

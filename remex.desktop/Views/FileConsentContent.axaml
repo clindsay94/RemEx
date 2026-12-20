@@ -43,7 +43,7 @@
                 Background="{DynamicResource CardBackgroundBrush}"
                 BorderBrush="{DynamicResource CardBorderBrush}"
                 BorderThickness="1"
-                CornerRadius="8"
+                CornerRadius="{DynamicResource CornerRadiusSmall}"
                 Padding="14,10">
             <TextBlock Text="{Binding Detail}"
                        Theme="{StaticResource Body2TextBlock}"

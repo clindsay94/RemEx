@@ -399,7 +399,7 @@
                                             <!-- A chart TRACK, not a value plate (RemEx-pp4cm.23): CardPlateNeutralBrush is
                                                  SurfaceContainerHigh at 0.85, which in Light drew an empty white slab
                                                  over the card. SurfaceContainerHighest is the M3 track role. -->
-                                            <Border Background="{DynamicResource PaletteSurfaceContainerHighestBrush}" CornerRadius="6" Margin="0,10,0,0" Padding="6" Height="60">
+                                            <Border Background="{DynamicResource PaletteSurfaceContainerHighestBrush}" CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Margin="0,10,0,0" Padding="6" Height="60">
                                                 <ItemsControl ItemsSource="{Binding Connection.LatencyHistory}">
                                                     <ItemsControl.ItemsPanel>
                                                         <ItemsPanelTemplate>
@@ -453,7 +453,7 @@
                 </ctrl:ZoomableCanvas>
 
                 <!-- Minimap overlay -->
-                <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="12" IsVisible="{Binding IsMinimapVisible}" CornerRadius="8" ClipToBounds="True" BoxShadow="{DynamicResource Elevation2Shadow}">
+                <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="12" IsVisible="{Binding IsMinimapVisible}" CornerRadius="{DynamicResource CornerRadiusSmall}" ClipToBounds="True" BoxShadow="{DynamicResource Elevation2Shadow}">
                     <ctrl:CanvasMinimap x:Name="Minimap" Width="200" Height="160" Cards="{Binding Cards}" ViewportRect="{Binding MinimapViewportRect}"/>
                 </Border>
 

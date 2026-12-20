@@ -50,7 +50,7 @@
                      (RemEx-kq10x.2, the phone launcher's policy): "Average Effective Clock" used to cut
                      to "Average Effective Clo…" on a 212px flyout card. -->
                 <Panel Grid.Column="1" HorizontalAlignment="Left" VerticalAlignment="Center">
-                    <Border IsVisible="{DynamicResource Typo.Sensor.TitleBackdrop}" CornerRadius="6" Margin="-5,-1" Classes="card-pill"/>
+                    <Border IsVisible="{DynamicResource Typo.Sensor.TitleBackdrop}" CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Margin="-5,-1" Classes="card-pill"/>
                     <TextBlock Text="{Binding DisplayName, FallbackValue=Sensor}" Theme="{StaticResource SensorTitleTextBlock}" Classes="sensor-title" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                 </Panel>
             </Grid>
@@ -94,7 +94,7 @@
                  so the Big value view can hide it without touching the user's overlay switch. -->
             <Panel IsVisible="{Binding !IsBigValue}">
             <Viewbox Stretch="Uniform" StretchDirection="DownOnly" MaxHeight="34" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="6" IsVisible="{Binding ShowValueOverlay}">
-                <Border CornerRadius="6" Padding="7,3" Classes="card-plate">
+                <Border CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Padding="7,3" Classes="card-plate">
                     <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Bottom">
                         <TextBlock Theme="{StaticResource Headline6TextBlock}" FontWeight="Black" Classes="card-value">
                             <TextBlock.Text>
@@ -114,7 +114,7 @@
                  secondary accent so it maps to the amber line (the primary value stays bottom-left). -->
             <Viewbox Stretch="Uniform" StretchDirection="DownOnly" MaxHeight="30" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="6"
                      IsVisible="{Binding HasSecondary}">
-                <Border CornerRadius="6" Padding="7,3" Classes="card-plate">
+                <Border CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Padding="7,3" Classes="card-plate">
                     <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Bottom">
                         <TextBlock Theme="{StaticResource Body1TextBlock}" FontWeight="Black" Classes="card-value-2">
                             <TextBlock.Text>
@@ -136,7 +136,7 @@
                  (Personalize → Text "Sensor text", RemEx-jt6w5); this plate already is the backdrop
                  treatment, so the backdrop switch adds nothing here. -->
             <Border IsVisible="{Binding IsDualMetric}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="6"
-                    CornerRadius="5" Padding="6,4"
+                    CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Padding="6,4"
                     Classes="card-legend-plate">
                 <StackPanel Spacing="3">
                     <StackPanel Orientation="Horizontal" Spacing="5">

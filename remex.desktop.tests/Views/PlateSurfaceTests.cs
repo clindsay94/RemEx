@@ -18,7 +18,7 @@ namespace Remex.Desktop.Tests.Views;
 public class PlateSurfaceTests
 {
     [Theory]
-    [InlineData("RemoteView.axaml", @"<Border Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""10"" Padding=""14,12""")]
+    [InlineData("RemoteView.axaml", @"<Border Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""\{DynamicResource CornerRadiusSmall\}"" Padding=""14,12""")]
     public void RemoteViewMacPlateUsesTheContainerTierBrush(string file, string pattern)
         => Markup(file).Should().MatchRegex(pattern, "the MAC-address plate must use the container-tier plate brush");
 
@@ -60,22 +60,32 @@ public class PlateSurfaceTests
 
     [Theory]
     [InlineData(
-        @"<Border Grid\.Column=""2"" Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""6"" Padding=""8,3""",
+        @"<Border Grid\.Column=""2"" Classes=""kbd""",
         "the command-palette search plate")]
     [InlineData(
-        @"<Border Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""5"" Padding=""6,2""[^>]*>\s*<TextBlock Text=""Ctrl \+ 1–9""",
+        @"<Border Classes=""kbd"">\s*<TextBlock Text=""Ctrl\+1–9""",
         "the first keyboard-hint pill")]
     [InlineData(
-        @"<Border Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""5"" Padding=""6,2""[^>]*>\s*<TextBlock Text=""Ctrl \+ ,""",
+        @"<Border Classes=""kbd"">\s*<TextBlock Text=""Ctrl\+,""",
         "the second keyboard-hint pill")]
     [InlineData(
-        @"<Border Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""5"" Padding=""6,2""[^>]*>\s*<TextBlock Text=""Esc""",
+        @"<Border Classes=""kbd"">\s*<TextBlock Text=""Esc""",
         "the third keyboard-hint pill")]
     [InlineData(
-        @"<Border Grid\.Column=""0"" Width=""34"" Height=""34"" CornerRadius=""10"" Background=""\{DynamicResource CardPlateNeutralBrush\}""",
+        @"<Border Grid\.Column=""0"" Width=""34"" Height=""34"" CornerRadius=""\{DynamicResource CornerRadiusSmall\}"" Background=""\{DynamicResource CardPlateNeutralBrush\}""",
         "the recent-activity phone card's inner plate")]
     public void HomeViewPlatesUseTheContainerTierBrush(string pattern, string because)
         => Markup("HomeView.axaml").Should().MatchRegex(pattern, because);
+
+    [Fact]
+    public void TheKeycapStyleUsesTheContainerTierBrush()
+    {
+        // The Home keycap plates moved onto Border.kbd (RemEx-a17sh.3), so the brush is pinned there.
+        var app = File.ReadAllText(Path.Combine(RepoRoot(), "remex.desktop", "App.axaml"));
+        app.Should().MatchRegex(
+            @"<Style Selector=""Border\.kbd"">\s*<Setter Property=""Background"" Value=""\{DynamicResource CardPlateNeutralBrush\}""/>",
+            "a keycap is an in-content plate and must use the container-tier plate brush");
+    }
 
     [Fact]
     public void HomeViewHasNoRemainingGlassBaseDarkBrushPlate()
@@ -108,7 +118,7 @@ public class PlateSurfaceTests
         // since RemEx-pp4cm.23 it takes the M3 track role, SurfaceContainerHighest: the value-plate
         // brush (SurfaceContainerHigh at 0.85) drew an empty white slab in Light.
         Markup("CanvasView.axaml").Should().MatchRegex(
-            @"<Border Background=""\{DynamicResource PaletteSurfaceContainerHighestBrush\}"" CornerRadius=""6"" Margin=""0,10,0,0"" Padding=""6"" Height=""60"">",
+            @"<Border Background=""\{DynamicResource PaletteSurfaceContainerHighestBrush\}"" CornerRadius=""\{DynamicResource CornerRadiusExtraSmall\}"" Margin=""0,10,0,0"" Padding=""6"" Height=""60"">",
             "the latency sparkline track sits inside the card and must use a container-tier role");
     }
 

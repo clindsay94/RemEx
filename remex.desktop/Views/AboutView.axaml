@@ -54,22 +54,22 @@
                                         <TextBlock Text="{local:Localize About_KeyboardShortcuts}" Theme="{StaticResource Subtitle1TextBlock}" FontWeight="Bold" Foreground="{DynamicResource AccentPrimaryBrush}" Margin="0,0,0,8"/>
 
                                         <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" Margin="0,4">
-                                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Ctrl + K" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,16,8"/>
+                                            <Border Grid.Row="0" Grid.Column="0" Classes="kbd" Margin="0,0,16,8"><TextBlock Text="Ctrl+K"/></Border>
                                             <TextBlock Grid.Row="0" Grid.Column="1" Text="{local:Localize About_CommandPalette}" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,0,8"/>
 
-                                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Ctrl + Z" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,16,8"/>
+                                            <Border Grid.Row="1" Grid.Column="0" Classes="kbd" Margin="0,0,16,8"><TextBlock Text="Ctrl+Z"/></Border>
                                             <TextBlock Grid.Row="1" Grid.Column="1" Text="{local:Localize About_UndoLayout}" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,0,8"/>
 
-                                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Ctrl + Y" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,16,8"/>
+                                            <Border Grid.Row="2" Grid.Column="0" Classes="kbd" Margin="0,0,16,8"><TextBlock Text="Ctrl+Y"/></Border>
                                             <TextBlock Grid.Row="2" Grid.Column="1" Text="{local:Localize About_RedoLayout}" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,0,8"/>
 
-                                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Ctrl + 1–9" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,16,8"/>
+                                            <Border Grid.Row="3" Grid.Column="0" Classes="kbd" Margin="0,0,16,8"><TextBlock Text="Ctrl+1–9"/></Border>
                                             <TextBlock Grid.Row="3" Grid.Column="1" Text="{local:Localize Home_ScNav}" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,0,8"/>
 
-                                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Ctrl + ," FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,16,8"/>
+                                            <Border Grid.Row="4" Grid.Column="0" Classes="kbd" Margin="0,0,16,8"><TextBlock Text="Ctrl+,"/></Border>
                                             <TextBlock Grid.Row="4" Grid.Column="1" Text="{local:Localize Home_ScSettings}" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,0,8"/>
 
-                                            <TextBlock Grid.Row="5" Grid.Column="0" Text="Esc" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
+                                            <Border Grid.Row="5" Grid.Column="0" Classes="kbd"><TextBlock Text="Esc"/></Border>
                                             <TextBlock Grid.Row="5" Grid.Column="1" Text="{local:Localize About_CloseOverlays}" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                                         </Grid>
                                     </StackPanel>
@@ -79,7 +79,7 @@
                     </Button>
 
                     <!-- Version Info Card -->
-                    <material:Card Padding="20" Background="{DynamicResource CardBackgroundBrush}" CornerRadius="12">
+                    <material:Card Padding="20" Background="{DynamicResource CardBackgroundBrush}">
                         <StackPanel Spacing="16">
                             <!-- This RemEx app's own version (remex.agent is one process — there is no separate desktop client) -->
                             <StackPanel Spacing="8">
@@ -99,7 +99,7 @@
                                     <TextBlock Text="{local:Localize About_BuildId}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}"/>
                                     <SelectableTextBlock Text="{Binding ClientBuildId}"
                                                          FontSize="12"
-                                                         FontFamily="Consolas, Menlo, monospace"
+                                                         FontFamily="{StaticResource JetBrainsMono}"
                                                          Foreground="{DynamicResource TextMutedBrush}"/>
                                 </StackPanel>
                             </StackPanel>
@@ -125,7 +125,7 @@
                                     <TextBlock Text="{local:Localize About_BuildId}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}"/>
                                     <SelectableTextBlock Text="{Binding HostBuildId}"
                                                          FontSize="12"
-                                                         FontFamily="Consolas, Menlo, monospace"
+                                                         FontFamily="{StaticResource JetBrainsMono}"
                                                          Foreground="{DynamicResource TextMutedBrush}"/>
                                 </StackPanel>
                             </StackPanel>
@@ -184,7 +184,7 @@
                 <StackPanel Width="{Binding #AboutCards.Bounds.Width, Converter={x:Static local:ResponsiveColumnWidthConverter.Instance}}" Spacing="24" Margin="0,0,0,16">
 
                     <!-- What's New Section -->
-                    <material:Card Padding="20" Background="{DynamicResource CardBackgroundBrush}" CornerRadius="12">
+                    <material:Card Padding="20" Background="{DynamicResource CardBackgroundBrush}">
                         <StackPanel Spacing="16">
                             <TextBlock Text="{local:Localize About_WhatsNew}" Theme="{StaticResource Headline6TextBlock}" FontWeight="Black" Foreground="{DynamicResource TextPrimaryBrush}"/>
                             <ItemsControl ItemsSource="{Binding WhatsNewItems}">
@@ -201,7 +201,7 @@
                     </material:Card>
 
                     <!-- GitHub Section -->
-                    <material:Card Padding="20" Background="{DynamicResource CardBackgroundBrush}" CornerRadius="12">
+                    <material:Card Padding="20" Background="{DynamicResource CardBackgroundBrush}">
                         <StackPanel Spacing="16" HorizontalAlignment="Stretch">
                             <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
                                 <mi:MaterialIcon Kind="Star" Width="18" Height="18" Foreground="{DynamicResource SystemWarningBrush}" VerticalAlignment="Center"/>
@@ -221,7 +221,7 @@
                     </material:Card>
 
                     <!-- Third-party notice: the LGPL FFmpeg the Windows installer ships (RemEx-lycq5.5) -->
-                    <material:Card Padding="20" Background="{DynamicResource CardBackgroundBrush}" CornerRadius="12"
+                    <material:Card Padding="20" Background="{DynamicResource CardBackgroundBrush}"
                                    IsVisible="{Binding ShowsBundledFFmpegNotice}">
                         <StackPanel Spacing="12" HorizontalAlignment="Stretch">
                             <TextBlock Text="{local:Localize About_ThirdParty_Title}" Theme="{StaticResource Body2TextBlock}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>

@@ -131,11 +131,11 @@
                     </StackPanel>
                     <TextBlock Text="{local:Localize Remote_WakeExplainer}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="18"/>
 
-                    <Border Background="{DynamicResource CardPlateNeutralBrush}" CornerRadius="10" Padding="14,12" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
+                    <Border Background="{DynamicResource CardPlateNeutralBrush}" CornerRadius="{DynamicResource CornerRadiusSmall}" Padding="14,12" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
                                 <TextBlock Text="{local:Localize Remote_ThisPcMac}" Theme="{StaticResource OverlineTextBlock}" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" LetterSpacing="1"/>
-                                <SelectableTextBlock Text="{Binding HostMacAddress}" FontSize="18" FontWeight="Bold" FontFamily="Consolas, monospace" Foreground="{DynamicResource AccentPrimaryBrush}"/>
+                                <SelectableTextBlock Text="{Binding HostMacAddress}" FontSize="18" FontWeight="Bold" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource AccentPrimaryBrush}"/>
                                 <TextBlock Text="{Binding HostAdapterName}" Theme="{StaticResource OverlineTextBlock}" Foreground="{DynamicResource TextMutedBrush}" IsVisible="{Binding HostAdapterName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                             </StackPanel>
                             <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Grid.Column="1" Classes="tile" MinHeight="0" Padding="16,10" VerticalAlignment="Center" Command="{Binding CopyMacCommand}" Content="{local:Localize Remote_CopyMac}"/>

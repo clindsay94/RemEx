@@ -39,7 +39,7 @@
                  re-read would have become unusable non-visually, by the change meant to make it more
                  usable (review). Every other AutomationProperties.Name in this app is on a control
                  with no text of its own. -->
-            <SelectableTextBlock Text="{Binding ActivePairingPin}" FontFamily="Consolas, monospace" FontSize="48" FontWeight="Bold" LetterSpacing="12" Foreground="{DynamicResource AccentPrimaryBrush}" HorizontalAlignment="Center"/>
+            <SelectableTextBlock Text="{Binding ActivePairingPin}" FontFamily="{StaticResource JetBrainsMono}" FontSize="48" FontWeight="Bold" LetterSpacing="12" Foreground="{DynamicResource AccentPrimaryBrush}" HorizontalAlignment="Center"/>
         </Border>
 
         <!-- REPLACED, NOT GREYED OUT, and that is the decision rather than a style choice: an expired

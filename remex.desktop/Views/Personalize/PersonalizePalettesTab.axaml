@@ -69,7 +69,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:SavedPaletteTileViewModel">
-                                    <Border Margin="4" Background="{Binding SurfaceBrush}" BorderBrush="{Binding OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="6,8" HorizontalAlignment="Stretch">
+                                    <Border Margin="4" Background="{Binding SurfaceBrush}" BorderBrush="{Binding OutlineBrush}" BorderThickness="1" CornerRadius="{DynamicResource CornerRadiusSmall}" Padding="6,8" HorizontalAlignment="Stretch">
                                         <StackPanel Spacing="6">
                                             <!-- PaletteChip (RemEx-9ql7v, spec §3): the fill IS this
                                                  palette's own Primary/Secondary/Tertiary, same guarantee

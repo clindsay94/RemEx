@@ -30,7 +30,7 @@ namespace Remex.Desktop.Tests.Services;
 public class ThemeKeyCoverageTests
 {
     /// <summary>
-    /// The keys that are deliberately NOT seed-derived. All four are geometry, not palette: they
+    /// The keys that are deliberately NOT seed-derived. All five are geometry, not palette: they
     /// have their own sliders on the customization page and no colour meaning at all.
     /// </summary>
     /// <remarks>
@@ -41,7 +41,8 @@ public class ThemeKeyCoverageTests
     /// </remarks>
     private static readonly string[] GeometryKeys =
     {
-        "CornerRadiusSmall", "CornerRadiusMedium", "CornerRadiusLarge", "CornerRadiusExtraLarge",
+        "CornerRadiusExtraSmall", "CornerRadiusSmall", "CornerRadiusMedium", "CornerRadiusLarge",
+        "CornerRadiusExtraLarge",
     };
 
     [Fact]

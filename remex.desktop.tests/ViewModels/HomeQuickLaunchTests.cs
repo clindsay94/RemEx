@@ -90,7 +90,7 @@ public sealed class HomeQuickLaunchTests
     public void TheCtrlCommaHintNamesSettings()
     {
         // Ctrl+, opens Settings since RemEx-172ba; Home and About label that hint with Home_ScSettings.
-        HomeXaml().Should().MatchRegex(@"Text=""Ctrl \+ ,""[\s\S]{0,400}Home_ScSettings");
+        HomeXaml().Should().MatchRegex(@"Text=""Ctrl\+,""[\s\S]{0,400}Home_ScSettings");
         var previous = LocalizationService.Instance.CultureTag;
         LocalizationService.Instance.SetCulture("en");
         try

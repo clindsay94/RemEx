@@ -94,7 +94,7 @@
                     <!-- Warning colours come from the theme, not literals: the amber pair below was
                          mixed for a dark glass background and washes out on SolarFlare, whose surface
                          is near-white. Both keys exist in all four themes (RemEx-fy0a). -->
-                    <Border Background="{DynamicResource SystemWarningBackgroundBrush}" BorderBrush="{DynamicResource SystemWarningBrush}" BorderThickness="1" CornerRadius="8" Padding="12,8" IsVisible="{Binding HasFontWarning}">
+                    <Border Background="{DynamicResource SystemWarningBackgroundBrush}" BorderBrush="{DynamicResource SystemWarningBrush}" BorderThickness="1" CornerRadius="{DynamicResource CornerRadiusSmall}" Padding="12,8" IsVisible="{Binding HasFontWarning}">
                         <TextBlock Text="{Binding FontWarning}" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
                     </Border>
                 </StackPanel>

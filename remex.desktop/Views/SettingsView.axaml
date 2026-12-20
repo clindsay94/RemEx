@@ -212,10 +212,10 @@
                                                         </TextBox.KeyBindings>
                                                     </TextBox>
                                                     <StackPanel Orientation="Horizontal" Spacing="8">
-                                                        <Button Classes="secondary" Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).ApplyPairedDeviceRenameCommand}" CommandParameter="{Binding}" Padding="14,6" CornerRadius="6" Cursor="Hand" AutomationProperties.Name="{local:Localize Btn_Save}">
+                                                        <Button Classes="secondary" Command="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).ApplyPairedDeviceRenameCommand}" CommandParameter="{Binding}" Padding="14,6" CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Cursor="Hand" AutomationProperties.Name="{local:Localize Btn_Save}">
                                                             <TextBlock Text="{local:Localize Btn_Save}" Theme="{StaticResource CaptionTextBlock}" FontWeight="SemiBold"/>
                                                         </Button>
-                                                        <Button Classes="tertiary" Command="{Binding CancelRenameCommand}" Padding="14,6" CornerRadius="6" Cursor="Hand" AutomationProperties.Name="{local:Localize Btn_Cancel}">
+                                                        <Button Classes="tertiary" Command="{Binding CancelRenameCommand}" Padding="14,6" CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Cursor="Hand" AutomationProperties.Name="{local:Localize Btn_Cancel}">
                                                             <TextBlock Text="{local:Localize Btn_Cancel}" Theme="{StaticResource CaptionTextBlock}" FontWeight="SemiBold"/>
                                                         </Button>
                                                     </StackPanel>
@@ -239,7 +239,7 @@
                                                             Classes="secondary"
                                                             Command="{Binding BeginRenameCommand}"
                                                             IsVisible="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).CanRenamePairedDevices}"
-                                                            Foreground="{DynamicResource TextSecondaryBrush}" Padding="14,6" CornerRadius="6" Cursor="Hand"
+                                                            Foreground="{DynamicResource TextSecondaryBrush}" Padding="14,6" CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Cursor="Hand"
                                                             AutomationProperties.Name="{local:Localize Settings_PairedDeviceRename}">
                                                         <TextBlock Text="{local:Localize Settings_PairedDeviceRename}" Theme="{StaticResource CaptionTextBlock}" FontWeight="SemiBold"/>
                                                     </Button>
@@ -255,7 +255,7 @@
                                                             CommandParameter="{Binding}"
                                                             IsVisible="{Binding $parent[UserControl].((vm:SettingsViewModel)DataContext).CanUnpairDevices}"
                                                             Margin="12,0,0,0"
-                                                            BorderBrush="{DynamicResource SystemErrorBrush}" BorderThickness="1" Padding="14,6" CornerRadius="6" Cursor="Hand"
+                                                            BorderBrush="{DynamicResource SystemErrorBrush}" BorderThickness="1" Padding="14,6" CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Cursor="Hand"
                                                             AutomationProperties.Name="{local:Localize Confirm_Unpair_Btn}">
                                                         <TextBlock Text="{local:Localize Confirm_Unpair_Btn}" Theme="{StaticResource CaptionTextBlock}" FontWeight="SemiBold"/>
                                                     </Button>
@@ -417,7 +417,7 @@
                                             <Grid ColumnDefinitions="*,Auto,Auto">
                                                 <StackPanel Spacing="4">
                                                     <TextBlock Text="{Binding DisplayName}" Theme="{StaticResource Body2TextBlock}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
-                                                    <TextBlock Text="{Binding AbsolutePath}" Theme="{StaticResource CaptionTextBlock}" FontFamily="Consolas" Foreground="{DynamicResource TextMutedBrush}"/>
+                                                    <TextBlock Text="{Binding AbsolutePath}" Theme="{StaticResource CaptionTextBlock}" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextMutedBrush}"/>
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="24,0">
                                                     <TextBlock Text="{local:Localize Settings_FileTransferWritable}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}"/>
@@ -457,7 +457,7 @@
                                                          longer the only thing, which is what made this card unreadable. -->
                                                     <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
                                                         <TextBlock Text="{Binding DisplayName}" Theme="{StaticResource Body2TextBlock}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
-                                                        <TextBlock Text="{Binding ShortId}" Theme="{StaticResource CaptionTextBlock}" FontFamily="Consolas,monospace" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding ShortId}" Theme="{StaticResource CaptionTextBlock}" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis"/>
                                                     </StackPanel>
                                                     <!-- Background/Foreground removed: pre-vocabulary danger shape (RemEx-cgrv3). -->
                                                     <Button Grid.Column="1" Classes="secondary danger" Content="{local:Localize Settings_TrustRevoke}" Command="{Binding RevokeCommand}" BorderBrush="{DynamicResource SystemErrorBrush}" BorderThickness="1" Padding="12,8" Cursor="Hand"/>

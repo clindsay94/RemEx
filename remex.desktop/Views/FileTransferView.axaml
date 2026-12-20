@@ -306,7 +306,7 @@
                                                         <mi:MaterialIcon Kind="FileDocumentOutline" IsVisible="{Binding !IsDirectory}"/>
                                                     </Panel>
                                                 </Viewbox>
-                                                <Border CornerRadius="6" ClipToBounds="True" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <Border CornerRadius="{DynamicResource CornerRadiusExtraSmall}" ClipToBounds="True" HorizontalAlignment="Center" VerticalAlignment="Center">
                                                     <controls:RemoteThumbnailImage Entry="{Binding}" Stretch="Uniform"/>
                                                 </Border>
                                             </Panel>
@@ -410,12 +410,12 @@
                                 <TextBlock Text="{Binding Preview.HashFailure}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource SystemErrorBrush}" TextWrapping="Wrap"
                                            IsVisible="{Binding Preview.HashFailure, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                                 <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding Preview.HasHash}">
-                                    <SelectableTextBlock Text="{Binding Preview.HashHex}" FontFamily="Cascadia Code,Consolas,monospace" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                    <SelectableTextBlock Text="{Binding Preview.HashHex}" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" VerticalAlignment="Center"/>
                                     <Button Grid.Column="1" Classes="tertiary icon-button" Command="{Binding Preview.CopyHashCommand}" ToolTip.Tip="{local:Localize FilePreview_CopyHash}" AutomationProperties.Name="{local:Localize FilePreview_CopyHash}">
                                         <mi:MaterialIcon Kind="ContentCopy" Width="16" Height="16"/>
                                     </Button>
                                 </Grid>
-                                <TextBox Text="{Binding Preview.CompareInput}" Classes="outline" UseFloatingPlaceholder="True" assists:TextFieldAssist.Label="{local:Localize FilePreview_CompareWatermark}" FontFamily="Cascadia Code,Consolas,monospace"
+                                <TextBox Text="{Binding Preview.CompareInput}" Classes="outline" UseFloatingPlaceholder="True" assists:TextFieldAssist.Label="{local:Localize FilePreview_CompareWatermark}" FontFamily="{StaticResource JetBrainsMono}"
                                          AutomationProperties.Name="{local:Localize FilePreview_CompareWatermark}" IsVisible="{Binding Preview.HasHash}"/>
                                 <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding Preview.CompareMatches}">
                                     <mi:MaterialIcon Kind="CheckDecagram" Width="16" Height="16" Foreground="{DynamicResource SystemSuccessBrush}"/>
@@ -489,20 +489,20 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:PreviewLine">
                                                 <Grid ColumnDefinitions="44,*">
-                                                    <TextBlock Text="{Binding Number}" FontFamily="Cascadia Code,Consolas,monospace" Foreground="{DynamicResource TextMutedBrush}" TextAlignment="Right" Margin="0,0,10,0"/>
-                                                    <controls:SyntaxLineBlock Grid.Column="1" Line="{Binding}" FontFamily="Cascadia Code,Consolas,monospace" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                    <TextBlock Text="{Binding Number}" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextMutedBrush}" TextAlignment="Right" Margin="0,0,10,0"/>
+                                                    <controls:SyntaxLineBlock Grid.Column="1" Line="{Binding}" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                                 </Grid>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <TextBlock Text="{Binding Preview.PendingLine}" FontFamily="Cascadia Code,Consolas,monospace" Foreground="{DynamicResource TextSecondaryBrush}" Margin="54,0,0,0"
+                                    <TextBlock Text="{Binding Preview.PendingLine}" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="54,0,0,0"
                                                IsVisible="{Binding Preview.PendingLine, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                                 </StackPanel>
                             </ScrollViewer>
                         </DockPanel>
 
                         <StackPanel Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" IsVisible="{Binding Preview.ShowsIcon}">
-                            <Border CornerRadius="8" ClipToBounds="True" HorizontalAlignment="Center" IsVisible="{Binding Preview.HasThumbnail}">
+                            <Border CornerRadius="{DynamicResource CornerRadiusSmall}" ClipToBounds="True" HorizontalAlignment="Center" IsVisible="{Binding Preview.HasThumbnail}">
                                 <Image Source="{Binding Preview.ThumbnailBase64, Converter={x:Static local:Base64ToImageConverter.Instance}}" MaxWidth="240" MaxHeight="240" Stretch="Uniform"/>
                             </Border>
                             <Panel HorizontalAlignment="Center" IsVisible="{Binding !Preview.HasThumbnail}">
