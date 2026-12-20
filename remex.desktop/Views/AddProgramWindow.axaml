@@ -14,12 +14,12 @@
     </Window.Resources>
 
     <!-- 44 at the top clears the 32 px title bar the client area extends under, as CopyAlertDialog does (L-031). -->
-    <Grid RowDefinitions="Auto, *, Auto" Margin="24,44,24,24">
+    <Grid RowDefinitions="Auto, *, Auto" Margin="24,48,24,24">
 
         <TextBlock Grid.Row="0" Text="{local:Localize AddProgram_Header}" IsVisible="{Binding !IsEditMode}" FontFamily="{StaticResource Sixtyfour}" Theme="{StaticResource Headline6TextBlock}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,24" />
         <TextBlock Grid.Row="0" Text="{local:Localize AddProgram_EditTitle}" IsVisible="{Binding IsEditMode}" FontFamily="{StaticResource Sixtyfour}" Theme="{StaticResource Headline6TextBlock}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,24" />
 
-        <StackPanel Grid.Row="1" Spacing="16">
+        <StackPanel Grid.Row="1" Spacing="{DynamicResource Spacing16}">
 
             <TextBox Text="{Binding TargetPath}" Classes="outline" UseFloatingPlaceholder="True" assists:TextFieldAssist.Label="{local:Localize AddProgram_ExePath}" assists:TextFieldAssist.Hints="{local:Localize AddProgram_WatermarkPath}" AutomationProperties.Name="{local:Localize AddProgram_ExePath}" />
             <TextBlock Text="{local:Localize AddProgram_PathNotFound}" IsVisible="{Binding PathNotFound}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource SystemWarningBrush}" TextWrapping="Wrap" />
@@ -41,7 +41,7 @@
             </Grid>
 
             <TextBlock Text="{local:Localize AddProgram_IconPreview}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" FontWeight="SemiBold" />
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing8}">
                 <material:Card Width="64" Height="64" HorizontalAlignment="Left">
                     <Image Source="{Binding IconBase64, Converter={StaticResource Base64ToImageConverter}}" Width="48" Height="48" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </material:Card>

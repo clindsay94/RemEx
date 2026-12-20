@@ -11,10 +11,10 @@
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaTitleBarHeightHint="32">
 
-    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="24,44,24,24">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="24,48,24,24">
 
         <!-- Header -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,16" Spacing="4">
+        <StackPanel Grid.Row="0" Margin="0,0,0,16" Spacing="{DynamicResource Spacing4}">
             <TextBlock Text="{local:Localize SecondMetric_Header}" Theme="{StaticResource OverlineTextBlock}" FontWeight="SemiBold"
                        Foreground="{DynamicResource TextMutedBrush}" LetterSpacing="2"/>
             <TextBlock x:Name="CardTitleText" Theme="{StaticResource Headline6TextBlock}" FontWeight="Bold"
@@ -25,7 +25,7 @@
         <TextBox Grid.Row="1" x:Name="SearchBox" PlaceholderText="{local:Localize SecondMetric_Search}" Margin="0,0,0,12" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.Name="{local:Localize SecondMetric_Search}"/>
 
         <!-- Candidate list -->
-        <material:Card Grid.Row="2" Padding="4">
+        <material:Card Grid.Row="2" Padding="{DynamicResource Thickness4}">
             <ListBox x:Name="SensorList" Background="Transparent" BorderThickness="0">
                 <ListBox.ItemTemplate>
                     <DataTemplate>

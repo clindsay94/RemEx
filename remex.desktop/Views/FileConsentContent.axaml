@@ -27,9 +27,9 @@
          the host WINDOW, not this content: MaterialDialogs.FileConsentAsync now calls
          AutomationProperties.SetName(window, vm.Title) after building this control, because
          WindowAutomationPeer is a real peer that is actually announced. -->
-    <StackPanel Spacing="14" Margin="24,24,24,24">
+    <StackPanel Spacing="{DynamicResource Spacing12}" Margin="{DynamicResource Thickness24}">
 
-        <StackPanel Spacing="6">
+        <StackPanel Spacing="{DynamicResource Spacing4}">
             <TextBlock Text="{Binding Title}"
                        Theme="{StaticResource Headline6TextBlock}"/>
             <TextBlock Text="{Binding Message}"
@@ -44,7 +44,7 @@
                 BorderBrush="{DynamicResource CardBorderBrush}"
                 BorderThickness="1"
                 CornerRadius="{DynamicResource CornerRadiusSmall}"
-                Padding="14,10">
+                Padding="12,8">
             <TextBlock Text="{Binding Detail}"
                        Theme="{StaticResource Body2TextBlock}"
                        Foreground="{DynamicResource TextSecondaryBrush}"
@@ -61,7 +61,7 @@
                    Margin="0,-6,0,0"
                    MaxWidth="440"/>
 
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="{DynamicResource Spacing8}">
             <Button Classes="secondary" Content="{local:Localize FileConsent_Deny}" Command="{Binding DenyCommand}"/>
             <Button Classes="primary" Content="{local:Localize FileConsent_Allow}" Command="{Binding AllowCommand}"/>
         </StackPanel>

@@ -37,8 +37,8 @@
              rendered past the card's right edge, overlapping the neighbour. ColumnDefinitions
              "*,Auto" bounds the title to the remaining width (so it trims) and pins the bell to
              its own Auto column (so it always stays inside the padding). -->
-        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="8,5,8,2" VerticalAlignment="Top">
-            <Grid Grid.Column="0" ColumnDefinitions="Auto,*" ColumnSpacing="4">
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="8,4,8,2" VerticalAlignment="Top">
+            <Grid Grid.Column="0" ColumnDefinitions="Auto,*" ColumnSpacing="{DynamicResource Spacing4}">
                 <mi:MaterialIcon Grid.Column="0" Kind="Pin" Width="10" Height="10" VerticalAlignment="Center" IsVisible="{Binding IsPinnedToHome, RelativeSource={RelativeSource AncestorType=ctrl:SensorCardContent}}"/>
                 <!-- Title (Personalize → Text "Sensor text", RemEx-jt6w5): SensorTitleTextBlock carries the
                      size, the weight (Bold by default, so no inline FontWeight — a local value would outrank
@@ -74,8 +74,8 @@
             <!-- "Big value" view (RemEx-hc15q): no graph, the reading large and centred. Uniform in
                  both directions so a short number fills the card instead of sitting small in a corner;
                  the corner plate below is hidden in this view so the number is not shown twice. -->
-            <Viewbox Stretch="Uniform" StretchDirection="Both" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="10,0,10,8" IsVisible="{Binding IsBigValue}">
-                <StackPanel Orientation="Horizontal" Spacing="4">
+            <Viewbox Stretch="Uniform" StretchDirection="Both" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="8,0,8,8" IsVisible="{Binding IsBigValue}">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing4}">
                     <TextBlock Theme="{StaticResource Headline6TextBlock}" FontWeight="Black" Classes="card-value" VerticalAlignment="Bottom">
                         <TextBlock.Text>
                             <MultiBinding Converter="{x:Static conv:SensorValueConverter.Instance}">
@@ -93,9 +93,9 @@
                  sparkline on a semi-opaque plate so it stays crisp over the prominent line. Wrapped
                  so the Big value view can hide it without touching the user's overlay switch. -->
             <Panel IsVisible="{Binding !IsBigValue}">
-            <Viewbox Stretch="Uniform" StretchDirection="DownOnly" MaxHeight="34" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="6" IsVisible="{Binding ShowValueOverlay}">
-                <Border CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Padding="7,3" Classes="card-plate">
-                    <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Bottom">
+            <Viewbox Stretch="Uniform" StretchDirection="DownOnly" MaxHeight="34" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="{DynamicResource Thickness4}" IsVisible="{Binding ShowValueOverlay}">
+                <Border CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Padding="8,4" Classes="card-plate">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing4}" VerticalAlignment="Bottom">
                         <TextBlock Theme="{StaticResource Headline6TextBlock}" FontWeight="Black" Classes="card-value">
                             <TextBlock.Text>
                                 <MultiBinding Converter="{x:Static conv:SensorValueConverter.Instance}">
@@ -112,10 +112,10 @@
 
             <!-- Dual Metric: the SECOND sensor's value, mirrored bottom-right and tinted with the
                  secondary accent so it maps to the amber line (the primary value stays bottom-left). -->
-            <Viewbox Stretch="Uniform" StretchDirection="DownOnly" MaxHeight="30" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="6"
+            <Viewbox Stretch="Uniform" StretchDirection="DownOnly" MaxHeight="30" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="{DynamicResource Thickness4}"
                      IsVisible="{Binding HasSecondary}">
-                <Border CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Padding="7,3" Classes="card-plate">
-                    <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Bottom">
+                <Border CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Padding="8,4" Classes="card-plate">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing4}" VerticalAlignment="Bottom">
                         <TextBlock Theme="{StaticResource Body1TextBlock}" FontWeight="Black" Classes="card-value-2">
                             <TextBlock.Text>
                                 <MultiBinding Converter="{x:Static conv:SensorValueConverter.Instance}">
@@ -136,15 +136,15 @@
                  (Personalize → Text "Sensor text", RemEx-jt6w5); this plate already is the backdrop
                  treatment, so the backdrop switch adds nothing here. A long name wraps to a second
                  line before it ellipsises, the title's policy (L-012). -->
-            <Border IsVisible="{Binding IsDualMetric}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="6"
-                    CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Padding="6,4"
+            <Border IsVisible="{Binding IsDualMetric}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="{DynamicResource Thickness4}"
+                    CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Padding="{DynamicResource Thickness4}"
                     Classes="card-legend-plate">
-                <StackPanel Spacing="3">
-                    <StackPanel Orientation="Horizontal" Spacing="5">
+                <StackPanel Spacing="{DynamicResource Spacing4}">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing4}">
                         <Border Width="9" Height="9" CornerRadius="2" VerticalAlignment="Center" Classes="card-legend-1"/>
                         <TextBlock Text="{Binding DisplayName}" Theme="{StaticResource SensorMetricNameTextBlock}" MaxWidth="120" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Classes="card-legend-name"/>
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding HasSecondary}">
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing4}" IsVisible="{Binding HasSecondary}">
                         <Border Width="9" Height="9" CornerRadius="2" VerticalAlignment="Center" Classes="card-legend-2"/>
                         <TextBlock Text="{Binding SecondarySensor.DisplayName}" Theme="{StaticResource SensorMetricNameTextBlock}" MaxWidth="120" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Classes="card-legend-name"/>
                     </StackPanel>

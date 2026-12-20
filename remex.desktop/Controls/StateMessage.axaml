@@ -37,7 +37,7 @@
 
         <!-- Regular: a view's (or a pane's) whole content area. -->
         <Style Selector="controls|StateMessage /template/ StackPanel#PART_Root">
-            <Setter Property="Spacing" Value="12"/>
+            <Setter Property="Spacing" Value="{DynamicResource Spacing12}"/>
         </Style>
         <Style Selector="controls|StateMessage /template/ TextBlock#PART_Title">
             <Setter Property="Theme" Value="{StaticResource Headline6TextBlock}"/>
@@ -57,7 +57,7 @@
 
         <!-- Compact: a card or a sub-list, where a Headline6 title would outweigh the card's own. -->
         <Style Selector="controls|StateMessage.compact /template/ StackPanel#PART_Root">
-            <Setter Property="Spacing" Value="4"/>
+            <Setter Property="Spacing" Value="{DynamicResource Spacing4}"/>
         </Style>
         <Style Selector="controls|StateMessage.compact /template/ TextBlock#PART_Title">
             <Setter Property="Theme" Value="{StaticResource Subtitle2TextBlock}"/>

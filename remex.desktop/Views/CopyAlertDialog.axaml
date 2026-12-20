@@ -15,7 +15,7 @@
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaTitleBarHeightHint="32">
 
-    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="24,44,24,24">
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="24,48,24,24">
 
         <!-- Header: "Copy alert from {DisplayName}: {direction} {threshold} · {severity}" -->
         <TextBlock Grid.Row="0" Text="{Binding Header}" Theme="{StaticResource Headline6TextBlock}"
@@ -39,7 +39,7 @@
         <!-- Candidate list. Virtualising (ListBox's default ItemsPanel is a VirtualizingStackPanel) -
              MaxHeight below just bounds the visible window, same reasoning as SettingsView's alerts
              card ListBox. -->
-        <material:Card Grid.Row="3" Padding="4">
+        <material:Card Grid.Row="3" Padding="{DynamicResource Thickness4}">
             <ListBox ItemsSource="{Binding Candidates}" SelectedItems="{Binding SelectedCandidates}"
                      SelectionMode="Multiple" MaxHeight="280"
                      Background="Transparent" BorderThickness="0">

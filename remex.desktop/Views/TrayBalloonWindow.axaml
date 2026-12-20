@@ -19,11 +19,11 @@
 
     </Window.Styles>
 
-    <material:Card Margin="12" InsideClipping="True">
+    <material:Card Margin="{DynamicResource Thickness12}" InsideClipping="True">
         <Grid ColumnDefinitions="4,Auto,*,Auto" RowDefinitions="*,Auto">
             <Border Grid.Column="0" Grid.RowSpan="2" x:Name="AccentStripe" Classes="accent-stripe"/>
 
-            <mi:MaterialIcon Grid.Column="1" x:Name="GlyphIcon" Width="20" Height="20" Margin="14,0,0,0"
+            <mi:MaterialIcon Grid.Column="1" x:Name="GlyphIcon" Width="20" Height="20" Margin="12,0,0,0"
                               VerticalAlignment="Center"/>
 
             <!-- Pressing the body opens the main window, which is the only useful thing a balloon
@@ -36,7 +36,7 @@
                  CommandPalette fixes, there is no mismatch to correct here. -->
             <ripple:RippleEffect Grid.Column="2" RippleFill="{DynamicResource TextPrimaryBrush}"
                                   Cursor="Hand" PointerPressed="OnBalloonPressed">
-                <StackPanel Background="Transparent" Spacing="4" Margin="12,16,8,16" VerticalAlignment="Center">
+                <StackPanel Background="Transparent" Spacing="{DynamicResource Spacing4}" Margin="12,16,8,16" VerticalAlignment="Center">
                     <TextBlock x:Name="TitleText" Theme="{StaticResource Subtitle2TextBlock}"
                                Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
                     <TextBlock x:Name="MessageText" Theme="{StaticResource Body2TextBlock}" TextWrapping="Wrap" MaxLines="2"
@@ -52,7 +52,7 @@
             <!-- Action buttons (RemEx-d1od5) sit OUTSIDE the ripple, so pressing one never reaches
                  OnBalloonPressed and opens the main window on top of what the button did. -->
             <StackPanel Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2" x:Name="ActionsPanel" Orientation="Horizontal"
-                        Spacing="4" Margin="8,0,8,12" IsVisible="False"/>
+                        Spacing="{DynamicResource Spacing4}" Margin="8,0,8,12" IsVisible="False"/>
         </Grid>
     </material:Card>
 </Window>

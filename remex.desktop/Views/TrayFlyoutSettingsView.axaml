@@ -9,13 +9,13 @@
          from Personalize › Layout in RemEx-172ba: these choose what the pop-up does, not how RemEx
          looks. Bound to the shell's one CustomizationViewModel, so the same CustomizationSettings
          fields are written (FlyoutOpacity/FlyoutHiddenSensorIds/FlyoutHiddenTileIds/FlyoutAppIds). -->
-    <StackPanel Spacing="16">
+    <StackPanel Spacing="{DynamicResource Spacing16}">
         <TextBlock Text="{local:Localize Custom_SectionFlyout}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" Foreground="{DynamicResource AccentPrimaryBrush}" LetterSpacing="2"/>
 
         <Grid ColumnDefinitions="*,2*" ToolTip.Tip="{local:Localize Custom_FlyoutOpacityTooltip}">
             <TextBlock Text="{local:Localize Custom_FlyoutOpacity}" VerticalAlignment="Center"/>
-            <StackPanel Grid.Column="1" Spacing="4">
-                <StackPanel Orientation="Horizontal" Spacing="12">
+            <StackPanel Grid.Column="1" Spacing="{DynamicResource Spacing4}">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing12}">
                     <Slider Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" Value="{Binding FlyoutOpacity}" Width="160" VerticalAlignment="Center" ToolTip.Tip="{local:Localize Custom_FlyoutOpacityTooltip}" AutomationProperties.Name="{local:Localize Custom_FlyoutOpacity}"/>
                     <TextBlock Text="{Binding FlyoutOpacity, StringFormat={}{0:P0}}" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}"/>
                 </StackPanel>
@@ -26,7 +26,7 @@
             </StackPanel>
         </Grid>
 
-        <StackPanel Spacing="6">
+        <StackPanel Spacing="{DynamicResource Spacing4}">
             <TextBlock Text="{local:Localize Custom_FlyoutCards}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
             <ItemsControl ItemsSource="{Binding FlyoutCards}">
                 <ItemsControl.ItemsPanel>
@@ -45,7 +45,7 @@
             <TextBlock Text="{local:Localize Custom_FlyoutCards_NoPins}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" IsVisible="{Binding !FlyoutCards.Count}"/>
         </StackPanel>
 
-        <StackPanel Spacing="6">
+        <StackPanel Spacing="{DynamicResource Spacing4}">
             <TextBlock Text="{local:Localize Custom_FlyoutButtons}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
             <ItemsControl ItemsSource="{Binding FlyoutTiles}">
                 <ItemsControl.ItemsPanel>
@@ -63,7 +63,7 @@
             </ItemsControl>
         </StackPanel>
 
-        <StackPanel Spacing="6">
+        <StackPanel Spacing="{DynamicResource Spacing4}">
             <TextBlock Text="{local:Localize Custom_FlyoutApps}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
             <ItemsControl ItemsSource="{Binding FlyoutApps}">
                 <ItemsControl.ItemsPanel>
@@ -74,7 +74,7 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:FlyoutAppChoice">
                         <CheckBox IsChecked="{Binding IsShown}" AutomationProperties.Name="{Binding DisplayName}" ToolTip.Tip="{Binding DisplayName}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing4}">
                                 <Image Width="24" Height="24" Source="{Binding IconBase64, Converter={x:Static local:Base64ToImageConverter.Instance}}" RenderOptions.BitmapInterpolationMode="HighQuality"/>
                                 <TextBlock Text="{Binding DisplayName}" Theme="{StaticResource CaptionTextBlock}" VerticalAlignment="Center"/>
                             </StackPanel>
