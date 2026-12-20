@@ -27,6 +27,18 @@
         </Style>
         <Style Selector="TreeViewItem" x:DataType="vm:FileTreeNode">
             <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
+            <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}"/>
+        </Style>
+        <!-- Material's TreeViewItem turns its chevron 45° when expanded, which draws a corner "┘" (L-018). -->
+        <Style Selector="TreeViewItem /template/ ToggleButton#PART_ExpanderButton:checked Panel#PART_InnerPanel">
+            <Setter Property="RenderTransform" Value="rotate(90deg)"/>
+        </Style>
+        <!-- Without a name a screen reader read the record's ToString, "FileEntry { Name = … }" (L-017). -->
+        <Style Selector="ListBox.file-entries > ListBoxItem" x:DataType="models:FileEntry">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
+        </Style>
+        <Style Selector="ListBox.search-results > ListBoxItem" x:DataType="models:FileSearchEntry">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
         </Style>
         <Style Selector="Border.pane-header">
             <Setter Property="Padding" Value="12,8"/>
@@ -126,7 +138,8 @@
 
                     <!-- Row 0: command bar. ONE primary action; everything that needs a selection is in More (and the right-click menu). -->
                     <Border Grid.Row="0" Classes="pane-header">
-                        <Grid ColumnDefinitions="Auto,*,Auto">
+                        <!-- Wraps: at 1200 px the search and view buttons used to run on under the preview pane. -->
+                        <WrapPanel ItemSpacing="16" LineSpacing="8">
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <Button Content="{local:Localize FileTransfer_UploadBtn}" Classes="primary compact" Command="{Binding UploadCommand}" ToolTip.Tip="{local:Localize FileTransfer_UploadTooltip}"/>
                                 <Button Content="{local:Localize FileTransfer_DownloadBtn}" Classes="secondary compact" Command="{Binding DownloadCommand}" ToolTip.Tip="{local:Localize FileTransfer_DownloadTooltip}"/>
@@ -139,8 +152,10 @@
                                 </Button>
                             </StackPanel>
 
-                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
-                                <TextBox x:Name="SearchBox" Classes="clearButton" Text="{Binding SearchQuery}" PlaceholderText="{local:Localize FileTransfer_SearchWatermark}" Width="180"
+                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                <!-- Sized by its placeholder so no language clips it (L-019). The -8 top takes back the
+                                     floating-label strip Material reserves, so the box's frame lines up with the buttons (L-020). -->
+                                <TextBox x:Name="SearchBox" Classes="clearButton" Text="{Binding SearchQuery}" PlaceholderText="{local:Localize FileTransfer_SearchWatermark}" MinWidth="180" MaxWidth="320" Margin="0,-8,0,0"
                                          IsVisible="{Binding SupportsSearch}" VerticalContentAlignment="Center" AutomationProperties.Name="{local:Localize FileTransfer_SearchWatermark}"/>
                                 <Button Classes="tertiary icon-button" ToolTip.Tip="{local:Localize FileTransfer_SortLabel}" AutomationProperties.Name="{local:Localize FileTransfer_SortLabel}">
                                     <Panel>
@@ -182,7 +197,7 @@
                                     <mi:MaterialIcon Kind="DockRight" Width="18" Height="18"/>
                                 </ToggleButton>
                             </StackPanel>
-                        </Grid>
+                        </WrapPanel>
                     </Border>
 
                     <!-- Row 1: where you are: Up, the device, then the breadcrumbs; the read-only hint underneath. -->
@@ -267,7 +282,7 @@
                         </StackPanel>
 
                         <Panel IsVisible="{Binding !ShowSearchResults}">
-                            <ListBox x:Name="RemoteFileList" ItemsSource="{Binding RemoteEntries}" SelectedItem="{Binding SelectedRemoteEntry}" SelectionMode="Multiple"
+                            <ListBox x:Name="RemoteFileList" Classes="file-entries" ItemsSource="{Binding RemoteEntries}" SelectedItem="{Binding SelectedRemoteEntry}" SelectionMode="Multiple"
                                      Background="Transparent" BorderThickness="0" IsVisible="{Binding !IsIconView}" DragDrop.AllowDrop="True">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="models:FileEntry">
@@ -289,7 +304,7 @@
                                 </ListBox.ItemTemplate>
                             </ListBox>
 
-                            <ListBox x:Name="RemoteIconGrid" ItemsSource="{Binding RemoteEntries}" SelectedItem="{Binding SelectedRemoteEntry}" SelectionMode="Multiple"
+                            <ListBox x:Name="RemoteIconGrid" Classes="file-entries" ItemsSource="{Binding RemoteEntries}" SelectedItem="{Binding SelectedRemoteEntry}" SelectionMode="Multiple"
                                      Background="Transparent" BorderThickness="0" IsVisible="{Binding IsIconView}" DragDrop.AllowDrop="True">
                                 <ListBox.ItemsPanel>
                                     <ItemsPanelTemplate>
@@ -318,7 +333,7 @@
                         </Panel>
                         <TextBlock Text="{local:Localize FileTransfer_FolderEmpty}" IsVisible="{Binding ShowEmptyFolder}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
 
-                        <ListBox ItemsSource="{Binding SearchResults}" SelectionMode="Single" Background="Transparent" BorderThickness="0" IsVisible="{Binding ShowSearchResults}">
+                        <ListBox Classes="search-results" ItemsSource="{Binding SearchResults}" SelectionMode="Single" Background="Transparent" BorderThickness="0" IsVisible="{Binding ShowSearchResults}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="models:FileSearchEntry">
                                     <Border Background="Transparent" Padding="12,8" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1" Tapped="OnSearchResultTapped">

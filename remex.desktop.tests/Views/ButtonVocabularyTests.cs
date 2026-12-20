@@ -405,7 +405,6 @@ public class ButtonVocabularyTests
             ["Command=\"{Binding ReplayCoachMarkCommand}\""] = "CanvasView coach-mark replay button — CornerRadius=17/Padding=0 make it a circle exactly matching its own Width/Height=34, not a CornerRadiusSmall copy",
 
             // ── Non-interactive control abusing Button as a label / hand-rolled chrome ──
-            ["Classes=\"secondary\" IsHitTestVisible=\"False\""] = "CanvasView toolbar title — IsHitTestVisible=\"False\", not a real secondary surface",
             ["Name=\"ConnectionStatusButton\""] = "ShellView collapsed-drawer status row — deliberately wider geometry than a card button, not drift",
 
             // ── Deliberate off-default fill/text for context (flyout chrome, toolbar tone) ──

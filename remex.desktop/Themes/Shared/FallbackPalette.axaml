@@ -173,28 +173,28 @@
     <SolidColorBrush x:Key="CardBodyPrimaryBrush" Color="#1A6C4CFF"/>
     <SolidColorBrush x:Key="CardPlatePrimaryBrush" Color="#D96C4CFF"/>
     <SolidColorBrush x:Key="CardInkPrimaryBrush" Color="#FFFFFFFF"/>
-    <SolidColorBrush x:Key="CardInkDimPrimaryBrush" Color="#B3FFFFFF"/>
+    <SolidColorBrush x:Key="CardInkDimPrimaryBrush" Color="#D9FFFFFF"/>
     <SolidColorBrush x:Key="CardSeriesPrimaryBrush" Color="{DynamicResource CardSeriesPrimary}"/>
     <SolidColorBrush x:Key="CardSeriesTwoPrimaryBrush" Color="{DynamicResource CardSeriesTwoPrimary}"/>
 
     <SolidColorBrush x:Key="CardBodySecondaryBrush" Color="#1A826AFF"/>
     <SolidColorBrush x:Key="CardPlateSecondaryBrush" Color="#D9826AFF"/>
     <SolidColorBrush x:Key="CardInkSecondaryBrush" Color="#FFFFFFFF"/>
-    <SolidColorBrush x:Key="CardInkDimSecondaryBrush" Color="#B3FFFFFF"/>
+    <SolidColorBrush x:Key="CardInkDimSecondaryBrush" Color="#D9FFFFFF"/>
     <SolidColorBrush x:Key="CardSeriesSecondaryBrush" Color="{DynamicResource CardSeriesSecondary}"/>
     <SolidColorBrush x:Key="CardSeriesTwoSecondaryBrush" Color="{DynamicResource CardSeriesTwoSecondary}"/>
 
     <SolidColorBrush x:Key="CardBodyTertiaryBrush" Color="#1A543BD9"/>
     <SolidColorBrush x:Key="CardPlateTertiaryBrush" Color="#D9543BD9"/>
     <SolidColorBrush x:Key="CardInkTertiaryBrush" Color="#FFFFFFFF"/>
-    <SolidColorBrush x:Key="CardInkDimTertiaryBrush" Color="#B3FFFFFF"/>
+    <SolidColorBrush x:Key="CardInkDimTertiaryBrush" Color="#D9FFFFFF"/>
     <SolidColorBrush x:Key="CardSeriesTertiaryBrush" Color="{DynamicResource CardSeriesTertiary}"/>
     <SolidColorBrush x:Key="CardSeriesTwoTertiaryBrush" Color="{DynamicResource CardSeriesTwoTertiary}"/>
 
     <SolidColorBrush x:Key="CardBodyNeutralBrush" Color="#1AFFFFFF"/>
     <SolidColorBrush x:Key="CardPlateNeutralBrush" Color="#D9FFFFFF"/>
     <SolidColorBrush x:Key="CardInkNeutralBrush" Color="#FFF8FAFC"/>
-    <SolidColorBrush x:Key="CardInkDimNeutralBrush" Color="#B3F8FAFC"/>
+    <SolidColorBrush x:Key="CardInkDimNeutralBrush" Color="#D9F8FAFC"/>
     <SolidColorBrush x:Key="CardSeriesNeutralBrush" Color="{DynamicResource CardSeriesNeutral}"/>
     <SolidColorBrush x:Key="CardSeriesTwoNeutralBrush" Color="{DynamicResource CardSeriesTwoNeutral}"/>
 

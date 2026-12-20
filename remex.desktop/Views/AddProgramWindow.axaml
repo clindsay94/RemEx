@@ -7,13 +7,14 @@
     xmlns:converters="using:Remex.Desktop.Converters"
     xmlns:local="clr-namespace:Remex.Desktop.Converters"
     xmlns:assists="clr-namespace:Material.Styles.Assists;assembly=Material.Styles"
-    xmlns:mi="using:Material.Icons.Avalonia" mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="450" x:Class="Remex.Desktop.Views.AddProgramWindow" x:DataType="vm:AddProgramViewModel" Title="{local:Localize AddProgram_Title}" Width="400" SizeToContent="Height" WindowStartupLocation="CenterOwner" Background="{DynamicResource GlassBaseDarkBrush}" ExtendClientAreaToDecorationsHint="True">
+    xmlns:mi="using:Material.Icons.Avalonia" mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="450" x:Class="Remex.Desktop.Views.AddProgramWindow" x:DataType="vm:AddProgramViewModel" Title="{local:Localize AddProgram_Title}" Width="400" SizeToContent="Height" WindowStartupLocation="CenterOwner" Background="{DynamicResource GlassBaseDarkBrush}" ExtendClientAreaToDecorationsHint="True" ExtendClientAreaTitleBarHeightHint="32">
 
     <Window.Resources>
         <converters:Base64ToImageConverter x:Key="Base64ToImageConverter" />
     </Window.Resources>
 
-    <Grid RowDefinitions="Auto, *, Auto" Margin="24">
+    <!-- 44 at the top clears the 32 px title bar the client area extends under, as CopyAlertDialog does (L-031). -->
+    <Grid RowDefinitions="Auto, *, Auto" Margin="24,44,24,24">
 
         <TextBlock Grid.Row="0" Text="{local:Localize AddProgram_Header}" IsVisible="{Binding !IsEditMode}" FontFamily="{StaticResource Sixtyfour}" Theme="{StaticResource Headline6TextBlock}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,24" />
         <TextBlock Grid.Row="0" Text="{local:Localize AddProgram_EditTitle}" IsVisible="{Binding IsEditMode}" FontFamily="{StaticResource Sixtyfour}" Theme="{StaticResource Headline6TextBlock}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,24" />
@@ -22,7 +23,8 @@
 
             <TextBox Text="{Binding TargetPath}" Classes="outline" UseFloatingPlaceholder="True" assists:TextFieldAssist.Label="{local:Localize AddProgram_ExePath}" assists:TextFieldAssist.Hints="{local:Localize AddProgram_WatermarkPath}" AutomationProperties.Name="{local:Localize AddProgram_ExePath}" />
             <TextBlock Text="{local:Localize AddProgram_PathNotFound}" IsVisible="{Binding PathNotFound}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource SystemWarningBrush}" TextWrapping="Wrap" />
-            <Button Content="{local:Localize Btn_Browse}" Command="{Binding BrowseCommand}" Classes="tertiary" HorizontalAlignment="Left" />
+            <!-- secondary, not tertiary: a bordered button whose edge sits on the fields' 24 px line (L-032). -->
+            <Button Content="{local:Localize Btn_Browse}" Command="{Binding BrowseCommand}" Classes="secondary" HorizontalAlignment="Left" />
 
             <TextBox Text="{Binding DisplayName}" Classes="outline" UseFloatingPlaceholder="True" assists:TextFieldAssist.Label="{local:Localize AddProgram_DisplayName}" assists:TextFieldAssist.Hints="{local:Localize AddProgram_WatermarkName}" AutomationProperties.Name="{local:Localize AddProgram_DisplayName}"/>
 

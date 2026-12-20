@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using Avalonia.Controls.Presenters;
+using Avalonia.Data.Converters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -21,6 +22,13 @@ public partial class AppLauncherView : UserControl
     // wrong slot, and the offset grows with every row down the grid.
     internal const double ItemWidth = 176;
     internal const double ItemHeight = 176;
+    // The launcher card's Margin inside its cell, in AppLauncherView.axaml.
+    internal const double TileMargin = 8;
+
+    /// <summary>The search box's width: the tile rows' own, so the two line up at both edges (L-013).</summary>
+    public static readonly IValueConverter SearchBoxWidth =
+        new FuncValueConverter<double, double>(available => LauncherLayoutMath.TileRowWidth(available, ItemWidth, TileMargin));
+
     private const double MouseDragThreshold = 8;
     private const double TouchLongPressMoveThreshold = 10;
     private const int TouchLongPressDelayMs = 250;

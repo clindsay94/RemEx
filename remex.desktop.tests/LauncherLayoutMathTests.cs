@@ -72,4 +72,14 @@ public sealed class LauncherLayoutMathTests
 
         Assert.Equal(0, index);
     }
+
+    [Theory]
+    [InlineData(1136, 176, 8, 1040)] // the 1200 px window: six tiles, card edges 8 px inside their cells
+    [InlineData(1056, 176, 8, 1040)] // exactly six cells
+    [InlineData(1055, 176, 8, 864)]  // a pixel short of six
+    [InlineData(100, 176, 8, 160)]   // narrower than one tile still spans that one tile
+    public void TileRowWidth_IsTheFullTilesThatFit_LessTheCardMargins(double available, double item, double margin, double expected)
+    {
+        Assert.Equal(expected, LauncherLayoutMath.TileRowWidth(available, item, margin));
+    }
 }

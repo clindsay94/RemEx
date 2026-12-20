@@ -4,6 +4,7 @@
         xmlns:conv="using:Remex.Desktop.Converters"
         xmlns:material="clr-namespace:Material.Styles.Controls;assembly=Material.Styles"
         xmlns:mi="using:Material.Icons.Avalonia"
+        xmlns:svc="using:Remex.Desktop.Services"
         xmlns:vm="using:Remex.Desktop.ViewModels">
     <!-- ═══ Spec B (RemEx-4kv0g.3): sensor cards paint from their palette family ═══
 
@@ -279,8 +280,15 @@
          grid — so a class-only ancestor selector, the same shape the family-{F} rules above use, now covers
          all three; no more "ctrl|DraggableCard.family-custom" / "material|Card.family-custom"
          duplication, and no more canvas-only "Sensor."-prefixed binding path. ═══ -->
+    <!-- The preset's text colours keep their hue but take a tone that reads on the palette's card surface, or on
+         the preset's own plate laid over it (L-009/L-010): presets tuned for a dark card were 1.9:1 on a light one. -->
     <Style Selector=".family-custom TextBlock.sensor-title" x:DataType="vm:SensorViewModel">
-        <Setter Property="Foreground" Value="{Binding Theme.LabelColor, Converter={x:Static conv:HexToBrushConverter.Instance}}"/>
+        <Setter Property="Foreground">
+            <MultiBinding Converter="{x:Static conv:CardInkContrastConverter.Instance}">
+                <Binding Path="Theme.LabelColor"/>
+                <Binding Path="Color" Source="{x:Static svc:CardSurface.Instance}"/>
+            </MultiBinding>
+        </Setter>
     </Style>
     <!-- Home tile's sensor-title, alone among these parts, kept its own static colour before
          RemEx-4kv0g.18.1 (TextSecondaryBrush, not Theme.LabelColor) — the design doc's claim that
@@ -291,17 +299,42 @@
     <Style Selector="material|Card.family-custom TextBlock.sensor-title" x:DataType="vm:SensorViewModel">
         <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
     </Style>
+    <!-- Big value draws the number straight on the card, off the plate. -->
     <Style Selector=".family-custom TextBlock.card-value" x:DataType="vm:SensorViewModel">
-        <Setter Property="Foreground" Value="{Binding Theme.ValueColor, Converter={x:Static conv:HexToBrushConverter.Instance}}"/>
+        <Setter Property="Foreground">
+            <MultiBinding Converter="{x:Static conv:CardInkContrastConverter.Instance}">
+                <Binding Path="Theme.ValueColor"/>
+                <Binding Path="Color" Source="{x:Static svc:CardSurface.Instance}"/>
+                <Binding Path="Theme.CardBackground"/>
+                <Binding Path="IsBigValue"/>
+            </MultiBinding>
+        </Setter>
     </Style>
     <Style Selector=".family-custom TextBlock.card-value-2" x:DataType="vm:SensorViewModel">
-        <Setter Property="Foreground" Value="{Binding SecondaryAccentHex, Converter={x:Static conv:HexToBrushConverter.Instance}}"/>
+        <Setter Property="Foreground">
+            <MultiBinding Converter="{x:Static conv:CardInkContrastConverter.Instance}">
+                <Binding Path="SecondaryAccentHex"/>
+                <Binding Path="Color" Source="{x:Static svc:CardSurface.Instance}"/>
+                <Binding Path="Theme.CardBackground"/>
+            </MultiBinding>
+        </Setter>
     </Style>
-    <Style Selector=".family-custom TextBlock.card-unit, .family-custom TextBlock.card-legend-name" x:DataType="vm:SensorViewModel">
+    <Style Selector=".family-custom TextBlock.card-unit" x:DataType="vm:SensorViewModel">
+        <Setter Property="Foreground">
+            <MultiBinding Converter="{x:Static conv:CardInkContrastConverter.Instance}">
+                <Binding Path="Theme.UnitColor"/>
+                <Binding Path="Color" Source="{x:Static svc:CardSurface.Instance}"/>
+                <Binding Path="Theme.CardBackground"/>
+                <Binding Path="IsBigValue"/>
+            </MultiBinding>
+        </Setter>
+    </Style>
+    <Style Selector=".family-custom TextBlock.card-legend-name" x:DataType="vm:SensorViewModel">
         <Setter Property="Foreground" Value="{Binding Theme.UnitColor, Converter={x:Static conv:HexToBrushConverter.Instance}}"/>
     </Style>
-    <Style Selector=".family-custom Border.card-pill" x:DataType="vm:SensorViewModel">
-        <Setter Property="Background" Value="{Binding Theme.CardBackground, Converter={x:Static conv:HexToTranslucentBrushConverter.Instance}, ConverterParameter=0.8}"/>
+    <!-- The title backdrop follows the palette so the contrast-corrected title above reads on it too. -->
+    <Style Selector=".family-custom Border.card-pill">
+        <Setter Property="Background" Value="{DynamicResource CardPlateNeutralBrush}"/>
     </Style>
     <!-- Value plates were always 0.8; the legend plate below was always 0.78 — kept as two
          classes after fix round 1 found the earlier single "card-plate" class had collapsed the

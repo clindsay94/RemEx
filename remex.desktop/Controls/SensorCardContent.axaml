@@ -134,18 +134,19 @@
                  sensor theme too, same as the value badges above — a palette text brush can be
                  dark-on-dark on a light seed (RemEx-1ufoa.2). The names take SensorMetricNameTextBlock
                  (Personalize → Text "Sensor text", RemEx-jt6w5); this plate already is the backdrop
-                 treatment, so the backdrop switch adds nothing here. -->
+                 treatment, so the backdrop switch adds nothing here. A long name wraps to a second
+                 line before it ellipsises, the title's policy (L-012). -->
             <Border IsVisible="{Binding IsDualMetric}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="6"
                     CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Padding="6,4"
                     Classes="card-legend-plate">
                 <StackPanel Spacing="3">
                     <StackPanel Orientation="Horizontal" Spacing="5">
                         <Border Width="9" Height="9" CornerRadius="2" VerticalAlignment="Center" Classes="card-legend-1"/>
-                        <TextBlock Text="{Binding DisplayName}" Theme="{StaticResource SensorMetricNameTextBlock}" MaxWidth="120" TextTrimming="CharacterEllipsis" Classes="card-legend-name"/>
+                        <TextBlock Text="{Binding DisplayName}" Theme="{StaticResource SensorMetricNameTextBlock}" MaxWidth="120" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Classes="card-legend-name"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding HasSecondary}">
                         <Border Width="9" Height="9" CornerRadius="2" VerticalAlignment="Center" Classes="card-legend-2"/>
-                        <TextBlock Text="{Binding SecondarySensor.DisplayName}" Theme="{StaticResource SensorMetricNameTextBlock}" MaxWidth="120" TextTrimming="CharacterEllipsis" Classes="card-legend-name"/>
+                        <TextBlock Text="{Binding SecondarySensor.DisplayName}" Theme="{StaticResource SensorMetricNameTextBlock}" MaxWidth="120" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Classes="card-legend-name"/>
                     </StackPanel>
                 </StackPanel>
             </Border>

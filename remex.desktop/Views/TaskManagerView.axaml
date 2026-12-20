@@ -13,6 +13,10 @@
             <Setter Property="Margin" Value="0"/>
             <Setter Property="CornerRadius" Value="0"/>
         </Style>
+        <!-- Without a name a screen reader read the record's ToString, "ProcessInfo { Id = … }" (L-016). -->
+        <Style Selector="ListBoxItem" x:DataType="models:ProcessInfo">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
+        </Style>
     </UserControl.Styles>
 
     <!-- Rows: header, search/sort, kill error, process list. The list gets the star row so it is
@@ -31,7 +35,7 @@
         <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,0,0,32">
             <TextBox Classes="clearButton" Text="{Binding SearchText}" PlaceholderText="{local:Localize TaskMgr_SearchPlaceholder}" FontSize="13" VerticalAlignment="Center" AutomationProperties.Name="{local:Localize TaskMgr_SearchPlaceholder}"/>
 
-            <Button Grid.Column="1" Margin="12,0,0,0" Command="{Binding SortCommand}" CommandParameter="Name" Classes="secondary pill compact" VerticalAlignment="Center">
+            <Button Grid.Column="1" Margin="12,0,0,0" Command="{Binding SortCommand}" CommandParameter="Name" AutomationProperties.Name="{local:Localize TaskMgr_SortName}" Classes="secondary pill compact" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" Spacing="4">
                     <TextBlock Text="{local:Localize TaskMgr_SortName}"/>
                     <Panel IsVisible="{Binding IsSortedByName}" VerticalAlignment="Center">
@@ -40,7 +44,7 @@
                     </Panel>
                 </StackPanel>
             </Button>
-            <Button Grid.Column="2" Margin="8,0,0,0" Command="{Binding SortCommand}" CommandParameter="Cpu" Classes="secondary pill compact" VerticalAlignment="Center">
+            <Button Grid.Column="2" Margin="8,0,0,0" Command="{Binding SortCommand}" CommandParameter="Cpu" AutomationProperties.Name="{local:Localize TaskMgr_SortCpu}" Classes="secondary pill compact" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" Spacing="4">
                     <TextBlock Text="{local:Localize TaskMgr_SortCpu}"/>
                     <Panel IsVisible="{Binding IsSortedByCpu}" VerticalAlignment="Center">
@@ -49,7 +53,7 @@
                     </Panel>
                 </StackPanel>
             </Button>
-            <Button Grid.Column="3" Margin="8,0,0,0" Command="{Binding SortCommand}" CommandParameter="Memory" Classes="secondary pill compact" VerticalAlignment="Center">
+            <Button Grid.Column="3" Margin="8,0,0,0" Command="{Binding SortCommand}" CommandParameter="Memory" AutomationProperties.Name="{local:Localize TaskMgr_SortRam}" Classes="secondary pill compact" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" Spacing="4">
                     <TextBlock Text="{local:Localize TaskMgr_SortRam}"/>
                     <Panel IsVisible="{Binding IsSortedByMemory}" VerticalAlignment="Center">

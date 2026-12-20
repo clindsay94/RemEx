@@ -3,6 +3,7 @@
              xmlns:motion="using:Remex.Desktop.Styles"
     xmlns:material="clr-namespace:Material.Styles.Controls;assembly=Material.Styles"
     xmlns:vm="using:Remex.Desktop.ViewModels"
+    xmlns:views="using:Remex.Desktop.Views"
     xmlns:converters="using:Remex.Desktop.Converters"
     xmlns:local="clr-namespace:Remex.Desktop.Converters"
     xmlns:mi="using:Material.Icons.Avalonia" x:Class="Remex.Desktop.Views.AppLauncherView" x:DataType="vm:AppLauncherViewModel" DragDrop.AllowDrop="True">
@@ -23,9 +24,10 @@
             <Setter Property="BorderThickness" Value="2"/>
         </Style>
 
-        <!-- Bottom action toolbar fades in on card hover. -->
+        <!-- Bottom action toolbar brightens on card hover. At rest it stays readable: 0.35 left the
+             row barely visible on every palette (L-014). -->
         <Style Selector="Border.card-actions">
-            <Setter Property="Opacity" Value="0.35"/>
+            <Setter Property="Opacity" Value="0.7"/>
             <Setter Property="Transitions">
                 <Transitions>
                     <DoubleTransition Property="Opacity" Duration="{x:Static motion:Motion.StateChange}" Easing="{x:Static motion:Motion.Standard}"/>
@@ -161,7 +163,7 @@
 
 
             <!-- ═══ Search ═══ -->
-            <TextBox Classes="clearButton" PlaceholderText="{local:Localize AppLauncher_SearchWatermark}" Text="{Binding SearchText}" ToolTip.Tip="{local:Localize AppLauncher_DragDisabledWhileFiltered}" AutomationProperties.Name="{local:Localize AppLauncher_SearchWatermark}"/>
+            <TextBox Classes="clearButton" HorizontalAlignment="Left" Margin="8,0,0,0" Width="{Binding #LauncherSections.Bounds.Width, Converter={x:Static views:AppLauncherView.SearchBoxWidth}}" PlaceholderText="{local:Localize AppLauncher_SearchWatermark}" Text="{Binding SearchText}" ToolTip.Tip="{local:Localize AppLauncher_DragDisabledWhileFiltered}" AutomationProperties.Name="{local:Localize AppLauncher_SearchWatermark}"/>
 
             <!-- ═══ Apps Grid ═══ -->
             <!-- NOT VIRTUALIZED, DELIBERATELY DEFERRED (RemEx-cgrv3 review; tracked as RemEx-xvy7a).

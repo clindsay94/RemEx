@@ -25,6 +25,16 @@ public static class LauncherLayoutMath
         var row = Math.Max(0, (int)(p.Y / itemHeight));
         return Math.Min(row * cols + col, itemCount - 1);
     }
+
+    /// <summary>
+    /// The width a full row of tiles takes out of <paramref name="availableWidth"/>, less the tile's own
+    /// <paramref name="tileMargin"/> at each end, so the search box can span exactly the tiles below it (L-013).
+    /// </summary>
+    public static double TileRowWidth(double availableWidth, double itemWidth, double tileMargin)
+    {
+        var cols = Math.Max(1, (int)(availableWidth / itemWidth));
+        return Math.Max(0, cols * itemWidth - 2 * tileMargin);
+    }
 }
 
 /// <summary>
