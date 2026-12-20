@@ -68,7 +68,7 @@ file for Linux cloud sessions, written by the environment setup script.
 - Code intelligence: read structurally, edit literally. MCP tools are deferred, so load them with ToolSearch first.
   token-savior (`find_symbol`, `get_function_source`, `get_edit_context`, `get_dependents`, `search_codebase`)
   for symbols and callers; gitnexus (`query`, `context`, `impact`, `detect_changes`) for flows and blast radius;
-  context-mode (`ctx_execute`, `ctx_batch_execute`, `ctx_search`) for builds, tests and logs you'll filter.
+  context-mode (`ctx_execute`, `ctx_batch`, `ctx_search`) for builds, tests and logs you'll filter.
   Read a file (or the range you need) before editing it. Run `impact` before cross-cutting edits.
 - If gitnexus says there is no index, run `npx gitnexus analyze --skip-agents-md` (the flag is mandatory).
   If a code-intelligence tool is missing (check `/mcp`), say so and fall back to Read, Grep and Glob.
