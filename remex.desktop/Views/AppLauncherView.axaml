@@ -4,6 +4,7 @@
     xmlns:material="clr-namespace:Material.Styles.Controls;assembly=Material.Styles"
     xmlns:vm="using:Remex.Desktop.ViewModels"
     xmlns:views="using:Remex.Desktop.Views"
+    xmlns:controls="using:Remex.Desktop.Controls"
     xmlns:converters="using:Remex.Desktop.Converters"
     xmlns:local="clr-namespace:Remex.Desktop.Converters"
     xmlns:mi="using:Material.Icons.Avalonia" x:Class="Remex.Desktop.Views.AppLauncherView" x:DataType="vm:AppLauncherViewModel" DragDrop.AllowDrop="True">
@@ -255,16 +256,15 @@
                  matching the current search. Keying the second on ShowNoSearchResults rather than
                  on an empty FilteredApps is what keeps them from both firing at once and telling a
                  user with no apps to refine a search they never made (RemEx-n69m). -->
-            <TextBlock Text="{local:Localize AppLauncher_NoSearchResults}" IsVisible="{Binding ShowNoSearchResults}" Theme="{StaticResource Body2TextBlock}" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" Margin="0,24"/>
+            <controls:StateMessage x:Name="NoSearchResultsState" Margin="0,40,0,0" IsVisible="{Binding ShowNoSearchResults}"
+                                   Title="{local:Localize AppLauncher_NoSearchResults}" Hint="{local:Localize State_SearchHint}"/>
 
             <!-- An empty Apps page offers the one thing to do next as its PRIMARY action (3.0 comb,
                  apps-empty-no-action). It used to be an italic sentence with only the header's small
                  tertiary "+ Add Program" to act on. -->
-            <StackPanel IsVisible="{Binding !Launchers.Count}" Spacing="12" HorizontalAlignment="Center" Margin="0,40,0,0" MaxWidth="480">
-                <TextBlock Text="{local:Localize AppLauncher_NoApps}" Theme="{StaticResource Subtitle1TextBlock}" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
-                <TextBlock Text="{local:Localize AppLauncher_EmptyBody}" Theme="{StaticResource Body2TextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
-                <Button Classes="primary" HorizontalAlignment="Center" Margin="0,4,0,0" Command="{Binding OpenAddProgramDialogCommand}" Content="{local:Localize AppLauncher_EmptyAddButton}" AutomationProperties.Name="{local:Localize AppLauncher_EmptyAddButton}"/>
-            </StackPanel>
+            <controls:StateMessage x:Name="NoAppsState" Margin="0,40,0,0" IsVisible="{Binding !Launchers.Count}" IsPrimaryAction="True"
+                                   Title="{local:Localize AppLauncher_NoApps}" Hint="{local:Localize AppLauncher_EmptyBody}"
+                                   ActionText="{local:Localize AppLauncher_EmptyAddButton}" ActionCommand="{Binding OpenAddProgramDialogCommand}"/>
 
         </StackPanel>
     </ScrollViewer>

@@ -39,7 +39,7 @@ public class HomeViewGlyphTests
         // Kind="NoteText" surviving only in a comment would satisfy a raw string.Contains and
         // prove nothing (reviewer LOW on RemEx-1ufoa.4 slice 1).
         var kinds = icons.Select(i => i.Attribute("Kind")?.Value).ToList();
-        kinds.Should().Contain("NoteText", "the empty Recent Activity state now uses a MaterialIcon");
+        // The 🗒 empty Recent Activity state is a StateMessage now, with no icon (RemEx-a17sh.5).
         kinds.Should().Contain("Github", "the GitHub tile now uses a MaterialIcon");
         kinds.Should().Contain("GooglePlay", "the Play Store tile now uses a MaterialIcon");
         kinds.Should().Contain("Thermometer", "the HW Info tile now uses a MaterialIcon");

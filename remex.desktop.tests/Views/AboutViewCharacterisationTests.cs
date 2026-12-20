@@ -37,6 +37,7 @@ public class AboutViewCharacterisationTests
         "HostBuildId",
         "HostFingerprint",
         "HostVersion",
+        "IsCheckingForUpdate", // the Check button's busy ring (RemEx-a17sh.5)
         "IsUpdateAvailable",
         "NavigateBackCommand",
         "OpenFFmpegLicenseCommand",

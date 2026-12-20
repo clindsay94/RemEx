@@ -383,6 +383,10 @@
                                         <!-- ═══ LATENCY ═══ -->
                                         <StackPanel IsVisible="{Binding CardType, Converter={x:Static conv:StringMatchConverter.IsLatency}}">
                                             <TextBlock Text="{local:Localize Canvas_Latency}" Theme="{StaticResource CaptionTextBlock}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+                                            <!-- L-011: with no phone there is nothing to time, so say so instead of a bare dash over an empty chart. -->
+                                            <ctrl:StateMessage x:Name="LatencyWaitingState" IsCompact="True" Margin="0,16" IsVisible="{Binding !Presence.IsPhoneAttached}"
+                                                               Title="{local:Localize Home_WaitingForPhone}" Hint="{local:Localize Canvas_LatencyWaitingHint}"/>
+                                            <StackPanel x:Name="LatencyReadout" IsVisible="{Binding Presence.IsPhoneAttached}">
                                             <TextBlock Text="{Binding Connection.LatencyText}" Theme="{StaticResource Headline5TextBlock}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                             <StackPanel Orientation="Horizontal" Spacing="20" Margin="0,8,0,0">
                                                 <StackPanel>
@@ -411,6 +415,7 @@
                                                     </ItemsControl.ItemTemplate>
                                                 </ItemsControl>
                                             </Border>
+                                            </StackPanel>
                                         </StackPanel>
 
                                         <!-- ═══ SENSOR ═══ The card's visual moved to Controls/SensorCardContent.axaml verbatim
@@ -449,6 +454,18 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </ctrl:ZoomableCanvas>
+
+                <!-- Page states (RemEx-a17sh.5). Laid over the canvas rather than wrapping it: the
+                     code-behind measures and pans MainCanvas, and the fixed cards stay useful meanwhile.
+                     Not hit-testable, so dragging and zooming underneath keep working. -->
+                <ctrl:BusyPlaceholder x:Name="ReadingsBusy" Mode="Skeleton" Width="320" Margin="24"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+                                      IsBusy="{Binding IsWaitingForReadings}" IsReducedMotion="{Binding IsReducedMotion}"
+                                      AutomationProperties.Name="{local:Localize Busy_Loading}"/>
+                <ctrl:StateMessage x:Name="NoSensorCardsState" Margin="24" IsHitTestVisible="False" IsVisible="{Binding ShowNoSensorCards}"
+                                   Title="{local:Localize Canvas_NoSensorCards_Title}" Hint="{local:Localize Canvas_NoSensorCards_Hint}"/>
+                <ctrl:StateMessage x:Name="ReadingsFailedState" Margin="24" IsError="True" IsHitTestVisible="False" IsVisible="{Binding HasReadingsFailed}"
+                                   Title="{local:Localize Canvas_LoadFailed_Title}" Hint="{local:Localize Canvas_LoadFailed_Hint}"/>
 
                 <!-- Minimap overlay -->
                 <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="12" IsVisible="{Binding IsMinimapVisible}" CornerRadius="{DynamicResource CornerRadiusSmall}" ClipToBounds="True" BoxShadow="{DynamicResource Elevation2Shadow}">

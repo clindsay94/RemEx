@@ -46,6 +46,7 @@ public partial class TaskManagerViewModel : ObservableObject, IDisposable
     /// was wrong. The view shows a localized line while this is set; the next good refresh clears it.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowLoadError), nameof(ShowNoProcesses), nameof(ShowRefreshBanner))]
     private bool _hasRefreshError;
 
     /// <summary>Full scale of the CPU mini bars: the busiest listed process (RemEx-kq10x.5).</summary>
@@ -83,6 +84,17 @@ public partial class TaskManagerViewModel : ObservableObject, IDisposable
     /// <summary>True when a search is hiding every program (and the first list has arrived).</summary>
     public bool ShowNoMatches =>
         !IsLoading && Processes.Count == 0 && !string.IsNullOrWhiteSpace(SearchText);
+
+    /// <summary>The list is empty because refreshing failed, which must not read as "nothing is running".</summary>
+    public bool ShowLoadError =>
+        !IsLoading && HasRefreshError && Processes.Count == 0 && string.IsNullOrWhiteSpace(SearchText);
+
+    /// <summary>No search and no failure, yet nothing to list (the host link is down, so no list has arrived).</summary>
+    public bool ShowNoProcesses =>
+        !IsLoading && !HasRefreshError && Processes.Count == 0 && string.IsNullOrWhiteSpace(SearchText);
+
+    /// <summary>The "list below is the last one RemEx received" banner, only while there is a list below.</summary>
+    public bool ShowRefreshBanner => HasRefreshError && !ShowLoadError;
 
     /// <summary>Shows a program's file in the PC's file manager; a seam so tests never spawn Explorer.</summary>
     internal Action<string> RevealInFileManager { get; set; } = FileManagerLauncher.Reveal;
@@ -135,7 +147,15 @@ public partial class TaskManagerViewModel : ObservableObject, IDisposable
         UpdateProcessList();
     }
 
-    partial void OnIsLoadingChanged(bool value) => OnPropertyChanged(nameof(ShowNoMatches));
+    partial void OnIsLoadingChanged(bool value) => RaiseListStates();
+
+    private void RaiseListStates()
+    {
+        OnPropertyChanged(nameof(ShowNoMatches));
+        OnPropertyChanged(nameof(ShowLoadError));
+        OnPropertyChanged(nameof(ShowNoProcesses));
+        OnPropertyChanged(nameof(ShowRefreshBanner));
+    }
 
     [RelayCommand]
     private void DismissKillError() => KillError = null;
@@ -219,7 +239,7 @@ public partial class TaskManagerViewModel : ObservableObject, IDisposable
             SelectedProcess = visible.FirstOrDefault(p =>
                 p.Id == selected.Id && p.StartTimeUnixMs == selected.StartTimeUnixMs && p.Name == selected.Name);
         }
-        OnPropertyChanged(nameof(ShowNoMatches));
+        RaiseListStates();
     }
 
     /// <summary>

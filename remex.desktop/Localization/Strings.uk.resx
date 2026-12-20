@@ -4902,4 +4902,76 @@ Windows: RemEx потрібні права адміністратора, бо ц
   <data name="A11y_ScrollRight" xml:space="preserve">
     <value>Прокрутити праворуч</value>
   </data>
+  <data name="State_TryAgain" xml:space="preserve">
+    <value>Спробувати ще раз</value>
+  </data>
+  <data name="State_SearchHint" xml:space="preserve">
+    <value>Спробуйте інше слово або очистьте пошук.</value>
+  </data>
+  <data name="Canvas_LatencyWaitingHint" xml:space="preserve">
+    <value>Затримка з'явиться тут, щойно під'єднається ваш телефон.</value>
+  </data>
+  <data name="Canvas_NoSensorCards_Title" xml:space="preserve">
+    <value>Ще немає карток датчиків</value>
+  </data>
+  <data name="Canvas_NoSensorCards_Hint" xml:space="preserve">
+    <value>Відкрийте список датчиків на панелі інструментів і додайте показники, які хочете бачити.</value>
+  </data>
+  <data name="Canvas_LoadFailed_Title" xml:space="preserve">
+    <value>Не вдалося завантажити показники датчиків</value>
+  </data>
+  <data name="Canvas_LoadFailed_Hint" xml:space="preserve">
+    <value>RemEx повторно під'єднується до датчиків цього комп'ютера. Якщо за хвилину це не минеться, перезапустіть RemEx.</value>
+  </data>
+  <data name="TaskMgr_NoProcesses_Title" xml:space="preserve">
+    <value>Ще немає програм для показу</value>
+  </data>
+  <data name="TaskMgr_NoProcesses_Hint" xml:space="preserve">
+    <value>Запущені програми з'являться тут, щойно RemEx прочитає їх із цього комп'ютера.</value>
+  </data>
+  <data name="TaskMgr_LoadFailed_Title" xml:space="preserve">
+    <value>Не вдалося завантажити програми</value>
+  </data>
+  <data name="TaskMgr_LoadFailed_Hint" xml:space="preserve">
+    <value>RemEx сам продовжує спроби. Натисніть «Спробувати ще раз», щоб перевірити зараз.</value>
+  </data>
+  <data name="FileTransfer_LoadFailed_Title" xml:space="preserve">
+    <value>Не вдалося завантажити файли</value>
+  </data>
+  <data name="FileTransfer_FolderEmptyHint" xml:space="preserve">
+    <value>Перетягніть сюди файли, щоб скопіювати їх у цю папку.</value>
+  </data>
+  <data name="Logs_Live_Empty_Title" xml:space="preserve">
+    <value>Ще немає записів журналу для показу</value>
+  </data>
+  <data name="Logs_Live_Empty_Hint" xml:space="preserve">
+    <value>Нові записи з'являються тут під час роботи RemEx. Якщо ви чекали на них, знизьте рівень або очистьте пошук.</value>
+  </data>
+  <data name="Logs_Service_LoadFailed_Title" xml:space="preserve">
+    <value>Не вдалося завантажити журнал подій системи</value>
+  </data>
+  <data name="Logs_Service_Empty_Title" xml:space="preserve">
+    <value>У журналі подій системи ще немає записів</value>
+  </data>
+  <data name="Logs_Service_NotQueried_Hint" xml:space="preserve">
+    <value>Натисніть «Запитати журнал подій системи», щоб прочитати, що Windows або Linux записали про RemEx.</value>
+  </data>
+  <data name="Settings_TrustLoadFailed_Title" xml:space="preserve">
+    <value>Не вдалося завантажити список спільного доступу до файлів</value>
+  </data>
+  <data name="Settings_TrustLoadFailed_Hint" xml:space="preserve">
+    <value>Натисніть «Спробувати ще раз». Якщо це повторюється, перезапустіть RemEx.</value>
+  </data>
+  <data name="SystemStatus_Unavailable_Title" xml:space="preserve">
+    <value>Не вдалося перевірити цей комп'ютер</value>
+  </data>
+  <data name="Routines_LoadFailed_Title" xml:space="preserve">
+    <value>Не вдалося завантажити рутини</value>
+  </data>
+  <data name="Custom_NoSavedPalettes_Title" xml:space="preserve">
+    <value>Ще немає збережених палітр</value>
+  </data>
+  <data name="Custom_NoSavedPalettes_Hint" xml:space="preserve">
+    <value>Назвіть поточні кольори нижче й натисніть «Зберегти поточну», щоб їх зберегти.</value>
+  </data>
 </root>

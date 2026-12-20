@@ -183,7 +183,8 @@
                             </Button>
                         </Grid>
 
-                        <TextBlock Text="{local:Localize Settings_PairedDevicesEmpty}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" IsVisible="{Binding !PairedDevices.Count}"/>
+                        <controls:StateMessage x:Name="PairedDevicesEmptyState" IsCompact="True" Margin="0,8" IsVisible="{Binding !PairedDevices.Count}"
+                                               Title="{local:Localize Settings_PairedDevicesEmpty}"/>
 
                         <ItemsControl ItemsSource="{Binding PairedDevices}">
                             <ItemsControl.ItemTemplate>
@@ -442,9 +443,13 @@
 
                             <TextBlock Text="{local:Localize Settings_TrustDesc}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
 
-                            <TextBlock Text="{local:Localize Settings_TrustEmpty}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" IsVisible="{Binding ShowNoTrustedDevices}"/>
+                            <controls:StateMessage x:Name="TrustEmptyState" IsCompact="True" Margin="0,8" IsVisible="{Binding ShowNoTrustedDevices}"
+                                                   Title="{local:Localize Settings_TrustEmpty}"/>
+                            <controls:StateMessage x:Name="TrustLoadErrorState" IsCompact="True" IsError="True" Margin="0,8" IsVisible="{Binding ShowTrustedDevicesLoadError}"
+                                                   Title="{local:Localize Settings_TrustLoadFailed_Title}" Hint="{local:Localize Settings_TrustLoadFailed_Hint}"
+                                                   ActionText="{local:Localize State_TryAgain}" ActionCommand="{Binding RefreshTrustedDevicesCommand}"/>
 
-                            <controls:BusyPlaceholder Mode="Skeleton" IsBusy="{Binding IsLoadingTrustedDevices}" IsReducedMotion="{Binding IsReducedMotion}" AutomationProperties.Name="{local:Localize Busy_Loading}">
+                            <controls:BusyPlaceholder x:Name="TrustBusy" Mode="Skeleton" IsBusy="{Binding IsLoadingTrustedDevices}" IsReducedMotion="{Binding IsReducedMotion}" AutomationProperties.Name="{local:Localize Busy_Loading}">
                             <ItemsControl ItemsSource="{Binding TrustedDevices}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:FileTrustDeviceItem">
@@ -485,7 +490,8 @@
                         <!-- Secondary (OnSurfaceVariant), not Muted (Outline): this is the card's only content
                              when there are no alerts, and Outline is a border tone that vanished against the
                              wallpaper in the eyes pass (RemEx-8wpvr.12). -->
-                        <TextBlock Text="{local:Localize Settings_Alerts_Empty}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" IsVisible="{Binding IsEmpty}"/>
+                        <controls:StateMessage x:Name="AlertsEmptyState" IsCompact="True" Margin="0,8" IsVisible="{Binding IsEmpty}"
+                                               Title="{local:Localize Settings_Alerts_Empty}"/>
 
                         <!-- Virtualising ListBox, not a bare ItemsControl (bd memory: a bare
                              ItemsControl realizes every row). MaxHeight bounds the card height

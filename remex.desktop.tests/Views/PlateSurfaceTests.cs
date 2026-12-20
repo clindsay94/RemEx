@@ -44,8 +44,12 @@ public class PlateSurfaceTests
         // RemEx-8wpvr.12: TextMutedBrush is the palette's Outline - a border tone, ~3:1 - and the
         // alerts card's empty-state line vanished in it against the wallpaper. As the card's only
         // content it is supporting text, which is OnSurfaceVariant (TextSecondaryBrush).
+        // Since RemEx-a17sh.5 the line is a compact StateMessage, whose title style owns the brush.
         Markup("SettingsView.axaml").Should().MatchRegex(
-            @"<TextBlock Text=""\{local:Localize Settings_Alerts_Empty\}""[^>]*Foreground=""\{DynamicResource TextSecondaryBrush\}""",
+            @"<controls:StateMessage x:Name=""AlertsEmptyState""[^>]*IsCompact=""True""[^>]*Title=""\{local:Localize Settings_Alerts_Empty\}""",
+            "the alerts empty state is a compact StateMessage");
+        Markup(Path.Combine("..", "Controls", "StateMessage.axaml")).Should().MatchRegex(
+            @"<Style Selector=""controls\|StateMessage\.compact /template/ TextBlock#PART_Title"">\s*(<Setter[^>]*/>\s*)*<Setter Property=""Foreground"" Value=""\{DynamicResource TextSecondaryBrush\}""/>",
             "the alerts empty-state line must use the supporting-text brush, not the Outline tone");
     }
 

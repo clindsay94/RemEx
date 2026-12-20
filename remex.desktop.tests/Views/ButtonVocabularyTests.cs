@@ -285,8 +285,6 @@ public class ButtonVocabularyTests
 
             ["About_ViewGitHub"] = "AboutView - the GitHub card is a different surface from the Software Update card",
 
-            ["Home_InitializeSensors"] = "HomeView - the Sensors HUD empty-state card is a different surface from the phone-link card",
-
             ["Routines_Coach_Next"] = "RoutinesView - the coach overlay is its own surface (the page itself has no primary), and its two cards are mutually exclusive by CoachStep",
             ["Routines_Coach_GotIt"] = "RoutinesView - see the Routines_Coach_Next entry",
 
@@ -436,7 +434,6 @@ public class ButtonVocabularyTests
             //    own documented call, not a shared pattern) ──
             ["Command=\"{Binding Shell.OpenCommandPaletteCommand}\""] = "HomeView command-palette launcher — wide search-bar-styled CTA",
             ["Command=\"{Binding NavigateToCanvasCommand}\" Padding=\"16,8\""] = "HomeView open-workspace chip",
-            ["Command=\"{Binding NavigateToCanvasCommand}\" HorizontalAlignment=\"Center\" Padding=\"24,12\""] = "HomeView empty-state hero CTA",
             ["Command=\"{Binding ClearActivityCommand}\""] = "HomeView clear-activity chip",
             ["Command=\"{Binding StartStreamCommand}\""] = "RemoteDesktopView start-stream toolbar button",
             ["Command=\"{Binding StopStreamCommand}\""] = "RemoteDesktopView stop-stream toolbar button",

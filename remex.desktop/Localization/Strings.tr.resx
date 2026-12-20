@@ -4905,4 +4905,76 @@ Rutinlerin kendiliğinden başlamasını durdurmak için Rutinler sayfasında T�
   <data name="A11y_ScrollRight" xml:space="preserve">
     <value>Sağa kaydır</value>
   </data>
+  <data name="State_TryAgain" xml:space="preserve">
+    <value>Tekrar dene</value>
+  </data>
+  <data name="State_SearchHint" xml:space="preserve">
+    <value>Başka bir kelime deneyin veya aramayı temizleyin.</value>
+  </data>
+  <data name="Canvas_LatencyWaitingHint" xml:space="preserve">
+    <value>Telefonunuz bağlandığında gecikme burada görünür.</value>
+  </data>
+  <data name="Canvas_NoSensorCards_Title" xml:space="preserve">
+    <value>Henüz sensör kartı yok</value>
+  </data>
+  <data name="Canvas_NoSensorCards_Hint" xml:space="preserve">
+    <value>Araç çubuğunda sensör listesini açın ve görmek istediğiniz okumaları ekleyin.</value>
+  </data>
+  <data name="Canvas_LoadFailed_Title" xml:space="preserve">
+    <value>Sensör okumaları yüklenemedi</value>
+  </data>
+  <data name="Canvas_LoadFailed_Hint" xml:space="preserve">
+    <value>RemEx bu bilgisayarın sensörlerine yeniden bağlanıyor. Bir dakika içinde düzelmezse RemEx'i yeniden başlatın.</value>
+  </data>
+  <data name="TaskMgr_NoProcesses_Title" xml:space="preserve">
+    <value>Henüz gösterilecek program yok</value>
+  </data>
+  <data name="TaskMgr_NoProcesses_Hint" xml:space="preserve">
+    <value>Çalışan programlar, RemEx bunları bu bilgisayardan okuduğunda burada görünür.</value>
+  </data>
+  <data name="TaskMgr_LoadFailed_Title" xml:space="preserve">
+    <value>Programlar yüklenemedi</value>
+  </data>
+  <data name="TaskMgr_LoadFailed_Hint" xml:space="preserve">
+    <value>RemEx kendi kendine denemeye devam ediyor. Şimdi kontrol etmek için Tekrar dene'ye basın.</value>
+  </data>
+  <data name="FileTransfer_LoadFailed_Title" xml:space="preserve">
+    <value>Dosyalar yüklenemedi</value>
+  </data>
+  <data name="FileTransfer_FolderEmptyHint" xml:space="preserve">
+    <value>Dosyaları bu klasöre kopyalamak için buraya sürükleyin.</value>
+  </data>
+  <data name="Logs_Live_Empty_Title" xml:space="preserve">
+    <value>Henüz gösterilecek günlük girdisi yok</value>
+  </data>
+  <data name="Logs_Live_Empty_Hint" xml:space="preserve">
+    <value>RemEx çalıştıkça yeni girdiler burada görünür. Bekliyorduysanız düzeyi düşürün veya aramayı temizleyin.</value>
+  </data>
+  <data name="Logs_Service_LoadFailed_Title" xml:space="preserve">
+    <value>Sistem olay günlükleri yüklenemedi</value>
+  </data>
+  <data name="Logs_Service_Empty_Title" xml:space="preserve">
+    <value>Sistem olay günlüklerinde henüz girdi yok</value>
+  </data>
+  <data name="Logs_Service_NotQueried_Hint" xml:space="preserve">
+    <value>Windows'un veya Linux'un RemEx hakkında kaydettiklerini okumak için Sistem olay günlüklerini sorgula'ya basın.</value>
+  </data>
+  <data name="Settings_TrustLoadFailed_Title" xml:space="preserve">
+    <value>Dosya paylaşımı listesi yüklenemedi</value>
+  </data>
+  <data name="Settings_TrustLoadFailed_Hint" xml:space="preserve">
+    <value>Tekrar dene'ye basın. Başarısız olmaya devam ederse RemEx'i yeniden başlatın.</value>
+  </data>
+  <data name="SystemStatus_Unavailable_Title" xml:space="preserve">
+    <value>Bu bilgisayar denetlenemedi</value>
+  </data>
+  <data name="Routines_LoadFailed_Title" xml:space="preserve">
+    <value>Rutinler yüklenemedi</value>
+  </data>
+  <data name="Custom_NoSavedPalettes_Title" xml:space="preserve">
+    <value>Henüz kaydedilmiş palet yok</value>
+  </data>
+  <data name="Custom_NoSavedPalettes_Hint" xml:space="preserve">
+    <value>Aşağıda geçerli renklere bir ad verin ve saklamak için Geçerli olanı kaydet'e basın.</value>
+  </data>
 </root>

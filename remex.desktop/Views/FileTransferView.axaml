@@ -107,20 +107,21 @@
                         <TreeView.ItemTemplate>
                             <TreeDataTemplate DataType="vm:FileTreeNode" ItemsSource="{Binding Children}">
                                 <StackPanel Orientation="Horizontal" Spacing="8" Background="Transparent">
-                                    <Panel VerticalAlignment="Center">
-                                        <mi:MaterialIcon Kind="Monitor" Width="16" Height="16" IsVisible="{Binding IsThisPc}"/>
-                                        <mi:MaterialIcon Kind="Cellphone" Width="16" Height="16" IsVisible="{Binding IsPhone}"/>
-                                        <mi:MaterialIcon Kind="FolderNetworkOutline" Width="16" Height="16" IsVisible="{Binding IsRoot}"/>
-                                        <mi:MaterialIcon Kind="FolderOutline" Width="16" Height="16" IsVisible="{Binding IsFolder}"/>
-                                    </Panel>
+                                    <!-- While a node's children load, the ring sits over its dimmed icon. -->
+                                    <controls:BusyPlaceholder Mode="Spinner" IsBusy="{Binding IsLoading}" VerticalAlignment="Center" AutomationProperties.Name="{local:Localize FileTransfer_Loading}">
+                                        <Panel>
+                                            <mi:MaterialIcon Kind="Monitor" Width="16" Height="16" IsVisible="{Binding IsThisPc}"/>
+                                            <mi:MaterialIcon Kind="Cellphone" Width="16" Height="16" IsVisible="{Binding IsPhone}"/>
+                                            <mi:MaterialIcon Kind="FolderNetworkOutline" Width="16" Height="16" IsVisible="{Binding IsRoot}"/>
+                                            <mi:MaterialIcon Kind="FolderOutline" Width="16" Height="16" IsVisible="{Binding IsFolder}"/>
+                                        </Panel>
+                                    </controls:BusyPlaceholder>
                                     <!-- Device rows: localized here, not stored, so a language switch re-words them. -->
                                     <TextBlock Text="{local:Localize FileTransfer_SourceThisPc}" VerticalAlignment="Center" FontWeight="SemiBold" IsVisible="{Binding IsThisPc}"/>
                                     <TextBlock Text="{Binding Source.DeviceName}" VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" IsVisible="{Binding IsPhone}"/>
                                     <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsVisible="{Binding !IsDevice}"/>
                                     <mi:MaterialIcon Kind="LockOutline" Width="12" Height="12" VerticalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}"
                                                      IsVisible="{Binding IsReadOnlyRoot}" ToolTip.Tip="{local:Localize FileTransfer_ReadOnly}"/>
-                                    <ProgressBar Classes="circular" IsIndeterminate="True" Width="12" Height="12" IsVisible="{Binding IsLoading}"
-                                                 AutomationProperties.Name="{local:Localize FileTransfer_Loading}"/>
                                     <Panel IsVisible="{Binding IsPlaceholder}">
                                         <TextBlock Text="{local:Localize FileTransfer_Loading}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" IsVisible="{Binding !LoadFailed}"/>
                                         <TextBlock Text="{local:Localize FileTransfer_TreeLoadFailed}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" IsVisible="{Binding LoadFailed}"/>
@@ -275,13 +276,11 @@
 
                     <!-- Row 4: the listing. -->
                     <Grid Grid.Row="4">
-                        <!-- The ring is what tells "working" from "stuck" on a slow link (RemEx-rcgmc). -->
-                        <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsLoading}">
-                            <ProgressBar Classes="circular" IsIndeterminate="True" AutomationProperties.Name="{local:Localize FileTransfer_Loading}"/>
-                            <TextBlock Text="{local:Localize FileTransfer_Loading}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
-                        </StackPanel>
-
-                        <Panel IsVisible="{Binding !ShowSearchResults}">
+                        <!-- The ring is what tells "working" from "stuck" on a slow link (RemEx-rcgmc). Spinner,
+                             not skeleton: the previous folder stays, dimmed, until the new one arrives. -->
+                        <controls:BusyPlaceholder x:Name="ListingBusy" Mode="Spinner" IsBusy="{Binding IsLoading}" AutomationProperties.Name="{local:Localize FileTransfer_Loading}"
+                                                  HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                        <Panel IsVisible="{Binding ShowListing}">
                             <ListBox x:Name="RemoteFileList" Classes="file-entries" ItemsSource="{Binding RemoteEntries}" SelectedItem="{Binding SelectedRemoteEntry}" SelectionMode="Multiple"
                                      Background="Transparent" BorderThickness="0" IsVisible="{Binding !IsIconView}" DragDrop.AllowDrop="True">
                                 <ListBox.ItemTemplate>
@@ -331,7 +330,13 @@
                                 </ListBox.ItemTemplate>
                             </ListBox>
                         </Panel>
-                        <TextBlock Text="{local:Localize FileTransfer_FolderEmpty}" IsVisible="{Binding ShowEmptyFolder}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </controls:BusyPlaceholder>
+                        <!-- Not hit-testable, so a file dropped on the message still lands on the list under it. -->
+                        <controls:StateMessage x:Name="FolderEmptyState" Margin="24" IsHitTestVisible="False" IsVisible="{Binding ShowEmptyFolder}"
+                                               Title="{local:Localize FileTransfer_FolderEmpty}" Hint="{local:Localize FileTransfer_FolderEmptyHint}"/>
+                        <controls:StateMessage x:Name="BrowseErrorState" Margin="24" IsError="True" IsVisible="{Binding ShowBrowseError}"
+                                               Title="{local:Localize FileTransfer_LoadFailed_Title}" Hint="{Binding StatusText}"
+                                               ActionText="{local:Localize State_TryAgain}" ActionCommand="{Binding BrowseRemoteCommand}"/>
 
                         <ListBox Classes="search-results" ItemsSource="{Binding SearchResults}" SelectionMode="Single" Background="Transparent" BorderThickness="0" IsVisible="{Binding ShowSearchResults}">
                             <ListBox.ItemTemplate>
@@ -353,11 +358,19 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
                         <!-- A finished search that matched nothing, distinct from an empty folder (RemEx-n69m). -->
-                        <TextBlock Text="{local:Localize FileTransfer_NoSearchResults}" IsVisible="{Binding ShowNoSearchResults}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" Margin="0,32"/>
+                        <controls:StateMessage x:Name="NoSearchResultsState" Margin="24" IsVisible="{Binding ShowNoSearchResults}"
+                                               Title="{local:Localize FileTransfer_NoSearchResults}" Hint="{local:Localize State_SearchHint}"/>
                     </Grid>
 
                     <!-- Row 5: status line. -->
-                    <Border Grid.Row="5" Padding="12,6" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0" IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <!-- Not while the failure card above already says the same thing. -->
+                    <Border Grid.Row="5" Padding="12,6" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0">
+                        <Border.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="StatusText" Converter="{x:Static StringConverters.IsNotNullOrEmpty}"/>
+                                <Binding Path="!ShowBrowseError"/>
+                            </MultiBinding>
+                        </Border.IsVisible>
                         <TextBlock Text="{Binding StatusText}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
                     </Border>
                 </Grid>
@@ -479,13 +492,11 @@
 
                     <!-- The preview itself fills what is left. -->
                     <Panel Margin="0,0,0,1">
-                        <TextBlock Text="{local:Localize FilePreview_Empty}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="24" IsVisible="{Binding !Preview.HasTarget}"/>
+                        <controls:StateMessage x:Name="PreviewEmptyState" IsCompact="True" Margin="24" IsVisible="{Binding !Preview.HasTarget}"
+                                               Title="{local:Localize FilePreview_Empty}"/>
 
-                        <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding Preview.IsLoading}">
-                            <ProgressBar Classes="circular" IsIndeterminate="True" HorizontalAlignment="Center" AutomationProperties.Name="{local:Localize FilePreview_Loading}"/>
-                            <TextBlock Text="{local:Localize FilePreview_Loading}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center"/>
-                        </StackPanel>
+                        <controls:BusyPlaceholder x:Name="PreviewBusy" Mode="Spinner" IsBusy="{Binding Preview.IsLoading}" IsVisible="{Binding Preview.IsLoading}"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="{local:Localize FilePreview_Loading}"/>
 
                         <controls:ZoomableImage Source="{Binding Preview.Image}" IsVisible="{Binding Preview.ShowsImage}" Margin="8"
                                                 ToolTip.Tip="{local:Localize FilePreview_ZoomHint}"/>

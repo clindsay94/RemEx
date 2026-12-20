@@ -88,10 +88,8 @@
                         <TextBlock Text="{local:Localize RemoteDesktop_Display}" Foreground="{DynamicResource TextMutedBrush}" Theme="{StaticResource CaptionTextBlock}" VerticalAlignment="Center"/>
                         <!-- A disabled combo box reads as "not available here", not as "still
                              finding your monitors". The ring is the difference (RemEx-rcgmc). -->
-                        <ProgressBar Classes="circular" IsIndeterminate="True"
-                                     VerticalAlignment="Center"
-                                     IsVisible="{Binding IsLoadingDisplays}"
-                                     AutomationProperties.Name="{local:Localize RemoteDesktop_LoadingDisplays}"/>
+                        <controls:BusyPlaceholder x:Name="DisplaysBusy" Mode="Spinner" IsBusy="{Binding IsLoadingDisplays}" VerticalAlignment="Center"
+                                                  AutomationProperties.Name="{local:Localize RemoteDesktop_LoadingDisplays}">
                         <ComboBox ItemsSource="{Binding AvailableDisplayTargets}"
                                   SelectedItem="{Binding SelectedDisplayTarget}"
                                   MinWidth="220"
@@ -105,6 +103,7 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
+                        </controls:BusyPlaceholder>
                         <Button Content="{local:Localize Logs_Refresh}"
                                 Command="{Binding RefreshDisplayTargetsCommand}"
                                 Classes="tertiary compact"

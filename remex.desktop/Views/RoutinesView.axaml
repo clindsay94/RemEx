@@ -3,6 +3,7 @@
              xmlns:motion="using:Remex.Desktop.Styles"
     xmlns:mi="using:Material.Icons.Avalonia"
     xmlns:vm="using:Remex.Desktop.ViewModels"
+    xmlns:controls="using:Remex.Desktop.Controls"
     xmlns:local="clr-namespace:Remex.Desktop.Converters"
     xmlns:sys="using:System"
     x:Class="Remex.Desktop.Views.RoutinesView"
@@ -381,10 +382,6 @@
                     </Button>
                 </Grid>
             </Border>
-
-            <Border Classes="banner" IsVisible="{Binding !IsAvailable}">
-                <TextBlock Theme="{StaticResource Body2TextBlock}" Text="{local:Localize Routines_Unavailable}"/>
-            </Border>
         </StackPanel>
 
         <!-- ═══ List (P1 left, P2 the only column) and detail (P1 right) ═══
@@ -406,6 +403,9 @@
                         <Button Classes="secondary" HorizontalAlignment="Left" Content="{local:Localize Routines_Empty_Learn}" Command="{Binding LearnAboutRoutinesCommand}"
                                 AutomationProperties.Name="{local:Localize Routines_Empty_Learn}"/>
                     </StackPanel>
+
+                    <controls:StateMessage x:Name="UnavailableState" IsError="True" Margin="0,32,0,24" IsVisible="{Binding !IsAvailable}"
+                                           Title="{local:Localize Routines_LoadFailed_Title}" Hint="{local:Localize Routines_Unavailable}"/>
 
                     <ItemsControl x:Name="RoutineGroups" ItemsSource="{Binding Groups}">
                         <ItemsControl.ItemTemplate>

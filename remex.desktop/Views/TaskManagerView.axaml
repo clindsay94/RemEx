@@ -74,7 +74,7 @@
                     </Button>
                 </Grid>
             </Border>
-            <Border Margin="0,0,0,16" Background="{DynamicResource SystemErrorBackgroundBrush}" BorderBrush="{DynamicResource SystemErrorBrush}" BorderThickness="1" CornerRadius="12" Padding="12,8" IsVisible="{Binding HasRefreshError}">
+            <Border Margin="0,0,0,16" Background="{DynamicResource SystemErrorBackgroundBrush}" BorderBrush="{DynamicResource SystemErrorBrush}" BorderThickness="1" CornerRadius="12" Padding="12,8" IsVisible="{Binding ShowRefreshBanner}">
                 <TextBlock Text="{local:Localize TaskMgr_RefreshFailed}" Theme="{StaticResource Body2TextBlock}" Foreground="{DynamicResource SystemErrorBrush}" TextWrapping="Wrap"/>
             </Border>
         </StackPanel>
@@ -164,6 +164,12 @@
             </controls:BusyPlaceholder>
         </material:Card>
 
-        <TextBlock Grid.Row="3" Text="{local:Localize TaskMgr_NoMatches}" Theme="{StaticResource Body2TextBlock}" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding ShowNoMatches}"/>
+        <controls:StateMessage x:Name="NoMatchesState" Grid.Row="3" Margin="24" IsVisible="{Binding ShowNoMatches}"
+                               Title="{local:Localize TaskMgr_NoMatches}" Hint="{local:Localize State_SearchHint}"/>
+        <controls:StateMessage x:Name="NoProcessesState" Grid.Row="3" Margin="24" IsVisible="{Binding ShowNoProcesses}"
+                               Title="{local:Localize TaskMgr_NoProcesses_Title}" Hint="{local:Localize TaskMgr_NoProcesses_Hint}"/>
+        <controls:StateMessage x:Name="LoadErrorState" Grid.Row="3" Margin="24" IsError="True" IsVisible="{Binding ShowLoadError}"
+                               Title="{local:Localize TaskMgr_LoadFailed_Title}" Hint="{local:Localize TaskMgr_LoadFailed_Hint}"
+                               ActionText="{local:Localize State_TryAgain}" ActionCommand="{Binding RefreshCommand}"/>
     </Grid>
 </UserControl>

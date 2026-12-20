@@ -36,7 +36,7 @@ Owner: **2** visible defect fix, **3** monospace / keycap / corner-radius / fiel
 | L-008 | Sensors | all | Default-Sensors.png | The page header is a bordered box round the title only; the subtitle "Live readings from this PC" hangs on and below the box's bottom edge. No other view boxes its title. `CanvasView.axaml` header. | 2 | fixed (s2b/Default-Sensors.png) |
 | L-009 | Sensors | Chalk-Light-C0, Chroma-Dark-C1 | Chalk-Light-C0-Sensors.png, Chroma-Dark-C1-Sensors.png | Sensor-family title colours have low contrast: cyan "Total CPU Usage", "Max CPU/Thread Usage" and "GPU Clock (measured)", and green "RAM Used" and "CPU Die (average)" on the light Chalk cards; green on dark green on Chroma. The grey "GPU Temp" title is faint on all three cells. `Styles/SensorCardFamilies.axaml`. | 2 | fixed (s2b/Chalk-Light-C0-Sensors.png, s2b/Chroma-Dark-C1-Sensors.png) |
 | L-010 | Sensors | Chalk-Light-C0 | Chalk-Light-C0-Sensors.png | Value chips with low contrast: "43 °C" grey on a dark-grey chip (GPU Temp), "49 °C" teal on a cyan chip (CPU IOD Hotspot). | 2 | fixed (s2b/Chalk-Light-C0-Sensors.png) |
-| L-011 | Sensors | all | Default-Sensors.png | The Latency card shows a bare "—" over an empty dark rectangle where the chart goes, with no "waiting for a phone" text. | 5 | open |
+| L-011 | Sensors | all | Default-Sensors.png | The Latency card shows a bare "—" over an empty dark rectangle where the chart goes, with no "waiting for a phone" text. | 5 | fixed (s5/default/Default-Sensors.png, s5/chalk/Chalk-Light-C0-Sensors.png; ViewStatesRenderTests.Sensors_TheLatencyCard_SaysItIsWaitingForAPhone_NotADash) |
 | L-012 | Sensors | all | Default-Sensors.png | Chart legends truncate series names ("Enhanced · Core5 …", "Average Effective…"): the legend box is narrower than its labels. | 2 | fixed (s2b/Default-Sensors.png) |
 | L-013 | Launcher | all | Default-Launcher.png, Chalk-Light-C0-Launcher.png | The tile grid's tinted panel (x 32–1088) is narrower than the search box above it (32–1168). Six fixed-width tiles leave an 80 px unfilled band on the right, so the grid and the search box don't line up. `AppLauncherView.axaml`. | 2 | fixed (s2b/Default-Launcher.png) |
 | L-014 | Launcher | all | Default-Launcher.png | Each tile's action row (‹ › ✎ ✕) is barely visible on all three cells. | 2 | fixed (s2b/Default-Launcher.png) |
@@ -69,6 +69,32 @@ Owner: **2** visible defect fix, **3** monospace / keycap / corner-radius / fiel
 
 Views with no finding of their own: Commands (clean on all three cells) and Routines (the empty state is
 complete and readable on all three cells).
+
+## Loading, empty and error states
+
+RemEx-a17sh.5. Loading is `BusyPlaceholder`. Empty and error use `StateMessage` (`remex.desktop/Controls/`):
+a title, one hint line, and a Try again button only where a retry command already exists. An error title
+takes the error colour and never shares the screen with the empty state. Tests named below are in
+`remex.desktop.render.tests/ViewStatesRenderTests.cs` unless a file is given. Captures are under
+`assets/ui-polish/s5/`.
+
+| View | Loading | Empty | Error |
+|---|---|---|---|
+| Home | "Check again" on System status shows a spinner while it checks (`Home_EmptyCardsAndAnUnreachableStatusCheck_UseTheSharedPiece`). | "No pinned sensors yet" with an Open Sensors button; "No activity yet…" under Recent activity (same test; `default/Default-Home.txt` lists the Open Sensors button). | "Couldn't check this PC" in the System status card. Its own Check again button is the retry (same test). |
+| Sensors | A skeleton over the canvas while connected with no readings yet (`Sensors_WaitingFailedAndNoSensorCards_AreThreeDifferentStates`). | "No sensor cards yet" when readings exist but none is on the canvas (same test). The Latency card says "Waiting for a phone" (L-011; `default/Default-Sensors.png`). | "Couldn't load sensor readings" when the host link is down and nothing has arrived (same test). |
+| Commands | N/A: a fixed set of buttons with nothing to load. | N/A: the buttons are always there. | N/A as a page state: a power command sent while disconnected surfaces through the shell's connection banner, and Wake-on-LAN reports on its own status line. |
+| Launcher | N/A: the list is a local file read once before the page draws, with nothing shown while waiting. | "You haven't added any programs yet." with Add a program as the primary button (`Launcher_WithNoApps_OffersAddProgram`). | N/A in the view: `LauncherStorageService.LoadEntriesAsync` (remex.core) returns an empty list for an unreadable file, so the view can't tell failure from empty. Needs a follow-up in the storage layer. |
+| Processes | The list's skeleton (`Processes_Loading_IsTheSkeleton`). | "No programs to show yet" (`Processes_EmptyAndStaleList_ShowTheirOwnStates`). | "Couldn't load programs" with Try again when the first load fails (`Processes_AFailedFirstLoad_IsAnErrorWithTryAgain_NotAnEmptyList`; `chalk-headless/Chalk-Light-C0-Processes-error.png`). A later failure keeps the last list under the existing banner. |
+| Files | A spinner over the dimmed listing, on a loading tree node, and in the preview pane (`Files_AnEmptyFolder_SaysSo_AndLoadingIsTheSpinner`). | "This folder is empty." with a drag-to-copy hint; the preview pane says "Select a file to preview it." (same test; `default/Default-Files.png`). | "Couldn't load files" with the host's reason and Try again (`Files_AFailedLoad_IsAnErrorWithTryAgain_NotAnEmptyFolder`). |
+| Logs | Live: N/A, the in-memory buffer is already there when the page opens. Service tab: a spinner on the query button (`Logs_EmptyLiveList_AndEveryServiceTabState`). | Live: "No log entries to show yet". Service tab: a prompt before the first query, then "No system event log entries yet" with the reason (same test). | Service tab: "Couldn't load the system event logs" with the reason and Try again (same test). |
+| Settings | The file-sharing list's skeleton (`Settings_AnUnreadableTrustStore_IsAnError_NotNoTrustedDevices`). | Compact one-liners for paired devices, file-sharing devices and alerts (same test; `remex.desktop.tests/Views/PlateSurfaceTests.cs`). | "Couldn't load the file-sharing list" with Try again (same test). |
+| About | A spinner on Check for updates while it checks (`About_CheckingForUpdates_ShowsTheSpinnerOnItsButton`). | N/A: version, What's new and FAQ are built into the app. | N/A as a page state: an update check is an action, and its result stays on the status line beside its button. |
+| Remote Desktop | A spinner on the display picker while it lists monitors (`RemoteDesktop_FindingDisplays_ShowsTheSpinnerOnThePicker`). | Exception: the "Connect and press Start" placeholder sits in the stream surface, which `docs/REGRESSION-GUARDS.md` covers, so it was left as it is. | Exception: the stream-error card and the display-load failure on the status line are part of the stream surface, so they were left as they are. |
+| Routines | N/A: `Refresh()` reads the in-process host synchronously, so there is nothing to wait for. | The existing empty state, unchanged; the other states follow its wording (`Routines_AnUnreachableHost_IsAnError_AndNoRoutinesIsTheEmptyState`). | "Couldn't load routines" in the list area, where the old banner was (same test). |
+| Personalize | N/A: every setting is local and read synchronously. | "No saved palettes yet" with how to save one (`Personalize_NoSavedPalettes_SaysHowToSaveOne`). | N/A: no data source; a wallpaper or font failure is reported beside its own control. |
+
+Out of the table: the progress and failures of a single action (end a process, save, launch, transfer,
+the Files fingerprint and verify rings) stay where that action reports them. The search no-results lines on Processes, Files and Launcher use the same piece.
 
 ## Not captured
 

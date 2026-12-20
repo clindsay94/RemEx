@@ -70,7 +70,34 @@ public partial class DiagnosticLogsViewModel : ObservableObject, IDisposable
     /// <summary>True while <see cref="FetchServiceLogsAsync"/> is reading the OS event log / journal
     /// (RemEx-kjdi). Drives the inline spinner-in-button on the "Query service log" button — the
     /// wait is a real one: a PowerShell or journalctl child process, not an in-memory read.</summary>
-    [ObservableProperty] private bool _isFetchingServiceLogs;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowServiceLogPrompt), nameof(ShowServiceLogEmpty), nameof(ShowServiceLogError), nameof(ShowServiceLogText))]
+    private bool _isFetchingServiceLogs;
+
+    /// <summary>The last query failed; <see cref="ServiceLogsText"/> holds the localized reason (RemEx-a17sh.5).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowServiceLogEmpty), nameof(ShowServiceLogError), nameof(ShowServiceLogText))]
+    private bool _hasServiceLogError;
+
+    /// <summary>The last query returned entries, rather than one of the "nothing recorded" explanations.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowServiceLogEmpty), nameof(ShowServiceLogText))]
+    private bool _hasServiceLogEntries;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowServiceLogPrompt), nameof(ShowServiceLogEmpty))]
+    private bool _hasQueriedServiceLogs;
+
+    /// <summary>Nothing has been asked for yet: the tab says how to ask.</summary>
+    public bool ShowServiceLogPrompt => !HasQueriedServiceLogs && !IsFetchingServiceLogs;
+
+    /// <summary>A finished query found nothing; the explanation stays in <see cref="ServiceLogsText"/>.</summary>
+    public bool ShowServiceLogEmpty =>
+        HasQueriedServiceLogs && !IsFetchingServiceLogs && !HasServiceLogError && !HasServiceLogEntries;
+
+    public bool ShowServiceLogError => HasServiceLogError && !IsFetchingServiceLogs;
+
+    public bool ShowServiceLogText => IsFetchingServiceLogs || (HasServiceLogEntries && !HasServiceLogError);
 
     /// <summary>Forwards the shell's reduced-motion setting so the busy placeholder's shimmer can be
     /// gated on it without this view-model owning the setting itself (RemEx-kjdi). <c>_shell</c> is
@@ -604,6 +631,8 @@ public partial class DiagnosticLogsViewModel : ObservableObject, IDisposable
     public async Task FetchServiceLogsAsync()
     {
         IsFetchingServiceLogs = true;
+        HasServiceLogError = false;
+        HasServiceLogEntries = false;
         ServiceLogsText = LocalizationService.Instance["Logs_Service_Reading"] + "\n";
         try
         {
@@ -614,6 +643,7 @@ public partial class DiagnosticLogsViewModel : ObservableObject, IDisposable
                                     "ForEach-Object { '[' + $_.TimeGenerated.ToString('yyyy-MM-dd HH:mm:ss') + '] [' + $_.EntryType.ToString().ToUpper() + '] ' + $_.Message }";
 
                 var (_, output) = await CommandRunner("powershell.exe", $"-Command \"{powershellCmd}\"");
+                HasServiceLogEntries = !string.IsNullOrWhiteSpace(output);
                 ServiceLogsText = string.IsNullOrWhiteSpace(output)
                     ? LocalizationService.Instance["Logs_Service_WindowsEmpty"]
                     : output.Trim();
@@ -633,6 +663,8 @@ public partial class DiagnosticLogsViewModel : ObservableObject, IDisposable
                 // instead of reading as "no problems".
                 var (ok, output) = await CommandRunner(
                     "journalctl", LinuxJournalArguments);
+                HasServiceLogError = !ok;
+                HasServiceLogEntries = ok && !IsEmptyJournal(output);
                 ServiceLogsText = ok
                     ? DescribeLinuxJournal(output)
                     : string.Format(LocalizationService.Instance["Logs_Service_JournalFailed"], output);
@@ -644,10 +676,12 @@ public partial class DiagnosticLogsViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
+            HasServiceLogError = true;
             ServiceLogsText = string.Format(LocalizationService.Instance["Logs_Service_ReadError"], ex.Message);
         }
         finally
         {
+            HasQueriedServiceLogs = true;
             IsFetchingServiceLogs = false;
         }
     }
@@ -667,18 +701,23 @@ public partial class DiagnosticLogsViewModel : ObservableObject, IDisposable
     /// </summary>
     internal static string DescribeLinuxJournal(string output)
     {
-        var trimmed = output.Trim();
-        // journalctl prints "-- No entries --" rather than nothing when the query matches nothing.
-        // StartsWith on the WHOLE trimmed output, not Contains: a real entry whose message embeds
-        // that literal must not suppress a hundred genuine lines (review finding).
-        if (trimmed.Length == 0 || trimmed.StartsWith("-- No entries --", StringComparison.Ordinal))
+        if (IsEmptyJournal(output))
         {
             return string.Format(
                 LocalizationService.Instance["Logs_Service_LinuxEmpty"],
                 LocalizationService.Instance["Logs_LiveTab"]);
         }
 
-        return trimmed;
+        return output.Trim();
+    }
+
+    internal static bool IsEmptyJournal(string output)
+    {
+        var trimmed = output.Trim();
+        // journalctl prints "-- No entries --" rather than nothing when the query matches nothing.
+        // StartsWith on the WHOLE trimmed output, not Contains: a real entry whose message embeds
+        // that literal must not suppress a hundred genuine lines (review finding).
+        return trimmed.Length == 0 || trimmed.StartsWith("-- No entries --", StringComparison.Ordinal);
     }
 
     private static async Task<(bool Success, string Output)> RunCommandAsync(string fileName, string arguments)

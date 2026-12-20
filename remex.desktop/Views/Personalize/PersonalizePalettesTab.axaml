@@ -61,6 +61,8 @@
                          presets above from their OWN seed and strategy. Presets have no delete; these do. -->
                     <StackPanel Spacing="8">
                         <TextBlock Text="{local:Localize Custom_UserPalettes}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}"/>
+                        <controls:StateMessage x:Name="NoSavedPalettesState" IsCompact="True" Margin="0,8" IsVisible="{Binding !SavedPalettes.Count}"
+                                               Title="{local:Localize Custom_NoSavedPalettes_Title}" Hint="{local:Localize Custom_NoSavedPalettes_Hint}"/>
                         <ItemsControl ItemsSource="{Binding SavedPalettes}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>

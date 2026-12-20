@@ -588,6 +588,7 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
         {
             IsLoading = true;
             StatusText = string.Empty;
+            HasBrowseError = false;
             var roots = await client.ListRemoteRootsAsync(CancellationToken.None);
             if (!ReferenceEquals(client, _client))
                 return; // The source changed while this was in flight; its answer is for a screen that is gone.
@@ -615,17 +616,20 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
         {
             _logger.LogWarning(ex, "Listing the phone's shared folders failed");
             ShowPhoneFailure(ex);
+            HasBrowseError = true;
         }
         catch (FileTransferHostException ex)
         {
             _logger.LogWarning(ex, "Listing the shared folders failed - the host refused it");
             // The host answers these with copy a user can act on, so show it verbatim.
             StatusText = ex.HostMessage;
+            HasBrowseError = true;
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Listing the shared folders failed");
             SetStatus(() => LocalizationService.Instance["FileTransfer_SharedFoldersUnavailableFormat"]);
+            HasBrowseError = true;
         }
         finally
         {
@@ -704,6 +708,7 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
         {
             IsLoading = true;
             StatusText = string.Empty;
+            HasBrowseError = false;
             var entries = await _client.BrowseRemoteAsync(SelectedRemoteRoot.RootId, RemotePath, CancellationToken.None);
             _rawEntries.Clear();
             if (RemotePath != "/" && RemotePath != "\\")
@@ -720,6 +725,7 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
                 ShowPhoneFailure(ex);
             else
                 SetStatus(() => LocalizationService.Instance["FileTransfer_BrowseErrorFormat"]);
+            HasBrowseError = true;
         }
         finally
         {
@@ -844,6 +850,7 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
     [NotifyPropertyChangedFor(nameof(ShowSearchResults))]
     [NotifyPropertyChangedFor(nameof(ShowEmptyFolder))]
     [NotifyPropertyChangedFor(nameof(ShowNoSearchResults))]
+    [NotifyPropertyChangedFor(nameof(ShowBrowseError), nameof(ShowListing))]
     private bool _isSearchActive;
 
     [ObservableProperty]
@@ -859,7 +866,20 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
     /// folder is empty" on every navigation, in the gap before the listing arrives, which looks
     /// exactly like a bug to the user. (RemEx-n69m.)
     /// </remarks>
-    public bool ShowEmptyFolder => !IsLoading && !ShowSearchResults && RemoteEntries.Count == 0;
+    public bool ShowEmptyFolder => !IsLoading && !ShowSearchResults && !HasBrowseError && RemoteEntries.Count == 0;
+
+    /// <summary>
+    /// The last listing of the shared folders or of a folder failed, and <see cref="StatusText"/> says
+    /// why. Without it a failed browse showed "This folder is empty." (RemEx-a17sh.5).
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowEmptyFolder), nameof(ShowBrowseError), nameof(ShowListing))]
+    private bool _hasBrowseError;
+
+    public bool ShowBrowseError => HasBrowseError && !IsLoading && !ShowSearchResults;
+
+    /// <summary>The folder's entries, hidden while a failure is shown so a stale listing is not taken for this folder.</summary>
+    public bool ShowListing => !ShowSearchResults && !HasBrowseError;
 
     /// <summary>True when a search finished and matched nothing.</summary>
     public bool ShowNoSearchResults => !IsLoading && ShowSearchResults && SearchResults.Count == 0;
@@ -985,6 +1005,7 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowEmptyFolder))]
     [NotifyPropertyChangedFor(nameof(ShowNoSearchResults))]
+    [NotifyPropertyChangedFor(nameof(ShowBrowseError))]
     private bool _isLoading;
 
     [ObservableProperty]

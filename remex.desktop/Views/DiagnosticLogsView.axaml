@@ -110,6 +110,8 @@
                                 </ListBox.ItemTemplate>
                             </ListBox>
                         </material:Card>
+                        <controls:StateMessage x:Name="LiveEmptyState" Grid.Row="4" Margin="24" IsHitTestVisible="False" IsVisible="{Binding !VisibleEntries.Count}"
+                                               Title="{local:Localize Logs_Live_Empty_Title}" Hint="{local:Localize Logs_Live_Empty_Hint}"/>
                     </Grid>
                 </TabItem>
 
@@ -120,7 +122,7 @@
                         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,16">
                             <TextBlock Grid.Column="0" Text="{local:Localize Logs_ServiceDesc}" Theme="{StaticResource Body2TextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                             <Button Grid.Column="1" Classes="secondary" Command="{Binding FetchServiceLogsCommand}" IsEnabled="{Binding !IsFetchingServiceLogs}">
-                                <controls:BusyPlaceholder Mode="Spinner" IsBusy="{Binding IsFetchingServiceLogs}" IsReducedMotion="{Binding IsReducedMotion}" AutomationProperties.Name="{local:Localize Busy_Loading}">
+                                <controls:BusyPlaceholder x:Name="ServiceLogsBusy" Mode="Spinner" IsBusy="{Binding IsFetchingServiceLogs}" IsReducedMotion="{Binding IsReducedMotion}" AutomationProperties.Name="{local:Localize Busy_Loading}">
                                     <TextBlock Text="{local:Localize Logs_QueryService}"/>
                                 </controls:BusyPlaceholder>
                             </Button>
@@ -128,7 +130,15 @@
 
                         <!-- Terminal Output -->
                         <material:Card Grid.Row="1" Classes="surface" Padding="16" InsideClipping="True" MinHeight="400" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                            <Panel>
+                            <controls:StateMessage x:Name="ServicePromptState" IsVisible="{Binding ShowServiceLogPrompt}"
+                                                   Title="{local:Localize Logs_Service_Empty_Title}" Hint="{local:Localize Logs_Service_NotQueried_Hint}"/>
+                            <controls:StateMessage x:Name="ServiceEmptyState" IsVisible="{Binding ShowServiceLogEmpty}"
+                                                   Title="{local:Localize Logs_Service_Empty_Title}" Hint="{Binding ServiceLogsText}"/>
+                            <controls:StateMessage x:Name="ServiceErrorState" IsError="True" IsVisible="{Binding ShowServiceLogError}"
+                                                   Title="{local:Localize Logs_Service_LoadFailed_Title}" Hint="{Binding ServiceLogsText}"
+                                                   ActionText="{local:Localize State_TryAgain}" ActionCommand="{Binding FetchServiceLogsCommand}"/>
+                            <ScrollViewer IsVisible="{Binding ShowServiceLogText}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
                                 <TextBox Text="{Binding ServiceLogsText}"
                                          IsReadOnly="True"
                                          AcceptsReturn="True"
@@ -139,6 +149,7 @@
                                          AutomationProperties.Name="{local:Localize Logs_ServiceTab}"
                                          Margin="0"/>
                             </ScrollViewer>
+                            </Panel>
                         </material:Card>
                     </Grid>
                 </TabItem>

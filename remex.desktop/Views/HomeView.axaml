@@ -225,7 +225,9 @@
                                 IsEnabled="{Binding !SystemStatus.IsChecking}"
                                 AutomationProperties.Name="{local:Localize SystemStatus_Recheck}"
                                 ToolTip.Tip="{local:Localize SystemStatus_Recheck}">
-                            <TextBlock Text="{local:Localize SystemStatus_Recheck}" Theme="{StaticResource CaptionTextBlock}" FontWeight="SemiBold"/>
+                            <ctrl:BusyPlaceholder x:Name="SystemStatusBusy" Mode="Spinner" IsBusy="{Binding SystemStatus.IsChecking}" AutomationProperties.Name="{local:Localize Busy_Loading}">
+                                <TextBlock Text="{local:Localize SystemStatus_Recheck}" Theme="{StaticResource CaptionTextBlock}" FontWeight="SemiBold"/>
+                            </ctrl:BusyPlaceholder>
                         </Button>
                     </Grid>
 
@@ -238,9 +240,9 @@
                     <!-- THE HOST IS NOT THERE. Review found IsUnavailable computed and rendered
                          nowhere, so the card simply vanished - on the one surface a user opens to
                          find out that the host is down. -->
-                    <TextBlock Text="{local:Localize SystemStatus_Unavailable}" Theme="{StaticResource CaptionTextBlock}"
-                               Foreground="{DynamicResource SystemWarningBrush}" TextWrapping="Wrap"
-                               IsVisible="{Binding SystemStatus.IsUnavailable}"/>
+                    <ctrl:StateMessage x:Name="SystemStatusUnavailableState" IsCompact="True" IsError="True" Margin="0,8"
+                                           IsVisible="{Binding SystemStatus.IsUnavailable}"
+                                           Title="{local:Localize SystemStatus_Unavailable_Title}" Hint="{local:Localize SystemStatus_Unavailable}"/>
 
                     <!-- DataContext set HERE so each row can reach the card's FixCommand. Review
                          found the first version casting $parent[ItemsControl].DataContext to
@@ -437,11 +439,9 @@
 
                     <!-- No Sensors HUD state -->
                     <material:Card Padding="48" IsVisible="{Binding !PinnedSensors.Count}">
-                        <StackPanel Spacing="16" HorizontalAlignment="Center">
-                            <TextBlock Text="{local:Localize Home_NoDataFeed}" Theme="{StaticResource Headline6TextBlock}" FontWeight="Black" FontFamily="{StaticResource JetBrainsMono}" HorizontalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" LetterSpacing="2"/>
-                            <TextBlock Text="{local:Localize Home_NoPinnedSensorsHint}" Theme="{StaticResource CaptionTextBlock}" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="360" TextWrapping="Wrap"/>
-                            <Button Classes="primary pill" Content="{local:Localize Home_InitializeSensors}" FontFamily="{StaticResource JetBrainsMono}" FontWeight="Black" Command="{Binding NavigateToCanvasCommand}" HorizontalAlignment="Center" Padding="24,12" Margin="0,16,0,0"/>
-                        </StackPanel>
+                        <ctrl:StateMessage x:Name="NoPinnedSensorsState" IsPrimaryAction="True"
+                                               Title="{local:Localize Home_NoDataFeed}" Hint="{local:Localize Home_NoPinnedSensorsHint}"
+                                               ActionText="{local:Localize Home_InitializeSensors}" ActionCommand="{Binding NavigateToCanvasCommand}"/>
                     </material:Card>
                 </StackPanel>
 
@@ -558,10 +558,7 @@
 
                 <!-- Empty state -->
                 <material:Card Padding="32" IsVisible="{Binding !HasRecentActivity}">
-                    <StackPanel Spacing="8" HorizontalAlignment="Center">
-                        <mi:MaterialIcon Kind="NoteText" Foreground="{DynamicResource TextMutedBrush}" Opacity="0.7" Width="28" Height="28" HorizontalAlignment="Center"/>
-                        <TextBlock Text="{local:Localize Home_NoRecentActivity}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="420" TextWrapping="Wrap"/>
-                    </StackPanel>
+                    <ctrl:StateMessage x:Name="NoRecentActivityState" IsCompact="True" Title="{local:Localize Home_NoRecentActivity}"/>
                 </material:Card>
             </StackPanel>
 

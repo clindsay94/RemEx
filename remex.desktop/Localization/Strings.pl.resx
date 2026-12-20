@@ -4902,4 +4902,76 @@ Aby rutyny nie startowały same, kliknij Wstrzymaj wszystko na stronie Rutyny. N
   <data name="A11y_ScrollRight" xml:space="preserve">
     <value>Przewiń w prawo</value>
   </data>
+  <data name="State_TryAgain" xml:space="preserve">
+    <value>Spróbuj ponownie</value>
+  </data>
+  <data name="State_SearchHint" xml:space="preserve">
+    <value>Spróbuj innego słowa albo wyczyść wyszukiwanie.</value>
+  </data>
+  <data name="Canvas_LatencyWaitingHint" xml:space="preserve">
+    <value>Opóźnienie pojawi się tutaj, gdy połączy się Twój telefon.</value>
+  </data>
+  <data name="Canvas_NoSensorCards_Title" xml:space="preserve">
+    <value>Nie ma jeszcze kart czujników</value>
+  </data>
+  <data name="Canvas_NoSensorCards_Hint" xml:space="preserve">
+    <value>Otwórz listę czujników na pasku narzędzi i dodaj odczyty, które chcesz widzieć.</value>
+  </data>
+  <data name="Canvas_LoadFailed_Title" xml:space="preserve">
+    <value>Nie można wczytać odczytów czujników</value>
+  </data>
+  <data name="Canvas_LoadFailed_Hint" xml:space="preserve">
+    <value>RemEx ponownie łączy się z czujnikami tego komputera. Jeśli to nie minie w ciągu minuty, uruchom RemEx ponownie.</value>
+  </data>
+  <data name="TaskMgr_NoProcesses_Title" xml:space="preserve">
+    <value>Nie ma jeszcze programów do pokazania</value>
+  </data>
+  <data name="TaskMgr_NoProcesses_Hint" xml:space="preserve">
+    <value>Uruchomione programy pojawią się tutaj, gdy RemEx odczyta je z tego komputera.</value>
+  </data>
+  <data name="TaskMgr_LoadFailed_Title" xml:space="preserve">
+    <value>Nie można wczytać programów</value>
+  </data>
+  <data name="TaskMgr_LoadFailed_Hint" xml:space="preserve">
+    <value>RemEx sam ponawia próby. Naciśnij Spróbuj ponownie, aby sprawdzić teraz.</value>
+  </data>
+  <data name="FileTransfer_LoadFailed_Title" xml:space="preserve">
+    <value>Nie można wczytać plików</value>
+  </data>
+  <data name="FileTransfer_FolderEmptyHint" xml:space="preserve">
+    <value>Przeciągnij tutaj pliki, aby skopiować je do tego folderu.</value>
+  </data>
+  <data name="Logs_Live_Empty_Title" xml:space="preserve">
+    <value>Nie ma jeszcze wpisów dziennika do pokazania</value>
+  </data>
+  <data name="Logs_Live_Empty_Hint" xml:space="preserve">
+    <value>Nowe wpisy pojawiają się tutaj, gdy RemEx pracuje. Jeśli jakichś się spodziewasz, obniż poziom albo wyczyść wyszukiwanie.</value>
+  </data>
+  <data name="Logs_Service_LoadFailed_Title" xml:space="preserve">
+    <value>Nie można wczytać dziennika zdarzeń systemu</value>
+  </data>
+  <data name="Logs_Service_Empty_Title" xml:space="preserve">
+    <value>W dzienniku zdarzeń systemu nie ma jeszcze wpisów</value>
+  </data>
+  <data name="Logs_Service_NotQueried_Hint" xml:space="preserve">
+    <value>Naciśnij Pobierz dziennik zdarzeń systemu, aby odczytać, co Windows lub Linux zapisał o RemEx.</value>
+  </data>
+  <data name="Settings_TrustLoadFailed_Title" xml:space="preserve">
+    <value>Nie można wczytać listy udostępniania plików</value>
+  </data>
+  <data name="Settings_TrustLoadFailed_Hint" xml:space="preserve">
+    <value>Naciśnij Spróbuj ponownie. Jeśli nadal się nie udaje, uruchom RemEx ponownie.</value>
+  </data>
+  <data name="SystemStatus_Unavailable_Title" xml:space="preserve">
+    <value>Nie można sprawdzić tego komputera</value>
+  </data>
+  <data name="Routines_LoadFailed_Title" xml:space="preserve">
+    <value>Nie można wczytać rutyn</value>
+  </data>
+  <data name="Custom_NoSavedPalettes_Title" xml:space="preserve">
+    <value>Nie ma jeszcze zapisanych palet</value>
+  </data>
+  <data name="Custom_NoSavedPalettes_Hint" xml:space="preserve">
+    <value>Nazwij poniżej obecne kolory i naciśnij Zapisz bieżącą, aby je zachować.</value>
+  </data>
 </root>

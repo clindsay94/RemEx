@@ -4901,4 +4901,76 @@ Para impedir que as rotinas comecem sozinhas, clique em Pausar tudo na página R
   <data name="A11y_ScrollRight" xml:space="preserve">
     <value>Rolar para a direita</value>
   </data>
+  <data name="State_TryAgain" xml:space="preserve">
+    <value>Tentar novamente</value>
+  </data>
+  <data name="State_SearchHint" xml:space="preserve">
+    <value>Tente outra palavra ou limpe a busca.</value>
+  </data>
+  <data name="Canvas_LatencyWaitingHint" xml:space="preserve">
+    <value>A latência aparece aqui assim que seu celular se conectar.</value>
+  </data>
+  <data name="Canvas_NoSensorCards_Title" xml:space="preserve">
+    <value>Nenhum cartão de sensor ainda</value>
+  </data>
+  <data name="Canvas_NoSensorCards_Hint" xml:space="preserve">
+    <value>Abra a lista de sensores na barra de ferramentas e adicione as leituras que você quer ver.</value>
+  </data>
+  <data name="Canvas_LoadFailed_Title" xml:space="preserve">
+    <value>Não foi possível carregar as leituras dos sensores</value>
+  </data>
+  <data name="Canvas_LoadFailed_Hint" xml:space="preserve">
+    <value>O RemEx está se reconectando aos sensores deste PC. Se isso não se resolver em um minuto, reinicie o RemEx.</value>
+  </data>
+  <data name="TaskMgr_NoProcesses_Title" xml:space="preserve">
+    <value>Nenhum programa para mostrar ainda</value>
+  </data>
+  <data name="TaskMgr_NoProcesses_Hint" xml:space="preserve">
+    <value>Os programas em execução aparecem aqui assim que o RemEx os ler deste PC.</value>
+  </data>
+  <data name="TaskMgr_LoadFailed_Title" xml:space="preserve">
+    <value>Não foi possível carregar os programas</value>
+  </data>
+  <data name="TaskMgr_LoadFailed_Hint" xml:space="preserve">
+    <value>O RemEx continua tentando sozinho. Clique em Tentar novamente para verificar agora.</value>
+  </data>
+  <data name="FileTransfer_LoadFailed_Title" xml:space="preserve">
+    <value>Não foi possível carregar os arquivos</value>
+  </data>
+  <data name="FileTransfer_FolderEmptyHint" xml:space="preserve">
+    <value>Arraste arquivos para cá para copiá-los para esta pasta.</value>
+  </data>
+  <data name="Logs_Live_Empty_Title" xml:space="preserve">
+    <value>Nenhuma entrada de log para mostrar ainda</value>
+  </data>
+  <data name="Logs_Live_Empty_Hint" xml:space="preserve">
+    <value>Novas entradas aparecem aqui enquanto o RemEx funciona. Se você esperava alguma, diminua o nível ou limpe a busca.</value>
+  </data>
+  <data name="Logs_Service_LoadFailed_Title" xml:space="preserve">
+    <value>Não foi possível carregar os logs de eventos do sistema</value>
+  </data>
+  <data name="Logs_Service_Empty_Title" xml:space="preserve">
+    <value>Nenhuma entrada nos logs de eventos do sistema ainda</value>
+  </data>
+  <data name="Logs_Service_NotQueried_Hint" xml:space="preserve">
+    <value>Clique em Consultar logs de eventos do sistema para ler o que o Windows ou o Linux registrou sobre o RemEx.</value>
+  </data>
+  <data name="Settings_TrustLoadFailed_Title" xml:space="preserve">
+    <value>Não foi possível carregar a lista de compartilhamento de arquivos</value>
+  </data>
+  <data name="Settings_TrustLoadFailed_Hint" xml:space="preserve">
+    <value>Clique em Tentar novamente. Se continuar falhando, reinicie o RemEx.</value>
+  </data>
+  <data name="SystemStatus_Unavailable_Title" xml:space="preserve">
+    <value>Não foi possível verificar este PC</value>
+  </data>
+  <data name="Routines_LoadFailed_Title" xml:space="preserve">
+    <value>Não foi possível carregar as rotinas</value>
+  </data>
+  <data name="Custom_NoSavedPalettes_Title" xml:space="preserve">
+    <value>Nenhuma paleta salva ainda</value>
+  </data>
+  <data name="Custom_NoSavedPalettes_Hint" xml:space="preserve">
+    <value>Dê um nome às cores atuais abaixo e clique em Salvar atual para guardá-las.</value>
+  </data>
 </root>
