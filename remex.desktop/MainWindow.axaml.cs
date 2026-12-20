@@ -32,6 +32,8 @@ public partial class MainWindow : Window
     private readonly DashboardLayoutService? _layout;
     private PixelRect? _normalBounds;
     private bool _isMaximized;
+
+    internal bool WasMaximized => _isMaximized;
     private bool _placementTracking;
     private DispatcherTimer? _placementSaveTimer;
     private static readonly TimeSpan PlacementSaveDelay = TimeSpan.FromMilliseconds(500);

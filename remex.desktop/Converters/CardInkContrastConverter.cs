@@ -61,7 +61,7 @@ public sealed class CardInkContrastConverter : IMultiValueConverter
         return Color.FromArgb(ink.A, fixedColor.R, fixedColor.G, fixedColor.B);
     }
 
-    private static Color Over(Color top, double alpha, Color under) => Color.FromRgb(
+    internal static Color Over(Color top, double alpha, Color under) => Color.FromRgb(
         (byte)Math.Round(top.R * alpha + under.R * (1 - alpha)),
         (byte)Math.Round(top.G * alpha + under.G * (1 - alpha)),
         (byte)Math.Round(top.B * alpha + under.B * (1 - alpha)));

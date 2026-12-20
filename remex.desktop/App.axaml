@@ -1048,6 +1048,13 @@
             <Setter Property="LetterSpacing" Value="4"/>
             <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
         </Style>
+        <!-- L-042: over a wallpaper the muted subtitle sat straight on the picture (1.6-2.4:1), so it gets the opaque surface behind it. -->
+        <Style Selector=".wallpaper-backdrop TextBlock.page-subtitle">
+            <Setter Property="Background" Value="{DynamicResource GlassBaseDarkBrush}"/>
+            <Setter Property="Padding" Value="{DynamicResource Thickness4}"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+        </Style>
 
         <!-- Non-feature page content column: fills available width, caps + centers on wide displays. -->
         <Style Selector="StackPanel.page-content">

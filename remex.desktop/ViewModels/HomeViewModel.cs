@@ -86,9 +86,11 @@ public partial class HomeViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// The footer's latency line. The in-process host link alone counts as connected, so on the link
-    /// alone it showed a bare "—" under "Waiting for a phone" (L-005).
+    /// alone it showed a bare "—" under "Waiting for a phone" (L-005), and with a phone attached it showed
+    /// the same unlabelled dash until the first measurement (L-043).
     /// </summary>
-    public bool ShowsLatency => Connection.IsConnected && Presence.IsPhoneAttached;
+    public bool ShowsLatency => Connection.IsConnected && Presence.IsPhoneAttached
+        && !string.IsNullOrEmpty(Connection.LatencyText) && Connection.LatencyText != "—";
 
     /// <summary>Phone presence or the language changed: the status line is recomputed.</summary>
     private void OnLinkInputsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -117,7 +119,7 @@ public partial class HomeViewModel : ObservableObject, IDisposable
                 UpdateStats(null);
             if (e.PropertyName is nameof(ConnectionViewModel.IsConnected) or nameof(ConnectionViewModel.StatusText))
                 OnPropertyChanged(nameof(LinkStatusText));
-            if (e.PropertyName == nameof(ConnectionViewModel.IsConnected))
+            if (e.PropertyName is nameof(ConnectionViewModel.IsConnected) or nameof(ConnectionViewModel.LatencyText))
                 OnPropertyChanged(nameof(ShowsLatency));
         };
         Connection.PropertyChanged += _onConnectionChanged;

@@ -464,7 +464,7 @@
         </Style>
     </UserControl.Styles>
 
-    <ctrl:DashboardBackgroundControl>
+    <ctrl:DashboardBackgroundControl Classes.wallpaper-backdrop="{Binding EffectiveBackgroundType, Converter={x:Static conv:StringMatchConverter.IsWallpaper}}">
         <!-- Named for the Personalize grip's drag math (RemEx-vkkcq): this Grid never moves during
              a drag, so it is the coordinate space the pointer is read in. See the grip comment. -->
         <Grid Name="ShellRoot" RowDefinitions="Auto,*,Auto">

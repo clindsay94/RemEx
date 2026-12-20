@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Avalonia;
+using Avalonia.Controls;
 using Remex.Core.Models;
 
 namespace Remex.Desktop.Services;
@@ -101,6 +102,14 @@ public static class WindowPlacementRules
             IsMaximized = isMaximized,
         };
     }
+
+    /// <summary>
+    /// The state to raise the window in from the tray: only Minimized is resolved, back to maximized when the window
+    /// was maximized before it was minimized. Normal and Maximized stay as they are.
+    /// </summary>
+    public static WindowState Reopened(WindowState current, bool wasMaximized) => current == WindowState.Minimized
+        ? (wasMaximized ? WindowState.Maximized : WindowState.Normal)
+        : current;
 
     private static long Area(PixelRect rect) => (long)Math.Max(0, rect.Width) * Math.Max(0, rect.Height);
 

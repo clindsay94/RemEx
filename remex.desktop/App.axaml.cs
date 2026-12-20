@@ -669,7 +669,8 @@ public partial class App : Application
     /// ALL THREE STEPS ARE LOAD-BEARING and none is implied by another. Show brings back a window
     /// hidden by close-to-tray, Activate raises and focuses it above whatever the user was doing, and
     /// WindowState resolves Minimized — a minimized window is already "shown", so Show alone leaves
-    /// it in the taskbar and the click appears to do nothing.
+    /// it in the taskbar and the click appears to do nothing. It returns to maximized if it was, and a
+    /// window that is not minimized keeps its state (<see cref="WindowPlacementRules.Reopened"/>).
     /// </para>
     /// </remarks>
     public static void BringMainWindowToFront()
@@ -680,7 +681,8 @@ public partial class App : Application
         desktop.MainWindow ??= new MainWindow { DataContext = Services.GetRequiredService<ShellViewModel>() };
         desktop.MainWindow.Show();
         desktop.MainWindow.Activate();
-        desktop.MainWindow.WindowState = WindowState.Normal;
+        desktop.MainWindow.WindowState = WindowPlacementRules.Reopened(
+            desktop.MainWindow.WindowState, desktop.MainWindow is MainWindow { WasMaximized: true });
     }
 
     private void OnExitApp(object? sender, EventArgs e) => ShutdownApplication();

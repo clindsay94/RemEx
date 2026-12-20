@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Avalonia;
+using Avalonia.Controls;
 using FluentAssertions;
 using Remex.Core.Models;
 using Remex.Desktop.Services;
@@ -177,5 +178,17 @@ public class WindowPlacementRulesTests
         var read = JsonSerializer.Deserialize<DashboardProfile>("{\"profileName\":\"Default\"}", DashboardLayoutService.JsonOptions);
 
         read!.MainWindowPlacement.Should().BeNull();
+    }
+
+    // RemEx-a17sh.6: the tray used to force Normal, so reopening a maximized window un-maximized it.
+    [Theory]
+    [InlineData(WindowState.Minimized, true, WindowState.Maximized)]
+    [InlineData(WindowState.Minimized, false, WindowState.Normal)]
+    [InlineData(WindowState.Maximized, true, WindowState.Maximized)]
+    [InlineData(WindowState.Normal, true, WindowState.Normal)]
+    [InlineData(WindowState.Normal, false, WindowState.Normal)]
+    public void ReopeningFromTheTray_OnlyLeavesMinimized(WindowState current, bool wasMaximized, WindowState expected)
+    {
+        WindowPlacementRules.Reopened(current, wasMaximized).Should().Be(expected);
     }
 }

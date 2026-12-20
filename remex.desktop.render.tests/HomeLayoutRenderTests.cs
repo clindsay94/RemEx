@@ -117,7 +117,11 @@ public sealed class HomeLayoutRenderTests
             presence.IsPhoneAttached = false;
             latency.IsVisible.Should().BeFalse("the host link alone left a bare dash under \"Waiting for a phone\" (L-005)");
 
+            home.ViewModel.Connection.LatencyText = "—";
             presence.IsPhoneAttached = true;
+            latency.IsVisible.Should().BeFalse("before the first measurement it was an unlabelled dash under \"Connected\" (L-043)");
+
+            home.ViewModel.Connection.LatencyText = "12.5 ms";
             latency.IsVisible.Should().BeTrue("with a phone attached the latency is worth showing");
         }
         finally

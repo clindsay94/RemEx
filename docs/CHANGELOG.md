@@ -32,7 +32,7 @@ Jump to: [Unreleased](#unreleased) · [4.0.0](#400--2026-12-13) · [3.1.0](#310-
 
 ### Fixed (RemEx-a17sh): PC app polish pass
 
-**PC** (RemEx-a17sh.2, RemEx-a17sh.4, RemEx-a17sh.5)
+**PC** (RemEx-a17sh.2, RemEx-a17sh.4, RemEx-a17sh.5, RemEx-a17sh.6)
 - Colours: the tab underline, sliders and About banner now follow your chosen palette instead of the default purple.
   Sensor card titles and value chips keep a readable contrast on light and dark palettes.
 - Home: the launcher search no longer runs into its shortcut, System status has a visible card, a stray dash is gone
@@ -50,6 +50,12 @@ Jump to: [Unreleased](#unreleased) · [4.0.0](#400--2026-12-13) · [3.1.0](#310-
 - Remote Desktop and Personalize: the shortcut shows as a keycap, the Personalize sheet starts below the window
   buttons and no longer runs under its scrollbar, and Settings, Logs and About headers line up with other pages.
 - Scrollbar buttons now have names for screen readers in every view.
+- Sensors at high contrast: titles and value chips on coloured cards are readable again. With see-through cards
+  the fill came out mid-grey, and the text had been picked for the solid colour.
+- Wallpaper backgrounds: each page's subtitle sits on a solid backing so it reads over bright parts of the picture.
+- Home: with a phone connected, the latency line stays hidden until there is a reading instead of showing a dash.
+- Personalize: the colour wheel's selection ring has a dark edge, so it shows on the pale wheel of a light colour.
+- Opening RemEx from the tray no longer un-maximizes a window that was maximized.
 
 **Developer**
 - Ratchet tests now guard the spacing scale, corner radii, the monospace font and keycaps.
