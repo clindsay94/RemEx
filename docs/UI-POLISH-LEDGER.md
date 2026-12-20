@@ -1,0 +1,102 @@
+# PC UI polish ledger
+
+Step 1 of [the PC UI polish pass](specs/2026-12-18-desktop-ui-polish.md) (RemEx-a17sh.1). Every row below
+was seen in a capture or, where marked, in the UI Automation tree that sits beside it. Steps 2 to 5 work
+from this list; step 6 re-captures against it.
+
+- **Captured:** 2026-12-20, Debug host of commit `44f52029` (branch `feat/desktop-ui-polish`), window
+  1200 x 800.
+- **Captures:** `Z:\Projects\RemEx\assets\ui-polish\baseline\` (not tracked by git). Each view is
+  `<Cell>-<View>.png` plus the same-named UI Automation tree `.txt`. `index-sweep.md` and
+  `index-extra-views.md` are the two sweep indexes.
+- **How:** `scripts/ui-palette-sweep.ps1 -Cells Default,Chalk-Light-C0,Chroma-Dark-C1 -SettleMs 8000`
+  for the ten default views, then the same with `-Views RemoteDesktop,Routines,Personalize`. 13 views x 3
+  cells = 39 captures, plus one dialog (below). The default 2500 ms settle was too short for Processes
+  (its window was not yet reachable by UI Automation at 14.5 s after launch); 8000 ms worked for all.
+- **What the Default cell is.** The sweep writes only the palette fields of `dashboard_layout.json`; fonts,
+  background and card surfaces come from the live profile. So "Default" is the shipped palette on
+  Connor's own surfaces and typography, not a fresh install. Rows that depend on that say so.
+- **Only the first screen of each view is seen.** Scrolling is not one of the allowed levers, so content
+  below the fold was judged from the UI tree's rectangles only.
+
+## Findings
+
+Owner: **2** visible defect fix, **3** monospace / keycap / corner-radius / field-shape consistency,
+**4** spacing scale, **5** loading / empty / error states.
+
+| ID | View | Cell | Capture | What is wrong | Owner | Status |
+|---|---|---|---|---|---|---|
+| L-001 | Home | all | Default-Home.png | **Spec Home item 1, confirmed.** "Search screens and actions…" is ellipsised and runs straight into the `Ctrl + K` keycap. The launcher `Grid` (`HomeView.axaml:182`, `ColumnDefinitions="Auto,*,Auto"`) has no gap before the keycap column. | 2 | open |
+| L-002 | Home | all | Default-Home.png, Chalk-Light-C0-Home.png | **Spec Home item 2, confirmed on Default.** System status draws only a left rule with rounded corners: `BorderThickness="1,0,0,0"` + `CornerRadius="4,20,4,20"` (`HomeView.axaml:216`). On Default the fill is near-invisible, so it reads as a stray vertical line; on Chalk/Chroma a fill shows with one left edge. The same pattern is on the pinned-sensor card (`:394`), the empty-sensors card (`:433`) and both recent-activity cards (`:530`, `:554`). It is in source, so it is not an artefact of the live profile's surfaces. | 2 | open |
+| L-003 | Home | all | (source; no pinned sensors on this profile) | **Spec Home item 3, confirmed from source.** Pinned-sensor `ListBoxItem`s get the UIA name `Remex.Desktop.ViewModels.SensorViewModel`: the `DataTemplate` at `HomeView.axaml:392` sets no `AutomationProperties.Name`. Not in the capture because the profile shows "No pinned sensors yet". | 2 | open |
+| L-004 | Home | all | Default-Home.txt | **Spec Home item 4, confirmed** (from the UIA rects; it is below the fold). System status spans 744–1816, Active sensors 871–1317, Shortcuts 1349–1689, Recent activity is centred at 1124–1437, the footer cards span 796–1764 and the phone card is a centred 270 px. Five widths, three alignments. | 2 | open |
+| L-005 | Home | all | Default-Home.png | **Spec Home item 5, confirmed.** A stray "—" sits under "Waiting for a phone" in the phone card. It is `Connection.LatencyText` (`HomeView.axaml:648`), shown because the in-process host link counts as connected while no phone is. | 2 | open |
+| L-006 | Home | all | Default-Home.png, Chroma-Dark-C1-Home.png | The scrolling content stops at a hard horizontal cut ~134 px above the window bottom (UIA viewport ends at y=982). The System status card is sliced mid-card, and the phone card floats in an unbacked strip below it with no separator or fade. | 2 | open |
+| L-007 | Sensors | all | Default-Sensors.png | Toolbar overflows at 1200 px: "Copy snapshot image" is cut off at the right edge (UIA 1841–1891 against a window edge of 1880). `CanvasView.axaml` toolbar. | 2 | open |
+| L-008 | Sensors | all | Default-Sensors.png | The page header is a bordered box round the title only; the subtitle "Live readings from this PC" hangs on and below the box's bottom edge. No other view boxes its title. `CanvasView.axaml` header. | 2 | open |
+| L-009 | Sensors | Chalk-Light-C0, Chroma-Dark-C1 | Chalk-Light-C0-Sensors.png, Chroma-Dark-C1-Sensors.png | Sensor-family title colours have low contrast: cyan "Total CPU Usage", "Max CPU/Thread Usage" and "GPU Clock (measured)", and green "RAM Used" and "CPU Die (average)" on the light Chalk cards; green on dark green on Chroma. The grey "GPU Temp" title is faint on all three cells. `Styles/SensorCardFamilies.axaml`. | 2 | open |
+| L-010 | Sensors | Chalk-Light-C0 | Chalk-Light-C0-Sensors.png | Value chips with low contrast: "43 °C" grey on a dark-grey chip (GPU Temp), "49 °C" teal on a cyan chip (CPU IOD Hotspot). | 2 | open |
+| L-011 | Sensors | all | Default-Sensors.png | The Latency card shows a bare "—" over an empty dark rectangle where the chart goes, with no "waiting for a phone" text. | 5 | open |
+| L-012 | Sensors | all | Default-Sensors.png | Chart legends truncate series names ("Enhanced · Core5 …", "Average Effective…"): the legend box is narrower than its labels. | 2 | open |
+| L-013 | Launcher | all | Default-Launcher.png, Chalk-Light-C0-Launcher.png | The tile grid's tinted panel (x 32–1088) is narrower than the search box above it (32–1168). Six fixed-width tiles leave an 80 px unfilled band on the right, so the grid and the search box don't line up. `AppLauncherView.axaml`. | 2 | open |
+| L-014 | Launcher | all | Default-Launcher.png | Each tile's action row (‹ › ✎ ✕) is barely visible on all three cells. | 2 | open |
+| L-015 | Processes | all | Default-Processes.txt | Sort chips "Name ↑", "CPU %" and "RAM" are UIA-named `Avalonia.Controls.StackPanel`. They need `AutomationProperties.Name`. `TaskManagerView.axaml`. | 2 | open |
+| L-016 | Processes | all | Default-Processes.txt | Process list items are UIA-named by the record's `ToString()`: `ProcessInfo { Id = 27964, Name = adb, CpuUsage = … }`. `TaskManagerView.axaml` list. | 2 | open |
+| L-017 | Files | all | Default-Files.txt | File list items are UIA-named `FileEntry { … }` (record `ToString()`), and one tree item has an empty name. `FileTransferView.axaml`. | 2 | open |
+| L-018 | Files | all | Default-Files.png | The expanded tree node ("This PC") shows a corner glyph "┘" where the chevron should be; collapsed nodes show ">". It comes from the applied theme's `TreeViewItem` expander toggle (`FileTransferView.axaml:28` only binds `IsExpanded`). | 2 | open |
+| L-019 | Files | all | Default-Files.png | The "Search this folder" placeholder is clipped to "Search this folde": `TextBox Width="180"` (`FileTransferView.axaml:143`). | 2 | open |
+| L-020 | Files | all | Default-Files.png | In the toolbar, the search box's top (y 134) doesn't line up with the button row (y 126), and the buttons are taller than the box. | 2 | open |
+| L-021 | Logs | all | Default-Logs.png | In a wrapped (multi-line) entry the level icon is centred vertically while the timestamp and level sit at the top. The `MaterialIcon` at `DiagnosticLogsView.axaml:96` has no `VerticalAlignment="Top"`. | 2 | open |
+| L-022 | Logs | all | Default-Logs.png, Chalk-Light-C0-Logs.png | The log list's background is square and shows past the list border's rounded bottom corners. | 2 | open |
+| L-023 | Logs, RemoteDesktop, Personalize, About | all | Chalk-Light-C0-Logs.png, Chalk-Light-C0-RemoteDesktop.png, Chalk-Light-C0-Personalize.png, Chalk-Light-C0-About.png | **Material accents ignore the palette.** The Logs selected-tab underline, the RemoteDesktop Quality slider and the Personalize Hue slider stay magenta on the teal (Chalk) and green (Chroma) palettes. The About hero `ColorZone Mode="PrimaryMid"` (`AboutView.axaml:28`) is the same magenta on all three cells. `ThemeService.PushSeedIntoMaterialTheme` (`ThemeService.cs:258`) is meant to push the seed into `MaterialTheme`, and these controls don't follow it. | 2 | open |
+| L-024 | Settings | all | Default-Settings.png | The connection card reads "No phone connected" with "Connected" directly beneath it (`Connection.StatusText`, `SettingsView.axaml:99`, which reports the internal host link). | 2 | open |
+| L-025 | Settings | all | Default-Settings.png | The paired-device status dot is centred vertically on the card instead of sitting on the device-name line. | 2 | open |
+| L-026 | About | all | Default-About.png | The "Lock your PC when your phone leaves" description stops mid-sentence ("…never locks the PC by") with no ellipsis; its siblings show "…". `AboutView.axaml:195` (`MaxLines="2"` + `CharacterEllipsis`; the ellipsis is lost when the cut lands on a line break). | 2 | open |
+| L-027 | About | all | Default-About.png | The brand mark is clipped into a 100 px circle (`AboutView.axaml:31`, `CornerRadius="50" ClipToBounds`), which shows the square logo's dark frame bands at the top and bottom. | 2 | open |
+| L-028 | PhoneWindow | all | Default-PhoneWindow.png, Chalk-Light-C0-PhoneWindow.png, Chroma-Dark-C1-PhoneWindow.png | The chrome round the phone body has no backing. The "Phone window" title, the pin and pointer icons, the "Sharp" quality combo and the nav bar (|||, ○, <) sit straight on whatever is behind the window; the Home page's text runs through them in every capture. Window `Background="Transparent"` (`PhoneWindow.axaml:23`); the body uses the translucent `CardBackgroundBrush` (`:60`). | 2 | open |
+| L-029 | RemoteDesktop | all | Default-RemoteDesktop.png | The top toolbar overflows: the Scale combo is cut off at the right edge (UIA 1846–1948 against 1880), and a horizontal scrollbar shows under the Display combo. `RemoteView.axaml` toolbar. Judged on the disconnected state only; there was no phone. | 2 | open |
+| L-030 | Personalize | all | Default-Personalize.png | The side sheet's header sits under the window's caption buttons: its own close "×" is directly below the window's close button. | 2 | open |
+| L-031 | Dialog: Add a program | Default | Default-Dialog-AddProgram.png | The heading "Add a new program" is drawn under the title bar's "Add a program" caption and its caption buttons: `ExtendClientAreaToDecorationsHint="True"` with no top inset (`AddProgramWindow.axaml:10`). | 2 | open |
+| L-032 | Dialog: Add a program | Default | Default-Dialog-AddProgram.png | "Browse..." is an unstyled text button indented 40 px, while the fields sit at 24 px. | 2 | open |
+| L-033 | all views | all | every `.txt` | ScrollBar line buttons (`PART_LineUpButton` / `PART_LineDownButton`) are UIA-named `Avalonia.Controls.Shapes.Path`, in all 39 trees. The applied `ScrollBar` template's `Path` content becomes the name. | 2 | open |
+| L-034 | Settings, Logs, RemoteDesktop | Chroma-Dark-C1 | Chroma-Dark-C1-Settings.png, Chroma-Dark-C1-Logs.png, Chroma-Dark-C1-RemoteDesktop.png | Destructive and error accents lose their hue: the Unpair outline and the Clear logs fill go grey, "Not streaming" goes white, and the status dots go pale. M3's high-contrast dark error tones are very light by design, so step 2 decides between a fix and wont-fix. | 2 | open |
+| L-035 | About | all | Default-About.png | "Build 44f5202+8bd1": the monospace hash is smaller than the "Build" label and sits above its baseline. | 3 | open |
+| L-036 | RemoteDesktop, Home, About, Shell | all | Default-RemoteDesktop.png, Default-Home.png | Keycaps are inconsistent. RemoteDesktop's "Ctrl+Alt+P" is plain bold text, not the keycap style Home uses, and the spelling varies: `Ctrl + K` (Home, About), `Ctrl+K` (ShellView), `Ctrl+Alt+P` (RemoteDesktop). | 3 | open |
+| L-037 | Processes, Logs, Files, Personalize | all | Default-Processes.png, Default-Logs.png, Default-Files.png, Default-Personalize.png | Text fields come in three shapes. The search boxes (Processes, Logs "Search logs…", Files) and Personalize's "Seed" are filled or underlined, and have no label, while the fields beside them are outlined with floating labels. | 3 | open |
+| L-038 | Files, Logs, Settings, others | all | Default-Files.png, Default-Logs.png, Default-Commands.png | The page margin and header left edge jump between views: 20 px on Files (`FileTransferView.axaml:46`), 32 on Commands, Apps, Processes and Routines, and 40 on Logs and Settings. | 4 | open |
+| L-039 | Settings, About | all | Default-Settings.png, Default-About.png | The page header layout differs from every other view: Settings and About centre the title beside "Back to Home", and About leaves a ~50 px gap between title and subtitle where the others leave ~25. | 4 | open |
+| L-040 | Personalize | all | Default-Personalize.png | The sheet's cards and tab strip run to the right edge with no margin (left 20 px, right 0); the cards end under the scrollbar and "Layout" touches the edge. The first card's description is squeezed into a ~110 px column and wraps to five lines. | 4 | open |
+
+Views with no finding of their own: Commands (clean on all three cells) and Routines (the empty state is
+complete and readable on all three cells).
+
+## Not captured
+
+- **Tray flyout.** No `--view` opens it and nothing inside RemEx's window invokes it; it opens only from
+  the Windows notification-area icon, which belongs to Explorer, not RemEx. Reaching it would need a
+  click outside RemEx's own buttons.
+- **Command palette.** Invoking "Open command palette (Ctrl+K)" through `InvokePattern` on Home (Default
+  cell) did not leave a palette on screen: 3 s later no `Command palette` window existed and the main
+  window was unchanged. The likely cause is that the palette closes on deactivation (RemEx-27a0s) and the
+  host was not the foreground window. Bringing it forward would be a focus change, which is banned.
+- **Dialog.** Captured: "Add a program" (Launcher → "Add a program" via `InvokePattern`, Default cell). It
+  is an owned window, so `ui-snapshot.ps1 -WindowTitle` (top-level windows only) can't find it; it was
+  grabbed from its UIA rectangle instead (`Default-Dialog-AddProgram.png` + `.txt`).
+
+## RemoteDesktop notes
+
+RemoteDesktop needs a connected phone to stream, so only its disconnected state was judged: the "Connect
+and press Start" empty state, the toolbar and the status bar. The empty state itself is complete on all
+three cells. Its toolbar overflow (L-029), the magenta Quality slider (L-023) and the plain-text keycap
+(L-036) are in the table. Streaming, zoom and pan are not covered by this ledger.
+
+## Deliberate spacing
+
+Off-scale values that are visibly doing optical-alignment work and should survive the step-4 migration:
+
+- **Keycap paddings on Home**: `Padding="8,3"` on the launcher keycap (`HomeView.axaml:185`) and
+  `Padding="6,2"` on the shortcut-strip keycaps (`:194`, `:200`, `:206`). The 2–3 px vertical padding is
+  what centres the small bold JetBrains Mono caps in their pill and keeps the keycaps no taller than the
+  15 px caption line beside them. Check them in a capture before rounding them to 4.
+- **The `.pill` CTA paddings in `HomeView`** (e.g. `Padding="18,12"` on the palette launcher), already
+  documented as exceptions in source (RemEx-cgrv3).
