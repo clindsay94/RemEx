@@ -38,11 +38,10 @@
         <Style Selector="TabItem /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="HorizontalAlignment" Value="Left"/>
         </Style>
-        <!-- Each tab's ScrollViewer reaches 12 into the sheet's right gutter and pads its content back
-             by 12, so the overlay scrollbar sits in the gutter instead of over the cards, and the cards
-             keep the same 16 px margin on both sides (L-040). -->
-        <Style Selector="UserControl > ScrollViewer">
-            <Setter Property="Margin" Value="0,0,-12,0"/>
+        <!-- The sheet pads this control 4 on the right (ShellView), and each tab's ScrollViewer pads its
+             content 12 more, so the overlay scrollbar runs in that gutter instead of over the cards and
+             the cards keep 16 px on both sides (L-040). A negative margin into the gutter clipped the bar. -->
+        <Style Selector=":is(UserControl) > ScrollViewer">
             <Setter Property="Padding" Value="0,0,12,0"/>
         </Style>
     </UserControl.Styles>
@@ -84,6 +83,6 @@
              just one tab's content - moved here from the Palettes tab (RemEx-4kv0g.4.3 fix round 1) so
              it is reachable from every tab instead of undiscoverable from the other four. -->
         <Button Grid.Row="1" Classes="tertiary" Content="{local:Localize Custom_Reset}" Command="{Binding ResetToDefaultCommand}"
-                HorizontalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" Margin="0,12,0,0"/>
+                HorizontalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" Margin="0,12,12,0"/>
     </Grid>
 </UserControl>

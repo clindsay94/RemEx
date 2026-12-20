@@ -63,9 +63,9 @@ Owner: **2** visible defect fix, **3** monospace / keycap / corner-radius / fiel
 | L-035 | About | all | Default-About.png | "Build 44f5202+8bd1": the monospace hash is smaller than the "Build" label and sits above its baseline. | 3 | fixed (s2c/Default-About.png; label and hash are one text block at the caption size) |
 | L-036 | RemoteDesktop, Home, About, Shell | all | Default-RemoteDesktop.png, Default-Home.png | Keycaps are inconsistent. RemoteDesktop's "Ctrl+Alt+P" is plain bold text, not the keycap style Home uses, and the spelling varies: `Ctrl + K` (Home, About), `Ctrl+K` (ShellView), `Ctrl+Alt+P` (RemoteDesktop). | 3 | fixed (s2c/Default-RemoteDesktop.png; Ctrl+Alt+P is a Border.kbd keycap) |
 | L-037 | Processes, Logs, Files, Personalize | all | Default-Processes.png, Default-Logs.png, Default-Files.png, Default-Personalize.png | Text fields come in three shapes. The search boxes (Processes, Logs "Search logs…", Files) and Personalize's "Seed" are filled or underlined, and have no label, while the fields beside them are outlined with floating labels. | 3 | fixed (s2c/Default-Logs.png, s2c/Default-Processes.png, s2c/Default-Files.png, s2c/Default-Personalize.png; the Logs search took the placeholder field Processes and Files use, and Seed was already an outlined, labelled field like the pickers beside it) |
-| L-038 | Files, Logs, Settings, others | all | Default-Files.png, Default-Logs.png, Default-Commands.png | The page margin and header left edge jump between views: 20 px on Files (`FileTransferView.axaml:46`), 32 on Commands, Apps, Processes and Routines, and 40 on Logs and Settings. | 4 | open |
-| L-039 | Settings, About | all | Default-Settings.png, Default-About.png | The page header layout differs from every other view: Settings and About centre the title beside "Back to Home", and About leaves a ~50 px gap between title and subtitle where the others leave ~25. | 4 | open |
-| L-040 | Personalize | all | Default-Personalize.png | The sheet's cards and tab strip run to the right edge with no margin (left 20 px, right 0); the cards end under the scrollbar and "Layout" touches the edge. The first card's description is squeezed into a ~110 px column and wraps to five lines. | 4 | open |
+| L-038 | Files, Logs, Settings, others | all | Default-Files.png, Default-Logs.png, Default-Commands.png | The page margin and header left edge jump between views: 20 px on Files (`FileTransferView.axaml:46`), 32 on Commands, Apps, Processes and Routines, and 40 on Logs and Settings. | 4 | fixed (s4-after/Default-Files.png, s4-after/Default-Logs.png, s4-after/Default-Settings.png; every page takes `PageMargin`, 32. Sensors and Remote Desktop are full-bleed workspaces under a toolbar and take none) |
+| L-039 | Settings, About | all | Default-Settings.png, Default-About.png | The page header layout differs from every other view: Settings and About centre the title beside "Back to Home", and About leaves a ~50 px gap between title and subtitle where the others leave ~25. | 4 | fixed (s4-after/Default-About.png, s4-after/Default-Settings.png; title and subtitle sit 4 px apart, as on every other page). The centred title beside "Back to Home": wont-fix: sub-pages opened from Home use a centred header with a Back button; deliberate |
+| L-040 | Personalize | all | Default-Personalize.png | The sheet's cards and tab strip run to the right edge with no margin (left 20 px, right 0); the cards end under the scrollbar and "Layout" touches the edge. The first card's description is squeezed into a ~110 px column and wraps to five lines. | 4 | fixed (s4-after/Default-Personalize.png; the cards sit 16 px from both sheet edges with the scrollbar in a gutter beside them, and the base-mode description sits under its picker in the wide column, two lines) |
 
 Views with no finding of their own: Commands (clean on all three cells) and Routines (the empty state is
 complete and readable on all three cells).
@@ -83,7 +83,7 @@ takes the error colour and never shares the screen with the empty state. Tests n
 | Home | "Check again" on System status shows a spinner while it checks (`Home_EmptyCardsAndAnUnreachableStatusCheck_UseTheSharedPiece`). | "No pinned sensors yet" with an Open Sensors button; "No activity yet…" under Recent activity (same test; `default/Default-Home.txt` lists the Open Sensors button). | "Couldn't check this PC" in the System status card. Its own Check again button is the retry (same test). |
 | Sensors | A skeleton over the canvas while connected with no readings yet (`Sensors_WaitingFailedAndNoSensorCards_AreThreeDifferentStates`). | "No sensor cards yet" when readings exist but none is on the canvas (same test). The Latency card says "Waiting for a phone" (L-011; `default/Default-Sensors.png`). | "Couldn't load sensor readings" when the host link is down and nothing has arrived (same test). |
 | Commands | N/A: a fixed set of buttons with nothing to load. | N/A: the buttons are always there. | N/A as a page state: a power command sent while disconnected surfaces through the shell's connection banner, and Wake-on-LAN reports on its own status line. |
-| Launcher | N/A: the list is a local file read once before the page draws, with nothing shown while waiting. | "You haven't added any programs yet." with Add a program as the primary button (`Launcher_WithNoApps_OffersAddProgram`). | N/A in the view: `LauncherStorageService.LoadEntriesAsync` (remex.core) returns an empty list for an unreadable file, so the view can't tell failure from empty. Needs a follow-up in the storage layer. |
+| Launcher | N/A: the list is a local file read once before the page draws, with nothing shown while waiting. | "You haven't added any programs yet." with Add a program as the primary button (`Launcher_WithNoApps_OffersAddProgram`). | N/A in the view: `LauncherStorageService.LoadEntriesAsync` (remex.core) returns an empty list for an unreadable file, so the view can't tell failure from empty. Tracked in RemEx-yras1. |
 | Processes | The list's skeleton (`Processes_Loading_IsTheSkeleton`). | "No programs to show yet" (`Processes_EmptyAndStaleList_ShowTheirOwnStates`). | "Couldn't load programs" with Try again when the first load fails (`Processes_AFailedFirstLoad_IsAnErrorWithTryAgain_NotAnEmptyList`; `chalk-headless/Chalk-Light-C0-Processes-error.png`). A later failure keeps the last list under the existing banner. |
 | Files | A spinner over the dimmed listing, on a loading tree node, and in the preview pane (`Files_AnEmptyFolder_SaysSo_AndLoadingIsTheSpinner`). | "This folder is empty." with a drag-to-copy hint; the preview pane says "Select a file to preview it." (same test; `default/Default-Files.png`). | "Couldn't load files" with the host's reason and Try again (`Files_AFailedLoad_IsAnErrorWithTryAgain_NotAnEmptyFolder`). |
 | Logs | Live: N/A, the in-memory buffer is already there when the page opens. Service tab: a spinner on the query button (`Logs_EmptyLiveList_AndEveryServiceTabState`). | Live: "No log entries to show yet". Service tab: a prompt before the first query, then "No system event log entries yet" with the reason (same test). | Service tab: "Couldn't load the system event logs" with the reason and Try again (same test). |
@@ -116,13 +116,38 @@ and press Start" empty state, the toolbar and the status bar. The empty state it
 three cells. Its toolbar overflow (L-029), the magenta Quality slider (L-023) and the plain-text keycap
 (L-036) are in the table. Streaming, zoom and pan are not covered by this ledger.
 
+## Spacing scale
+
+RemEx-a17sh.4. Spacing sits on 0, 4, 8, 12, 16, 24, 32 and 48 (20 and 40 are off it). The tokens live in
+`Themes/Shared/FallbackPalette.axaml` beside the radius tokens and do not scale themselves (`UiScale` is a
+`ScaleTransform` on `MainWindow`):
+
+- `Spacing4` … `Spacing48` (`x:Double`) for `Spacing`, `RowSpacing` and `ColumnSpacing`.
+- `Thickness4` … `Thickness48` (uniform `Thickness`) for a uniform `Margin` or `Padding`.
+- `PageMargin` (32) for the outer margin of every page (L-038).
+
+A uniform value uses its token. A mixed thickness such as `0,0,8,0` stays a literal as long as every side is
+on the scale; there is no token per combination. Zero stays a literal. `SpacingScaleRatchetTests` pins the
+off-scale count (347 before the migration, 91 after) and the uniform literals still waiting for a token
+(325 before, 7 after: PhoneWindow's five and the two tray-flyout chrome margins that `TrayFlyoutGeometry`
+mirrors and its tests read as numbers).
+
 ## Deliberate spacing
 
-Off-scale values that are visibly doing optical-alignment work and should survive the step-4 migration:
+The 91 off-scale literals that stay, by class:
 
-- **Keycap paddings on Home**: `Padding="8,3"` on the launcher keycap (`HomeView.axaml:185`) and
-  `Padding="6,2"` on the shortcut-strip keycaps (`:194`, `:200`, `:206`). The 2–3 px vertical padding is
-  what centres the small bold JetBrains Mono caps in their pill and keeps the keycaps no taller than the
-  15 px caption line beside them. Check them in a capture before rounding them to 4.
-- **The `.pill` CTA paddings in `HomeView`** (e.g. `Padding="18,12"` on the palette launcher), already
-  documented as exceptions in source (RemEx-cgrv3).
+| Class | Count | Examples |
+|---|---|---|
+| Hairline and optical nudges of 1 or 2 px | 52 | `Spacing="2"` between a setting's title and its description; `Margin="0,2"` |
+| Negative margins that line a control up with its neighbours | 12 | Home's `-4,8,-4,0` link row and `-24` pinned list, the Routines coach overlay's `-32` that cancels `PageMargin`, the Personalize resize grip's `-4` |
+| Indents that mirror an icon plus its gap | 11 | About's `30` (18 px icon + 12 px gap), Routines' `28` step indent and the `10` icon gap it mirrors |
+| Positional offsets beyond the scale | 6 | the app-bar title's `220` caption reserve, Logs' `106` column, Files' `54` and `260,24`, the Routines coach cards |
+| PhoneWindow body geometry (out of scope, in flight elsewhere) | 3 | its `6` and `6,40,40,6` frame insets |
+| Tray flyout metrics that `TrayFlyoutGeometry` mirrors | 2 | the card margin `6` and the cards panel `6,0` (`CardMargin`, `CardsPanelInset`) |
+| `.pill` CTA paddings documented in source (RemEx-cgrv3) | 2 | `18,12` on the palette launcher, `14,7` on Clear activity |
+| Keycap padding | 1 | `Border.kbd`'s `6,2` in `App.axaml`: the 2 px vertical padding centres the small bold caps and keeps a keycap no taller than the caption line beside it |
+| Remote Desktop stream area | 1 | the "Connect and press Start" card, left untouched with the stream surface |
+| Alignment measured on the live window (comment in source) | 1 | the Personalize drawer footer label's `28` |
+
+Snapping rule for anything else: the step its siblings already use, otherwise the nearest step, and on a tie
+the smaller one.
