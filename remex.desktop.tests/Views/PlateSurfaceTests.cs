@@ -127,7 +127,7 @@ public class PlateSurfaceTests
         // since RemEx-pp4cm.23 it takes the M3 track role, SurfaceContainerHighest: the value-plate
         // brush (SurfaceContainerHigh at 0.85) drew an empty white slab in Light.
         Markup("CanvasView.axaml").Should().MatchRegex(
-            @"<Border Background=""\{DynamicResource PaletteSurfaceContainerHighestBrush\}"" CornerRadius=""\{DynamicResource CornerRadiusExtraSmall\}"" Margin=""0,10,0,0"" Padding=""6"" Height=""60"">",
+            @"<Border Background=""\{DynamicResource PaletteSurfaceContainerHighestBrush\}"" CornerRadius=""\{DynamicResource CornerRadiusExtraSmall\}"" Margin=""0,8,0,0"" Padding=""\{DynamicResource Thickness4\}"" Height=""60"">",
             "the latency sparkline track sits inside the card and must use a container-tier role");
     }
 
