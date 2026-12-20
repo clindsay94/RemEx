@@ -22,12 +22,12 @@ public class VisualVocabularyRatchetTests
     /// <summary>
     /// Literal <c>CornerRadius</c> values (attributes plus style setters) across <c>remex.desktop</c>
     /// after the RemEx-a17sh.3 sweep: 136 -> 69, then 63 when RemEx-a17sh.2 put Home's lopsided cards
-    /// on CardCornerRadius. What is left is deliberate geometry — circles and
+    /// on CardCornerRadius, then 62 when About's brand mark moved onto CornerRadiusLarge. What is left is deliberate geometry — circles and
     /// pills sized to their element, per-corner shapes, tracks and values of 4 or less, nested plates
     /// and flyout surfaces at 12, and inline values a comment already calls deliberate. LOWER THIS
     /// when a sweep moves more onto tokens. Never raise it without a reason in the same commit.
     /// </summary>
-    private const int CornerRadiusLiteralBaseline = 63;
+    private const int CornerRadiusLiteralBaseline = 62;
 
     private const int RatchetSlack = 10;
 

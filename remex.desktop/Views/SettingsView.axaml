@@ -92,11 +92,10 @@
                                     </Ellipse>
                                     <TextBlock Text="{Binding Presence.PresenceText}" Theme="{StaticResource Body1TextBlock}" FontWeight="Black" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                                 </StackPanel>
-                                <!-- UNGATED on purpose (review). HostRuntimeText and HostCapabilityText below are
-                                     both IsVisible-bound to Connection.IsConnected, so replacing this line rather
-                                     than demoting it left the card saying nothing at all about the host in exactly
-                                     the state a user opens it to diagnose. -->
-                                <TextBlock Text="{Binding Connection.StatusText}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}"/>
+                                <!-- Hidden only while it would echo a bare "Connected" under "No phone connected"
+                                     (L-024). Any other status still shows: HostRuntimeText and HostCapabilityText
+                                     below go away with the host link, and this line is then all the card says. -->
+                                <TextBlock Text="{Binding Connection.StatusText}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" IsVisible="{Binding Connection.HasStatusDetail}"/>
                                 <TextBlock Text="{Binding HostRuntimeText}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" IsVisible="{Binding Connection.IsConnected}"/>
                                 <TextBlock Text="{Binding HostCapabilityText}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" IsVisible="{Binding Connection.IsConnected}"/>
                             </StackPanel>
@@ -194,7 +193,7 @@
                                             <!-- PER-DEVICE, from this row's own session lookup — not the shell's
                                                  "is any phone attached" (RemEx-porg / RemEx-7zzw). Binding the
                                                  whole-app presence here would light every row at once. -->
-                                            <Ellipse AutomationProperties.Name="{Binding StatusAccessibleName}" Grid.Column="0" Width="10" Height="10" VerticalAlignment="Center" Margin="0,0,14,0" Classes="status-dot" Classes.connected="{Binding IsOnline}"/>
+                                            <Ellipse AutomationProperties.Name="{Binding StatusAccessibleName}" Grid.Column="0" Width="10" Height="10" VerticalAlignment="Top" Margin="0,4,14,0" Classes="status-dot" Classes.connected="{Binding IsOnline}"/>
                                             <StackPanel Grid.Column="1" Spacing="4">
                                                 <!-- RENAME IS DISPLAY ONLY and never reaches the pairing
                                                      registry (RemEx-4gbp2). At rest the row shows the name;

@@ -20,7 +20,7 @@ namespace Remex.Desktop.Tests.Views;
 /// </summary>
 /// <remarks>
 /// The 12px margin is the fix; ClipToBounds and TextTrimming are the fail-closed guard for a
-/// narrower arrange than the ScrollViewer gives today. The review round on the first version of
+/// narrower arrange. The ScrollViewer itself is gone since L-029: the settings now wrap. The review round on the first version of
 /// this file found that deleting the margin left every test green, which is why the margin is
 /// asserted first and by itself.
 /// </remarks>
@@ -105,14 +105,18 @@ public class RemoteDesktopToolbarLayoutTests
     }
 
     [Fact]
-    public void Toolbar_StillSitsInAHorizontalScrollViewerWithVerticalScrollingDisabled()
+    public void Toolbar_WrapsItsSettingsInsteadOfScrollingThem()
     {
         var view = View();
         var title = TitleTextBlock(view);
-        var scrollViewer = title.Ancestors(Avalonia + "ScrollViewer").FirstOrDefault();
+        var toolbar = title.Ancestors(Avalonia + "Grid").First();
 
-        scrollViewer.Should().NotBeNull("the toolbar must keep degrading via horizontal scroll, not by hiding controls");
-        Attr(scrollViewer!, "HorizontalScrollBarVisibility").Should().Be("Auto");
-        Attr(scrollViewer!, "VerticalScrollBarVisibility").Should().Be("Disabled");
+        title.Ancestors(Avalonia + "ScrollViewer").Should().BeEmpty(
+            "L-029: at 1200px the horizontal scroller hid Scale, FPS and every button after them");
+        var wrap = toolbar.Elements(Avalonia + "WrapPanel").Should().ContainSingle(
+            "the settings cluster wraps onto a second line rather than running off the window").Which;
+        Attr(toolbar, "ColumnDefinitions").Split(',').Last().Should().Be("*",
+            "the wrap panel needs a bounded width to wrap in, which only the star column gives it");
+        Attr(wrap, "Grid.Column").Should().Be("2");
     }
 }

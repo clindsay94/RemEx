@@ -166,12 +166,12 @@ public class AboutViewCharacterisationTests
     }
 
     [Fact]
-    public void WhatsNewTitleWrapsAndDescriptionClampsToTwoLines()
+    public void WhatsNewTitleAndDescriptionWrap_AndTheDescriptionIsNeverClamped()
     {
         // Audit RemEx-4kv0g.5.5: "What's New" titles ran off the card edge and descriptions showed
-        // one clipped line with no visual sign anything was cut. The title (bound to Version) needs
-        // TextWrapping="Wrap"; the description (bound to Description, which already wrapped) needs a
-        // MaxLines/TextTrimming pair so an overflow is a visible "…" instead of silently absent.
+        // one clipped line with no visual sign anything was cut. The MaxLines="2" + ellipsis clamp
+        // that followed lost its "…" whenever the cut fell on a line break (L-026), so the
+        // description now shows in full.
         var itemTemplate = Between(About(), @"<TextBlock Text=""{Binding Version}""", "</DataTemplate>");
 
         var titleTag = ElementWithAttributes(itemTemplate, "TextBlock");
@@ -183,28 +183,19 @@ public class AboutViewCharacterisationTests
                 "the What's New item template should still bind Description exactly once")
             .Which;
         descriptionTag.Should().Contain(@"TextWrapping=""Wrap""");
-        descriptionTag.Should().Contain(@"MaxLines=""2""",
-            "the description must clamp to two lines rather than showing one silently clipped line");
-        descriptionTag.Should().Contain(@"TextTrimming=""CharacterEllipsis""",
-            "an overflowing description must end in a visible ellipsis, not a hard clip");
+        descriptionTag.Should().NotContain("MaxLines=",
+            "a clamped description stopped mid-sentence with no ellipsis when the cut fell on a line break");
+        descriptionTag.Should().NotContain("MaxHeight=",
+            "a height cap clips the same way MaxLines did");
     }
 
-    // PC-4.2: the flyout lists every window shortcut, and a clamped What's New entry shows its full text on hover.
+    // PC-4.2: the flyout lists every window shortcut.
     [Fact]
     public void ShortcutsFlyoutListsNavigationAndPersonalize()
     {
         var flyout = Between(About(), "<Flyout ", "</Flyout>");
         flyout.Should().Contain(@"Text=""Ctrl+1–9""").And.Contain("Home_ScNav");
         flyout.Should().Contain(@"Text=""Ctrl+,""").And.Contain("Home_ScSettings");
-    }
-
-    [Fact]
-    public void WhatsNewDescriptionShowsItsFullTextInATooltip()
-    {
-        var itemTemplate = Between(About(), @"<TextBlock Text=""{Binding Version}""", "</DataTemplate>");
-
-        Elements(itemTemplate).Should().ContainSingle(e => e.Contains(@"Text=""{Binding Description}""")
-            && e.Contains(@"ToolTip.Tip=""{Binding Description}"""));
     }
 
     [Fact]

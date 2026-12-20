@@ -1258,7 +1258,7 @@
                  same instant-flag-plus-animated-visual split the old backdrop already used.
 
                  SideSheetPadding is forced to 0 so this view keeps full control of the header's and
-                 content's own padding (20,16 / 20 below) instead of fighting an inherited 16px inset
+                 content's own padding (20,44,20,16 / 20 below) instead of fighting an inherited 16px inset
                  around both - see the header Border's own padding for where that value landed.
 
                  SideSheetOpened is TwoWay for the same reason ShellDrawer's LeftDrawerOpened is
@@ -1309,7 +1309,8 @@
                 <material:SideSheet.SideSheetHeader>
                     <!-- Language left this header in RemEx-172ba: Personalize is for looks only, and
                          Settings › General keeps the one language picker. -->
-                    <Border Name="SettingsSheetHeader" Padding="20,16" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1">
+                    <!-- The sheet spans the title bar row, so the top inset clears the 30px caption buttons (L-030). -->
+                    <Border Name="SettingsSheetHeader" Padding="20,44,20,16" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1">
                         <Grid ColumnDefinitions="*,Auto">
                             <StackPanel Spacing="2">
                                 <TextBlock Text="{conv:Localize Personalize_Title}" FontSize="20" FontWeight="Black" />

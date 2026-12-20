@@ -28,7 +28,7 @@
                     <material:ColorZone Mode="PrimaryMid" assists:ShadowAssist.ShadowDepth="Depth0"
                                          CornerRadius="{DynamicResource CardCornerRadius}" Padding="16">
                         <StackPanel Spacing="12" HorizontalAlignment="Center">
-                            <Border Width="100" Height="100" CornerRadius="50" ClipToBounds="True" HorizontalAlignment="Center">
+                            <Border Width="100" Height="100" CornerRadius="{DynamicResource CornerRadiusLarge}" ClipToBounds="True" HorizontalAlignment="Center">
                                 <controls:BrandMark/>
                             </Border>
 
@@ -94,14 +94,12 @@
                                      digit/letter pairs a proportional face blurs are exactly the ones
                                      that get transcribed wrong. Hidden rather than shown as "unknown"
                                      when the assembly carries no stamp. -->
-                                <StackPanel Orientation="Horizontal" Spacing="6" Margin="30,0,0,0"
-                                            IsVisible="{Binding HasClientBuildId}">
-                                    <TextBlock Text="{local:Localize About_BuildId}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}"/>
-                                    <SelectableTextBlock Text="{Binding ClientBuildId}"
-                                                         FontSize="12"
-                                                         FontFamily="{StaticResource JetBrainsMono}"
-                                                         Foreground="{DynamicResource TextMutedBrush}"/>
-                                </StackPanel>
+                                <!-- One text run per line so label and hash share a size and a baseline (L-035). -->
+                                <SelectableTextBlock Margin="30,0,0,0" IsVisible="{Binding HasClientBuildId}"
+                                                     FontSize="{DynamicResource Typo.Caption.FontSize}"
+                                                     Foreground="{DynamicResource TextMutedBrush}">
+                                    <Run Text="{local:Localize About_BuildId}"/><Run Text=" "/><Run Text="{Binding ClientBuildId}" FontFamily="{StaticResource JetBrainsMono}"/>
+                                </SelectableTextBlock>
                             </StackPanel>
 
                             <!-- Divider -->
@@ -120,14 +118,11 @@
                                      against the row above (RemEx-d9guj). Same monospace/selectable
                                      treatment and the same hidden-when-absent rule as the local row,
                                      so an older host shows nothing here rather than "unknown". -->
-                                <StackPanel Orientation="Horizontal" Spacing="6" Margin="30,0,0,0"
-                                            IsVisible="{Binding HasHostBuildId}">
-                                    <TextBlock Text="{local:Localize About_BuildId}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}"/>
-                                    <SelectableTextBlock Text="{Binding HostBuildId}"
-                                                         FontSize="12"
-                                                         FontFamily="{StaticResource JetBrainsMono}"
-                                                         Foreground="{DynamicResource TextMutedBrush}"/>
-                                </StackPanel>
+                                <SelectableTextBlock Margin="30,0,0,0" IsVisible="{Binding HasHostBuildId}"
+                                                     FontSize="{DynamicResource Typo.Caption.FontSize}"
+                                                     Foreground="{DynamicResource TextMutedBrush}">
+                                    <Run Text="{local:Localize About_BuildId}"/><Run Text=" "/><Run Text="{Binding HostBuildId}" FontFamily="{StaticResource JetBrainsMono}"/>
+                                </SelectableTextBlock>
                             </StackPanel>
 
                             <!-- Divider -->
@@ -192,7 +187,8 @@
                                     <DataTemplate>
                                         <StackPanel Spacing="4" Margin="0,0,0,12">
                                             <TextBlock Text="{Binding Version}" Theme="{StaticResource Subtitle2TextBlock}" FontWeight="Bold" Foreground="{DynamicResource AccentPrimaryBrush}" TextWrapping="Wrap"/>
-                                            <TextBlock Text="{Binding Description}" ToolTip.Tip="{Binding Description}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
+                                            <!-- Not clamped (L-026): MaxLines drops its ellipsis when the cut lands on a line break, so a sentence just stopped. -->
+                                            <TextBlock Text="{Binding Description}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
                                         </StackPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>

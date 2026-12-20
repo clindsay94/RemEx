@@ -16,6 +16,11 @@
             <Setter Property="Padding" Value="8,1"/>
             <Setter Property="MinHeight" Value="0"/>
         </Style>
+        <!-- The list surfaces fill their tab edge to edge, and the tab clips square, so their glow
+             showed as square corners past the rounded border (L-022). Inside the page card they need none. -->
+        <Style Selector="material|Card.surface /template/ Border#PART_BackgroundBorder">
+            <Setter Property="BoxShadow" Value="none"/>
+        </Style>
     </UserControl.Styles>
 
     <Grid RowDefinitions="Auto,*" Margin="40" HorizontalAlignment="Stretch">
@@ -35,7 +40,7 @@
                         <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
                             <ComboBox ItemsSource="{Binding LevelOptions}" SelectedItem="{Binding SelectedDisplayLevel}" assists:ComboBoxAssist.Label="{local:Localize Logs_VerbosityFilter}" AutomationProperties.Name="{local:Localize Logs_VerbosityFilter}" MinWidth="200" VerticalAlignment="Center" Margin="0,0,16,8"/>
                             <ComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}" assists:ComboBoxAssist.Label="{local:Localize Logs_Preset}" AutomationProperties.Name="{local:Localize Logs_Preset}" MinWidth="185" VerticalAlignment="Center" Margin="0,0,16,8"/>
-                            <TextBox Text="{Binding SearchText}" Classes="outline clearButton" UseFloatingPlaceholder="True" assists:TextFieldAssist.Label="{local:Localize Logs_SearchWatermark}" AutomationProperties.Name="{local:Localize Logs_SearchWatermark}" MinWidth="220" VerticalAlignment="Center" Margin="0,0,16,8"/>
+                            <TextBox Classes="clearButton" Text="{Binding SearchText}" PlaceholderText="{local:Localize Logs_SearchWatermark}" AutomationProperties.Name="{local:Localize Logs_SearchWatermark}" MinWidth="220" VerticalAlignment="Center" Margin="0,0,16,8"/>
                             <ComboBox ItemsSource="{Binding CaptureLevelOptions}" SelectedItem="{Binding SelectedCaptureLevel}" assists:ComboBoxAssist.Label="{local:Localize Logs_CaptureLevel}" AutomationProperties.Name="{local:Localize Logs_CaptureLevel}" MinWidth="120" VerticalAlignment="Center" Margin="0,0,0,8" ToolTip.Tip="{local:Localize Logs_CaptureLevelTip}"/>
                         </WrapPanel>
 
@@ -93,7 +98,7 @@
                                                 </ContextMenu>
                                             </StackPanel.ContextMenu>
                                             <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*">
-                                                <mi:MaterialIcon Grid.Column="0" Width="14" Height="14" Kind="{Binding Level, Converter={x:Static local:LogLevelToIconKindConverter.Instance}}" Foreground="{Binding Level, Converter={x:Static local:LogLevelToBrushConverter.Instance}}" Margin="0,0,6,0"/>
+                                                <mi:MaterialIcon Grid.Column="0" Width="14" Height="14" Kind="{Binding Level, Converter={x:Static local:LogLevelToIconKindConverter.Instance}}" Foreground="{Binding Level, Converter={x:Static local:LogLevelToBrushConverter.Instance}}" Margin="0,0,6,0" VerticalAlignment="Top"/>
                                                 <TextBlock Grid.Column="1" Text="{Binding TimeStamp, StringFormat='{}{0:HH:mm:ss}'}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,8,0"/>
                                                 <TextBlock Grid.Column="2" Text="{Binding Level}" Theme="{StaticResource CaptionTextBlock}" Foreground="{Binding Level, Converter={x:Static local:LogLevelToBrushConverter.Instance}}" FontWeight="Bold" Width="76" Margin="0,0,8,0"/>
                                                 <TextBlock Grid.Column="3" Text="{Binding Category}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" Width="170" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>

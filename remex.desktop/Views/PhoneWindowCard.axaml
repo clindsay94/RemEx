@@ -55,9 +55,9 @@
                                   AutomationProperties.Name="{local:Localize PhoneWindow_Shortcut}"/>
                     <TextBlock Text="{local:Localize PhoneWindow_Shortcut}" Theme="{StaticResource CaptionTextBlock}"
                                Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="ShortcutText" Text="{Binding HotkeyText}" Theme="{StaticResource Body2TextBlock}"
-                               Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"
-                               IsVisible="{Binding HotkeyAvailable}"/>
+                    <Border Classes="kbd" IsVisible="{Binding HotkeyAvailable}">
+                        <TextBlock x:Name="ShortcutText" Text="{Binding HotkeyText}" Theme="{StaticResource CaptionTextBlock}"/>
+                    </Border>
                     <Button x:Name="ChangeShortcutButton" Classes="tertiary compact"
                             Content="{local:Localize PhoneWindow_ChangeShortcut}"
                             AutomationProperties.Name="{local:Localize PhoneWindow_ChangeShortcut}"
