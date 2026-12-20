@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using Remex.Desktop.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Remex.Core.Models;
@@ -25,6 +26,15 @@ public partial class MainWindow : Window
     // The light/dark answer the Mica backdrop was last successfully requested with, or null when
     // Mica is not the applied material or no request has landed yet (perf audit P3-68).
     private bool? _micaAppliedDark;
+
+    // RemEx-pp4cm.6: the last normal bounds (desktop pixels) and maximized flag, kept apart from the
+    // live window so a minimize or a maximize never overwrites where un-maximizing should land.
+    private readonly DashboardLayoutService? _layout;
+    private PixelRect? _normalBounds;
+    private bool _isMaximized;
+    private bool _placementTracking;
+    private DispatcherTimer? _placementSaveTimer;
+    private static readonly TimeSpan PlacementSaveDelay = TimeSpan.FromMilliseconds(500);
 
     public MainWindow()
     {
@@ -51,11 +61,14 @@ public partial class MainWindow : Window
 
         WindowDecorationsTheme = decorationsTheme;
 
+        _layout = App.Services.GetService<DashboardLayoutService>(); // optional service
+
         // FIT THE FIRST SIZE TO THE SCREEN (3.0 comb, window-min-size). The XAML asks for 1200x800,
         // CenterScreen; on a 1366x768 laptop that is taller than the working area, so the title bar
         // and its window buttons could start off-screen. Clamped here, before the window is shown,
-        // so CenterScreen centres the size that will actually be used.
-        if (Screens.Primary is { } primary)
+        // so CenterScreen centres the size that will actually be used. Only when there are no saved
+        // bounds that still fit today's screens (RemEx-pp4cm.6).
+        if (!TryRestorePlacement() && Screens.Primary is { } primary)
         {
             var fitted = FitStartSize(
                 new Size(Width, Height),
@@ -80,6 +93,9 @@ public partial class MainWindow : Window
         // because Mica must not depend on that optional service being registered.
         Opened += (_, _) =>
         {
+            CapturePlacement();
+            _placementTracking = true;
+
             if (_micaPending && OperatingSystem.IsWindows())
             {
                 _micaPending = false;
@@ -88,6 +104,7 @@ public partial class MainWindow : Window
                     _micaAppliedDark = dark;
             }
         };
+        PositionChanged += (_, _) => SchedulePlacementSave();
 
         _themeService = App.Services.GetService<ThemeService>(); // optional service
         if (_themeService is not null)
@@ -128,9 +145,102 @@ public partial class MainWindow : Window
         return new Size(width, height);
     }
 
+    /// <summary>
+    /// Applies the profile's saved bounds when <see cref="WindowPlacementRules.Resolve"/> says they still
+    /// fit today's screens. False leaves the XAML's default size and CenterScreen in place.
+    /// </summary>
+    /// <remarks>Under Wayland a window cannot place itself, so only the size takes effect there.</remarks>
+    private bool TryRestorePlacement()
+    {
+        var screens = Screens.All.Select(s => new ScreenArea(s.WorkingArea, s.Scaling)).ToList();
+        var placement = WindowPlacementRules.Resolve(
+            _layout?.CurrentProfile.MainWindowPlacement, screens, new Size(MinWidth, MinHeight));
+        if (placement is not { } restored)
+            return false;
+
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        Position = restored.Bounds.Position;
+        Width = restored.SizeInDips.Width;
+        Height = restored.SizeInDips.Height;
+        if (restored.IsMaximized)
+            WindowState = WindowState.Maximized;
+
+        _normalBounds = restored.Bounds;
+        _isMaximized = restored.IsMaximized;
+        return true;
+    }
+
+    private void SchedulePlacementSave()
+    {
+        if (!_placementTracking || _layout is null)
+            return;
+
+        if (_placementSaveTimer is null)
+        {
+            _placementSaveTimer = new DispatcherTimer { Interval = PlacementSaveDelay };
+            _placementSaveTimer.Tick += (_, _) =>
+            {
+                _placementSaveTimer.Stop();
+                SavePlacement();
+            };
+        }
+
+        // Restarted on every move or resize, so a drag saves once, after it settles.
+        _placementSaveTimer.Stop();
+        _placementSaveTimer.Start();
+    }
+
+    // Read once the state has settled rather than on each event: mid-maximize the client size can
+    // change before WindowState does, and that size must not become the normal bounds.
+    private void CapturePlacement()
+    {
+        switch (WindowState)
+        {
+            case WindowState.Normal:
+                var captured = WindowPlacementRules.Capture(Position, ClientSize, DesktopScaling, isMaximized: false);
+                _normalBounds = new PixelRect(captured.X, captured.Y, captured.Width, captured.Height);
+                _isMaximized = false;
+                break;
+            case WindowState.Maximized:
+                _isMaximized = true;
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Queues the window's current placement into the profile through the layout service's debounced save.
+    /// Called on close and by <see cref="App.ShutdownApplication"/>, which flushes it before exiting.
+    /// </summary>
+    internal void SavePlacement()
+    {
+        _placementSaveTimer?.Stop();
+        if (_layout is null || !_placementTracking)
+            return;
+
+        CapturePlacement();
+        if (_normalBounds is not { } bounds)
+            return;
+
+        var placement = new WindowPlacement
+        {
+            X = bounds.X,
+            Y = bounds.Y,
+            Width = bounds.Width,
+            Height = bounds.Height,
+            IsMaximized = _isMaximized,
+        };
+        if (placement == _layout.CurrentProfile.MainWindowPlacement)
+            return;
+
+        _layout.RequestSave(_layout.CurrentProfile with { MainWindowPlacement = placement });
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == ClientSizeProperty || change.Property == WindowStateProperty)
+            SchedulePlacementSave();
+
         if (change.Property == IsVisibleProperty || change.Property == WindowStateProperty)
             _colorSources?.SetWindowVisible(IsVisible && WindowState != WindowState.Minimized);
 
@@ -144,6 +254,8 @@ public partial class MainWindow : Window
 
     protected override void OnClosing(WindowClosingEventArgs e)
     {
+        SavePlacement();
+
         if (App.IsShuttingDown)
         {
             base.OnClosing(e);
@@ -173,6 +285,7 @@ public partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        _placementSaveTimer?.Stop();
         if (_themeService is not null)
             _themeService.CustomizationApplied -= OnCustomizationApplied;
         base.OnClosed(e);

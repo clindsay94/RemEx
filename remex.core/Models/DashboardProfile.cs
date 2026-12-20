@@ -202,6 +202,35 @@ public record DashboardProfile
 
     /// <summary>Recently used connection endpoints (most-recent first, capped at 10).</summary>
     public List<ConnectionProfile> ConnectionHistory { get; init; } = new();
+
+    /// <summary>
+    /// Where the PC's main window was last left (RemEx-pp4cm.6). <c>null</c> means never saved, and the
+    /// window opens at its default size, centred. Checked against the current screens before use.
+    /// </summary>
+    public WindowPlacement? MainWindowPlacement { get; init; }
+}
+
+/// <summary>
+/// A window's last normal (not maximized, not minimized) bounds, in physical desktop pixels: the same
+/// unit as the window's screen position and the screens' working areas, so a monitor's scaling can
+/// never mix with a size measured in another unit.
+/// </summary>
+public record WindowPlacement
+{
+    /// <summary>Left edge of the window, in desktop pixels. Negative on a monitor left of the primary.</summary>
+    public int X { get; init; }
+
+    /// <summary>Top edge of the window, in desktop pixels. Negative on a monitor above the primary.</summary>
+    public int Y { get; init; }
+
+    /// <summary>Width of the window's client area, in physical pixels.</summary>
+    public int Width { get; init; }
+
+    /// <summary>Height of the window's client area, in physical pixels.</summary>
+    public int Height { get; init; }
+
+    /// <summary>Whether the window was maximized. The bounds above are still its normal ones.</summary>
+    public bool IsMaximized { get; init; }
 }
 
 /// <summary>

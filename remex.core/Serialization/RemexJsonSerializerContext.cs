@@ -64,6 +64,7 @@ namespace Remex.Core.Serialization;
 [JsonSerializable(typeof(CustomizationSettings))]
 [JsonSerializable(typeof(TypographySettings))]
 [JsonSerializable(typeof(DashboardProfile))]
+[JsonSerializable(typeof(WindowPlacement))]
 [JsonSerializable(typeof(DesktopConfig))]
 [JsonSerializable(typeof(DesktopClientCapabilities))]
 [JsonSerializable(typeof(DesktopDisplayCatalog))]

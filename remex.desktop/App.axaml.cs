@@ -707,8 +707,11 @@ public partial class App : Application
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            try { (desktop.MainWindow as MainWindow)?.SavePlacement(); } catch { /* best-effort */ }
             try { desktop.MainWindow?.Hide(); } catch { /* best-effort */ }
         }
+
+        var layout = Services?.GetService<DashboardLayoutService>(); // optional service
 
         if (Services?.GetService<ShellViewModel>() is IDisposable disposableVm) // optional service
         {
@@ -718,6 +721,15 @@ public partial class App : Application
         // Graceful, time-boxed host shutdown on a background thread, then a hard exit.
         _ = Task.Run(async () =>
         {
+            // The window placement queued above sits behind a two-second debounce that Environment.Exit
+            // would otherwise cut short (RemEx-pp4cm.6).
+            try
+            {
+                if (layout is not null)
+                    await layout.FlushAsync().WaitAsync(TimeSpan.FromSeconds(2));
+            }
+            catch { /* best-effort */ }
+
             try
             {
                 if (StopEmbeddedHostAsync is { } stopHost)

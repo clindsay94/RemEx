@@ -1,8 +1,10 @@
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using FluentAssertions;
+using Remex.Core.Models;
 using Remex.Desktop.Services;
 using Xunit;
 
@@ -215,6 +217,25 @@ public class PaletteSweepScriptTests
             lines[i + 1].Should().Contain("Wait-NoRemexProcess",
                 $"the '-Stop -NoRelaunch' call on \"{lines[i].Trim()}\" must be immediately followed by a Wait-NoRemexProcess poll");
         }
+    }
+
+    /// <summary>
+    /// RemEx-pp4cm.6: the main window now reopens where it was left. A sweep profile that carried the
+    /// user's saved bounds (or the previous cell's) would capture at that size instead of 1200x800, so
+    /// every cell must drop the placement before its profile is written.
+    /// </summary>
+    [Fact]
+    public void EveryCellProfileDropsTheSavedWindowPlacement()
+    {
+        var key = JsonNamingPolicy.CamelCase.ConvertName(nameof(DashboardProfile.MainWindowPlacement));
+        var tryBody = TryBlockBody();
+
+        var remove = Regex.Match(tryBody, $@"(?m)^\s*\$profileJson\.PSObject\.Properties\.Remove\('{key}'\)");
+        var write = Regex.Match(tryBody, @"(?m)^\s*\[System\.IO\.File\]::WriteAllText\(\$tempProfilePath");
+
+        remove.Success.Should().BeTrue($"each cell must remove '{key}' from the profile it writes, so the window opens at its default size");
+        write.Success.Should().BeTrue("the cell profile write moved - re-point this test rather than deleting it");
+        remove.Index.Should().BeLessThan(write.Index, "the placement has to be gone before the profile is written");
     }
 
     /// <summary>

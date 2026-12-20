@@ -289,6 +289,10 @@ try {
         }
         $customization = $profileJson.customization
 
+        # No saved window bounds (RemEx-pp4cm.6): every capture opens at the default 1200x800, centred,
+        # whatever size the user's own window was left at or the previous cell's host saved on exit.
+        $profileJson.PSObject.Properties.Remove('mainWindowPlacement')
+
         # Only the customization fields the sweep cares about — everything else in the profile
         # (canvas layout, connection history, sensor alerts...) passes through untouched.
         # schemaVersion 9 is what this build writes (CustomizationMigration.CurrentSchemaVersion);
