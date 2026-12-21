@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -92,6 +93,17 @@ public sealed class PhoneWindowCardRenderTests : IDisposable
         hotkeys.Last!.Value.Format().Should().Be("Ctrl+Shift+F9");
         card.FindControl<TextBlock>("ShortcutText")!.Text.Should().Be("Ctrl+Shift+F9");
         card.FindControl<TextBlock>("ShortcutStatus")!.IsEffectivelyVisible.Should().BeFalse();
+        host.Close();
+    }
+
+    [AvaloniaFact]
+    public async Task TheShortcutIsDrawnAsTheSharedKeycap()
+    {
+        var (host, card, _) = await ShowAsync(new RecordingHotkeys());
+
+        var keycap = card.FindControl<TextBlock>("ShortcutText")!.Parent.Should().BeOfType<Border>().Subject;
+        keycap.Classes.Should().Contain("kbd", "L-036: the shortcut uses App.axaml's Border.kbd keycap like Home and About");
+        keycap.BorderThickness.Should().Be(new Thickness(1), "the kbd style draws the keycap outline");
         host.Close();
     }
 

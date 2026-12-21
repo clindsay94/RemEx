@@ -42,6 +42,11 @@
 .PARAMETER Cells
     Restrict the run to these cell ids (see -ListCells). Unknown ids are a hard error.
 
+.PARAMETER Views
+    Capture these views instead of the default list. Any name --view accepts
+    (StartupViewArgument.Navigators) or PhoneWindow; unknown names are a hard error. Use it for the
+    views the default list leaves out, e.g. -Views RemoteDesktop,Routines,Personalize.
+
 .PARAMETER ListCells
     Print the matrix and exit. Touches nothing.
 
@@ -64,6 +69,7 @@
 param(
     [string]$Out = (Join-Path $env:TEMP ('remex-ui\sweep-{0:yyyyMMdd-HHmmss}\' -f (Get-Date))),
     [string[]]$Cells,
+    [string[]]$Views,
     [switch]$ListCells,
     [switch]$DryRun,
     [int]$SettleMs = 2500
@@ -132,9 +138,26 @@ $Script:CellMatrix = @(
 # deliberately absent: it needs a connected phone to show anything and stays a manual cell.
 # PhoneWindow (StartupViewArgument.IsPhoneWindowRequested) is its own top-level window over Home; without
 # a phone it shows its no-phone or ready line, so it is captured by its own title.
-$Script:Views = @('Home', 'Sensors', 'Commands', 'Launcher', 'Processes', 'Files', 'Logs', 'Settings', 'About', 'PhoneWindow')
+$defaultViews = @('Home', 'Sensors', 'Commands', 'Launcher', 'Processes', 'Files', 'Logs', 'Settings', 'About', 'PhoneWindow')
 $Script:ManualViews = @('RemoteDesktop')
 $Script:ViewWindowTitles = @{ 'PhoneWindow' = 'Phone window*' }
+
+# $Script:Views IS the -Views parameter (same script-scope variable), so the default list is only
+# assigned when the caller passed none.
+if ($Views) {
+    # Mirrors StartupViewArgument.Navigators plus PhoneWindow; a name --view ignores would
+    # silently capture Home under the wrong file name.
+    $launchableViews = @('Home', 'RemoteDesktop', 'Files', 'Commands', 'Launcher', 'Processes', 'Sensors', 'Routines', 'Settings', 'Logs', 'About', 'Personalize', 'PhoneWindow')
+    $unknownViews = $Views | Where-Object { $launchableViews -cnotcontains $_ }
+    if ($unknownViews) {
+        throw "Unknown view name(s): $($unknownViews -join ', '). Valid names: $($launchableViews -join ', ')."
+    }
+    $Script:Views = @($Views)
+    $Script:ManualViews = @($Script:ManualViews | Where-Object { $Script:Views -cnotcontains $_ })
+}
+else {
+    $Script:Views = $defaultViews
+}
 
 if ($ListCells) {
     $Script:CellMatrix | ForEach-Object { [pscustomobject]$_ } | Format-Table -AutoSize
@@ -265,6 +288,10 @@ try {
             $profileJson | Add-Member -NotePropertyName 'customization' -NotePropertyValue ([pscustomobject]@{})
         }
         $customization = $profileJson.customization
+
+        # No saved window bounds (RemEx-pp4cm.6): every capture opens at the default 1200x800, centred,
+        # whatever size the user's own window was left at or the previous cell's host saved on exit.
+        $profileJson.PSObject.Properties.Remove('mainWindowPlacement')
 
         # Only the customization fields the sweep cares about — everything else in the profile
         # (canvas layout, connection history, sensor alerts...) passes through untouched.

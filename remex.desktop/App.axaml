@@ -144,8 +144,11 @@
              The initial Primary/Secondary are placeholders: ThemeService pushes the real seed
              palette into MaterialTheme.CurrentTheme on every ApplyCustomization, which is what
              keeps this from being a two-palette app (RemEx surfaces seeded, Material controls
-             stuck on a brand colour). -->
-        <themes:MaterialTheme BaseTheme="Inherit" PrimaryColor="Purple" SecondaryColor="Lime" />
+             stuck on a brand colour).
+             CustomMaterialTheme, not MaterialTheme (RemEx-a17sh.2): MaterialTheme re-applies its own
+             enum swatches over CurrentTheme on every light/dark flip, which left every Material
+             accent on this placeholder magenta. ThemeService sets PrimaryColor/SecondaryColor here. -->
+        <themes:CustomMaterialTheme BaseTheme="Inherit" PrimaryColor="#9C27B0" SecondaryColor="#CDDC39" />
         <!-- Personalize → Text (RemEx-jt6w5): the type-scale ControlThemes re-declared with
              DynamicResource setters. MUST stay after MaterialTheme — see the header comment in
              the file, and TypographyStylesTests pins the order. -->
@@ -551,15 +554,15 @@
 
         <!-- ─── SIZE AND SHAPE MODIFIERS. Orthogonal to emphasis and tint. -->
         <Style Selector=":is(Button).compact">
-            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="Padding" Value="8,4"/>
             <Setter Property="FontSize" Value="11"/>
         </Style>
         <Style Selector=":is(Button).pill">
             <Setter Property="CornerRadius" Value="999"/>
-            <Setter Property="Padding" Value="20,12"/>
+            <Setter Property="Padding" Value="16,12"/>
         </Style>
         <Style Selector=":is(Button).pill.compact">
-            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="Padding" Value="12,4"/>
         </Style>
 
         <!-- ─── ICON BUTTON. A square hit target with a glyph and no label. Tertiary paint, so
@@ -715,7 +718,7 @@
 
              The rest is palette consistency rather than a defect: Material's own Body and
              CheckBoxOff brushes come from its BaseTheme, and ThemeService only pushes the seed's
-             PRIMARY and SECONDARY into MaterialTheme.CurrentTheme (see PushSeedIntoMaterialTheme).
+             PRIMARY and SECONDARY into the Material theme (see PushSeedIntoMaterialTheme).
              So a switch label was Material's body colour while every other label on the same row
              was TextPrimaryBrush.
 
@@ -918,7 +921,7 @@
              animates at all.
 
              ThemeService.PushSeedIntoMaterialTheme writes the seed's PRIMARY and SECONDARY into
-             MaterialTheme.CurrentTheme and nothing else, so anything a Material theme draws from
+             the Material theme and nothing else, so anything a Material theme draws from
              its Body, Selection or CardBackground brushes is on Material's palette rather than
              RemEx's. That is why each of these needs saying explicitly: the parts that happened to
              use MaterialPrimaryMid were already right, and the parts beside them were not - which
@@ -979,6 +982,20 @@
         <Style Selector="ScrollBar:pointerover /template/ Thumb">
             <Setter Property="Background" Value="{DynamicResource AccentPrimaryBrush}"/>
         </Style>
+        <!-- Material's line buttons hold a bare Path, so UI Automation named every one of them
+             "Avalonia.Controls.Shapes.Path" (L-033). -->
+        <Style Selector="ScrollBar:vertical /template/ RepeatButton#PART_LineUpButton">
+            <Setter Property="AutomationProperties.Name" Value="{local:Localize A11y_ScrollUp}"/>
+        </Style>
+        <Style Selector="ScrollBar:vertical /template/ RepeatButton#PART_LineDownButton">
+            <Setter Property="AutomationProperties.Name" Value="{local:Localize A11y_ScrollDown}"/>
+        </Style>
+        <Style Selector="ScrollBar:horizontal /template/ RepeatButton#PART_LineUpButton">
+            <Setter Property="AutomationProperties.Name" Value="{local:Localize A11y_ScrollLeft}"/>
+        </Style>
+        <Style Selector="ScrollBar:horizontal /template/ RepeatButton#PART_LineDownButton">
+            <Setter Property="AutomationProperties.Name" Value="{local:Localize A11y_ScrollRight}"/>
+        </Style>
 
         <!-- ═══ BADGES (RemEx-rjnbo). Placement and paint are declared ONCE. The bead asked
              for consistent BadgePlacement across the app, and the cheapest way to guarantee that
@@ -1031,6 +1048,13 @@
             <Setter Property="LetterSpacing" Value="4"/>
             <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}"/>
         </Style>
+        <!-- L-042: over a wallpaper the muted subtitle sat straight on the picture (1.6-2.4:1), so it gets the opaque surface behind it. -->
+        <Style Selector=".wallpaper-backdrop TextBlock.page-subtitle">
+            <Setter Property="Background" Value="{DynamicResource GlassBaseDarkBrush}"/>
+            <Setter Property="Padding" Value="{DynamicResource Thickness4}"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+        </Style>
 
         <!-- Non-feature page content column: fills available width, caps + centers on wide displays. -->
         <Style Selector="StackPanel.page-content">
@@ -1045,6 +1069,23 @@
             <Setter Property="FontWeight" Value="{DynamicResource Typo.CardTitle.FontWeight}"/>
             <Setter Property="Effect" Value="{DynamicResource Typo.Headers.Effect}"/>
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        </Style>
+
+        <!-- Keycap: <Border Classes="kbd"><TextBlock Text="Ctrl+K"/></Border>. Key names stay
+             untranslated literals in Ctrl+K form; the size stays with the site. -->
+        <Style Selector="Border.kbd">
+            <Setter Property="Background" Value="{DynamicResource CardPlateNeutralBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="{DynamicResource CornerRadiusExtraSmall}"/>
+            <Setter Property="Padding" Value="6,2"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Border.kbd > TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource JetBrainsMono}"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
         </Style>
 
 

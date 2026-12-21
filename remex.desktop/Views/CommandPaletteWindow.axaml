@@ -25,7 +25,7 @@
 
             <!-- Search Box -->
             <Grid ColumnDefinitions="Auto, *" Margin="16,16,16,8">
-                <mi:MaterialIcon Grid.Column="0" Kind="Magnify" Width="18" Height="18" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <mi:MaterialIcon Grid.Column="0" Kind="Magnify" Width="18" Height="18" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                 <TextBox Grid.Column="1" x:Name="SearchBox" Text="{Binding SearchText}" PlaceholderText="{local:Localize CommandPalette_SearchWatermark}" FontSize="15" CaretBrush="{DynamicResource AccentPrimaryBrush}" Foreground="{DynamicResource TextPrimaryBrush}" AutomationProperties.Name="{local:Localize CommandPalette_SearchWatermark}"/>
             </Grid>
 
@@ -83,8 +83,8 @@
                         <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
                     </Style>
                     <Style Selector="ListBoxItem">
-                        <Setter Property="CornerRadius" Value="6" />
-                        <Setter Property="Padding" Value="10,6" />
+                        <Setter Property="CornerRadius" Value="{DynamicResource CornerRadiusExtraSmall}" />
+                        <Setter Property="Padding" Value="8,4" />
                         <Setter Property="Cursor" Value="Hand" />
                     </Style>
 
@@ -102,11 +102,11 @@
                          ripple reads correctly against all four PC themes rather than whatever
                          MaterialBodyBrush happens to resolve to. -->
                     <Style Selector="ListBoxItem /template/ ripple|RippleEffect#PART_Ripple">
-                        <Setter Property="CornerRadius" Value="6" />
+                        <Setter Property="CornerRadius" Value="{DynamicResource CornerRadiusExtraSmall}" />
                         <Setter Property="RippleFill" Value="{DynamicResource TextPrimaryBrush}" />
                     </Style>
                     <Style Selector="ListBoxItem /template/ Border#PART_HoverEffect">
-                        <Setter Property="CornerRadius" Value="6" />
+                        <Setter Property="CornerRadius" Value="{DynamicResource CornerRadiusExtraSmall}" />
                     </Style>
 
                     <!-- BOTH FILLS GO ON THE CONTROL (RemEx-f51fa, corrected by RemEx-3ule6). These

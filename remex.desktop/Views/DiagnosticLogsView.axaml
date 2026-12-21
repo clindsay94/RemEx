@@ -16,26 +16,31 @@
             <Setter Property="Padding" Value="8,1"/>
             <Setter Property="MinHeight" Value="0"/>
         </Style>
+        <!-- The list surfaces fill their tab edge to edge, and the tab clips square, so their glow
+             showed as square corners past the rounded border (L-022). Inside the page card they need none. -->
+        <Style Selector="material|Card.surface /template/ Border#PART_BackgroundBorder">
+            <Setter Property="BoxShadow" Value="none"/>
+        </Style>
     </UserControl.Styles>
 
-    <Grid RowDefinitions="Auto,*" Margin="40" HorizontalAlignment="Stretch">
+    <Grid RowDefinitions="Auto,*" Margin="{DynamicResource PageMargin}" HorizontalAlignment="Stretch">
         <!-- Header -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,24">
+        <StackPanel Grid.Row="0" Spacing="{DynamicResource Spacing4}" Margin="0,0,0,24">
             <TextBlock Classes="page-title" Text="{local:Localize Logs_Header}"/>
             <TextBlock Classes="page-subtitle" Text="{local:Localize Logs_Subheader}"/>
         </StackPanel>
 
         <!-- Main Card -->
-        <material:Card Grid.Row="1" Padding="24" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+        <material:Card Grid.Row="1" Padding="{DynamicResource Thickness24}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
             <TabControl>
                 <!-- Tab 1: Live App Logs -->
                 <TabItem Header="{local:Localize Logs_LiveTab}">
                     <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" Margin="0,16,0,0">
                         <!-- Filter toolbar (live, non-destructive) -->
-                        <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+                        <WrapPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
                             <ComboBox ItemsSource="{Binding LevelOptions}" SelectedItem="{Binding SelectedDisplayLevel}" assists:ComboBoxAssist.Label="{local:Localize Logs_VerbosityFilter}" AutomationProperties.Name="{local:Localize Logs_VerbosityFilter}" MinWidth="200" VerticalAlignment="Center" Margin="0,0,16,8"/>
                             <ComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}" assists:ComboBoxAssist.Label="{local:Localize Logs_Preset}" AutomationProperties.Name="{local:Localize Logs_Preset}" MinWidth="185" VerticalAlignment="Center" Margin="0,0,16,8"/>
-                            <TextBox Text="{Binding SearchText}" Classes="outline clearButton" UseFloatingPlaceholder="True" assists:TextFieldAssist.Label="{local:Localize Logs_SearchWatermark}" AutomationProperties.Name="{local:Localize Logs_SearchWatermark}" MinWidth="220" VerticalAlignment="Center" Margin="0,0,16,8"/>
+                            <TextBox Classes="clearButton" Text="{Binding SearchText}" PlaceholderText="{local:Localize Logs_SearchWatermark}" AutomationProperties.Name="{local:Localize Logs_SearchWatermark}" MinWidth="220" VerticalAlignment="Center" Margin="0,0,16,8"/>
                             <ComboBox ItemsSource="{Binding CaptureLevelOptions}" SelectedItem="{Binding SelectedCaptureLevel}" assists:ComboBoxAssist.Label="{local:Localize Logs_CaptureLevel}" AutomationProperties.Name="{local:Localize Logs_CaptureLevel}" MinWidth="120" VerticalAlignment="Center" Margin="0,0,0,8" ToolTip.Tip="{local:Localize Logs_CaptureLevelTip}"/>
                         </WrapPanel>
 
@@ -44,15 +49,15 @@
                             <ComboBox Grid.Column="0" ItemsSource="{Binding ExportFormats}" SelectedItem="{Binding SelectedExportFormat}" assists:ComboBoxAssist.Label="{local:Localize Logs_ExportAs}" AutomationProperties.Name="{local:Localize Logs_ExportAs}" MinWidth="130" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <ComboBox Grid.Column="1" ItemsSource="{Binding ExportScopes}" SelectedItem="{Binding SelectedExportScope}" assists:ComboBoxAssist.Label="{local:Localize Logs_ExportScope}" AutomationProperties.Name="{local:Localize Logs_ExportScope}" MinWidth="195" VerticalAlignment="Center"/>
                             <TextBlock Grid.Column="2" Text="{Binding EntryCountText}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" HorizontalAlignment="Center"/>
-                            <Button Grid.Column="3" Classes="secondary" Content="{local:Localize Logs_CopySelected}" Command="{Binding CopySelectedCommand}" Margin="0,0,10,0"/>
-                            <Button Grid.Column="4" Classes="secondary" Content="{local:Localize Logs_Export}" Command="{Binding ExportLogsCommand}" Margin="0,0,10,0"/>
-                            <Button Grid.Column="5" Classes="secondary" Content="{local:Localize Logs_Refresh}" Command="{Binding RefreshLogsCommand}" Margin="0,0,10,0"/>
+                            <Button Grid.Column="3" Classes="secondary" Content="{local:Localize Logs_CopySelected}" Command="{Binding CopySelectedCommand}" Margin="0,0,8,0"/>
+                            <Button Grid.Column="4" Classes="secondary" Content="{local:Localize Logs_Export}" Command="{Binding ExportLogsCommand}" Margin="0,0,8,0"/>
+                            <Button Grid.Column="5" Classes="secondary" Content="{local:Localize Logs_Refresh}" Command="{Binding RefreshLogsCommand}" Margin="0,0,8,0"/>
                             <Button Grid.Column="6" Classes="secondary danger" Content="{local:Localize Logs_Clear}" Command="{Binding ClearLogsCommand}"/>
                         </Grid>
 
                         <!-- Export status: the toast has no action slot, so "Open containing folder"
                              lives inline, appearing once something has actually been exported. -->
-                        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,0,0,10"
+                        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,0,0,8"
                               IsVisible="{Binding LastExportedFilePath, Converter={x:Static ObjectConverters.IsNotNull}}">
                             <TextBlock Grid.Column="0" Text="{Binding LastExportedStatusText}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
                             <Button Grid.Column="1" Classes="secondary" Content="{local:Localize Logs_OpenFolder}" AutomationProperties.Name="{local:Localize Logs_OpenFolder}" Command="{Binding OpenExportFolderCommand}"/>
@@ -61,7 +66,7 @@
                         <!-- Follow tail: on by default, auto-pauses on a manual scroll away from the
                              end (see the ListBox's ScrollViewer.ScrollChanged handler below), and the
                              chip is the only way back once paused. -->
-                        <Grid Grid.Row="3" ColumnDefinitions="Auto,Auto,Auto,*" Margin="0,0,0,10">
+                        <Grid Grid.Row="3" ColumnDefinitions="Auto,Auto,Auto,*" Margin="0,0,0,8">
                             <TextBlock Grid.Column="0" Text="{local:Localize Logs_FollowTail}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <ToggleSwitch Grid.Column="1" AutomationProperties.Name="{local:Localize Logs_FollowTail}" IsChecked="{Binding IsFollowingTail}" OnContent="" OffContent="" VerticalAlignment="Center"/>
                             <Button Grid.Column="2" Classes="secondary" Content="{local:Localize Logs_JumpToNewest}" AutomationProperties.Name="{local:Localize Logs_JumpToNewest}" Command="{Binding JumpToNewestCommand}" IsVisible="{Binding !IsFollowingTail}" Margin="16,0,0,0"/>
@@ -70,7 +75,7 @@
                         <!-- Colored, virtualized log list. MinHeight stays small (RemEx-pp4cm.23): at
                              360 the rows above no longer fit in an 800 px window, the grid ran out of
                              height and the list drew over the Follow tail row. -->
-                        <material:Card Grid.Row="4" Classes="surface" Padding="4" InsideClipping="True" MinHeight="160" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                        <material:Card Grid.Row="4" Classes="surface" Padding="{DynamicResource Thickness4}" InsideClipping="True" MinHeight="160" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
                             <ListBox x:Name="LogListBox" Classes="log-list" ItemsSource="{Binding VisibleEntries}" SelectedItems="{Binding SelectedEntries}" Background="Transparent" BorderThickness="0" SelectionMode="Multiple" FontFamily="{StaticResource JetBrainsMono}" ScrollViewer.ScrollChanged="OnLogListScrollChanged">
                                 <!-- Ctrl+C on the list itself, so the shortcut works wherever the
                                      selection was made rather than only while the button has focus. -->
@@ -93,7 +98,7 @@
                                                 </ContextMenu>
                                             </StackPanel.ContextMenu>
                                             <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*">
-                                                <mi:MaterialIcon Grid.Column="0" Width="14" Height="14" Kind="{Binding Level, Converter={x:Static local:LogLevelToIconKindConverter.Instance}}" Foreground="{Binding Level, Converter={x:Static local:LogLevelToBrushConverter.Instance}}" Margin="0,0,6,0"/>
+                                                <mi:MaterialIcon Grid.Column="0" Width="14" Height="14" Kind="{Binding Level, Converter={x:Static local:LogLevelToIconKindConverter.Instance}}" Foreground="{Binding Level, Converter={x:Static local:LogLevelToBrushConverter.Instance}}" Margin="0,0,4,0" VerticalAlignment="Top"/>
                                                 <TextBlock Grid.Column="1" Text="{Binding TimeStamp, StringFormat='{}{0:HH:mm:ss}'}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,8,0"/>
                                                 <TextBlock Grid.Column="2" Text="{Binding Level}" Theme="{StaticResource CaptionTextBlock}" Foreground="{Binding Level, Converter={x:Static local:LogLevelToBrushConverter.Instance}}" FontWeight="Bold" Width="76" Margin="0,0,8,0"/>
                                                 <TextBlock Grid.Column="3" Text="{Binding Category}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" Width="170" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
@@ -105,6 +110,8 @@
                                 </ListBox.ItemTemplate>
                             </ListBox>
                         </material:Card>
+                        <controls:StateMessage x:Name="LiveEmptyState" Grid.Row="4" Margin="{DynamicResource Thickness24}" IsHitTestVisible="False" IsVisible="{Binding !VisibleEntries.Count}"
+                                               Title="{local:Localize Logs_Live_Empty_Title}" Hint="{local:Localize Logs_Live_Empty_Hint}"/>
                     </Grid>
                 </TabItem>
 
@@ -115,15 +122,23 @@
                         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,16">
                             <TextBlock Grid.Column="0" Text="{local:Localize Logs_ServiceDesc}" Theme="{StaticResource Body2TextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                             <Button Grid.Column="1" Classes="secondary" Command="{Binding FetchServiceLogsCommand}" IsEnabled="{Binding !IsFetchingServiceLogs}">
-                                <controls:BusyPlaceholder Mode="Spinner" IsBusy="{Binding IsFetchingServiceLogs}" IsReducedMotion="{Binding IsReducedMotion}" AutomationProperties.Name="{local:Localize Busy_Loading}">
+                                <controls:BusyPlaceholder x:Name="ServiceLogsBusy" Mode="Spinner" IsBusy="{Binding IsFetchingServiceLogs}" IsReducedMotion="{Binding IsReducedMotion}" AutomationProperties.Name="{local:Localize Busy_Loading}">
                                     <TextBlock Text="{local:Localize Logs_QueryService}"/>
                                 </controls:BusyPlaceholder>
                             </Button>
                         </Grid>
 
                         <!-- Terminal Output -->
-                        <material:Card Grid.Row="1" Classes="surface" Padding="16" InsideClipping="True" MinHeight="400" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                        <material:Card Grid.Row="1" Classes="surface" Padding="{DynamicResource Thickness16}" InsideClipping="True" MinHeight="400" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                            <Panel>
+                            <controls:StateMessage x:Name="ServicePromptState" IsVisible="{Binding ShowServiceLogPrompt}"
+                                                   Title="{local:Localize Logs_Service_Empty_Title}" Hint="{local:Localize Logs_Service_NotQueried_Hint}"/>
+                            <controls:StateMessage x:Name="ServiceEmptyState" IsVisible="{Binding ShowServiceLogEmpty}"
+                                                   Title="{local:Localize Logs_Service_Empty_Title}" Hint="{Binding ServiceLogsText}"/>
+                            <controls:StateMessage x:Name="ServiceErrorState" IsError="True" IsVisible="{Binding ShowServiceLogError}"
+                                                   Title="{local:Localize Logs_Service_LoadFailed_Title}" Hint="{Binding ServiceLogsText}"
+                                                   ActionText="{local:Localize State_TryAgain}" ActionCommand="{Binding FetchServiceLogsCommand}"/>
+                            <ScrollViewer IsVisible="{Binding ShowServiceLogText}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
                                 <TextBox Text="{Binding ServiceLogsText}"
                                          IsReadOnly="True"
                                          AcceptsReturn="True"
@@ -134,6 +149,7 @@
                                          AutomationProperties.Name="{local:Localize Logs_ServiceTab}"
                                          Margin="0"/>
                             </ScrollViewer>
+                            </Panel>
                         </material:Card>
                     </Grid>
                 </TabItem>

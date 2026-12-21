@@ -164,11 +164,28 @@ public class PersonalizationSheetLayoutTests
         var tabControlStyle = Regex.Match(host, @"<Style Selector=""TabControl"">[\s\S]*?</Style>");
         tabControlStyle.Success.Should().BeTrue("the strip's panel is what shares width evenly, so the host has to replace it");
         tabControlStyle.Value.Should().MatchRegex(
-            @"<ItemsPanelTemplate>\s*<StackPanel Orientation=""Horizontal"" Spacing=""\d+""\s*/>\s*</ItemsPanelTemplate>",
+            @"<ItemsPanelTemplate>\s*<StackPanel Orientation=""Horizontal"" Spacing=""\{DynamicResource Spacing\d+\}""\s*/>\s*</ItemsPanelTemplate>",
             "a horizontal StackPanel gives each tab its content width; Spacing keeps neighbours apart without an inset");
 
         Regex.IsMatch(host, @"Property=""Template""").Should().BeFalse("all of this is setters, never a template override");
         Regex.IsMatch(host, @"(Min|Max)?Width=""[1-9]").Should().BeFalse("no pixel width on the tabs - the text decides");
+    }
+
+    [Fact]
+    public void TheStripIsInsetOnTheRightByTheScrollGutter_SoItsSeparatorEndsWithTheCards()
+    {
+        // RemEx-a17sh.4: each tab's ScrollViewer keeps a right gutter for its scrollbar; without the
+        // same inset the strip's separator ran 12 px past the cards.
+        var host = HostMarkup();
+
+        var gutter = Regex.Match(host,
+            @"<Style Selector="":is\(UserControl\) > ScrollViewer"">\s*<Setter Property=""Padding"" Value=""0,0,(\d+),0""\s*/>");
+        gutter.Success.Should().BeTrue("each tab's ScrollViewer keeps a right gutter for the scrollbar");
+
+        var strip = Regex.Match(host,
+            @"<Style Selector=""TabControl /template/ Panel#PART_TabsPanel"">\s*<Setter Property=""Margin"" Value=""0,0,(\d+),0""\s*/>");
+        strip.Success.Should().BeTrue("the strip needs a right inset of its own");
+        strip.Groups[1].Value.Should().Be(gutter.Groups[1].Value, "the strip and the cards must share a right edge");
     }
 
     [Theory]

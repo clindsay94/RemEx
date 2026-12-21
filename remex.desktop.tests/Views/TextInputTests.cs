@@ -52,6 +52,8 @@ public class TextInputTests
         ["Binding SearchText}\" PlaceholderText=\"{local:Localize TaskMgr_SearchPlaceholder"] =
             "TaskManagerView - search field, placeholder is the affordance",
         ["AppLauncher_SearchWatermark"] = "AppLauncherView - search field, placeholder is the affordance",
+        ["Logs_SearchWatermark}\" AutomationProperties"] =
+            "DiagnosticLogsView - search field, same shape as the Processes and Files search (L-037)",
         ["CopyAlert_Filter"] = "CopyAlertDialog - filter field, placeholder is the affordance (RemEx-8wpvr.6)",
 
         // Dense single-row toolbars: a floating label needs vertical headroom above the field that

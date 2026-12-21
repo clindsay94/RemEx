@@ -513,8 +513,22 @@ public partial class CanvasDashboardViewModel : ObservableObject, IDisposable, I
         }
     }
 
+    // A staged template exists for every sensor that has ever reported, so it doubles as
+    // "the first reading has arrived" for the page's loading, empty and error states (RemEx-a17sh.5).
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsWaitingForReadings), nameof(HasReadingsFailed), nameof(ShowNoSensorCards))]
     private bool _hasStagedCards;
+
+    /// <summary>At least one sensor card is on the canvas (the fixed Connection, Actions and Latency cards do not count).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowNoSensorCards))]
+    private bool _hasSensorCards;
+
+    public bool IsWaitingForReadings => Connection.IsConnected && !HasStagedCards;
+
+    public bool HasReadingsFailed => !Connection.IsConnected && !HasStagedCards;
+
+    public bool ShowNoSensorCards => HasStagedCards && !HasSensorCards;
 
     [ObservableProperty]
     private bool _isStagingDrawerOpen;
@@ -567,10 +581,17 @@ public partial class CanvasDashboardViewModel : ObservableObject, IDisposable, I
         {
             CleanupSensorSubscriptions();
         }
+
+        if (e.PropertyName == nameof(Connection.IsConnected))
+        {
+            OnPropertyChanged(nameof(IsWaitingForReadings));
+            OnPropertyChanged(nameof(HasReadingsFailed));
+        }
     }
 
     private void OnCardsCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
     {
+        HasSensorCards = Cards.Any(c => c.CardType == "Sensor");
         RefreshSensorActivationItems();
     }
 

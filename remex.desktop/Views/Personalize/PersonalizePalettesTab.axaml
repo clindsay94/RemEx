@@ -9,11 +9,11 @@
     x:Class="Remex.Desktop.Views.Personalize.PersonalizePalettesTab" x:DataType="vm:CustomizationViewModel">
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Spacing="16">
+        <StackPanel Spacing="{DynamicResource Spacing16}">
 
             <!-- ═══ Saved palettes ═══ -->
-            <material:Card Padding="20">
-                <StackPanel Spacing="16">
+            <material:Card Padding="{DynamicResource Thickness16}">
+                <StackPanel Spacing="{DynamicResource Spacing16}">
                     <!-- THE GALLERY PREVIEWS ITSELF (RemEx-2gjwn). This was five hand-authored tiles whose
                          swatch colours were literals - #050505 and #00F3FF for CyberNOC, and so on - copied
                          from resource dictionaries that no longer exist. Every colour below now comes out of
@@ -41,7 +41,7 @@
                                      clicking it would not produce - the same guarantee the old
                                      surface/outline/dots Border made, just as the fill instead of a
                                      caption underneath it. -->
-                                <Button Classes="tile" Margin="4" Padding="0" HorizontalAlignment="Stretch"
+                                <Button Classes="tile" Margin="{DynamicResource Thickness4}" Padding="0" HorizontalAlignment="Stretch"
                                         AutomationProperties.Name="{Binding DisplayName}"
                                         AutomationProperties.HelpText="{Binding SelectionStatus}"
                                         Classes.selected="{Binding IsSelected}"
@@ -59,8 +59,10 @@
 
                     <!-- The person's own palettes (RemEx-ddynd, spec section 7): whole recipes, painted like the
                          presets above from their OWN seed and strategy. Presets have no delete; these do. -->
-                    <StackPanel Spacing="8">
+                    <StackPanel Spacing="{DynamicResource Spacing8}">
                         <TextBlock Text="{local:Localize Custom_UserPalettes}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}"/>
+                        <controls:StateMessage x:Name="NoSavedPalettesState" IsCompact="True" Margin="0,8" IsVisible="{Binding !SavedPalettes.Count}"
+                                               Title="{local:Localize Custom_NoSavedPalettes_Title}" Hint="{local:Localize Custom_NoSavedPalettes_Hint}"/>
                         <ItemsControl ItemsSource="{Binding SavedPalettes}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
@@ -69,8 +71,8 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:SavedPaletteTileViewModel">
-                                    <Border Margin="4" Background="{Binding SurfaceBrush}" BorderBrush="{Binding OutlineBrush}" BorderThickness="1" CornerRadius="8" Padding="6,8" HorizontalAlignment="Stretch">
-                                        <StackPanel Spacing="6">
+                                    <Border Margin="{DynamicResource Thickness4}" Background="{Binding SurfaceBrush}" BorderBrush="{Binding OutlineBrush}" BorderThickness="1" CornerRadius="{DynamicResource CornerRadiusSmall}" Padding="{DynamicResource Thickness8}" HorizontalAlignment="Stretch">
+                                        <StackPanel Spacing="{DynamicResource Spacing4}">
                                             <!-- PaletteChip (RemEx-9ql7v, spec §3): the fill IS this
                                                  palette's own Primary/Secondary/Tertiary, same guarantee
                                                  as the other two rows. No IsSelected binding - a saved
@@ -106,7 +108,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="{DynamicResource Spacing8}">
                             <TextBox Text="{Binding NewPaletteName, Mode=TwoWay}" PlaceholderText="{local:Localize Custom_PaletteNamePlaceholder}" AutomationProperties.Name="{local:Localize Custom_PaletteNamePlaceholder}" Classes="outline" UseFloatingPlaceholder="True" assists:TextFieldAssist.Label="{local:Localize Custom_PaletteNamePlaceholder}"/>
                             <Button Grid.Column="1" Classes="secondary compact" Content="{local:Localize Custom_SavePalette}" Command="{Binding SaveCurrentPaletteCommand}" AutomationProperties.Name="{local:Localize Custom_SavePalette}"/>
                         </Grid>

@@ -4889,4 +4889,88 @@ Pour empêcher les routines de démarrer seules, cliquez sur Tout mettre en paus
   <data name="About_FFmpegLicenseButton" xml:space="preserve">
     <value>Licence de FFmpeg</value>
   </data>
+  <data name="A11y_ScrollUp" xml:space="preserve">
+    <value>Défiler vers le haut</value>
+  </data>
+  <data name="A11y_ScrollDown" xml:space="preserve">
+    <value>Défiler vers le bas</value>
+  </data>
+  <data name="A11y_ScrollLeft" xml:space="preserve">
+    <value>Défiler vers la gauche</value>
+  </data>
+  <data name="A11y_ScrollRight" xml:space="preserve">
+    <value>Défiler vers la droite</value>
+  </data>
+  <data name="State_TryAgain" xml:space="preserve">
+    <value>Réessayer</value>
+  </data>
+  <data name="State_SearchHint" xml:space="preserve">
+    <value>Essayez un autre mot ou effacez la recherche.</value>
+  </data>
+  <data name="Canvas_LatencyWaitingHint" xml:space="preserve">
+    <value>La latence s'affichera ici dès que votre téléphone sera connecté.</value>
+  </data>
+  <data name="Canvas_NoSensorCards_Title" xml:space="preserve">
+    <value>Aucune carte de capteur pour l'instant</value>
+  </data>
+  <data name="Canvas_NoSensorCards_Hint" xml:space="preserve">
+    <value>Ouvrez la liste des capteurs dans la barre d'outils et ajoutez les mesures que vous voulez voir.</value>
+  </data>
+  <data name="Canvas_LoadFailed_Title" xml:space="preserve">
+    <value>Impossible de charger les mesures des capteurs</value>
+  </data>
+  <data name="Canvas_LoadFailed_Hint" xml:space="preserve">
+    <value>RemEx se reconnecte aux capteurs de ce PC. Si cela ne se règle pas d'ici une minute, redémarrez RemEx.</value>
+  </data>
+  <data name="TaskMgr_NoProcesses_Title" xml:space="preserve">
+    <value>Aucun programme à afficher pour l'instant</value>
+  </data>
+  <data name="TaskMgr_NoProcesses_Hint" xml:space="preserve">
+    <value>Les programmes en cours d'exécution s'afficheront ici dès que RemEx les aura lus sur ce PC.</value>
+  </data>
+  <data name="TaskMgr_LoadFailed_Title" xml:space="preserve">
+    <value>Impossible de charger les programmes</value>
+  </data>
+  <data name="TaskMgr_LoadFailed_Hint" xml:space="preserve">
+    <value>RemEx continue d'essayer tout seul. Appuyez sur Réessayer pour vérifier maintenant.</value>
+  </data>
+  <data name="FileTransfer_LoadFailed_Title" xml:space="preserve">
+    <value>Impossible de charger les fichiers</value>
+  </data>
+  <data name="FileTransfer_FolderEmptyHint" xml:space="preserve">
+    <value>Faites glisser des fichiers ici pour les copier dans ce dossier.</value>
+  </data>
+  <data name="Logs_Live_Empty_Title" xml:space="preserve">
+    <value>Aucune entrée de journal à afficher pour l'instant</value>
+  </data>
+  <data name="Logs_Live_Empty_Hint" xml:space="preserve">
+    <value>Les nouvelles entrées s'affichent ici pendant que RemEx fonctionne. Si vous en attendiez, baissez le niveau ou effacez la recherche.</value>
+  </data>
+  <data name="Logs_Service_LoadFailed_Title" xml:space="preserve">
+    <value>Impossible de charger les journaux d'événements système</value>
+  </data>
+  <data name="Logs_Service_Empty_Title" xml:space="preserve">
+    <value>Aucune entrée dans les journaux d'événements système pour l'instant</value>
+  </data>
+  <data name="Logs_Service_NotQueried_Hint" xml:space="preserve">
+    <value>Appuyez sur Interroger les journaux d'événements système pour lire ce que Windows ou Linux a enregistré sur RemEx.</value>
+  </data>
+  <data name="Settings_TrustLoadFailed_Title" xml:space="preserve">
+    <value>Impossible de charger la liste de partage de fichiers</value>
+  </data>
+  <data name="Settings_TrustLoadFailed_Hint" xml:space="preserve">
+    <value>Appuyez sur Réessayer. Si l'échec continue, redémarrez RemEx.</value>
+  </data>
+  <data name="SystemStatus_Unavailable_Title" xml:space="preserve">
+    <value>Impossible de vérifier ce PC</value>
+  </data>
+  <data name="Routines_LoadFailed_Title" xml:space="preserve">
+    <value>Impossible de charger les routines</value>
+  </data>
+  <data name="Custom_NoSavedPalettes_Title" xml:space="preserve">
+    <value>Aucune palette enregistrée pour l'instant</value>
+  </data>
+  <data name="Custom_NoSavedPalettes_Hint" xml:space="preserve">
+    <value>Donnez un nom aux couleurs actuelles ci-dessous et appuyez sur Enregistrer l'actuelle pour les garder.</value>
+  </data>
 </root>

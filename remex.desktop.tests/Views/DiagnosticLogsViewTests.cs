@@ -23,19 +23,20 @@ public class DiagnosticLogsViewTests
     private static readonly string Source = ViewSource();
 
     [Fact]
-    public void SixLabelAssistAttributes_ArePresent()
+    public void EveryComboBoxCarriesALabel_AndTheSearchUsesItsPlaceholder()
     {
-        // Verbosity, Preset, Capture level, export format and export scope, plus the search
-        // TextBox's floating label — six ComboBoxAssist/TextFieldAssist.Label attributes to
-        // replace the standalone label TextBlocks that were deleted (Logs_ServiceDesc becomes a
-        // Body2 caption rather than a field label). The export-scope ComboBox picked up its own
-        // Logs_ExportScope resx key (all nine locale .resx files) so every ComboBox on the page
-        // carries a floating label and an accessible name (RemEx-peagx, fix round 3).
-        var comboBoxLabelCount = CountOccurrences(Source, "assists:ComboBoxAssist.Label=");
-        var textFieldLabelCount = CountOccurrences(Source, "assists:TextFieldAssist.Label=");
-
-        (comboBoxLabelCount + textFieldLabelCount).Should().Be(6,
-            "five ComboBoxes and the search TextBox each carry a floating label");
+        // Verbosity, Preset, Capture level, export format and export scope - five ComboBoxAssist
+        // labels to replace the standalone label TextBlocks that were deleted (Logs_ServiceDesc
+        // becomes a Body2 caption rather than a field label). The export-scope ComboBox picked up
+        // its own Logs_ExportScope resx key (all nine locale .resx files) so every ComboBox on the
+        // page carries a floating label and an accessible name (RemEx-peagx, fix round 3). The
+        // search box had a floating label too until L-037 gave it the placeholder shape the
+        // Processes and Files search boxes use.
+        CountOccurrences(Source, "assists:ComboBoxAssist.Label=").Should().Be(5,
+            "five ComboBoxes each carry a floating label");
+        CountOccurrences(Source, "assists:TextFieldAssist.Label=").Should().Be(0,
+            "the search box's placeholder is its label, as on every other search field");
+        Source.Should().Contain(@"PlaceholderText=""{local:Localize Logs_SearchWatermark}""");
     }
 
     [Fact]

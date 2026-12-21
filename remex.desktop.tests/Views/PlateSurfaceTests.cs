@@ -18,22 +18,22 @@ namespace Remex.Desktop.Tests.Views;
 public class PlateSurfaceTests
 {
     [Theory]
-    [InlineData("RemoteView.axaml", @"<Border Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""10"" Padding=""14,12""")]
+    [InlineData("RemoteView.axaml", @"<Border Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""\{DynamicResource CornerRadiusSmall\}"" Padding=""\{DynamicResource Thickness12\}""")]
     public void RemoteViewMacPlateUsesTheContainerTierBrush(string file, string pattern)
         => Markup(file).Should().MatchRegex(pattern, "the MAC-address plate must use the container-tier plate brush");
 
     [Theory]
     [InlineData(
-        @"<Border Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""12"" Padding=""16"" BorderBrush=""\{DynamicResource CardBorderBrush\}"" BorderThickness=""1"">\s*<StackPanel Spacing=""10"">",
+        @"<Border Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""12"" Padding=""\{DynamicResource Thickness16\}"" BorderBrush=""\{DynamicResource CardBorderBrush\}"" BorderThickness=""1"">\s*<StackPanel Spacing=""\{DynamicResource Spacing8\}"">",
         "the connection status plate")]
     [InlineData(
-        @"<Border Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""12"" Padding=""16"" BorderBrush=""\{DynamicResource CardBorderBrush\}"" BorderThickness=""1"" Margin=""0,0,0,12"">\s*<Grid ColumnDefinitions=""\*,Auto,Auto"">",
+        @"<Border Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""12"" Padding=""\{DynamicResource Thickness16\}"" BorderBrush=""\{DynamicResource CardBorderBrush\}"" BorderThickness=""1"" Margin=""0,0,0,12"">\s*<Grid ColumnDefinitions=""\*,Auto,Auto"">",
         "the shared-root item plate")]
     [InlineData(
-        @"<Border Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""12"" Padding=""16"" BorderBrush=""\{DynamicResource CardBorderBrush\}"" BorderThickness=""1"" Margin=""0,0,0,12"">\s*<Grid ColumnDefinitions=""Auto,\*"">",
+        @"<Border Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""12"" Padding=""\{DynamicResource Thickness16\}"" BorderBrush=""\{DynamicResource CardBorderBrush\}"" BorderThickness=""1"" Margin=""0,0,0,12"">\s*<Grid ColumnDefinitions=""Auto,\*"">",
         "the paired-device item plate")]
     [InlineData(
-        @"<Border Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""12"" Padding=""16"" BorderBrush=""\{DynamicResource CardBorderBrush\}"" BorderThickness=""1"" Margin=""0,0,0,12"">\s*<StackPanel Spacing=""12"">",
+        @"<Border Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""12"" Padding=""\{DynamicResource Thickness16\}"" BorderBrush=""\{DynamicResource CardBorderBrush\}"" BorderThickness=""1"" Margin=""0,0,0,12"">\s*<StackPanel Spacing=""\{DynamicResource Spacing12\}"">",
         "the trust-device item plate")]
     public void SettingsViewItemPlatesUseTheContainerTierBrush(string pattern, string because)
         => Markup("SettingsView.axaml").Should().MatchRegex(pattern, because);
@@ -44,8 +44,12 @@ public class PlateSurfaceTests
         // RemEx-8wpvr.12: TextMutedBrush is the palette's Outline - a border tone, ~3:1 - and the
         // alerts card's empty-state line vanished in it against the wallpaper. As the card's only
         // content it is supporting text, which is OnSurfaceVariant (TextSecondaryBrush).
+        // Since RemEx-a17sh.5 the line is a compact StateMessage, whose title style owns the brush.
         Markup("SettingsView.axaml").Should().MatchRegex(
-            @"<TextBlock Text=""\{local:Localize Settings_Alerts_Empty\}""[^>]*Foreground=""\{DynamicResource TextSecondaryBrush\}""",
+            @"<controls:StateMessage x:Name=""AlertsEmptyState""[^>]*IsCompact=""True""[^>]*Title=""\{local:Localize Settings_Alerts_Empty\}""",
+            "the alerts empty state is a compact StateMessage");
+        Markup(Path.Combine("..", "Controls", "StateMessage.axaml")).Should().MatchRegex(
+            @"<Style Selector=""controls\|StateMessage\.compact /template/ TextBlock#PART_Title"">\s*(<Setter[^>]*/>\s*)*<Setter Property=""Foreground"" Value=""\{DynamicResource TextSecondaryBrush\}""/>",
             "the alerts empty-state line must use the supporting-text brush, not the Outline tone");
     }
 
@@ -60,22 +64,32 @@ public class PlateSurfaceTests
 
     [Theory]
     [InlineData(
-        @"<Border Grid\.Column=""2"" Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""6"" Padding=""8,3""",
+        @"<Border Grid\.Column=""2"" Classes=""kbd""",
         "the command-palette search plate")]
     [InlineData(
-        @"<Border Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""5"" Padding=""6,2""[^>]*>\s*<TextBlock Text=""Ctrl \+ 1–9""",
+        @"<Border Classes=""kbd"">\s*<TextBlock Text=""Ctrl\+1–9""",
         "the first keyboard-hint pill")]
     [InlineData(
-        @"<Border Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""5"" Padding=""6,2""[^>]*>\s*<TextBlock Text=""Ctrl \+ ,""",
+        @"<Border Classes=""kbd"">\s*<TextBlock Text=""Ctrl\+,""",
         "the second keyboard-hint pill")]
     [InlineData(
-        @"<Border Background=""\{DynamicResource CardPlateNeutralBrush\}"" CornerRadius=""5"" Padding=""6,2""[^>]*>\s*<TextBlock Text=""Esc""",
+        @"<Border Classes=""kbd"">\s*<TextBlock Text=""Esc""",
         "the third keyboard-hint pill")]
     [InlineData(
-        @"<Border Grid\.Column=""0"" Width=""34"" Height=""34"" CornerRadius=""10"" Background=""\{DynamicResource CardPlateNeutralBrush\}""",
+        @"<Border Grid\.Column=""0"" Width=""34"" Height=""34"" CornerRadius=""\{DynamicResource CornerRadiusSmall\}"" Background=""\{DynamicResource CardPlateNeutralBrush\}""",
         "the recent-activity phone card's inner plate")]
     public void HomeViewPlatesUseTheContainerTierBrush(string pattern, string because)
         => Markup("HomeView.axaml").Should().MatchRegex(pattern, because);
+
+    [Fact]
+    public void TheKeycapStyleUsesTheContainerTierBrush()
+    {
+        // The Home keycap plates moved onto Border.kbd (RemEx-a17sh.3), so the brush is pinned there.
+        var app = File.ReadAllText(Path.Combine(RepoRoot(), "remex.desktop", "App.axaml"));
+        app.Should().MatchRegex(
+            @"<Style Selector=""Border\.kbd"">\s*<Setter Property=""Background"" Value=""\{DynamicResource CardPlateNeutralBrush\}""/>",
+            "a keycap is an in-content plate and must use the container-tier plate brush");
+    }
 
     [Fact]
     public void HomeViewHasNoRemainingGlassBaseDarkBrushPlate()
@@ -88,9 +102,14 @@ public class PlateSurfaceTests
             @"<Flyout Placement=""Top"">\s*<Border Background=""\{DynamicResource GlassBaseDarkBrush\}""",
             "the Play card's QR flyout is a floating surface and keeps the window glass brush");
 
-        Count(Markup("HomeView.axaml"), @"\{DynamicResource GlassBaseDarkBrush\}").Should().Be(1,
-            "every in-content plate in HomeView was swept — only the Play card's flyout surface should "
-            + "still reference the window glass brush");
+        // The second is the docked footer band (L-006), a window-level bar like the app bar it copies.
+        Markup("HomeView.axaml").Should().MatchRegex(
+            @"<Border Grid\.Row=""1"" Name=""FooterBand"" IsHitTestVisible=""False""\s*Background=""\{DynamicResource GlassBaseDarkBrush\}""",
+            "the footer band is window chrome, the app bar's surface, not a plate inside a card");
+
+        Count(Markup("HomeView.axaml"), @"\{DynamicResource GlassBaseDarkBrush\}").Should().Be(2,
+            "every in-content plate in HomeView was swept — only the Play card's flyout surface and the "
+            + "docked footer band should still reference the window glass brush");
     }
 
     [Fact]
@@ -108,7 +127,7 @@ public class PlateSurfaceTests
         // since RemEx-pp4cm.23 it takes the M3 track role, SurfaceContainerHighest: the value-plate
         // brush (SurfaceContainerHigh at 0.85) drew an empty white slab in Light.
         Markup("CanvasView.axaml").Should().MatchRegex(
-            @"<Border Background=""\{DynamicResource PaletteSurfaceContainerHighestBrush\}"" CornerRadius=""6"" Margin=""0,10,0,0"" Padding=""6"" Height=""60"">",
+            @"<Border Background=""\{DynamicResource PaletteSurfaceContainerHighestBrush\}"" CornerRadius=""\{DynamicResource CornerRadiusExtraSmall\}"" Margin=""0,8,0,0"" Padding=""\{DynamicResource Thickness4\}"" Height=""60"">",
             "the latency sparkline track sits inside the card and must use a container-tier role");
     }
 

@@ -1,10 +1,12 @@
 using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FluentAssertions;
 using Remex.Core.Models;
+using Remex.Desktop.Services;
 using Remex.Desktop.ViewModels;
 using Remex.Desktop.Views;
 
@@ -60,6 +62,34 @@ public sealed class TaskManagerListRenderTests
         selected.Id.Should().Be(1);
         vm.Processes.Should().Contain(selected, "the selection has to be the new poll's record");
         scroller.Offset.Should().Be(offset);
+        window.Close();
+    }
+
+    /// <summary>
+    /// L-015/L-016 (RemEx-a17sh.2): the sort chips read out "Avalonia.Controls.StackPanel" and each row the record's
+    /// ToString, "ProcessInfo { Id = 27964, Name = adb, … }".
+    /// </summary>
+    [AvaloniaFact]
+    public void SortChipsAndRows_AreNamedByWhatTheyShow()
+    {
+        using var vm = new TaskManagerViewModel(new ConnectionViewModel { IsConnected = true });
+        vm.ApplyReceivedProcessList(Poll(id => id).Take(5).ToList());
+        var window = new Window { Width = 900, Height = 500, Content = new TaskManagerView { DataContext = vm } };
+        window.Show();
+        Pump();
+
+        var t = LocalizationService.Instance;
+        var chipNames = window.GetVisualDescendants().OfType<Button>()
+            .Where(b => b.Command == vm.SortCommand)
+            .Select(b => ControlAutomationPeer.CreatePeerForElement(b).GetName())
+            .ToList();
+        chipNames.Should().Equal(t["TaskMgr_SortName"], t["TaskMgr_SortCpu"], t["TaskMgr_SortRam"]);
+
+        var rowNames = window.GetVisualDescendants().OfType<ListBoxItem>()
+            .Select(i => ControlAutomationPeer.CreatePeerForElement(i).GetName())
+            .ToList();
+        rowNames.Should().BeEquivalentTo(vm.Processes.Select(p => p.Name));
+        rowNames.Should().NotContain(n => n.Contains("ProcessInfo"));
         window.Close();
     }
 }

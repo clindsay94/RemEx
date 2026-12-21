@@ -140,15 +140,17 @@
 
     <Grid RowDefinitions="*,Auto">
     <ScrollViewer Grid.Row="0" Background="Transparent" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Name="DashboardSections" Margin="40,32,40,40" Spacing="48">
+        <!-- One content column (L-004): every section stretches to this width and centres with it.
+             976 is three link cards edge to edge, the one row that cannot stretch. -->
+        <StackPanel Name="DashboardSections" Margin="{DynamicResource PageMargin}" Spacing="{DynamicResource Spacing48}" MaxWidth="976">
 
             <!-- ═══ WELCOME HERO ═══ -->
             <Grid>
                 <!-- Decorative background watermark -->
                 <TextBlock Text="REMEX" FontSize="280" FontWeight="Black" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource AccentPrimaryBrush}" Opacity="0.03" Margin="-40,-80,0,0" IsHitTestVisible="False"/>
 
-                <StackPanel Spacing="16" HorizontalAlignment="Center" Margin="0,24,0,0">
-                    <Border Width="128" Height="128" CornerRadius="30" ClipToBounds="True" HorizontalAlignment="Center" ToolTip.Tip="{local:Localize Home_LogoTooltip}">
+                <StackPanel Spacing="{DynamicResource Spacing16}" HorizontalAlignment="Center" Margin="0,24,0,0">
+                    <Border Width="128" Height="128" CornerRadius="{DynamicResource CornerRadiusLarge}" ClipToBounds="True" HorizontalAlignment="Center" ToolTip.Tip="{local:Localize Home_LogoTooltip}">
                         <ctrl:BrandMark Width="128" Height="128"/>
                     </Border>
 
@@ -166,7 +168,7 @@
                             IsVisible="{Binding Presence.HasNoPhone}"
                             ToolTip.Tip="{local:Localize Home_PairPhoneTooltip}"
                             AutomationProperties.Name="{local:Localize Home_PairPhoneButton}">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing8}">
                             <mi:MaterialIcon Kind="QrcodeScan" Width="16" Height="16" VerticalAlignment="Center"/>
                             <TextBlock Text="{local:Localize Home_PairPhoneButton}" Theme="{StaticResource Body2TextBlock}" FontWeight="Bold" VerticalAlignment="Center"/>
                         </StackPanel>
@@ -182,29 +184,29 @@
                         <Grid ColumnDefinitions="Auto,*,Auto">
                             <mi:MaterialIcon Grid.Column="0" Kind="Magnify" Foreground="{DynamicResource TextMutedBrush}" Width="15" Height="15" VerticalAlignment="Center" Margin="0,0,12,0"/>
                             <TextBlock Grid.Column="1" Text="{local:Localize Home_SearchPrompt}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Normal" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" HorizontalAlignment="Left"/>
-                            <Border Grid.Column="2" Background="{DynamicResource CardPlateNeutralBrush}" CornerRadius="6" Padding="8,3" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" VerticalAlignment="Center">
-                                <TextBlock Text="Ctrl + K" Theme="{StaticResource CaptionTextBlock}" FontFamily="{StaticResource JetBrainsMono}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                            <Border Grid.Column="2" Classes="kbd" Margin="12,0,0,0">
+                                <TextBlock Text="Ctrl+K" Theme="{StaticResource CaptionTextBlock}"/>
                             </Border>
                         </Grid>
                     </Button>
 
                     <!-- Keyboard shortcuts strip -->
-                    <WrapPanel HorizontalAlignment="Center" Margin="0,6,0,0">
-                        <StackPanel Orientation="Horizontal" Spacing="6" Margin="8,4" VerticalAlignment="Center">
-                            <Border Background="{DynamicResource CardPlateNeutralBrush}" CornerRadius="5" Padding="6,2" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
-                                <TextBlock Text="Ctrl + 1–9" Theme="{StaticResource OverlineTextBlock}" FontFamily="{StaticResource JetBrainsMono}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <WrapPanel HorizontalAlignment="Center" Margin="0,4,0,0">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing4}" Margin="8,4" VerticalAlignment="Center">
+                            <Border Classes="kbd">
+                                <TextBlock Text="Ctrl+1–9" Theme="{StaticResource OverlineTextBlock}"/>
                             </Border>
                             <TextBlock Text="{local:Localize Home_ScNav}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="6" Margin="8,4" VerticalAlignment="Center">
-                            <Border Background="{DynamicResource CardPlateNeutralBrush}" CornerRadius="5" Padding="6,2" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
-                                <TextBlock Text="Ctrl + ," Theme="{StaticResource OverlineTextBlock}" FontFamily="{StaticResource JetBrainsMono}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing4}" Margin="8,4" VerticalAlignment="Center">
+                            <Border Classes="kbd">
+                                <TextBlock Text="Ctrl+," Theme="{StaticResource OverlineTextBlock}"/>
                             </Border>
                             <TextBlock Text="{local:Localize Home_ScSettings}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="6" Margin="8,4" VerticalAlignment="Center">
-                            <Border Background="{DynamicResource CardPlateNeutralBrush}" CornerRadius="5" Padding="6,2" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
-                                <TextBlock Text="Esc" Theme="{StaticResource OverlineTextBlock}" FontFamily="{StaticResource JetBrainsMono}" FontWeight="Bold" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing4}" Margin="8,4" VerticalAlignment="Center">
+                            <Border Classes="kbd">
+                                <TextBlock Text="Esc" Theme="{StaticResource OverlineTextBlock}"/>
                             </Border>
                             <TextBlock Text="{local:Localize Home_ScClose}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
                         </StackPanel>
@@ -213,9 +215,8 @@
             </Grid>
 
             <!-- ═══ SYSTEM STATUS (RemEx-id37) ═══ -->
-            <material:Card Padding="24" CornerRadius="4,20,4,20" BorderThickness="1,0,0,0"
-                    IsVisible="{Binding SystemStatus.IsRendered}">
-                <StackPanel Spacing="14">
+            <material:Card Padding="{DynamicResource Thickness24}" IsVisible="{Binding SystemStatus.IsRendered}">
+                <StackPanel Spacing="{DynamicResource Spacing12}">
                     <Grid ColumnDefinitions="*,Auto">
                         <TextBlock Grid.Column="0" Classes="card-title"
                                    Text="{local:Localize SystemStatus_Title}" VerticalAlignment="Center"/>
@@ -224,7 +225,9 @@
                                 IsEnabled="{Binding !SystemStatus.IsChecking}"
                                 AutomationProperties.Name="{local:Localize SystemStatus_Recheck}"
                                 ToolTip.Tip="{local:Localize SystemStatus_Recheck}">
-                            <TextBlock Text="{local:Localize SystemStatus_Recheck}" Theme="{StaticResource CaptionTextBlock}" FontWeight="SemiBold"/>
+                            <ctrl:BusyPlaceholder x:Name="SystemStatusBusy" Mode="Spinner" IsBusy="{Binding SystemStatus.IsChecking}" AutomationProperties.Name="{local:Localize Busy_Loading}">
+                                <TextBlock Text="{local:Localize SystemStatus_Recheck}" Theme="{StaticResource CaptionTextBlock}" FontWeight="SemiBold"/>
+                            </ctrl:BusyPlaceholder>
                         </Button>
                     </Grid>
 
@@ -237,9 +240,9 @@
                     <!-- THE HOST IS NOT THERE. Review found IsUnavailable computed and rendered
                          nowhere, so the card simply vanished - on the one surface a user opens to
                          find out that the host is down. -->
-                    <TextBlock Text="{local:Localize SystemStatus_Unavailable}" Theme="{StaticResource CaptionTextBlock}"
-                               Foreground="{DynamicResource SystemWarningBrush}" TextWrapping="Wrap"
-                               IsVisible="{Binding SystemStatus.IsUnavailable}"/>
+                    <ctrl:StateMessage x:Name="SystemStatusUnavailableState" IsCompact="True" IsError="True" Margin="0,8"
+                                           IsVisible="{Binding SystemStatus.IsUnavailable}"
+                                           Title="{local:Localize SystemStatus_Unavailable_Title}" Hint="{local:Localize SystemStatus_Unavailable}"/>
 
                     <!-- DataContext set HERE so each row can reach the card's FixCommand. Review
                          found the first version casting $parent[ItemsControl].DataContext to
@@ -255,9 +258,9 @@
                                     <Ellipse Grid.Column="0" Classes="state-dot"
                                              Classes.attention="{Binding IsAttention}"
                                              Classes.problem="{Binding IsProblem}"
-                                             VerticalAlignment="Top" Margin="0,5,12,0"/>
+                                             VerticalAlignment="Top" Margin="0,4,12,0"/>
 
-                                    <StackPanel Grid.Column="1" Spacing="3">
+                                    <StackPanel Grid.Column="1" Spacing="{DynamicResource Spacing4}">
                                         <TextBlock Text="{Binding Title}" Theme="{StaticResource CaptionTextBlock}" FontWeight="SemiBold"
                                                    Foreground="{DynamicResource TextPrimaryBrush}"
                                                    TextWrapping="Wrap"/>
@@ -270,7 +273,7 @@
                                                    HorizontalAlignment="Left"/>
                                     </StackPanel>
 
-                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8"
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource Spacing8}"
                                                 VerticalAlignment="Top">
                                         <Button Classes="secondary pill compact"
                                                 IsVisible="{Binding ShowsFix}"
@@ -302,10 +305,10 @@
             </material:Card>
 
             <!-- ═══ ALWAYS-ON STATS STRIP (live CPU · memory · uptime) ═══ -->
-            <material:Card Padding="6,4" HorizontalAlignment="Center" CornerRadius="18">
-                <StackPanel Orientation="Horizontal">
+            <material:Card Padding="{DynamicResource Thickness4}" CornerRadius="18">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                     <!-- CPU -->
-                    <StackPanel Width="190" Spacing="7" Margin="22,14">
+                    <StackPanel Width="190" Spacing="{DynamicResource Spacing8}" Margin="24,12">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Text="{local:Localize Home_StatCpu}" Theme="{StaticResource OverlineTextBlock}" FontFamily="{StaticResource JetBrainsMono}" FontWeight="Black" LetterSpacing="3" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
                             <TextBlock Grid.Column="1" Text="{Binding CpuText}" Theme="{StaticResource Headline6TextBlock}" FontWeight="Black" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextPrimaryBrush}"/>
@@ -313,10 +316,10 @@
                         <ProgressBar Minimum="0" Maximum="100" Value="{Binding CpuPercent}" Height="4"/>
                     </StackPanel>
 
-                    <Rectangle Width="1" Fill="{DynamicResource CardBorderBrush}" Margin="0,14" VerticalAlignment="Stretch"/>
+                    <Rectangle Width="1" Fill="{DynamicResource CardBorderBrush}" Margin="0,12" VerticalAlignment="Stretch"/>
 
                     <!-- MEMORY -->
-                    <StackPanel Width="190" Spacing="7" Margin="22,14">
+                    <StackPanel Width="190" Spacing="{DynamicResource Spacing8}" Margin="24,12">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock Text="{local:Localize Home_StatMemory}" Theme="{StaticResource OverlineTextBlock}" FontFamily="{StaticResource JetBrainsMono}" FontWeight="Black" LetterSpacing="3" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
                             <TextBlock Grid.Column="1" Text="{Binding RamText}" Theme="{StaticResource Headline6TextBlock}" FontWeight="Black" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextPrimaryBrush}"/>
@@ -324,24 +327,25 @@
                         <ProgressBar Minimum="0" Maximum="100" Value="{Binding RamPercent}" Height="4"/>
                     </StackPanel>
 
-                    <Rectangle Width="1" Fill="{DynamicResource CardBorderBrush}" Margin="0,14" VerticalAlignment="Stretch"/>
+                    <Rectangle Width="1" Fill="{DynamicResource CardBorderBrush}" Margin="0,12" VerticalAlignment="Stretch"/>
 
                     <!-- UPTIME -->
-                    <StackPanel Width="190" Spacing="7" Margin="22,14" VerticalAlignment="Center">
+                    <StackPanel Width="190" Spacing="{DynamicResource Spacing8}" Margin="24,12" VerticalAlignment="Center">
                         <TextBlock Text="{local:Localize Home_StatUptime}" Theme="{StaticResource OverlineTextBlock}" FontFamily="{StaticResource JetBrainsMono}" FontWeight="Black" LetterSpacing="3" Foreground="{DynamicResource TextMutedBrush}"/>
                         <TextBlock Text="{Binding UptimeText}" Theme="{StaticResource Headline6TextBlock}" FontWeight="Black" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
                 </StackPanel>
             </material:Card>
 
-            <WrapPanel Margin="0,24,0,0" HorizontalAlignment="Center">
+            <WrapPanel Margin="0,24,0,0">
 
                 <!-- ═══ LEFT COLUMN: LIVE TELEMETRY MATRIX ═══ -->
-                <StackPanel MinWidth="400" MaxWidth="1400" Spacing="24" Margin="0,0,32,32">
+                <!-- 604 = the 976 column less the 32 gap and the 340 shortcuts: two 280 tiles a row. -->
+                <StackPanel Width="604" Spacing="{DynamicResource Spacing24}" Margin="0,0,32,32">
                     <Grid ColumnDefinitions="*,Auto">
                         <TextBlock Text="{local:Localize Home_ActiveSensors}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Black" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextMutedBrush}" LetterSpacing="4" VerticalAlignment="Center"/>
                         <Button AutomationProperties.Name="{local:Localize Home_OpenWorkspace}" Grid.Column="1" Classes="secondary pill" Command="{Binding NavigateToCanvasCommand}" Padding="16,8">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing8}">
                                 <TextBlock Text="[ ]" Theme="{StaticResource Body2TextBlock}" FontFamily="{StaticResource JetBrainsMono}" VerticalAlignment="Center"/>
                                 <TextBlock Text="{local:Localize Home_OpenWorkspace}" Theme="{StaticResource CaptionTextBlock}" FontFamily="{StaticResource JetBrainsMono}" FontWeight="Bold" VerticalAlignment="Center"/>
                             </StackPanel>
@@ -355,12 +359,12 @@
                                 <Setter Property="Background" Value="Transparent"/>
                                 <!-- The gap between cards is set HERE rather than on the card itself, and the
                                      corner radius is repeated here, so that the focus ring below lands on the
-                                     card's own outline. Left on the card, the 20px margin sat inside the ring
+                                     card's own outline. Left on the card, the margin sat inside the ring
                                      and the ring drew square-cornered, flush with the card on two sides and
-                                     20px clear of it on the other two - visible, but reading as a stray box
+                                     a margin clear of it on the other two - visible, but reading as a stray box
                                      rather than as focus. -->
-                                <Setter Property="Margin" Value="0,0,20,20"/>
-                                <Setter Property="CornerRadius" Value="4,24,4,24"/>
+                                <Setter Property="Margin" Value="0,0,16,16"/>
+                                <Setter Property="CornerRadius" Value="{DynamicResource CardCornerRadius}"/>
                                 <!-- The Border is not decoration: it is what makes the keyboard focus ring
                                      visible on these cards. App.axaml rings a focused ListBoxItem by setting
                                      BorderBrush and BorderThickness ON THE CONTROL, which only renders if the
@@ -382,6 +386,10 @@
                                     </ControlTemplate>
                                 </Setter>
                             </Style>
+                            <!-- Without a name a screen reader announced the view model's type name (L-003). -->
+                            <Style Selector="ListBoxItem" x:DataType="vm:SensorViewModel">
+                                <Setter Property="AutomationProperties.Name" Value="{Binding DisplayName}"/>
+                            </Style>
                         </ListBox.Styles>
                         <ListBox.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -391,7 +399,7 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:SensorViewModel">
                                 <!-- Margin moved onto the ListBoxItem so the focus ring hugs this card. -->
-                                <material:Card Classes="interactive" Padding="24" CornerRadius="4,24,4,24" BorderThickness="1,0,0,0"
+                                <material:Card Classes="interactive" Padding="{DynamicResource Thickness24}"
                                     Classes.family-primary="{Binding IsPrimaryFamily}"
                                     Classes.family-secondary="{Binding IsSecondaryFamily}"
                                     Classes.family-tertiary="{Binding IsTertiaryFamily}"
@@ -400,18 +408,18 @@
                                     <Panel>
                                         <ctrl:SparklineControl History="{Binding History}" GraphType="{Binding ResolvedGraphType}" Opacity="0.2" VerticalAlignment="Bottom" Height="80" Margin="-24,0,-24,-24" Classes="card-spark"/>
 
-                                        <StackPanel Spacing="16">
+                                        <StackPanel Spacing="{DynamicResource Spacing16}">
                                             <Grid ColumnDefinitions="*,Auto">
                                                 <!-- Pinned-sensor tile title (Personalize → Text "Sensor text", RemEx-jt6w5): same theme and
                                                      the same backdrop plate as the canvas card title, minus the inline Black weight so the
                                                      Bold switch reaches it (JetBrains Mono has no Black face, so it rendered ExtraBold anyway). -->
                                                 <Panel HorizontalAlignment="Left" VerticalAlignment="Center">
-                                                    <Border IsVisible="{DynamicResource Typo.Sensor.TitleBackdrop}" CornerRadius="6" Margin="-5,-1" Classes="card-pill"/>
+                                                    <Border IsVisible="{DynamicResource Typo.Sensor.TitleBackdrop}" CornerRadius="{DynamicResource CornerRadiusExtraSmall}" Margin="-5,-1" Classes="card-pill"/>
                                                     <TextBlock Text="{Binding DisplayName}" Theme="{StaticResource SensorTitleTextBlock}" FontFamily="{StaticResource JetBrainsMono}" Classes="sensor-title" TextTrimming="CharacterEllipsis"/>
                                                 </Panel>
                                                 <mi:MaterialIcon Grid.Column="1" Kind="Flash" Width="14" Height="14" Opacity="0.8" Classes="card-icon"/>
                                             </Grid>
-                                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom" Margin="0,8,0,0">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing4}" VerticalAlignment="Bottom" Margin="0,8,0,0">
                                                 <TextBlock Theme="{StaticResource Headline3TextBlock}" FontWeight="Black" FontFamily="{StaticResource JetBrainsMono}" Classes="card-value">
                                                     <TextBlock.Text>
                                                         <MultiBinding Converter="{x:Static conv:SensorValueConverter.Instance}">
@@ -420,7 +428,7 @@
                                                         </MultiBinding>
                                                     </TextBlock.Text>
                                                 </TextBlock>
-                                                <TextBlock Text="{Binding Unit}" Theme="{StaticResource Body1TextBlock}" FontFamily="{StaticResource JetBrainsMono}" FontWeight="Bold" Classes="card-unit" VerticalAlignment="Bottom" Margin="0,0,0,10"/>
+                                                <TextBlock Text="{Binding Unit}" Theme="{StaticResource Body1TextBlock}" FontFamily="{StaticResource JetBrainsMono}" FontWeight="Bold" Classes="card-unit" VerticalAlignment="Bottom" Margin="0,0,0,8"/>
                                             </StackPanel>
                                         </StackPanel>
                                     </Panel>
@@ -430,82 +438,80 @@
                     </ListBox>
 
                     <!-- No Sensors HUD state -->
-                    <material:Card Padding="48" IsVisible="{Binding !PinnedSensors.Count}" CornerRadius="4,32,4,32" BorderThickness="1,0,0,0">
-                        <StackPanel Spacing="16" HorizontalAlignment="Center">
-                            <TextBlock Text="{local:Localize Home_NoDataFeed}" Theme="{StaticResource Headline6TextBlock}" FontWeight="Black" FontFamily="{StaticResource JetBrainsMono}" HorizontalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" LetterSpacing="2"/>
-                            <TextBlock Text="{local:Localize Home_NoPinnedSensorsHint}" Theme="{StaticResource CaptionTextBlock}" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="360" TextWrapping="Wrap"/>
-                            <Button Classes="primary pill" Content="{local:Localize Home_InitializeSensors}" FontFamily="{StaticResource JetBrainsMono}" FontWeight="Black" Command="{Binding NavigateToCanvasCommand}" HorizontalAlignment="Center" Padding="24,12" Margin="0,16,0,0"/>
-                        </StackPanel>
+                    <material:Card Padding="{DynamicResource Thickness48}" IsVisible="{Binding !PinnedSensors.Count}">
+                        <ctrl:StateMessage x:Name="NoPinnedSensorsState" IsPrimaryAction="True"
+                                               Title="{local:Localize Home_NoDataFeed}" Hint="{local:Localize Home_NoPinnedSensorsHint}"
+                                               ActionText="{local:Localize Home_InitializeSensors}" ActionCommand="{Binding NavigateToCanvasCommand}"/>
                     </material:Card>
                 </StackPanel>
 
                 <!-- ═══ RIGHT COLUMN: QUICK LAUNCH ═══ -->
-                <StackPanel Width="340" Spacing="16">
+                <StackPanel Width="340" Spacing="{DynamicResource Spacing16}">
                     <TextBlock Text="{local:Localize Home_Directives}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Black" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextMutedBrush}" LetterSpacing="4"/>
                     <UniformGrid Columns="2">
                         <!-- Drawer order (RemEx-172ba), then Personalize, which sits under the drawer list. -->
-                        <Button AutomationProperties.Name="{local:Localize Nav_RemoteDesktop}" Classes="card interactive" Command="{Binding NavigateToRemoteDesktopCommand}" Padding="0" Margin="4" HorizontalAlignment="Stretch" CornerRadius="16">
-                            <StackPanel Spacing="8" Margin="12,18" HorizontalAlignment="Center">
+                        <Button AutomationProperties.Name="{local:Localize Nav_RemoteDesktop}" Classes="card interactive" Command="{Binding NavigateToRemoteDesktopCommand}" Padding="0" Margin="{DynamicResource Thickness4}" HorizontalAlignment="Stretch">
+                            <StackPanel Spacing="{DynamicResource Spacing8}" Margin="12,16" HorizontalAlignment="Center">
                                 <mi:MaterialIcon Kind="RemoteDesktop" Foreground="{DynamicResource AccentPrimaryBrush}" Width="24" Height="24" HorizontalAlignment="Center"/>
                                 <TextBlock Text="{local:Localize Nav_RemoteDesktop}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <Button AutomationProperties.Name="{local:Localize Home_QsFiles}" Classes="card interactive" Command="{Binding NavigateToFileTransferCommand}" Padding="0" Margin="4" HorizontalAlignment="Stretch" CornerRadius="16">
-                            <StackPanel Spacing="8" Margin="12,18" HorizontalAlignment="Center">
+                        <Button AutomationProperties.Name="{local:Localize Home_QsFiles}" Classes="card interactive" Command="{Binding NavigateToFileTransferCommand}" Padding="0" Margin="{DynamicResource Thickness4}" HorizontalAlignment="Stretch">
+                            <StackPanel Spacing="{DynamicResource Spacing8}" Margin="12,16" HorizontalAlignment="Center">
                                 <mi:MaterialIcon Kind="FolderOutline" Foreground="{DynamicResource AccentPrimaryBrush}" Width="24" Height="24" HorizontalAlignment="Center"/>
                                 <TextBlock Text="{local:Localize Home_QsFiles}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <Button AutomationProperties.Name="{local:Localize Home_QsCommands}" Classes="card interactive" Command="{Binding NavigateToRemoteCommand}" Padding="0" Margin="4" HorizontalAlignment="Stretch" CornerRadius="16">
-                            <StackPanel Spacing="8" Margin="12,18" HorizontalAlignment="Center">
+                        <Button AutomationProperties.Name="{local:Localize Home_QsCommands}" Classes="card interactive" Command="{Binding NavigateToRemoteCommand}" Padding="0" Margin="{DynamicResource Thickness4}" HorizontalAlignment="Stretch">
+                            <StackPanel Spacing="{DynamicResource Spacing8}" Margin="12,16" HorizontalAlignment="Center">
                                 <mi:MaterialIcon Kind="RemoteTv" Foreground="{DynamicResource AccentPrimaryBrush}" Width="24" Height="24" HorizontalAlignment="Center"/>
                                 <TextBlock Text="{local:Localize Home_QsCommands}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <Button AutomationProperties.Name="{local:Localize Home_QsApps}" Classes="card interactive" Command="{Binding NavigateToAppLauncherCommand}" Padding="0" Margin="4" HorizontalAlignment="Stretch" CornerRadius="16">
-                            <StackPanel Spacing="8" Margin="12,18" HorizontalAlignment="Center">
+                        <Button AutomationProperties.Name="{local:Localize Home_QsApps}" Classes="card interactive" Command="{Binding NavigateToAppLauncherCommand}" Padding="0" Margin="{DynamicResource Thickness4}" HorizontalAlignment="Stretch">
+                            <StackPanel Spacing="{DynamicResource Spacing8}" Margin="12,16" HorizontalAlignment="Center">
                                 <mi:MaterialIcon Kind="Apps" Foreground="{DynamicResource AccentPrimaryBrush}" Width="24" Height="24" HorizontalAlignment="Center"/>
                                 <TextBlock Text="{local:Localize Home_QsApps}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <Button AutomationProperties.Name="{local:Localize Home_QsProcesses}" Classes="card interactive" Command="{Binding NavigateToTaskManagerCommand}" Padding="0" Margin="4" HorizontalAlignment="Stretch" CornerRadius="16">
-                            <StackPanel Spacing="8" Margin="12,18" HorizontalAlignment="Center">
+                        <Button AutomationProperties.Name="{local:Localize Home_QsProcesses}" Classes="card interactive" Command="{Binding NavigateToTaskManagerCommand}" Padding="0" Margin="{DynamicResource Thickness4}" HorizontalAlignment="Stretch">
+                            <StackPanel Spacing="{DynamicResource Spacing8}" Margin="12,16" HorizontalAlignment="Center">
                                 <mi:MaterialIcon Kind="MonitorDashboard" Foreground="{DynamicResource AccentPrimaryBrush}" Width="24" Height="24" HorizontalAlignment="Center"/>
                                 <TextBlock Text="{local:Localize Home_QsProcesses}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <Button AutomationProperties.Name="{local:Localize Home_QsSensors}" Classes="card interactive" Command="{Binding NavigateToCanvasCommand}" Padding="0" Margin="4" HorizontalAlignment="Stretch" CornerRadius="16">
-                            <StackPanel Spacing="8" Margin="12,18" HorizontalAlignment="Center">
+                        <Button AutomationProperties.Name="{local:Localize Home_QsSensors}" Classes="card interactive" Command="{Binding NavigateToCanvasCommand}" Padding="0" Margin="{DynamicResource Thickness4}" HorizontalAlignment="Stretch">
+                            <StackPanel Spacing="{DynamicResource Spacing8}" Margin="12,16" HorizontalAlignment="Center">
                                 <mi:MaterialIcon Kind="ChartLineVariant" Foreground="{DynamicResource AccentPrimaryBrush}" Width="24" Height="24" HorizontalAlignment="Center"/>
                                 <TextBlock Text="{local:Localize Home_QsSensors}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <Button AutomationProperties.Name="{local:Localize Nav_Routines}" Classes="card interactive" Command="{Binding NavigateToRoutinesCommand}" Padding="0" Margin="4" HorizontalAlignment="Stretch" CornerRadius="16">
-                            <StackPanel Spacing="8" Margin="12,18" HorizontalAlignment="Center">
+                        <Button AutomationProperties.Name="{local:Localize Nav_Routines}" Classes="card interactive" Command="{Binding NavigateToRoutinesCommand}" Padding="0" Margin="{DynamicResource Thickness4}" HorizontalAlignment="Stretch">
+                            <StackPanel Spacing="{DynamicResource Spacing8}" Margin="12,16" HorizontalAlignment="Center">
                                 <mi:MaterialIcon Kind="Routes" Foreground="{DynamicResource AccentPrimaryBrush}" Width="24" Height="24" HorizontalAlignment="Center"/>
                                 <TextBlock Text="{local:Localize Nav_Routines}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <Button AutomationProperties.Name="{local:Localize Nav_Settings}" Classes="card interactive" Command="{Binding NavigateToSettingsCommand}" Padding="0" Margin="4" HorizontalAlignment="Stretch" CornerRadius="16">
-                            <StackPanel Spacing="8" Margin="12,18" HorizontalAlignment="Center">
+                        <Button AutomationProperties.Name="{local:Localize Nav_Settings}" Classes="card interactive" Command="{Binding NavigateToSettingsCommand}" Padding="0" Margin="{DynamicResource Thickness4}" HorizontalAlignment="Stretch">
+                            <StackPanel Spacing="{DynamicResource Spacing8}" Margin="12,16" HorizontalAlignment="Center">
                                 <mi:MaterialIcon Kind="Tune" Foreground="{DynamicResource AccentPrimaryBrush}" Width="24" Height="24" HorizontalAlignment="Center"/>
                                 <TextBlock Text="{local:Localize Nav_Settings}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <Button AutomationProperties.Name="{local:Localize Home_QsLogs}" Classes="card interactive" Command="{Binding NavigateToDiagnosticLogsCommand}" Padding="0" Margin="4" HorizontalAlignment="Stretch" CornerRadius="16">
-                            <StackPanel Spacing="8" Margin="12,18" HorizontalAlignment="Center">
+                        <Button AutomationProperties.Name="{local:Localize Home_QsLogs}" Classes="card interactive" Command="{Binding NavigateToDiagnosticLogsCommand}" Padding="0" Margin="{DynamicResource Thickness4}" HorizontalAlignment="Stretch">
+                            <StackPanel Spacing="{DynamicResource Spacing8}" Margin="12,16" HorizontalAlignment="Center">
                                 <mi:MaterialIcon Kind="FileDocument" Foreground="{DynamicResource AccentPrimaryBrush}" Width="24" Height="24" HorizontalAlignment="Center"/>
                                 <TextBlock Text="{local:Localize Home_QsLogs}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <Button AutomationProperties.Name="{local:Localize Home_QsAbout}" Classes="card interactive" Command="{Binding NavigateToAboutCommand}" Padding="0" Margin="4" HorizontalAlignment="Stretch" CornerRadius="16">
-                            <StackPanel Spacing="8" Margin="12,18" HorizontalAlignment="Center">
+                        <Button AutomationProperties.Name="{local:Localize Home_QsAbout}" Classes="card interactive" Command="{Binding NavigateToAboutCommand}" Padding="0" Margin="{DynamicResource Thickness4}" HorizontalAlignment="Stretch">
+                            <StackPanel Spacing="{DynamicResource Spacing8}" Margin="12,16" HorizontalAlignment="Center">
                                 <mi:MaterialIcon Kind="InformationOutline" Foreground="{DynamicResource AccentPrimaryBrush}" Width="24" Height="24" HorizontalAlignment="Center"/>
                                 <TextBlock Text="{local:Localize Home_QsAbout}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
                             </StackPanel>
                         </Button>
-                        <Button AutomationProperties.Name="{local:Localize Home_QsPersonalize}" Classes="card interactive" Command="{Binding NavigateToCustomizationCommand}" Padding="0" Margin="4" HorizontalAlignment="Stretch" CornerRadius="16">
-                            <StackPanel Spacing="8" Margin="12,18" HorizontalAlignment="Center">
+                        <Button AutomationProperties.Name="{local:Localize Home_QsPersonalize}" Classes="card interactive" Command="{Binding NavigateToCustomizationCommand}" Padding="0" Margin="{DynamicResource Thickness4}" HorizontalAlignment="Stretch">
+                            <StackPanel Spacing="{DynamicResource Spacing8}" Margin="12,16" HorizontalAlignment="Center">
                                 <mi:MaterialIcon Kind="Palette" Foreground="{DynamicResource AccentPrimaryBrush}" Width="24" Height="24" HorizontalAlignment="Center"/>
                                 <TextBlock Text="{local:Localize Home_QsPersonalize}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
                             </StackPanel>
@@ -515,7 +521,7 @@
             </WrapPanel>
 
             <!-- ═══ RECENT ACTIVITY ═══ -->
-            <StackPanel MaxWidth="780" HorizontalAlignment="Center" Spacing="16">
+            <StackPanel Spacing="{DynamicResource Spacing16}">
                 <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Text="{local:Localize Home_RecentActivity}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Black" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextMutedBrush}" LetterSpacing="4" VerticalAlignment="Center"/>
                     <Button AutomationProperties.Name="{local:Localize Home_ClearActivity}" Grid.Column="1" Classes="secondary pill" Command="{Binding ClearActivityCommand}" Padding="14,7" IsVisible="{Binding HasRecentActivity}">
@@ -527,7 +533,7 @@
                 <!-- ScrollViewer + MaxHeight + VirtualizingStackPanel, all three load-bearing (perf audit
                      P3-60): the section sits in a StackPanel, so without the MaxHeight the panel is measured
                      with infinite height and realizes all 60 stored rows anyway. HomeRecentActivityVirtualizationTests. -->
-                <material:Card Padding="8" CornerRadius="4,20,4,20" BorderThickness="1,0,0,0" IsVisible="{Binding HasRecentActivity}">
+                <material:Card Padding="{DynamicResource Thickness8}" IsVisible="{Binding HasRecentActivity}">
                     <ScrollViewer MaxHeight="300" HorizontalScrollBarVisibility="Disabled">
                         <ItemsControl ItemsSource="{Binding RecentActivity}" ctrl:ListEntrance.IsEnabled="True">
                             <ItemsControl.ItemsPanel>
@@ -537,8 +543,8 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="services:ActivityEntry">
-                                    <Grid ColumnDefinitions="Auto,*,Auto" Margin="12,9">
-                                        <Border Grid.Column="0" Width="34" Height="34" CornerRadius="10" Background="{DynamicResource CardPlateNeutralBrush}" Margin="0,0,14,0">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" Margin="12,8">
+                                        <Border Grid.Column="0" Width="34" Height="34" CornerRadius="{DynamicResource CornerRadiusSmall}" Background="{DynamicResource CardPlateNeutralBrush}" Margin="0,0,12,0">
                                             <mi:MaterialIcon Kind="{Binding Kind, Converter={x:Static conv:ActivityKindToIconKindConverter.Instance}}" Width="18" Height="18" Foreground="{DynamicResource TextPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Border>
                                         <TextBlock Grid.Column="1" Text="{Binding Description}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
@@ -551,22 +557,22 @@
                 </material:Card>
 
                 <!-- Empty state -->
-                <material:Card Padding="32" CornerRadius="4,20,4,20" BorderThickness="1,0,0,0" IsVisible="{Binding !HasRecentActivity}">
-                    <StackPanel Spacing="8" HorizontalAlignment="Center">
-                        <mi:MaterialIcon Kind="NoteText" Foreground="{DynamicResource TextMutedBrush}" Opacity="0.7" Width="28" Height="28" HorizontalAlignment="Center"/>
-                        <TextBlock Text="{local:Localize Home_NoRecentActivity}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" TextAlignment="Center" MaxWidth="420" TextWrapping="Wrap"/>
-                    </StackPanel>
+                <material:Card Padding="{DynamicResource Thickness32}" IsVisible="{Binding !HasRecentActivity}">
+                    <ctrl:StateMessage x:Name="NoRecentActivityState" IsCompact="True" Title="{local:Localize Home_NoRecentActivity}"/>
                 </material:Card>
             </StackPanel>
 
             <!-- ═══ Links: GitHub + Google Play ═══ -->
-            <WrapPanel HorizontalAlignment="Center" Margin="0,8,0,0">
-                <Button AutomationProperties.Name="{local:Localize Home_GitHubCardDesc}" Classes="card interactive" Command="{Binding OpenGitHubCommand}" Padding="0" Margin="8" CornerRadius="16" ToolTip.Tip="{local:Localize Home_GitHubCardDesc}">
-                    <Grid ColumnDefinitions="Auto,*" Margin="20" Width="270">
-                        <Border Width="44" Height="44" CornerRadius="22" Background="{DynamicResource CardBackgroundHoverBrush}" Margin="0,0,14,0">
+            <!-- The -4 sides cancel the cards' own 4px margins, so the outer cards meet the column's
+                 edges: 3 x (320 + 2x4) = 976 + 8. The width sits on the Button so a 3px preset
+                 border narrows the content instead of wrapping the third card. -->
+            <WrapPanel Margin="-4,8,-4,0">
+                <Button AutomationProperties.Name="{local:Localize Home_GitHubCardDesc}" Classes="card interactive" Command="{Binding OpenGitHubCommand}" Padding="0" Margin="{DynamicResource Thickness4}" Width="320" ToolTip.Tip="{local:Localize Home_GitHubCardDesc}">
+                    <Grid ColumnDefinitions="Auto,*" Margin="{DynamicResource Thickness16}">
+                        <Border Width="44" Height="44" CornerRadius="22" Background="{DynamicResource CardBackgroundHoverBrush}" Margin="0,0,12,0">
                             <mi:MaterialIcon Kind="Github" Foreground="{DynamicResource TextPrimaryBrush}" Width="22" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{DynamicResource Spacing4}">
                             <TextBlock Text="{local:Localize Home_GitHubCard}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Black" Foreground="{DynamicResource TextPrimaryBrush}"/>
                             <TextBlock Text="{local:Localize Home_GitHubCardDesc}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"/>
                         </StackPanel>
@@ -577,24 +583,24 @@
                      on this Button on purpose (RemEx-acvny): Button.OnClick opens the Flyout and then runs
                      the Command, and a Command here would be a second owner of the click. The browser
                      route lives on inside the flyout instead. -->
-                <Button AutomationProperties.Name="{local:Localize Home_PlayStoreCardDesc}" Classes="card interactive" Padding="0" Margin="8" CornerRadius="16" ToolTip.Tip="{local:Localize Home_PlayStoreCardDesc}">
-                    <Grid ColumnDefinitions="Auto,*" Margin="20" Width="270">
-                        <Border Width="44" Height="44" CornerRadius="22" Background="{DynamicResource SystemSuccessBackgroundBrush}" Margin="0,0,14,0">
+                <Button AutomationProperties.Name="{local:Localize Home_PlayStoreCardDesc}" Classes="card interactive" Padding="0" Margin="{DynamicResource Thickness4}" Width="320" ToolTip.Tip="{local:Localize Home_PlayStoreCardDesc}">
+                    <Grid ColumnDefinitions="Auto,*" Margin="{DynamicResource Thickness16}">
+                        <Border Width="44" Height="44" CornerRadius="22" Background="{DynamicResource SystemSuccessBackgroundBrush}" Margin="0,0,12,0">
                             <mi:MaterialIcon Kind="GooglePlay" Foreground="{DynamicResource SystemSuccessBrush}" Width="22" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{DynamicResource Spacing4}">
                             <TextBlock Text="{local:Localize Home_PlayStoreCard}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Black" Foreground="{DynamicResource TextPrimaryBrush}"/>
                             <TextBlock Text="{local:Localize Home_PlayStoreCardDesc}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"/>
                         </StackPanel>
                     </Grid>
                     <Button.Flyout>
                         <Flyout Placement="Top">
-                            <Border Background="{DynamicResource GlassBaseDarkBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="16">
-                                <StackPanel Spacing="12" HorizontalAlignment="Center">
+                            <Border Background="{DynamicResource GlassBaseDarkBrush}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1" CornerRadius="12" Padding="{DynamicResource Thickness16}">
+                                <StackPanel Spacing="{DynamicResource Spacing12}" HorizontalAlignment="Center">
                                     <!-- Deliberately a hardcoded White plate rather than a theme brush, the
                                          same exemption PairingQrPanelView's plate carries: a QR code needs a
                                          light quiet zone and dark modules to scan, under every theme. -->
-                                    <Border Background="White" Padding="8" CornerRadius="8" HorizontalAlignment="Center">
+                                    <Border Background="White" Padding="{DynamicResource Thickness8}" CornerRadius="{DynamicResource CornerRadiusSmall}" HorizontalAlignment="Center">
                                         <!-- Interpolation off so the modules stay sharp-edged when scaled. -->
                                         <Image Source="{Binding PlayStoreQrImage}" Width="200" Height="200" RenderOptions.BitmapInterpolationMode="None" AutomationProperties.Name="{local:Localize Home_PlayStoreQrName}"/>
                                     </Border>
@@ -605,12 +611,12 @@
                         </Flyout>
                     </Button.Flyout>
                 </Button>
-                <Button AutomationProperties.Name="{local:Localize Home_HwInfoCardDesc}" Classes="card interactive" Command="{Binding OpenHwInfoCommand}" Padding="0" Margin="8" CornerRadius="16" ToolTip.Tip="{local:Localize Home_HwInfoCardDesc}">
-                    <Grid ColumnDefinitions="Auto,*" Margin="20" Width="270">
-                        <Border Width="44" Height="44" CornerRadius="22" Background="{DynamicResource SystemWarningBackgroundBrush}" Margin="0,0,14,0">
+                <Button AutomationProperties.Name="{local:Localize Home_HwInfoCardDesc}" Classes="card interactive" Command="{Binding OpenHwInfoCommand}" Padding="0" Margin="{DynamicResource Thickness4}" Width="320" ToolTip.Tip="{local:Localize Home_HwInfoCardDesc}">
+                    <Grid ColumnDefinitions="Auto,*" Margin="{DynamicResource Thickness16}">
+                        <Border Width="44" Height="44" CornerRadius="22" Background="{DynamicResource SystemWarningBackgroundBrush}" Margin="0,0,12,0">
                             <mi:MaterialIcon Kind="Thermometer" Foreground="{DynamicResource SystemWarningBrush}" Width="22" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="{DynamicResource Spacing4}">
                             <TextBlock Text="{local:Localize Home_HwInfoCard}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Black" Foreground="{DynamicResource TextPrimaryBrush}"/>
                             <TextBlock Text="{local:Localize Home_HwInfoCardDesc}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"/>
                         </StackPanel>
@@ -621,9 +627,15 @@
         </StackPanel>
     </ScrollViewer>
 
+    <!-- Docked band behind the footer, the same surface as the app bar, so the scrolling content
+         ends at an edge rather than a bare cut (L-006). -->
+    <Border Grid.Row="1" Name="FooterBand" IsHitTestVisible="False"
+            Background="{DynamicResource GlassBaseDarkBrush}" Opacity="0.63"
+            BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0"/>
+
     <!-- Advanced Status Node Footer -->
-    <material:Card Grid.Row="1" Classes="footer-bar" Padding="20" HorizontalAlignment="Center" CornerRadius="20,20,4,4" Margin="0,0,0,16">
-        <StackPanel Orientation="Horizontal" Spacing="24">
+    <material:Card Grid.Row="1" Classes="footer-bar" Padding="{DynamicResource Thickness16}" HorizontalAlignment="Center" CornerRadius="20,20,4,4" Margin="0,12,0,16">
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing24}">
             <Grid>
                 <!-- Radar Sweep Animation -->
                 <!-- All three of these (ring, halo, dot) follow PHONE presence, not the loopback link
@@ -645,7 +657,7 @@
                 <TextBlock Text="{Binding Presence.PresenceText}" Theme="{StaticResource Body1TextBlock}" FontWeight="Black" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
                 <TextBlock Text="{local:Localize Home_LinkStatus}" Theme="{StaticResource OverlineTextBlock}" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextMutedBrush}" LetterSpacing="2" Margin="0,4,0,0"/>
                 <TextBlock Text="{Binding LinkStatusText}" Theme="{StaticResource OverlineTextBlock}" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextMutedBrush}" TextTrimming="CharacterEllipsis"/>
-                <TextBlock Text="{Binding Connection.LatencyText}" Theme="{StaticResource CaptionTextBlock}" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource AccentPrimaryBrush}" IsVisible="{Binding Connection.IsConnected}" Margin="0,2,0,0"/>
+                <TextBlock Name="FooterLatency" Text="{Binding Connection.LatencyText}" Theme="{StaticResource CaptionTextBlock}" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource AccentPrimaryBrush}" IsVisible="{Binding ShowsLatency}" Margin="0,2,0,0"/>
             </StackPanel>
             <!-- NO CONNECT / DISCONNECT HERE (3.0 comb, home-disconnect; hard rule 1). They drove this
                  window's link to its OWN in-process host: Disconnect froze Sensors, disabled Commands

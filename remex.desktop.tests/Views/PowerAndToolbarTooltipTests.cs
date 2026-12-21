@@ -36,13 +36,14 @@ public class PowerAndToolbarTooltipTests
     public void EveryCanvasToolbarButtonHasATooltip()
     {
         var xml = Source("CanvasView.axaml");
-        var toolbar = XDocument.Parse(xml).Descendants(Avalonia + "Button")
-            .Where(b => b.Attribute("Grid.Column") is not null && b.Parent?.Name.LocalName == "Grid"
-                        && b.Parent.Descendants(Avalonia + "Button").Any(x => x.Attribute("Command")?.Value == "{Binding SaveLayoutCommand}")
-                        && b.Parent.Elements(Avalonia + "Button").Contains(b))
+        // The toolbar's buttons sit in a WrapPanel since L-007 (RemEx-a17sh.2); the Copy button in its own stack under it.
+        var bar = XDocument.Parse(xml).Descendants(Avalonia + "WrapPanel")
+            .Single(p => p.Elements(Avalonia + "Button").Any(x => x.Attribute("Command")?.Value == "{Binding SaveLayoutCommand}"));
+        var toolbar = bar.Elements(Avalonia + "Button")
+            .Concat(bar.Elements(Avalonia + "StackPanel").Elements(Avalonia + "Button"))
             .ToList();
 
-        toolbar.Should().NotBeEmpty();
+        toolbar.Should().HaveCountGreaterThanOrEqualTo(9);
         toolbar.Should().OnlyContain(b => b.Attribute("ToolTip.Tip") != null,
             "every button on the Sensors toolbar says what it does");
 

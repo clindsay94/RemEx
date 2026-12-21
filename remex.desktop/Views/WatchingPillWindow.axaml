@@ -9,10 +9,10 @@
 
     <!-- One tight pill, no shadow margin: the window is not click-through (RemEx-vvzv5, S4 fallback),
          so every transparent pixel around the pill would swallow clicks meant for the app beneath. -->
-    <Border x:Name="Pill" CornerRadius="18" Padding="14,4,4,4"
+    <Border x:Name="Pill" CornerRadius="18" Padding="12,4,4,4"
             Background="{DynamicResource FlyoutGlassBrush}"
             BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
-        <StackPanel Orientation="Horizontal" Spacing="10">
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing8}">
             <Ellipse Width="8" Height="8" Fill="{DynamicResource AccentPrimaryBrush}" VerticalAlignment="Center"/>
             <TextBlock x:Name="ViewingTextBlock" Theme="{StaticResource Body2TextBlock}"
                        Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"

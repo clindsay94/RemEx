@@ -78,7 +78,7 @@ public class SensorTextThemeTests
                 RegexOptions.Singleline);
 
             panel.Success.Should().BeTrue($"{file}: the backdrop is a SIBLING drawn behind the title, never a wrapper that would hide the title with it");
-            panel.Groups["border"].Value.Should().Contain(@"CornerRadius=""6""")
+            panel.Groups["border"].Value.Should().Contain(@"CornerRadius=""{DynamicResource CornerRadiusExtraSmall}""")
                 .And.Contain(@"Classes=""card-pill""",
                     "the backdrop still carries the value plate's own treatment, now via the card-pill style class instead of an inline binding");
         }

@@ -3,6 +3,7 @@
              xmlns:motion="using:Remex.Desktop.Styles"
     xmlns:mi="using:Material.Icons.Avalonia"
     xmlns:vm="using:Remex.Desktop.ViewModels"
+    xmlns:controls="using:Remex.Desktop.Controls"
     xmlns:local="clr-namespace:Remex.Desktop.Converters"
     xmlns:sys="using:System"
     x:Class="Remex.Desktop.Views.RoutinesView"
@@ -19,13 +20,13 @@
         <!-- The detail pane's content (P1 right column), shared by the wide pane and the narrow
              layout's inline expansion (P2) so the two can never drift. -->
         <DataTemplate x:Key="RoutineDetailTemplate" x:DataType="vm:RoutineCardViewModel">
-            <StackPanel Spacing="14">
+            <StackPanel Spacing="{DynamicResource Spacing12}">
                 <StackPanel Spacing="2">
                     <TextBlock Text="{Binding Name}" Theme="{StaticResource Headline6TextBlock}" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap"/>
                     <TextBlock Text="{Binding FromText}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
                 </StackPanel>
 
-                <Grid ColumnDefinitions="64,*" RowDefinitions="Auto,Auto" RowSpacing="8">
+                <Grid ColumnDefinitions="64,*" RowDefinitions="Auto,Auto" RowSpacing="{DynamicResource Spacing8}">
                     <TextBlock Grid.Row="0" Text="{local:Localize Routines_Detail_When}" Theme="{StaticResource OverlineTextBlock}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Top" Margin="0,4,8,0"/>
                     <WrapPanel Grid.Row="0" Grid.Column="1">
                         <Border Classes="chip trigger">
@@ -56,7 +57,7 @@
                         <DataTemplate x:DataType="vm:RoutineRunViewModel">
                             <Border Classes="history-row" AutomationProperties.Name="{Binding AccessibleName}"
                                     AutomationProperties.ControlTypeOverride="ListItem" AutomationProperties.IsControlElementOverride="True">
-                                <StackPanel Spacing="6">
+                                <StackPanel Spacing="{DynamicResource Spacing4}">
                                     <Grid ColumnDefinitions="Auto,*,Auto,Auto">
                                         <mi:MaterialIcon Grid.Column="0" Classes="status" Kind="{Binding Icon}" Width="18" Height="18" VerticalAlignment="Top" Margin="0,1,10,0"
                                                          Classes.succeeded="{Binding Kind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=succeeded}"
@@ -118,7 +119,7 @@
             <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="{DynamicResource CardCornerRadius}"/>
-            <Setter Property="Padding" Value="16,14"/>
+            <Setter Property="Padding" Value="{DynamicResource Thickness16}"/>
         </Style>
         <Style Selector="Border.routine-card.selected">
             <Setter Property="BorderBrush" Value="{DynamicResource AccentPrimaryBrush}"/>
@@ -128,18 +129,18 @@
             <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="{DynamicResource CardCornerRadius}"/>
-            <Setter Property="Padding" Value="20"/>
+            <Setter Property="Padding" Value="{DynamicResource Thickness16}"/>
         </Style>
         <Style Selector="Border.history-row">
             <Setter Property="Background" Value="{DynamicResource CardPlateNeutralBrush}"/>
             <Setter Property="CornerRadius" Value="{DynamicResource CornerRadiusSmall}"/>
-            <Setter Property="Padding" Value="10,8"/>
-            <Setter Property="Margin" Value="0,0,0,6"/>
+            <Setter Property="Padding" Value="{DynamicResource Thickness8}"/>
+            <Setter Property="Margin" Value="0,0,0,4"/>
         </Style>
         <Style Selector="Border.inline-detail">
             <Setter Property="Background" Value="{DynamicResource CardPlateNeutralBrush}"/>
             <Setter Property="CornerRadius" Value="{DynamicResource CornerRadiusSmall}"/>
-            <Setter Property="Padding" Value="14"/>
+            <Setter Property="Padding" Value="{DynamicResource Thickness12}"/>
             <Setter Property="Margin" Value="0,4,0,0"/>
         </Style>
 
@@ -151,8 +152,8 @@
             <Setter Property="BorderBrush" Value="{DynamicResource PaletteOutlineVariantBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="{DynamicResource CornerRadiusSmall}"/>
-            <Setter Property="Padding" Value="8,3"/>
-            <Setter Property="Margin" Value="0,0,6,6"/>
+            <Setter Property="Padding" Value="8,4"/>
+            <Setter Property="Margin" Value="0,0,4,4"/>
         </Style>
         <Style Selector="Border.chip > TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
@@ -318,18 +319,18 @@
         </Style>
     </UserControl.Styles>
 
-    <Grid x:Name="RoutinesRoot" Background="Transparent" Margin="32,24,32,32" RowDefinitions="Auto,Auto,*"
+    <Grid x:Name="RoutinesRoot" Background="Transparent" Margin="{DynamicResource PageMargin}" RowDefinitions="Auto,Auto,*"
           Classes.reduced-motion="{Binding IsReducedMotion}">
 
         <!-- ═══ Header: title, the phone-is-the-editor subtitle (R-UX-35), Pause all ═══
              Tab order is Pause all, then the list, then the detail (R-UX-48): the "?" replay button
              is declared at the end of this Grid so it comes after them, though it paints up here. -->
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto,44" Margin="0,0,0,16">
-            <StackPanel Grid.Column="0" Spacing="4" Margin="0,0,16,0">
+            <StackPanel Grid.Column="0" Spacing="{DynamicResource Spacing4}" Margin="0,0,16,0">
                 <TextBlock Classes="page-title" Text="{local:Localize Routines_Header}"/>
                 <TextBlock Classes="page-subtitle" Text="{local:Localize Routines_Subheader}" TextWrapping="Wrap"/>
             </StackPanel>
-            <StackPanel x:Name="PauseAllArea" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top" Margin="0,6,0,0" IsVisible="{Binding IsAvailable}">
+            <StackPanel x:Name="PauseAllArea" Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Spacing8}" VerticalAlignment="Top" Margin="0,4,0,0" IsVisible="{Binding IsAvailable}">
                 <TextBlock Text="{local:Localize Routines_PauseAll}" Theme="{StaticResource Body2TextBlock}" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center"/>
                 <ToggleSwitch x:Name="PauseAllSwitch" IsChecked="{Binding HostPaused}" OnContent="" OffContent="" VerticalAlignment="Center"
                               AutomationProperties.Name="{local:Localize Routines_PauseAll}" ToolTip.Tip="{local:Localize Routines_PauseAllTooltip}"/>
@@ -337,9 +338,9 @@
         </Grid>
 
         <!-- ═══ Banners and notices ═══ -->
-        <StackPanel Grid.Row="1" Spacing="8" Margin="0,0,0,12">
+        <StackPanel Grid.Row="1" Spacing="{DynamicResource Spacing8}" Margin="0,0,0,12">
             <Border x:Name="DryRunBanner" Classes="banner" IsVisible="{Binding IsDryRun}">
-                <StackPanel Orientation="Horizontal" Spacing="10">
+                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing8}">
                     <mi:MaterialIcon Kind="TestTube" Width="18" Height="18" Foreground="{DynamicResource SystemWarningBrush}" VerticalAlignment="Center"/>
                     <TextBlock Theme="{StaticResource Body2TextBlock}" Text="{local:Localize Routine_Countdown_DryRunNote}"/>
                 </StackPanel>
@@ -347,7 +348,7 @@
 
             <Border x:Name="PausedBanner" Classes="banner paused-banner" Classes.shown="{Binding HostPaused}">
                 <Grid ColumnDefinitions="Auto,*,Auto">
-                    <mi:MaterialIcon Grid.Column="0" Kind="PauseCircleOutline" Width="18" Height="18" Foreground="{DynamicResource SystemWarningBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <mi:MaterialIcon Grid.Column="0" Kind="PauseCircleOutline" Width="18" Height="18" Foreground="{DynamicResource SystemWarningBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <TextBlock Grid.Column="1" Theme="{StaticResource Body2TextBlock}" Text="{local:Localize Routines_PausedBanner}"/>
                     <Button Grid.Column="2" Classes="secondary compact" Margin="12,0,0,0" Content="{local:Localize Routines_Resume}"
                             Command="{Binding ResumeAllCommand}" IsEnabled="{Binding HostPaused}"
@@ -381,22 +382,18 @@
                     </Button>
                 </Grid>
             </Border>
-
-            <Border Classes="banner" IsVisible="{Binding !IsAvailable}">
-                <TextBlock Theme="{StaticResource Body2TextBlock}" Text="{local:Localize Routines_Unavailable}"/>
-            </Border>
         </StackPanel>
 
         <!-- ═══ List (P1 left, P2 the only column) and detail (P1 right) ═══
              Columns are set by RoutinesView.axaml.cs at the 900 breakpoint (ResponsiveColumnWidthConverter's). -->
         <Grid x:Name="ContentGrid" Grid.Row="2" ColumnDefinitions="*,24,*">
             <ScrollViewer x:Name="ListScroller" Grid.Column="0" HorizontalScrollBarVisibility="Disabled">
-                <StackPanel Spacing="8">
+                <StackPanel Spacing="{DynamicResource Spacing8}">
                     <!-- P3 empty state. The 24 below it (with the list's 8 spacing, 32 in all, matching
                          the 32 above) keeps a paired phone's group header from sitting on the Learn
                          button: a phone with no routines still shows its group (RemEx-pp0rt.16). -->
-                    <StackPanel x:Name="EmptyState" Spacing="12" Margin="0,32,0,24" MaxWidth="560" HorizontalAlignment="Left" IsVisible="{Binding IsEmpty}">
-                        <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,0,0,8">
+                    <StackPanel x:Name="EmptyState" Spacing="{DynamicResource Spacing12}" Margin="0,32,0,24" MaxWidth="560" HorizontalAlignment="Left" IsVisible="{Binding IsEmpty}">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing12}" Margin="0,0,0,8">
                             <Border Classes="chip trigger"><TextBlock Theme="{StaticResource CaptionTextBlock}" Text="{local:Localize Routine_Source_PcIdle}"/></Border>
                             <mi:MaterialIcon Kind="ArrowRightThin" Width="22" Height="22" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
                             <Border Classes="chip"><TextBlock Theme="{StaticResource CaptionTextBlock}" Text="{local:Localize Routine_Action_SLEEP}"/></Border>
@@ -407,14 +404,17 @@
                                 AutomationProperties.Name="{local:Localize Routines_Empty_Learn}"/>
                     </StackPanel>
 
+                    <controls:StateMessage x:Name="UnavailableState" IsError="True" Margin="0,32,0,24" IsVisible="{Binding !IsAvailable}"
+                                           Title="{local:Localize Routines_LoadFailed_Title}" Hint="{local:Localize Routines_Unavailable}"/>
+
                     <ItemsControl x:Name="RoutineGroups" ItemsSource="{Binding Groups}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:RoutineOwnerGroupViewModel">
-                                <StackPanel Spacing="8" Margin="0,0,0,16">
+                                <StackPanel Spacing="{DynamicResource Spacing8}" Margin="0,0,0,16">
                                     <!-- Group header: which phone, its state, block or unblock -->
                                     <Grid ColumnDefinitions="*,Auto">
                                         <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing8}">
                                                 <mi:MaterialIcon Kind="Cellphone" Width="18" Height="18" Foreground="{DynamicResource AccentPrimaryBrush}" VerticalAlignment="Center"/>
                                                 <TextBlock Text="{Binding PhoneName}" Theme="{StaticResource Subtitle1TextBlock}" Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                             </StackPanel>
@@ -432,9 +432,9 @@
                                         <ListBox.ItemTemplate>
                                             <DataTemplate x:DataType="vm:RoutineCardViewModel">
                                                 <Border Classes="routine-card" Classes.selected="{Binding IsSelected}">
-                                                    <StackPanel Spacing="10">
+                                                    <StackPanel Spacing="{DynamicResource Spacing8}">
                                                         <Grid ColumnDefinitions="Auto,*,Auto">
-                                                            <mi:MaterialIcon Grid.Column="0" Kind="Routes" Width="20" Height="20" Foreground="{DynamicResource AccentPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                                            <mi:MaterialIcon Grid.Column="0" Kind="Routes" Width="20" Height="20" Foreground="{DynamicResource AccentPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                                             <TextBlock Grid.Column="1" Text="{Binding Name}" Theme="{StaticResource Subtitle1TextBlock}" Foreground="{DynamicResource TextPrimaryBrush}"
                                                                        TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                                                             <ToggleSwitch Grid.Column="2" IsChecked="{Binding IsOn}" IsEnabled="{Binding CanToggle}" OnContent="" OffContent="" VerticalAlignment="Center" Margin="8,0,0,0"
@@ -443,7 +443,7 @@
 
                                                         <WrapPanel>
                                                             <Border Classes="chip trigger"><TextBlock Theme="{StaticResource CaptionTextBlock}" Text="{Binding TriggerText}"/></Border>
-                                                            <mi:MaterialIcon Kind="ChevronRight" Width="16" Height="16" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Top" Margin="0,4,6,0"/>
+                                                            <mi:MaterialIcon Kind="ChevronRight" Width="16" Height="16" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Top" Margin="0,4,4,0"/>
                                                             <ItemsControl ItemsSource="{Binding CardChips}">
                                                                 <ItemsControl.ItemsPanel>
                                                                     <ItemsPanelTemplate>
@@ -518,11 +518,11 @@
 
         <!-- ═══ First-visit coach (§5.3, R-UX-40): the CanvasView pattern, a scrim and a 320-wide card.
              Step 1 points at the list, step 2 at Pause all. ═══ -->
-        <Grid x:Name="CoachOverlay" Grid.RowSpan="3" Margin="-32,-24,-32,-32" IsVisible="{Binding ShowCoachMark}" Background="{DynamicResource GlassOverlayBrush}">
-            <StackPanel x:Name="CoachStepOne" IsVisible="{Binding IsCoachStepOne}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="48,150,0,0" Width="320">
+        <Grid x:Name="CoachOverlay" Grid.RowSpan="3" Margin="-32" IsVisible="{Binding ShowCoachMark}" Background="{DynamicResource GlassOverlayBrush}">
+            <StackPanel x:Name="CoachStepOne" IsVisible="{Binding IsCoachStepOne}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="48,158,0,0" Width="320">
                 <mi:MaterialIcon Kind="MenuUp" Width="32" Height="32" HorizontalAlignment="Left" Margin="24,0,0,-10" Foreground="{DynamicResource CardBorderBrush}"/>
-                <Border Classes="detail-pane" Padding="16">
-                    <StackPanel Spacing="8">
+                <Border Classes="detail-pane" Padding="{DynamicResource Thickness16}">
+                    <StackPanel Spacing="{DynamicResource Spacing8}">
                         <TextBlock Text="{local:Localize Routines_Coach1_Title}" Theme="{StaticResource Subtitle1TextBlock}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                         <TextBlock Text="{local:Localize Routines_Coach1_Body}" Theme="{StaticResource CaptionTextBlock}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
                         <Button x:Name="CoachNextButton" HorizontalAlignment="Right" Classes="primary" Command="{Binding NextCoachStepCommand}"
@@ -530,10 +530,10 @@
                     </StackPanel>
                 </Border>
             </StackPanel>
-            <StackPanel x:Name="CoachStepTwo" IsVisible="{Binding IsCoachStepTwo}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,76,80,0" Width="320">
+            <StackPanel x:Name="CoachStepTwo" IsVisible="{Binding IsCoachStepTwo}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,84,80,0" Width="320">
                 <mi:MaterialIcon Kind="MenuUp" Width="32" Height="32" HorizontalAlignment="Right" Margin="0,0,24,-10" Foreground="{DynamicResource CardBorderBrush}"/>
-                <Border Classes="detail-pane" Padding="16">
-                    <StackPanel Spacing="8">
+                <Border Classes="detail-pane" Padding="{DynamicResource Thickness16}">
+                    <StackPanel Spacing="{DynamicResource Spacing8}">
                         <TextBlock Text="{local:Localize Routines_Coach2_Title}" Theme="{StaticResource Subtitle1TextBlock}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                         <TextBlock Text="{local:Localize Routines_Coach2_Body}" Theme="{StaticResource CaptionTextBlock}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
                         <Button x:Name="CoachGotItButton" HorizontalAlignment="Right" Classes="primary" Command="{Binding DismissCoachMarkCommand}"

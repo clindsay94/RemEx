@@ -11,6 +11,57 @@ Jump to: [Unreleased](#unreleased) · [4.0.0](#400--2026-12-13) · [3.1.0](#310-
 
 ## [Unreleased]
 
+### Added (RemEx-a17sh): PC app polish pass
+
+**PC**
+- The main window now remembers its size, position and whether it was maximized. On start it checks them against
+  the screens you have now, so it never opens off-screen after a monitor is unplugged. (RemEx-pp4cm.6)
+- Every view now shows the same loading, empty and error messages, with a Try again button wherever a retry makes
+  sense. (RemEx-a17sh.5)
+
+### Changed (RemEx-a17sh): PC app polish pass
+
+**PC**
+- Spacing now follows one scale (4, 8, 12, 16, 24, 32 and 48 px), and every page has the same 32 px margin.
+  (RemEx-a17sh.4)
+- One monospace font, one keycap style for shortcuts (`Ctrl+K`, written the same way everywhere), and corner radii
+  that come from shared values. (RemEx-a17sh.3)
+- About descriptions are no longer cut off after two lines. The Logs search box now matches the ones in Processes
+  and Files. The Sensors and Remote Desktop toolbars wrap onto a second line instead of clipping or scrolling.
+  (RemEx-a17sh.2)
+
+### Fixed (RemEx-a17sh): PC app polish pass
+
+**PC** (RemEx-a17sh.2, RemEx-a17sh.4, RemEx-a17sh.5, RemEx-a17sh.6)
+- Colours: the tab underline, sliders and About banner now follow your chosen palette instead of the default purple.
+  Sensor card titles and value chips keep a readable contrast on light and dark palettes.
+- Home: the launcher search no longer runs into its shortcut, System status has a visible card, a stray dash is gone
+  from the phone card, the page no longer cuts off mid-card, and pinned sensors have proper screen-reader names.
+- Sensors: nothing is clipped in the toolbar, the header sits properly over its subtitle, chart legends show
+  full names, and the Latency card says it is waiting for a phone.
+- Launcher: the tile grid lines up with the search box and the tile buttons are easier to see.
+- Processes and Files: rows, sort buttons and tree nodes have screen-reader names instead of internal text, the
+  folder tree shows a proper arrow, and the Files search box and toolbar line up and show their full prompt.
+  A late failure from a source you had already left no longer hides the current Files listing.
+- Logs: the level icon sits on the first line of a wrapped entry and the list keeps its rounded corners.
+- Settings: a "Connected" line no longer appears under "No phone connected", and the paired-device dot sits on the
+  device name.
+- About: the logo no longer shows dark bands, and the build number is one line in one size.
+- Remote Desktop and Personalize: the shortcut shows as a keycap, the Personalize sheet starts below the window
+  buttons and no longer runs under its scrollbar, and Settings, Logs and About headers line up with other pages.
+- Scrollbar buttons now have names for screen readers in every view.
+- Sensors at high contrast: titles and value chips on coloured cards are readable again. With see-through cards
+  the fill came out mid-grey, and the text had been picked for the solid colour.
+- Wallpaper backgrounds: each page's subtitle sits on a solid backing so it reads over bright parts of the picture.
+- Home: with a phone connected, the latency line stays hidden until there is a reading instead of showing a dash.
+- Personalize: the colour wheel's selection ring has a dark edge, so it shows on the pale wheel of a light colour.
+- Opening RemEx from the tray no longer un-maximizes a window that was maximized.
+
+**Developer**
+- Ratchet tests now guard the spacing scale, corner radii, the monospace font and keycaps.
+- `scripts/ui-snapshot.ps1` captures the RemEx window itself, so a window in front can no longer end up in a
+  capture. `scripts/ui-palette-sweep.ps1` takes `-Views`.
+
 ### Fixed (RemEx-mvikw): clicking and dragging on the phone from the PC
 
 **Android**

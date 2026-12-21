@@ -18,10 +18,10 @@
             <Setter Property="FontWeight" Value="Bold"/>
         </Style>
     </UserControl.Styles>
-    <StackPanel Spacing="16">
+    <StackPanel Spacing="{DynamicResource Spacing16}">
         <Grid ColumnDefinitions="*,Auto">
             <TextBlock Text="{conv:Localize Settings_PairingPinTitle}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" Foreground="{DynamicResource TextMutedBrush}" LetterSpacing="2" VerticalAlignment="Center"/>
-            <Button Classes="tertiary icon-button" AutomationProperties.Name="{conv:Localize A11y_Close}" Grid.Column="1" Command="{Binding ClosePairingPinCommand}" Padding="4" VerticalAlignment="Center" Cursor="Hand">
+            <Button Classes="tertiary icon-button" AutomationProperties.Name="{conv:Localize A11y_Close}" Grid.Column="1" Command="{Binding ClosePairingPinCommand}" Padding="{DynamicResource Thickness4}" VerticalAlignment="Center" Cursor="Hand">
                 <mi:MaterialIcon Kind="Close" Width="14" Height="14" Foreground="{DynamicResource TextMutedBrush}"/>
             </Button>
         </Grid>
@@ -32,26 +32,26 @@
              SELECTABLE (RemEx-7ykyn item 1). It was a plain TextBlock, so the one thing a person
              might reasonably want to do with a PIN on a PC — copy it, into a chat with whoever is
              holding the phone — was the one thing they could not do. -->
-        <Border Background="{DynamicResource CardBackgroundBrush}" Padding="24,20" CornerRadius="12" HorizontalAlignment="Center" IsVisible="{Binding !IsPairingPinExpired}">
+        <Border Background="{DynamicResource CardBackgroundBrush}" Padding="{DynamicResource Thickness24}" CornerRadius="12" HorizontalAlignment="Center" IsVisible="{Binding !IsPairingPinExpired}">
             <!-- NO AutomationProperties.Name HERE. Setting one on a content-bearing element REPLACES its
                  text for screen readers, so naming this "Copy PIN" would have announced that and never
                  the six digits — a PIN that is screen-only, expires in three minutes and cannot be
                  re-read would have become unusable non-visually, by the change meant to make it more
                  usable (review). Every other AutomationProperties.Name in this app is on a control
                  with no text of its own. -->
-            <SelectableTextBlock Text="{Binding ActivePairingPin}" FontFamily="Consolas, monospace" FontSize="48" FontWeight="Bold" LetterSpacing="12" Foreground="{DynamicResource AccentPrimaryBrush}" HorizontalAlignment="Center"/>
+            <SelectableTextBlock Text="{Binding ActivePairingPin}" FontFamily="{StaticResource JetBrainsMono}" FontSize="48" FontWeight="Bold" LetterSpacing="12" Foreground="{DynamicResource AccentPrimaryBrush}" HorizontalAlignment="Center"/>
         </Border>
 
         <!-- REPLACED, NOT GREYED OUT, and that is the decision rather than a style choice: an expired
              PIN rendered faintly is still six digits on a screen, and a user looking at their phone
              instead of the PC will type them. The visual treatment carries no information to the
              person actually doing the task, so the digits go and an action takes their place. -->
-        <StackPanel Spacing="12" IsVisible="{Binding IsPairingPinExpired}">
+        <StackPanel Spacing="{DynamicResource Spacing12}" IsVisible="{Binding IsPairingPinExpired}">
             <TextBlock Text="{conv:Localize Settings_PairingPinExpired}" Theme="{StaticResource Body2TextBlock}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}" TextAlignment="Center" TextWrapping="Wrap"/>
             <!-- GenerateQrCodeCommand, NOT RevealPairingPinCommand (RemEx-7ykyn, item 3): now that both
                  panels open together, refreshing only the PIN would leave the QR beside it encoding the
                  session that just expired — a code that scans and pairs with nothing. -->
-            <Button Classes="primary" Command="{Binding GenerateQrCodeCommand}" HorizontalAlignment="Center" Padding="18,10" Cursor="Hand" AutomationProperties.Name="{conv:Localize Settings_PairingPinGetNew}">
+            <Button Classes="primary" Command="{Binding GenerateQrCodeCommand}" HorizontalAlignment="Center" Padding="16,8" Cursor="Hand" AutomationProperties.Name="{conv:Localize Settings_PairingPinGetNew}">
                 <TextBlock Text="{conv:Localize Settings_PairingPinGetNew}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold"/>
             </Button>
         </StackPanel>

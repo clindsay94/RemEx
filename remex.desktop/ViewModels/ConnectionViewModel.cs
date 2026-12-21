@@ -63,6 +63,7 @@ public partial class ConnectionViewModel : ObservableValidator, IDisposable, IFi
     [NotifyCanExecuteChangedFor(nameof(DisconnectCommand))]
     [NotifyCanExecuteChangedFor(nameof(SendPingCommand))]
     [NotifyPropertyChangedFor(nameof(ConnectionStatusAccessibleName))]
+    [NotifyPropertyChangedFor(nameof(HasStatusDetail))]
     private bool _isConnected;
 
     /// <summary>
@@ -91,7 +92,15 @@ public partial class ConnectionViewModel : ObservableValidator, IDisposable, IFi
     private string _hostAddress = $"wss://localhost:{RemexConstants.DefaultPort}{RemexConstants.WebSocketPath}";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasStatusDetail))]
     private string _statusText = LocalizationService.Instance["Status_Disconnected"];
+
+    /// <summary>
+    /// False only while <see cref="StatusText"/> is the idle "Connected" of this app's link to its own
+    /// host. Shown under the phone's presence, that line read as "No phone connected / Connected" (L-024).
+    /// </summary>
+    public bool HasStatusDetail =>
+        !(IsConnected && StatusText == LocalizationService.Instance["Status_Connected"]);
 
     [ObservableProperty]
     private string _latencyText = "—";

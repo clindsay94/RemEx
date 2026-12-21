@@ -260,8 +260,13 @@ public class ThemeService : IDisposable
         try
         {
             if (Application.Current is not { } app) return;
-            var materialTheme = app.LocateMaterialTheme<Material.Styles.Themes.MaterialThemeBase>();
-            if (materialTheme is null) return;
+            if (app.LocateMaterialTheme<Material.Styles.Themes.MaterialThemeBase>()
+                is not Material.Styles.Themes.CustomMaterialTheme materialTheme) return;
+
+            // The colour properties are what the theme re-applies on every light/dark flip; on their
+            // own they land through a 100ms debounce timer, so CurrentTheme is written too, to apply now.
+            materialTheme.PrimaryColor = primary;
+            materialTheme.SecondaryColor = secondary;
 
             var theme = materialTheme.CurrentTheme.ToMutable();
             theme.SetPrimaryColor(primary);
@@ -479,11 +484,12 @@ public class ThemeService : IDisposable
         // every control template from its Primary/Secondary swatches; leaving those on the
         // App.axaml placeholders would make this a two-palette app — RemEx surfaces following
         // the seed while every Material control stays brand-purple, the exact failure the
-        // component-library evaluation warned about. The seed itself as Primary and the
-        // scheme's own secondary, through the supported SetPrimaryColor/SetSecondaryColor API.
+        // component-library evaluation warned about. The scheme's primary and secondary roles, the
+        // colours AccentPrimaryBrush and AccentHoverBrush carry, not the raw seed: a near-white
+        // seed such as Chalk would otherwise put white slider tracks on a white page (L-023).
         // (BaseTheme="Inherit" follows RequestedThemeVariant set above, so light/dark and the
         // System mode's live OS-follow carry over without a second wire.)
-        PushSeedIntoMaterialTheme(accentColor, palette.Secondary);
+        PushSeedIntoMaterialTheme(palette.Primary, palette.Secondary);
 
         SetResourceOverrideInternal("AccentPrimary", palette.Primary);
         SetResourceOverrideInternal("AccentPrimaryBrush", new SolidColorBrush(palette.Primary));
@@ -640,6 +646,7 @@ public class ThemeService : IDisposable
         var cardHoverColor = Color.FromArgb((byte)Math.Min(cardAlpha + 30, 255), palette.SurfaceContainerHigh.R, palette.SurfaceContainerHigh.G, palette.SurfaceContainerHigh.B);
         SetResourceOverrideInternal("CardBackgroundBrush", new SolidColorBrush(cardColor));
         SetResourceOverrideInternal("CardBackgroundHoverBrush", new SolidColorBrush(cardHoverColor));
+        CardSurface.Instance.Color = palette.SurfaceContainer;
         SetResourceOverrideInternal("CardBorder", palette.Outline);
         SetResourceOverrideInternal("CardBorderBrush", new SolidColorBrush(palette.Outline));
 
@@ -649,10 +656,11 @@ public class ThemeService : IDisposable
 
         var primaryContainer = ToColor(roles.PrimaryContainer);
         var onPrimaryContainer = ToColor(roles.OnPrimaryContainer);
-        SetResourceOverrideInternal("CardBodyPrimaryBrush", new SolidColorBrush(WithAlpha(primaryContainer, cardBodyAlpha)));
-        SetResourceOverrideInternal("CardPlatePrimaryBrush", new SolidColorBrush(WithAlpha(primaryContainer, 217)));   // 0.85
-        SetResourceOverrideInternal("CardInkPrimaryBrush", new SolidColorBrush(onPrimaryContainer));
-        SetResourceOverrideInternal("CardInkDimPrimaryBrush", new SolidColorBrush(WithAlpha(onPrimaryContainer, 179))); // 0.70 (178.5 rounded up)
+        var (primaryInk, primaryFill) = CardSurface.FamilyColors(primaryContainer, onPrimaryContainer, palette.Surface, cardBodyAlpha);
+        SetResourceOverrideInternal("CardBodyPrimaryBrush", new SolidColorBrush(WithAlpha(primaryFill, cardBodyAlpha)));
+        SetResourceOverrideInternal("CardPlatePrimaryBrush", new SolidColorBrush(WithAlpha(primaryFill, 217)));   // 0.85
+        SetResourceOverrideInternal("CardInkPrimaryBrush", new SolidColorBrush(primaryInk));
+        SetResourceOverrideInternal("CardInkDimPrimaryBrush", new SolidColorBrush(WithAlpha(primaryInk, 217))); // 0.85: at 0.70 a unit on its plate fell under 3:1 on light palettes (L-010)
         SetResourceOverrideInternal("CardSeriesPrimary", ToColor(roles["primary"]));
         SetResourceOverrideInternal("CardSeriesPrimaryBrush", new SolidColorBrush(ToColor(roles["primary"])));
         SetResourceOverrideInternal("CardSeriesTwoPrimary", ToColor(roles[SensorFamilies.SeriesTwoRole(SensorFamily.Primary, roles)]));
@@ -660,10 +668,11 @@ public class ThemeService : IDisposable
 
         var secondaryContainer = ToColor(roles.SecondaryContainer);
         var onSecondaryContainer = ToColor(roles.OnSecondaryContainer);
-        SetResourceOverrideInternal("CardBodySecondaryBrush", new SolidColorBrush(WithAlpha(secondaryContainer, cardBodyAlpha)));
-        SetResourceOverrideInternal("CardPlateSecondaryBrush", new SolidColorBrush(WithAlpha(secondaryContainer, 217)));
-        SetResourceOverrideInternal("CardInkSecondaryBrush", new SolidColorBrush(onSecondaryContainer));
-        SetResourceOverrideInternal("CardInkDimSecondaryBrush", new SolidColorBrush(WithAlpha(onSecondaryContainer, 179)));
+        var (secondaryInk, secondaryFill) = CardSurface.FamilyColors(secondaryContainer, onSecondaryContainer, palette.Surface, cardBodyAlpha);
+        SetResourceOverrideInternal("CardBodySecondaryBrush", new SolidColorBrush(WithAlpha(secondaryFill, cardBodyAlpha)));
+        SetResourceOverrideInternal("CardPlateSecondaryBrush", new SolidColorBrush(WithAlpha(secondaryFill, 217)));
+        SetResourceOverrideInternal("CardInkSecondaryBrush", new SolidColorBrush(secondaryInk));
+        SetResourceOverrideInternal("CardInkDimSecondaryBrush", new SolidColorBrush(WithAlpha(secondaryInk, 217)));
         SetResourceOverrideInternal("CardSeriesSecondary", ToColor(roles["secondary"]));
         SetResourceOverrideInternal("CardSeriesSecondaryBrush", new SolidColorBrush(ToColor(roles["secondary"])));
         SetResourceOverrideInternal("CardSeriesTwoSecondary", ToColor(roles[SensorFamilies.SeriesTwoRole(SensorFamily.Secondary, roles)]));
@@ -671,10 +680,11 @@ public class ThemeService : IDisposable
 
         var tertiaryContainer = ToColor(roles.TertiaryContainer);
         var onTertiaryContainer = ToColor(roles.OnTertiaryContainer);
-        SetResourceOverrideInternal("CardBodyTertiaryBrush", new SolidColorBrush(WithAlpha(tertiaryContainer, cardBodyAlpha)));
-        SetResourceOverrideInternal("CardPlateTertiaryBrush", new SolidColorBrush(WithAlpha(tertiaryContainer, 217)));
-        SetResourceOverrideInternal("CardInkTertiaryBrush", new SolidColorBrush(onTertiaryContainer));
-        SetResourceOverrideInternal("CardInkDimTertiaryBrush", new SolidColorBrush(WithAlpha(onTertiaryContainer, 179)));
+        var (tertiaryInk, tertiaryFill) = CardSurface.FamilyColors(tertiaryContainer, onTertiaryContainer, palette.Surface, cardBodyAlpha);
+        SetResourceOverrideInternal("CardBodyTertiaryBrush", new SolidColorBrush(WithAlpha(tertiaryFill, cardBodyAlpha)));
+        SetResourceOverrideInternal("CardPlateTertiaryBrush", new SolidColorBrush(WithAlpha(tertiaryFill, 217)));
+        SetResourceOverrideInternal("CardInkTertiaryBrush", new SolidColorBrush(tertiaryInk));
+        SetResourceOverrideInternal("CardInkDimTertiaryBrush", new SolidColorBrush(WithAlpha(tertiaryInk, 217)));
         SetResourceOverrideInternal("CardSeriesTertiary", ToColor(roles["tertiary"]));
         SetResourceOverrideInternal("CardSeriesTertiaryBrush", new SolidColorBrush(ToColor(roles["tertiary"])));
         SetResourceOverrideInternal("CardSeriesTwoTertiary", ToColor(roles[SensorFamilies.SeriesTwoRole(SensorFamily.Tertiary, roles)]));
@@ -682,10 +692,11 @@ public class ThemeService : IDisposable
 
         var surfaceContainerHigh = ToColor(roles.SurfaceContainerHigh);
         var onSurface = ToColor(roles.OnSurface);
-        SetResourceOverrideInternal("CardBodyNeutralBrush", new SolidColorBrush(WithAlpha(surfaceContainerHigh, cardBodyAlpha)));
-        SetResourceOverrideInternal("CardPlateNeutralBrush", new SolidColorBrush(WithAlpha(surfaceContainerHigh, 217)));
-        SetResourceOverrideInternal("CardInkNeutralBrush", new SolidColorBrush(onSurface));
-        SetResourceOverrideInternal("CardInkDimNeutralBrush", new SolidColorBrush(WithAlpha(onSurface, 179)));
+        var (neutralInk, neutralFill) = CardSurface.FamilyColors(surfaceContainerHigh, onSurface, palette.Surface, cardBodyAlpha);
+        SetResourceOverrideInternal("CardBodyNeutralBrush", new SolidColorBrush(WithAlpha(neutralFill, cardBodyAlpha)));
+        SetResourceOverrideInternal("CardPlateNeutralBrush", new SolidColorBrush(WithAlpha(neutralFill, 217)));
+        SetResourceOverrideInternal("CardInkNeutralBrush", new SolidColorBrush(neutralInk));
+        SetResourceOverrideInternal("CardInkDimNeutralBrush", new SolidColorBrush(WithAlpha(neutralInk, 217)));
         SetResourceOverrideInternal("CardSeriesNeutral", ToColor(roles["outline"]));
         SetResourceOverrideInternal("CardSeriesNeutralBrush", new SolidColorBrush(ToColor(roles["outline"])));
         SetResourceOverrideInternal("CardSeriesTwoNeutral", ToColor(roles[SensorFamilies.SeriesTwoRole(SensorFamily.Neutral, roles)]));

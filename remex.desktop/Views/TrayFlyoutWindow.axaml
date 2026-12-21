@@ -247,7 +247,7 @@
                              below is what actually shows on hover. -->
                         <Panel ToolTip.Tip="{Binding DisabledTooltip}">
                             <!-- Ordinary tile -->
-                            <Button Margin="4" Classes="tertiary icon-button"
+                            <Button Margin="{DynamicResource Thickness4}" Classes="tertiary icon-button"
                                     IsVisible="{Binding !HasSubmenu}"
                                     Command="{Binding Command}"
                                     IsEnabled="{Binding IsEnabled}"
@@ -263,7 +263,7 @@
                                  DataTemplate. Placement="Top" matters: the window usually sits at
                                  the bottom-right of the screen, where a downward flyout would open
                                  off-screen. -->
-                            <Button Margin="4" Classes="tertiary icon-button"
+                            <Button Margin="{DynamicResource Thickness4}" Classes="tertiary icon-button"
                                     IsVisible="{Binding HasSubmenu}"
                                     ToolTip.Tip="{Binding Label}"
                                     AutomationProperties.Name="{Binding Label}">
@@ -295,7 +295,7 @@
                     </DataTemplate>
 
                     <DataTemplate x:DataType="vm:TrayShortcut">
-                        <Button Margin="4" Classes="tertiary icon-button"
+                        <Button Margin="{DynamicResource Thickness4}" Classes="tertiary icon-button"
                                 Command="{Binding LaunchCommand}"
                                 ToolTip.Tip="{Binding DisplayName}"
                                 AutomationProperties.Name="{Binding DisplayName}"

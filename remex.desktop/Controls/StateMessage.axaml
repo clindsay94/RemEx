@@ -1,0 +1,85 @@
+<TemplatedControl xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Remex.Desktop.Controls"
+    x:Class="Remex.Desktop.Controls.StateMessage">
+
+    <!-- ═══ StateMessage (RemEx-a17sh.5) ═══
+         The one empty / error presentation, the counterpart of BusyPlaceholder for loading. Typography
+         follows the Routines empty state (Headline6 title, Body2 secondary hint, 12 apart, a secondary
+         button). Classes set in the code-behind pick the look: .error, .compact, .has-hint,
+         .has-action, .primary-action. Visibility, Theme and Foreground of every part are set by the
+         styles below only: a value set in the template is a local value and would beat them (the
+         trap BusyPlaceholder.axaml documents). -->
+
+    <TemplatedControl.Template>
+        <ControlTemplate>
+            <StackPanel Name="PART_Root" MaxWidth="560"
+                        HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock Name="PART_Title" Text="{TemplateBinding Title}"
+                           TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center"/>
+                <TextBlock Name="PART_Hint" Text="{TemplateBinding Hint}"
+                           TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center"/>
+                <Button Name="PART_Action" Classes="secondary" HorizontalAlignment="Center"
+                        Content="{TemplateBinding ActionText}" Command="{TemplateBinding ActionCommand}"
+                        AutomationProperties.Name="{TemplateBinding ActionText}"/>
+                <Button Name="PART_PrimaryAction" Classes="primary" HorizontalAlignment="Center"
+                        Content="{TemplateBinding ActionText}" Command="{TemplateBinding ActionCommand}"
+                        AutomationProperties.Name="{TemplateBinding ActionText}"/>
+            </StackPanel>
+        </ControlTemplate>
+    </TemplatedControl.Template>
+
+    <TemplatedControl.Styles>
+        <Style Selector="controls|StateMessage">
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <!-- Regular: a view's (or a pane's) whole content area. -->
+        <Style Selector="controls|StateMessage /template/ StackPanel#PART_Root">
+            <Setter Property="Spacing" Value="{DynamicResource Spacing12}"/>
+        </Style>
+        <Style Selector="controls|StateMessage /template/ TextBlock#PART_Title">
+            <Setter Property="Theme" Value="{StaticResource Headline6TextBlock}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        </Style>
+        <Style Selector="controls|StateMessage /template/ TextBlock#PART_Hint">
+            <Setter Property="Theme" Value="{StaticResource Body2TextBlock}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+        <Style Selector="controls|StateMessage /template/ Button#PART_Action">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+        <Style Selector="controls|StateMessage /template/ Button#PART_PrimaryAction">
+            <Setter Property="IsVisible" Value="False"/>
+        </Style>
+
+        <!-- Compact: a card or a sub-list, where a Headline6 title would outweigh the card's own. -->
+        <Style Selector="controls|StateMessage.compact /template/ StackPanel#PART_Root">
+            <Setter Property="Spacing" Value="{DynamicResource Spacing4}"/>
+        </Style>
+        <Style Selector="controls|StateMessage.compact /template/ TextBlock#PART_Title">
+            <Setter Property="Theme" Value="{StaticResource Subtitle2TextBlock}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+        </Style>
+        <Style Selector="controls|StateMessage.compact /template/ TextBlock#PART_Hint">
+            <Setter Property="Theme" Value="{StaticResource CaptionTextBlock}"/>
+        </Style>
+
+        <!-- An error must not read as "nothing here": its title takes the error colour. -->
+        <Style Selector="controls|StateMessage.error /template/ TextBlock#PART_Title">
+            <Setter Property="Foreground" Value="{DynamicResource SystemErrorBrush}"/>
+        </Style>
+
+        <Style Selector="controls|StateMessage.has-hint /template/ TextBlock#PART_Hint">
+            <Setter Property="IsVisible" Value="True"/>
+        </Style>
+        <Style Selector="controls|StateMessage.has-action:not(.primary-action) /template/ Button#PART_Action">
+            <Setter Property="IsVisible" Value="True"/>
+        </Style>
+        <Style Selector="controls|StateMessage.has-action.primary-action /template/ Button#PART_PrimaryAction">
+            <Setter Property="IsVisible" Value="True"/>
+        </Style>
+    </TemplatedControl.Styles>
+</TemplatedControl>

@@ -57,31 +57,44 @@ public class CanvasLegendContrastTests
         // prefix) for canvas, Home tile and tray strip alike.
         var doc = LoadStyles();
 
-        var style = FindStyleByExactSelectors(doc,
-            ".family-custom TextBlock.card-unit",
-            ".family-custom TextBlock.card-legend-name");
-
-        SetterValue(style, "Foreground").Should().Be(
+        SetterValue(FindStyleByExactSelectors(doc, ".family-custom TextBlock.card-legend-name"), "Foreground").Should().Be(
             "{Binding Theme.UnitColor, Converter={x:Static conv:HexToBrushConverter.Instance}}",
-            "an overridden card's legend names and unit text must bind Theme.UnitColor, never a palette brush");
+            "an overridden card's legend names must bind Theme.UnitColor, never a palette brush");
+
+        ContrastInkPaths(FindStyleByExactSelectors(doc, ".family-custom TextBlock.card-unit")).Should().Equal(
+            ["Theme.UnitColor", "Color", "Theme.CardBackground", "IsBigValue"],
+            "an overridden card's unit text keeps Theme.UnitColor's hue, toned against its plate or, in Big value, the card");
     }
 
     [Fact]
     public void OverriddenCard_TitleAndValueStyles_EachBindTheirOwnThemeField()
     {
+        // L-009/L-010 (RemEx-a17sh.2): each still starts from its own Theme field; CardInkContrastConverter only
+        // moves the tone until it reads on the surface it sits on.
         var doc = LoadStyles();
 
-        SetterValue(FindStyleByExactSelectors(doc, ".family-custom TextBlock.sensor-title"), "Foreground")
-            .Should().Be("{Binding Theme.LabelColor, Converter={x:Static conv:HexToBrushConverter.Instance}}",
-                "the title must bind LabelColor specifically, not a neighbouring field");
+        ContrastInkPaths(FindStyleByExactSelectors(doc, ".family-custom TextBlock.sensor-title"))
+            .Should().Equal(["Theme.LabelColor", "Color"],
+                "the title must bind LabelColor specifically, against the card surface alone");
 
-        SetterValue(FindStyleByExactSelectors(doc, ".family-custom TextBlock.card-value"), "Foreground")
-            .Should().Be("{Binding Theme.ValueColor, Converter={x:Static conv:HexToBrushConverter.Instance}}",
+        ContrastInkPaths(FindStyleByExactSelectors(doc, ".family-custom TextBlock.card-value"))
+            .Should().Equal(["Theme.ValueColor", "Color", "Theme.CardBackground", "IsBigValue"],
                 "the primary value must bind ValueColor, not the LabelColor a substring check could not tell apart");
 
-        SetterValue(FindStyleByExactSelectors(doc, ".family-custom TextBlock.card-value-2"), "Foreground")
-            .Should().Be("{Binding SecondaryAccentHex, Converter={x:Static conv:HexToBrushConverter.Instance}}",
+        ContrastInkPaths(FindStyleByExactSelectors(doc, ".family-custom TextBlock.card-value-2"))
+            .Should().Equal(["SecondaryAccentHex", "Color", "Theme.CardBackground"],
                 "the secondary (dual-metric) value must follow the sibling sensor's accent, not the primary ValueColor");
+    }
+
+    /// <summary>The binding paths, in order, of a Foreground setter's CardInkContrastConverter MultiBinding.</summary>
+    private static string[] ContrastInkPaths(XElement style)
+    {
+        var ns = style.GetDefaultNamespace();
+        var setter = style.Elements(ns + "Setter").Single(s => (string?)s.Attribute("Property") == "Foreground");
+        var multi = setter.Element(ns + "MultiBinding");
+        multi.Should().NotBeNull($"'{(string?)style.Attribute("Selector")}' must paint through a MultiBinding");
+        ((string?)multi!.Attribute("Converter")).Should().Be("{x:Static conv:CardInkContrastConverter.Instance}");
+        return multi.Elements(ns + "Binding").Select(b => (string)b.Attribute("Path")!).ToArray();
     }
 
     [Fact]

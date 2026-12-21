@@ -55,7 +55,7 @@
 
     <Panel>
         <!-- The bezel moves the window: a press on the body that nothing inside took starts a move drag. -->
-        <Border x:Name="PhoneBody" Padding="8" CornerRadius="28" BorderThickness="1"
+        <Border x:Name="PhoneBody" Padding="8" CornerRadius="{DynamicResource CornerRadiusLarge}" BorderThickness="1"
                 Classes.screen-only="{Binding IsScreenOnly}"
                 Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource CardBorderBrush}">
             <Grid RowDefinitions="Auto,*,Auto">

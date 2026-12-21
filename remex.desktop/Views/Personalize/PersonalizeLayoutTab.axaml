@@ -7,14 +7,14 @@
     x:Class="Remex.Desktop.Views.Personalize.PersonalizeLayoutTab" x:DataType="vm:CustomizationViewModel">
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Spacing="16">
+        <StackPanel Spacing="{DynamicResource Spacing16}">
 
             <!-- ═══ UI scale ═══ Governs the whole shell's density. Snap to grid, grid size and the
                  pinned-sensors list moved off this tab in RemEx-172ba (Sensors page / per-card pins). -->
-            <material:Card Padding="20">
+            <material:Card Padding="{DynamicResource Thickness16}">
                 <Grid ColumnDefinitions="*,2*" ToolTip.Tip="{local:Localize Custom_UiScaleTip}">
                     <TextBlock Text="{local:Localize Custom_UiScale}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Left">
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Spacing8}" HorizontalAlignment="Left">
                         <Slider Minimum="0.85" Maximum="1.3" SmallChange="0.05" LargeChange="0.1" Value="{Binding UiScale}" Width="168" VerticalAlignment="Center" TickFrequency="0.05" TickPlacement="BottomRight" IsSnapToTickEnabled="True" AutomationProperties.Name="{local:Localize Custom_UiScale}"/>
                         <TextBlock Text="{Binding UiScale, StringFormat={}{0:P0}}" VerticalAlignment="Center" MinWidth="42" Foreground="{DynamicResource TextSecondaryBrush}"/>
                     </StackPanel>
@@ -22,12 +22,12 @@
             </material:Card>
 
             <!-- ═══ Behaviour ═══ -->
-            <material:Card Padding="20">
-                <StackPanel Spacing="16">
+            <material:Card Padding="{DynamicResource Thickness16}">
+                <StackPanel Spacing="{DynamicResource Spacing16}">
                     <TextBlock Text="{local:Localize Custom_SectionBehaviour}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentPrimaryBrush}" LetterSpacing="2"/>
 
                     <Grid ColumnDefinitions="*,2*" ToolTip.Tip="{local:Localize Custom_WelcomeSplashTooltip}">
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Spacing8}">
                             <ComboBox SelectedItem="{Binding SplashStyle}" ItemsSource="{Binding AvailableSplashStyles}" HorizontalAlignment="Left" Width="160" AutomationProperties.Name="{local:Localize Custom_SplashScreen}" assists:ComboBoxAssist.Label="{local:Localize Custom_SplashScreen}">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate x:CompileBindings="False">
@@ -47,7 +47,7 @@
                                 <TextBlock Text="{local:Localize Custom_ViewingBorder}" Theme="{StaticResource Body2TextBlock}" FontWeight="SemiBold"/>
                                 <TextBlock Text="{local:Localize Custom_ViewingBorderDesc}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"/>
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Spacing="6">
+                            <StackPanel Grid.Column="1" Spacing="{DynamicResource Spacing4}">
                                 <ComboBox SelectedIndex="{Binding ViewingBorderStyleIndex}" HorizontalAlignment="Left" Width="160" AutomationProperties.Name="{local:Localize Custom_ViewingBorder}" assists:ComboBoxAssist.Label="{local:Localize Custom_ViewingBorder}">
                                     <ComboBoxItem Content="{local:Localize Custom_ViewingBorderAura}" ToolTip.Tip="{local:Localize Custom_ViewingBorderAuraDesc}"/>
                                     <ComboBoxItem Content="{local:Localize Custom_ViewingBorderGlow}" ToolTip.Tip="{local:Localize Custom_ViewingBorderGlowDesc}"/>

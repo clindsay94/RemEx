@@ -14,10 +14,10 @@
     xmlns:vm="using:Remex.Desktop.ViewModels"
     xmlns:conv="using:Remex.Desktop.Converters"
     x:Class="Remex.Desktop.Views.PairingQrPanelView" x:DataType="vm:ConnectionViewModel">
-    <StackPanel Spacing="16">
+    <StackPanel Spacing="{DynamicResource Spacing16}">
         <Grid ColumnDefinitions="*,Auto">
             <TextBlock Text="{conv:Localize Home_QrCodeButton}" Theme="{StaticResource CaptionTextBlock}" FontWeight="Bold" Foreground="{DynamicResource TextMutedBrush}" LetterSpacing="2" VerticalAlignment="Center"/>
-            <Button Classes="tertiary icon-button" AutomationProperties.Name="{conv:Localize A11y_Close}" Grid.Column="1" Command="{Binding CloseQrCodeCommand}" Padding="4" VerticalAlignment="Center" Cursor="Hand">
+            <Button Classes="tertiary icon-button" AutomationProperties.Name="{conv:Localize A11y_Close}" Grid.Column="1" Command="{Binding CloseQrCodeCommand}" Padding="{DynamicResource Thickness4}" VerticalAlignment="Center" Cursor="Hand">
                 <mi:MaterialIcon Kind="Close" Width="14" Height="14" Foreground="{DynamicResource TextMutedBrush}"/>
             </Button>
         </Grid>
@@ -25,7 +25,7 @@
         <!-- Deliberately a hardcoded White plate rather than a theme brush: a QR code needs a light
              quiet zone and high contrast against the dark modules to stay scannable, so this one
              does not follow the theme (the same exemption the theme preview tiles carry). -->
-        <Border Background="White" Padding="16" CornerRadius="12" HorizontalAlignment="Center">
+        <Border Background="White" Padding="{DynamicResource Thickness16}" CornerRadius="12" HorizontalAlignment="Center">
             <!-- 260, not the old 180 (RemEx-7ykyn, item 3): the plate is scanned from across a
                  desk by a phone that is also holding a camera steady, and 180 device-independent
                  pixels on a 4K panel is a small target. Square is kept explicitly — a QR stretched

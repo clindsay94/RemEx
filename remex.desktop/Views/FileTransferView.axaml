@@ -27,6 +27,18 @@
         </Style>
         <Style Selector="TreeViewItem" x:DataType="vm:FileTreeNode">
             <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
+            <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}"/>
+        </Style>
+        <!-- Material's TreeViewItem turns its chevron 45° when expanded, which draws a corner "┘" (L-018). -->
+        <Style Selector="TreeViewItem /template/ ToggleButton#PART_ExpanderButton:checked Panel#PART_InnerPanel">
+            <Setter Property="RenderTransform" Value="rotate(90deg)"/>
+        </Style>
+        <!-- Without a name a screen reader read the record's ToString, "FileEntry { Name = … }" (L-017). -->
+        <Style Selector="ListBox.file-entries > ListBoxItem" x:DataType="models:FileEntry">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
+        </Style>
+        <Style Selector="ListBox.search-results > ListBoxItem" x:DataType="models:FileSearchEntry">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
         </Style>
         <Style Selector="Border.pane-header">
             <Setter Property="Padding" Value="12,8"/>
@@ -43,11 +55,11 @@
         </Style>
     </UserControl.Styles>
 
-    <Grid RowDefinitions="Auto,*,Auto" Margin="20,16,20,16">
+    <Grid RowDefinitions="Auto,*,Auto" Margin="{DynamicResource PageMargin}">
 
         <!-- ═══ HEADER ═══ -->
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
-            <StackPanel Spacing="2">
+            <StackPanel Spacing="{DynamicResource Spacing4}">
                 <TextBlock Classes="page-title" Text="{local:Localize FileTransfer_Header}"/>
                 <TextBlock Classes="page-subtitle" Text="{local:Localize FileTransfer_Subheader}"/>
             </StackPanel>
@@ -94,21 +106,22 @@
                         </TreeView.ContextMenu>
                         <TreeView.ItemTemplate>
                             <TreeDataTemplate DataType="vm:FileTreeNode" ItemsSource="{Binding Children}">
-                                <StackPanel Orientation="Horizontal" Spacing="8" Background="Transparent">
-                                    <Panel VerticalAlignment="Center">
-                                        <mi:MaterialIcon Kind="Monitor" Width="16" Height="16" IsVisible="{Binding IsThisPc}"/>
-                                        <mi:MaterialIcon Kind="Cellphone" Width="16" Height="16" IsVisible="{Binding IsPhone}"/>
-                                        <mi:MaterialIcon Kind="FolderNetworkOutline" Width="16" Height="16" IsVisible="{Binding IsRoot}"/>
-                                        <mi:MaterialIcon Kind="FolderOutline" Width="16" Height="16" IsVisible="{Binding IsFolder}"/>
-                                    </Panel>
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing8}" Background="Transparent">
+                                    <!-- While a node's children load, the ring sits over its dimmed icon. -->
+                                    <controls:BusyPlaceholder Mode="Spinner" IsBusy="{Binding IsLoading}" VerticalAlignment="Center" AutomationProperties.Name="{local:Localize FileTransfer_Loading}">
+                                        <Panel>
+                                            <mi:MaterialIcon Kind="Monitor" Width="16" Height="16" IsVisible="{Binding IsThisPc}"/>
+                                            <mi:MaterialIcon Kind="Cellphone" Width="16" Height="16" IsVisible="{Binding IsPhone}"/>
+                                            <mi:MaterialIcon Kind="FolderNetworkOutline" Width="16" Height="16" IsVisible="{Binding IsRoot}"/>
+                                            <mi:MaterialIcon Kind="FolderOutline" Width="16" Height="16" IsVisible="{Binding IsFolder}"/>
+                                        </Panel>
+                                    </controls:BusyPlaceholder>
                                     <!-- Device rows: localized here, not stored, so a language switch re-words them. -->
                                     <TextBlock Text="{local:Localize FileTransfer_SourceThisPc}" VerticalAlignment="Center" FontWeight="SemiBold" IsVisible="{Binding IsThisPc}"/>
                                     <TextBlock Text="{Binding Source.DeviceName}" VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" IsVisible="{Binding IsPhone}"/>
                                     <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" IsVisible="{Binding !IsDevice}"/>
                                     <mi:MaterialIcon Kind="LockOutline" Width="12" Height="12" VerticalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}"
                                                      IsVisible="{Binding IsReadOnlyRoot}" ToolTip.Tip="{local:Localize FileTransfer_ReadOnly}"/>
-                                    <ProgressBar Classes="circular" IsIndeterminate="True" Width="12" Height="12" IsVisible="{Binding IsLoading}"
-                                                 AutomationProperties.Name="{local:Localize FileTransfer_Loading}"/>
                                     <Panel IsVisible="{Binding IsPlaceholder}">
                                         <TextBlock Text="{local:Localize FileTransfer_Loading}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" IsVisible="{Binding !LoadFailed}"/>
                                         <TextBlock Text="{local:Localize FileTransfer_TreeLoadFailed}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" IsVisible="{Binding LoadFailed}"/>
@@ -126,8 +139,9 @@
 
                     <!-- Row 0: command bar. ONE primary action; everything that needs a selection is in More (and the right-click menu). -->
                     <Border Grid.Row="0" Classes="pane-header">
-                        <Grid ColumnDefinitions="Auto,*,Auto">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
+                        <!-- Wraps: at 1200 px the search and view buttons used to run on under the preview pane. -->
+                        <WrapPanel ItemSpacing="16" LineSpacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing4}">
                                 <Button Content="{local:Localize FileTransfer_UploadBtn}" Classes="primary compact" Command="{Binding UploadCommand}" ToolTip.Tip="{local:Localize FileTransfer_UploadTooltip}"/>
                                 <Button Content="{local:Localize FileTransfer_DownloadBtn}" Classes="secondary compact" Command="{Binding DownloadCommand}" ToolTip.Tip="{local:Localize FileTransfer_DownloadTooltip}"/>
                                 <Button Content="{local:Localize FileTransfer_NewFolderBtn}" Classes="secondary compact" Command="{Binding NewFolderCommand}" IsVisible="{Binding SupportsMkdir}" ToolTip.Tip="{local:Localize FileTransfer_NewFolderTooltip}"/>
@@ -139,8 +153,10 @@
                                 </Button>
                             </StackPanel>
 
-                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
-                                <TextBox x:Name="SearchBox" Classes="clearButton" Text="{Binding SearchQuery}" PlaceholderText="{local:Localize FileTransfer_SearchWatermark}" Width="180"
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing4}">
+                                <!-- Sized by its placeholder so no language clips it (L-019). The -8 top takes back the
+                                     floating-label strip Material reserves, so the box's frame lines up with the buttons (L-020). -->
+                                <TextBox x:Name="SearchBox" Classes="clearButton" Text="{Binding SearchQuery}" PlaceholderText="{local:Localize FileTransfer_SearchWatermark}" MinWidth="180" MaxWidth="320" Margin="0,-8,0,0"
                                          IsVisible="{Binding SupportsSearch}" VerticalContentAlignment="Center" AutomationProperties.Name="{local:Localize FileTransfer_SearchWatermark}"/>
                                 <Button Classes="tertiary icon-button" ToolTip.Tip="{local:Localize FileTransfer_SortLabel}" AutomationProperties.Name="{local:Localize FileTransfer_SortLabel}">
                                     <Panel>
@@ -182,17 +198,17 @@
                                     <mi:MaterialIcon Kind="DockRight" Width="18" Height="18"/>
                                 </ToggleButton>
                             </StackPanel>
-                        </Grid>
+                        </WrapPanel>
                     </Border>
 
                     <!-- Row 1: where you are: Up, the device, then the breadcrumbs; the read-only hint underneath. -->
-                    <Border Grid.Row="1" Padding="8,4,12,6" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1">
+                    <Border Grid.Row="1" Padding="8,4,12,4" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1">
                         <StackPanel Spacing="2">
                             <Grid ColumnDefinitions="Auto,Auto,*">
                                 <Button Grid.Column="0" Classes="tertiary icon-button" Command="{Binding NavigateRemoteUpCommand}" ToolTip.Tip="{local:Localize FileTransfer_UpTooltip}" AutomationProperties.Name="{local:Localize FileTransfer_UpTooltip}">
                                     <mi:MaterialIcon Kind="ArrowUp" Width="18" Height="18"/>
                                 </Button>
-                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="6,0,0,0">
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Spacing4}" VerticalAlignment="Center" Margin="4,0,0,0">
                                     <Panel VerticalAlignment="Center">
                                         <mi:MaterialIcon Kind="Monitor" Width="16" Height="16" IsVisible="{Binding !IsPhoneSource}"/>
                                         <mi:MaterialIcon Kind="Cellphone" Width="16" Height="16" IsVisible="{Binding IsPhoneSource}"/>
@@ -242,9 +258,9 @@
 
                     <!-- Row 3: Filename collision prompt (RemEx-6vd8). Every sentence is localized; the host sends a code.
                          KEEP BOTH FIRST, REPLACE SECOND, and neither primary: Upload stays visible above it (RemEx-cgrv3). -->
-                    <Border Grid.Row="3" Padding="12,10" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1" Background="{DynamicResource GlassBaseDarkBrush}" IsVisible="{Binding HasConflictPrompt}">
-                        <StackPanel Spacing="8">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Border Grid.Row="3" Padding="{DynamicResource Thickness12}" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1" Background="{DynamicResource GlassBaseDarkBrush}" IsVisible="{Binding HasConflictPrompt}">
+                        <StackPanel Spacing="{DynamicResource Spacing8}">
+                            <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing8}">
                                 <mi:MaterialIcon Kind="FileAlert" Width="18" Height="18" Foreground="{DynamicResource AccentPrimaryBrush}" VerticalAlignment="Center"/>
                                 <TextBlock Text="{local:Localize FileTransfer_ConflictTitle}" Classes="pane-title"/>
                             </StackPanel>
@@ -260,20 +276,18 @@
 
                     <!-- Row 4: the listing. -->
                     <Grid Grid.Row="4">
-                        <!-- The ring is what tells "working" from "stuck" on a slow link (RemEx-rcgmc). -->
-                        <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsLoading}">
-                            <ProgressBar Classes="circular" IsIndeterminate="True" AutomationProperties.Name="{local:Localize FileTransfer_Loading}"/>
-                            <TextBlock Text="{local:Localize FileTransfer_Loading}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center"/>
-                        </StackPanel>
-
-                        <Panel IsVisible="{Binding !ShowSearchResults}">
-                            <ListBox x:Name="RemoteFileList" ItemsSource="{Binding RemoteEntries}" SelectedItem="{Binding SelectedRemoteEntry}" SelectionMode="Multiple"
+                        <!-- The ring is what tells "working" from "stuck" on a slow link (RemEx-rcgmc). Spinner,
+                             not skeleton: the previous folder stays, dimmed, until the new one arrives. -->
+                        <controls:BusyPlaceholder x:Name="ListingBusy" Mode="Spinner" IsBusy="{Binding IsLoading}" AutomationProperties.Name="{local:Localize FileTransfer_Loading}"
+                                                  HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                        <Panel IsVisible="{Binding ShowListing}">
+                            <ListBox x:Name="RemoteFileList" Classes="file-entries" ItemsSource="{Binding RemoteEntries}" SelectedItem="{Binding SelectedRemoteEntry}" SelectionMode="Multiple"
                                      Background="Transparent" BorderThickness="0" IsVisible="{Binding !IsIconView}" DragDrop.AllowDrop="True">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="models:FileEntry">
-                                        <Border Background="Transparent" Padding="12,6" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1">
+                                        <Border Background="Transparent" Padding="12,4" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1">
                                             <Grid ColumnDefinitions="Auto,*,Auto,Auto">
-                                                <Panel Grid.Column="0" Width="24" Height="24" VerticalAlignment="Center" Margin="0,0,10,0">
+                                                <Panel Grid.Column="0" Width="24" Height="24" VerticalAlignment="Center" Margin="0,0,8,0">
                                                     <mi:MaterialIcon Kind="FolderOutline" Width="20" Height="20" IsVisible="{Binding IsDirectory}"/>
                                                     <mi:MaterialIcon Kind="FileDocumentOutline" Width="20" Height="20" IsVisible="{Binding !IsDirectory}"/>
                                                     <Border CornerRadius="3" ClipToBounds="True">
@@ -289,7 +303,7 @@
                                 </ListBox.ItemTemplate>
                             </ListBox>
 
-                            <ListBox x:Name="RemoteIconGrid" ItemsSource="{Binding RemoteEntries}" SelectedItem="{Binding SelectedRemoteEntry}" SelectionMode="Multiple"
+                            <ListBox x:Name="RemoteIconGrid" Classes="file-entries" ItemsSource="{Binding RemoteEntries}" SelectedItem="{Binding SelectedRemoteEntry}" SelectionMode="Multiple"
                                      Background="Transparent" BorderThickness="0" IsVisible="{Binding IsIconView}" DragDrop.AllowDrop="True">
                                 <ListBox.ItemsPanel>
                                     <ItemsPanelTemplate>
@@ -298,7 +312,7 @@
                                 </ListBox.ItemsPanel>
                                 <ListBox.ItemTemplate>
                                     <DataTemplate x:DataType="models:FileEntry">
-                                        <Grid RowDefinitions="*,Auto" Margin="6">
+                                        <Grid RowDefinitions="*,Auto" Margin="{DynamicResource Thickness4}">
                                             <Panel Grid.Row="0">
                                                 <Viewbox Stretch="Uniform" MaxHeight="120">
                                                     <Panel>
@@ -306,7 +320,7 @@
                                                         <mi:MaterialIcon Kind="FileDocumentOutline" IsVisible="{Binding !IsDirectory}"/>
                                                     </Panel>
                                                 </Viewbox>
-                                                <Border CornerRadius="6" ClipToBounds="True" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <Border CornerRadius="{DynamicResource CornerRadiusExtraSmall}" ClipToBounds="True" HorizontalAlignment="Center" VerticalAlignment="Center">
                                                     <controls:RemoteThumbnailImage Entry="{Binding}" Stretch="Uniform"/>
                                                 </Border>
                                             </Panel>
@@ -316,9 +330,15 @@
                                 </ListBox.ItemTemplate>
                             </ListBox>
                         </Panel>
-                        <TextBlock Text="{local:Localize FileTransfer_FolderEmpty}" IsVisible="{Binding ShowEmptyFolder}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </controls:BusyPlaceholder>
+                        <!-- Not hit-testable, so a file dropped on the message still lands on the list under it. -->
+                        <controls:StateMessage x:Name="FolderEmptyState" Margin="{DynamicResource Thickness24}" IsHitTestVisible="False" IsVisible="{Binding ShowEmptyFolder}"
+                                               Title="{local:Localize FileTransfer_FolderEmpty}" Hint="{local:Localize FileTransfer_FolderEmptyHint}"/>
+                        <controls:StateMessage x:Name="BrowseErrorState" Margin="{DynamicResource Thickness24}" IsError="True" IsVisible="{Binding ShowBrowseError}"
+                                               Title="{local:Localize FileTransfer_LoadFailed_Title}" Hint="{Binding StatusText}"
+                                               ActionText="{local:Localize State_TryAgain}" ActionCommand="{Binding BrowseRemoteCommand}"/>
 
-                        <ListBox ItemsSource="{Binding SearchResults}" SelectionMode="Single" Background="Transparent" BorderThickness="0" IsVisible="{Binding ShowSearchResults}">
+                        <ListBox Classes="search-results" ItemsSource="{Binding SearchResults}" SelectionMode="Single" Background="Transparent" BorderThickness="0" IsVisible="{Binding ShowSearchResults}">
                             <ListBox.ItemTemplate>
                                 <DataTemplate x:DataType="models:FileSearchEntry">
                                     <Border Background="Transparent" Padding="12,8" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,0,0,1" Tapped="OnSearchResultTapped">
@@ -338,11 +358,19 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
                         <!-- A finished search that matched nothing, distinct from an empty folder (RemEx-n69m). -->
-                        <TextBlock Text="{local:Localize FileTransfer_NoSearchResults}" IsVisible="{Binding ShowNoSearchResults}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" Margin="0,32"/>
+                        <controls:StateMessage x:Name="NoSearchResultsState" Margin="{DynamicResource Thickness24}" IsVisible="{Binding ShowNoSearchResults}"
+                                               Title="{local:Localize FileTransfer_NoSearchResults}" Hint="{local:Localize State_SearchHint}"/>
                     </Grid>
 
                     <!-- Row 5: status line. -->
-                    <Border Grid.Row="5" Padding="12,6" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0" IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <!-- Not while the failure card above already says the same thing. -->
+                    <Border Grid.Row="5" Padding="12,4" BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="0,1,0,0">
+                        <Border.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="StatusText" Converter="{x:Static StringConverters.IsNotNullOrEmpty}"/>
+                                <Binding Path="!ShowBrowseError"/>
+                            </MultiBinding>
+                        </Border.IsVisible>
                         <TextBlock Text="{Binding StatusText}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
                     </Border>
                 </Grid>
@@ -357,7 +385,7 @@
                             <TextBlock Classes="pane-title" Text="{local:Localize FilePreview_Title}" IsVisible="{Binding !Preview.HasTarget}"/>
                             <ToggleButton Grid.Column="1" Classes="tertiary compact" IsChecked="{Binding Preview.IsLive}" IsVisible="{Binding Preview.CanTail}"
                                           ToolTip.Tip="{local:Localize FilePreview_LiveTooltip}" AutomationProperties.Name="{local:Localize FilePreview_LiveTooltip}">
-                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing4}">
                                     <mi:MaterialIcon Kind="Broadcast" Width="14" Height="14"/>
                                     <TextBlock Text="{local:Localize FilePreview_Live}" VerticalAlignment="Center"/>
                                 </StackPanel>
@@ -370,10 +398,10 @@
 
                     <!-- Details and integrity under the preview, scrolling together with it when the preview is not text. -->
                     <ScrollViewer DockPanel.Dock="Bottom" MaxHeight="420" VerticalScrollBarVisibility="Auto" IsVisible="{Binding Preview.HasTarget}">
-                        <StackPanel Spacing="14" Margin="14,12">
+                        <StackPanel Spacing="{DynamicResource Spacing12}" Margin="{DynamicResource Thickness12}">
 
                             <!-- Details -->
-                            <StackPanel Spacing="6" IsVisible="{Binding Preview.Metadata, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <StackPanel Spacing="{DynamicResource Spacing4}" IsVisible="{Binding Preview.Metadata, Converter={x:Static ObjectConverters.IsNotNull}}">
                                 <TextBlock Classes="pane-title" Text="{local:Localize FilePreview_DetailsTitle}"/>
                                 <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
                                     <TextBlock Grid.Row="0" Text="{local:Localize FileTransfer_PropSize}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,12,4" IsVisible="{Binding Preview.IsFile}"/>
@@ -391,7 +419,7 @@
                             </StackPanel>
 
                             <!-- Integrity: SHA-256, copy, compare with a pasted hash, verify against the other device. -->
-                            <StackPanel Spacing="8" IsVisible="{Binding Preview.IsFile}">
+                            <StackPanel Spacing="{DynamicResource Spacing8}" IsVisible="{Binding Preview.IsFile}">
                                 <TextBlock Classes="pane-title" Text="{local:Localize FilePreview_IntegrityTitle}"/>
                                 <TextBlock Text="{local:Localize FilePreview_HashUnavailable}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" IsVisible="{Binding !Preview.CanComputeHash}"/>
                                 <Button Content="{local:Localize FilePreview_ComputeHash}" Classes="secondary compact" HorizontalAlignment="Left" Command="{Binding Preview.ComputeHashCommand}">
@@ -403,32 +431,32 @@
                                         </MultiBinding>
                                     </Button.IsVisible>
                                 </Button>
-                                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding Preview.IsHashing}">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing8}" IsVisible="{Binding Preview.IsHashing}">
                                     <ProgressBar Classes="circular" IsIndeterminate="True" Width="14" Height="14" AutomationProperties.Name="{local:Localize FilePreview_Hashing}"/>
                                     <TextBlock Text="{local:Localize FilePreview_Hashing}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}"/>
                                 </StackPanel>
                                 <TextBlock Text="{Binding Preview.HashFailure}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource SystemErrorBrush}" TextWrapping="Wrap"
                                            IsVisible="{Binding Preview.HashFailure, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                                 <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding Preview.HasHash}">
-                                    <SelectableTextBlock Text="{Binding Preview.HashHex}" FontFamily="Cascadia Code,Consolas,monospace" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                    <SelectableTextBlock Text="{Binding Preview.HashHex}" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" VerticalAlignment="Center"/>
                                     <Button Grid.Column="1" Classes="tertiary icon-button" Command="{Binding Preview.CopyHashCommand}" ToolTip.Tip="{local:Localize FilePreview_CopyHash}" AutomationProperties.Name="{local:Localize FilePreview_CopyHash}">
                                         <mi:MaterialIcon Kind="ContentCopy" Width="16" Height="16"/>
                                     </Button>
                                 </Grid>
-                                <TextBox Text="{Binding Preview.CompareInput}" Classes="outline" UseFloatingPlaceholder="True" assists:TextFieldAssist.Label="{local:Localize FilePreview_CompareWatermark}" FontFamily="Cascadia Code,Consolas,monospace"
+                                <TextBox Text="{Binding Preview.CompareInput}" Classes="outline" UseFloatingPlaceholder="True" assists:TextFieldAssist.Label="{local:Localize FilePreview_CompareWatermark}" FontFamily="{StaticResource JetBrainsMono}"
                                          AutomationProperties.Name="{local:Localize FilePreview_CompareWatermark}" IsVisible="{Binding Preview.HasHash}"/>
-                                <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding Preview.CompareMatches}">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing4}" IsVisible="{Binding Preview.CompareMatches}">
                                     <mi:MaterialIcon Kind="CheckDecagram" Width="16" Height="16" Foreground="{DynamicResource SystemSuccessBrush}"/>
                                     <TextBlock Text="{local:Localize FilePreview_CompareMatch}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource SystemSuccessBrush}"/>
                                 </StackPanel>
-                                <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding Preview.CompareDiffers}">
+                                <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing4}" IsVisible="{Binding Preview.CompareDiffers}">
                                     <mi:MaterialIcon Kind="AlertDecagram" Width="16" Height="16" Foreground="{DynamicResource SystemErrorBrush}"/>
                                     <TextBlock Text="{local:Localize FilePreview_CompareMismatch}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource SystemErrorBrush}"/>
                                 </StackPanel>
                                 <TextBlock Text="{local:Localize FilePreview_CompareNotAHash}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" IsVisible="{Binding Preview.CompareNotAHash}"/>
 
                                 <Expander Header="{local:Localize FilePreview_VerifyAgainstTitle}" IsVisible="{Binding Preview.HasCounterpartDevices}" HorizontalAlignment="Stretch">
-                                    <StackPanel Spacing="8">
+                                    <StackPanel Spacing="{DynamicResource Spacing8}">
                                         <ComboBox ItemsSource="{Binding Preview.CounterpartDevices}" SelectedItem="{Binding Preview.CounterpartDevice}" HorizontalAlignment="Stretch" assists:ComboBoxAssist.Label="{local:Localize FilePreview_VerifyDevice}" AutomationProperties.Name="{local:Localize FilePreview_VerifyDevice}">
                                             <ComboBox.ItemTemplate>
                                                 <DataTemplate x:DataType="vm:FileSourceOption">
@@ -449,7 +477,7 @@
                                         </ComboBox>
                                         <TextBox Text="{Binding Preview.CounterpartPath}" Classes="outline" UseFloatingPlaceholder="True" assists:TextFieldAssist.Label="{local:Localize FilePreview_VerifyPath}" AutomationProperties.Name="{local:Localize FilePreview_VerifyPath}"/>
                                         <Button Content="{local:Localize FilePreview_VerifyButton}" Classes="secondary compact" HorizontalAlignment="Left" Command="{Binding Preview.VerifyAgainstCommand}"/>
-                                        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding Preview.IsVerifyingAgainst}">
+                                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing8}" IsVisible="{Binding Preview.IsVerifyingAgainst}">
                                             <ProgressBar Classes="circular" IsIndeterminate="True" Width="14" Height="14" AutomationProperties.Name="{local:Localize FilePreview_Verifying}"/>
                                             <TextBlock Text="{local:Localize FilePreview_Verifying}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}"/>
                                         </StackPanel>
@@ -464,21 +492,19 @@
 
                     <!-- The preview itself fills what is left. -->
                     <Panel Margin="0,0,0,1">
-                        <TextBlock Text="{local:Localize FilePreview_Empty}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" Margin="24" IsVisible="{Binding !Preview.HasTarget}"/>
+                        <controls:StateMessage x:Name="PreviewEmptyState" IsCompact="True" Margin="{DynamicResource Thickness24}" IsVisible="{Binding !Preview.HasTarget}"
+                                               Title="{local:Localize FilePreview_Empty}"/>
 
-                        <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding Preview.IsLoading}">
-                            <ProgressBar Classes="circular" IsIndeterminate="True" HorizontalAlignment="Center" AutomationProperties.Name="{local:Localize FilePreview_Loading}"/>
-                            <TextBlock Text="{local:Localize FilePreview_Loading}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center"/>
-                        </StackPanel>
+                        <controls:BusyPlaceholder x:Name="PreviewBusy" Mode="Spinner" IsBusy="{Binding Preview.IsLoading}" IsVisible="{Binding Preview.IsLoading}"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center" AutomationProperties.Name="{local:Localize FilePreview_Loading}"/>
 
-                        <controls:ZoomableImage Source="{Binding Preview.Image}" IsVisible="{Binding Preview.ShowsImage}" Margin="8"
+                        <controls:ZoomableImage Source="{Binding Preview.Image}" IsVisible="{Binding Preview.ShowsImage}" Margin="{DynamicResource Thickness8}"
                                                 ToolTip.Tip="{local:Localize FilePreview_ZoomHint}"/>
 
                         <DockPanel IsVisible="{Binding Preview.ShowsText}">
                             <TextBlock DockPanel.Dock="Top" Text="{local:Localize FilePreview_Truncated}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextMutedBrush}"
                                        TextWrapping="Wrap" Margin="12,8,12,0" IsVisible="{Binding Preview.IsTruncated}"/>
-                            <ScrollViewer x:Name="PreviewTextScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
+                            <ScrollViewer x:Name="PreviewTextScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Margin="0,4,0,0">
                                 <StackPanel>
                                     <ItemsControl ItemsSource="{Binding Preview.Lines}">
                                         <ItemsControl.ItemsPanel>
@@ -489,20 +515,20 @@
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate x:DataType="vm:PreviewLine">
                                                 <Grid ColumnDefinitions="44,*">
-                                                    <TextBlock Text="{Binding Number}" FontFamily="Cascadia Code,Consolas,monospace" Foreground="{DynamicResource TextMutedBrush}" TextAlignment="Right" Margin="0,0,10,0"/>
-                                                    <controls:SyntaxLineBlock Grid.Column="1" Line="{Binding}" FontFamily="Cascadia Code,Consolas,monospace" Foreground="{DynamicResource TextPrimaryBrush}"/>
+                                                    <TextBlock Text="{Binding Number}" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextMutedBrush}" TextAlignment="Right" Margin="0,0,8,0"/>
+                                                    <controls:SyntaxLineBlock Grid.Column="1" Line="{Binding}" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextPrimaryBrush}"/>
                                                 </Grid>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <TextBlock Text="{Binding Preview.PendingLine}" FontFamily="Cascadia Code,Consolas,monospace" Foreground="{DynamicResource TextSecondaryBrush}" Margin="54,0,0,0"
+                                    <TextBlock Text="{Binding Preview.PendingLine}" FontFamily="{StaticResource JetBrainsMono}" Foreground="{DynamicResource TextSecondaryBrush}" Margin="54,0,0,0"
                                                IsVisible="{Binding Preview.PendingLine, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                                 </StackPanel>
                             </ScrollViewer>
                         </DockPanel>
 
-                        <StackPanel Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" IsVisible="{Binding Preview.ShowsIcon}">
-                            <Border CornerRadius="8" ClipToBounds="True" HorizontalAlignment="Center" IsVisible="{Binding Preview.HasThumbnail}">
+                        <StackPanel Spacing="{DynamicResource Spacing12}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{DynamicResource Thickness24}" IsVisible="{Binding Preview.ShowsIcon}">
+                            <Border CornerRadius="{DynamicResource CornerRadiusSmall}" ClipToBounds="True" HorizontalAlignment="Center" IsVisible="{Binding Preview.HasThumbnail}">
                                 <Image Source="{Binding Preview.ThumbnailBase64, Converter={x:Static local:Base64ToImageConverter.Instance}}" MaxWidth="240" MaxHeight="240" Stretch="Uniform"/>
                             </Border>
                             <Panel HorizontalAlignment="Center" IsVisible="{Binding !Preview.HasThumbnail}">
@@ -522,8 +548,8 @@
         </material:Card>
 
         <!-- ═══ TRANSFER STRIP ═══ -->
-        <material:Card Grid.Row="2" Padding="14,8" Margin="0,12,0,0" IsVisible="{Binding HasQueueItems}">
-            <StackPanel Spacing="8">
+        <material:Card Grid.Row="2" Padding="12,8" Margin="0,12,0,0" IsVisible="{Binding HasQueueItems}">
+            <StackPanel Spacing="{DynamicResource Spacing8}">
                 <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
                     <Button Grid.Column="0" Classes="tertiary icon-button" Command="{Binding ToggleQueueCommand}" ToolTip.Tip="{local:Localize FileTransfer_StripToggle}" AutomationProperties.Name="{local:Localize FileTransfer_StripToggle}">
                         <Panel>
@@ -531,23 +557,23 @@
                             <mi:MaterialIcon Kind="ChevronDown" Width="18" Height="18" IsVisible="{Binding IsQueueExpanded}"/>
                         </Panel>
                     </Button>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center" Margin="6,0,0,0">
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="{DynamicResource Spacing12}" VerticalAlignment="Center" Margin="4,0,0,0">
                         <TextBlock Text="{local:Localize FileTransfer_QueueTitle}" Classes="pane-title"/>
-                        <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding HasActiveTransfers}">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing4}" IsVisible="{Binding HasActiveTransfers}">
                             <mi:MaterialIcon Kind="SwapVertical" Width="14" Height="14" VerticalAlignment="Center"/>
                             <TextBlock Theme="{StaticResource CaptionTextBlock}" VerticalAlignment="Center">
                                 <Run Text="{Binding ActiveTransferCount}"/>
                                 <Run Text="{local:Localize FileTransfer_StripActive}"/>
                             </TextBlock>
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding HasVerifiedTransfers}">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing4}" IsVisible="{Binding HasVerifiedTransfers}">
                             <mi:MaterialIcon Kind="CheckDecagram" Width="14" Height="14" VerticalAlignment="Center" Foreground="{DynamicResource SystemSuccessBrush}"/>
                             <TextBlock Theme="{StaticResource CaptionTextBlock}" VerticalAlignment="Center">
                                 <Run Text="{Binding VerifiedTransferCount}"/>
                                 <Run Text="{local:Localize FileTransfer_StripVerified}"/>
                             </TextBlock>
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding HasFailedTransfers}">
+                        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing4}" IsVisible="{Binding HasFailedTransfers}">
                             <mi:MaterialIcon Kind="AlertCircleOutline" Width="14" Height="14" VerticalAlignment="Center" Foreground="{DynamicResource SystemErrorBrush}"/>
                             <TextBlock Theme="{StaticResource CaptionTextBlock}" VerticalAlignment="Center">
                                 <Run Text="{Binding FailedTransferCount}"/>
@@ -573,8 +599,8 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:FileTransferQueueItem">
                                 <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="0,4" AutomationProperties.HelpText="{Binding RateEtaText}">
-                                    <TextBlock Grid.Column="0" Text="{Binding ModeLabel}" Theme="{StaticResource OverlineTextBlock}" FontWeight="Bold" Foreground="{DynamicResource AccentPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,10,0" MinWidth="64"/>
-                                    <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                                    <TextBlock Grid.Column="0" Text="{Binding ModeLabel}" Theme="{StaticResource OverlineTextBlock}" FontWeight="Bold" Foreground="{DynamicResource AccentPrimaryBrush}" VerticalAlignment="Center" Margin="0,0,8,0" MinWidth="64"/>
+                                    <StackPanel Grid.Column="1" Spacing="{DynamicResource Spacing4}" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding FileName}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextPrimaryBrush}" TextTrimming="CharacterEllipsis"/>
                                         <ProgressBar Value="{Binding Progress}" Minimum="0" Maximum="100" Height="4" IsVisible="{Binding IsActive}"/>
                                         <!-- "12.3 MB/s · 3 minutes left", only once the estimator has something to say (RemEx-4lcq). -->
@@ -582,7 +608,7 @@
                                         <TextBlock Text="{Binding ErrorMessage}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource SystemErrorBrush}" TextWrapping="Wrap" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
                                     </StackPanel>
                                     <!-- "Verified" with its fingerprint on hover and a copy button, only when the hash was really compared. -->
-                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="10,0" ToolTip.Tip="{Binding VerifiedSha256Hex}">
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{DynamicResource Spacing4}" VerticalAlignment="Center" Margin="8,0" ToolTip.Tip="{Binding VerifiedSha256Hex}">
                                         <mi:MaterialIcon Kind="CheckDecagram" Width="14" Height="14" Foreground="{DynamicResource SystemSuccessBrush}" IsVisible="{Binding IsVerified}"/>
                                         <TextBlock Text="{Binding StateLabel}" Theme="{StaticResource CaptionTextBlock}" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"/>
                                         <Button Classes="tertiary icon-button" IsVisible="{Binding IsVerified}"
@@ -609,8 +635,8 @@
 
         <!-- First-visit tips: the Routines coach pattern as one step, a scrim over the content and a 320-wide card by the file list. -->
         <Grid x:Name="CoachOverlay" Grid.Row="1" Grid.RowSpan="2" IsVisible="{Binding ShowCoachMark}" Background="{DynamicResource GlassOverlayBrush}">
-            <Border Classes="detail-pane" Padding="16" Width="320" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="260,24,0,0">
-                <StackPanel Spacing="8">
+            <Border Classes="detail-pane" Padding="{DynamicResource Thickness16}" Width="320" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="260,24,0,0">
+                <StackPanel Spacing="{DynamicResource Spacing8}">
                     <TextBlock Text="{local:Localize FileTransfer_CoachTitle}" Theme="{StaticResource Subtitle1TextBlock}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}"/>
                     <TextBlock Text="{local:Localize FileTransfer_CoachBody}" Theme="{StaticResource CaptionTextBlock}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"/>
                     <Button x:Name="CoachGotItButton" HorizontalAlignment="Right" Classes="primary" Command="{Binding DismissCoachMarkCommand}"

@@ -55,7 +55,7 @@
 
                 <!-- Skeleton mode: 4 rounded bars standing in for a list's first fill. Widths vary so
                      the group reads as placeholder text rather than a solid block. -->
-                <StackPanel Name="PART_Skeleton" Spacing="10" VerticalAlignment="Top">
+                <StackPanel Name="PART_Skeleton" Spacing="{DynamicResource Spacing8}" VerticalAlignment="Top">
                     <Border Classes="skeleton-bar" Height="14" MaxWidth="320" HorizontalAlignment="Stretch" CornerRadius="7"/>
                     <Border Classes="skeleton-bar" Height="14" MaxWidth="260" HorizontalAlignment="Stretch" CornerRadius="7"/>
                     <Border Classes="skeleton-bar" Height="14" MaxWidth="300" HorizontalAlignment="Stretch" CornerRadius="7"/>

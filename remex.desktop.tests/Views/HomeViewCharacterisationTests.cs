@@ -124,12 +124,13 @@ public class HomeViewCharacterisationTests
     {
         // A number in a diff, the same device TheAllowListHasNotGrown uses. Twenty is the figure
         // RemEx-1qpjh recorded and it is the one RemEx-oszfm is verified against.
-        Count(Home(), @"<Button[\s>]").Should().Be(23,
+        Count(Home(), @"<Button[\s>]|<ctrl:StateMessage[^>]*ActionCommand=").Should().Be(23,
             "the dashboard had 20 buttons when it was characterised, then lost the footer Connect and "
             + "Disconnect (3.0 comb, home-disconnect: they drove the window's link to its own host), gained "
             + "the Pair a phone button (home-pair-cta-missing), and gained the Play card flyout's Open in "
             + "browser instead button (RemEx-2p7um), and gained the Routines and Settings quick-launch tiles "
-            + "(PC-5.2) and the Remote desktop tile (RemEx-172ba); a rewrite that ends with fewer "
+            + "(PC-5.2) and the Remote desktop tile (RemEx-172ba); the empty sensors card's button is now "
+            + "a StateMessage action (RemEx-a17sh.5); a rewrite that ends with fewer "
             + "has dropped an action, and one that ends with more has grown scope");
     }
 
@@ -318,9 +319,10 @@ public class HomeViewCharacterisationTests
         // The earlier version of this comment enumerated seven controls, called it eighteen, and
         // claimed all eighteen were icon-or-glyph. Review caught it against §7 of the document, which
         // had the split right.
-        Count(Home(), @"AutomationProperties\.Name").Should().Be(23,
-            "23 controls (the Routines, Settings and Remote desktop quick-launch tiles included, plus the Pair a phone button, which also has a visible caption, plus the Play "
-            + "flyout's QR code image, RemEx-2p7um) on this view carry an automation name and 15 of them have no other "
+        Count(Home(), @"AutomationProperties\.Name").Should().Be(25,
+            "25 controls (the Routines, Settings and Remote desktop quick-launch tiles included, plus the Pair a phone button, which also has a visible caption, plus the Play "
+            + "flyout's QR code image, RemEx-2p7um, plus the pinned-sensor list item, L-003, plus the Recheck "
+            + "button's busy ring, RemEx-a17sh.5) on this view carry an automation name and 15 of them have no other "
             + "accessible label; a restyle that drops one makes that control unreachable to a screen "
             + "reader with no visible sign");
     }
@@ -362,7 +364,8 @@ public class HomeViewCharacterisationTests
     /// </remarks>
     private static string[] CommandBindings()
     {
-        var found = Regex.Matches(Home(), @"(?<![\w.])Command=""\{(?:Compiled)?Binding ([^}]+)\}""")
+        // ActionCommand is a StateMessage's button (RemEx-a17sh.5): still a command this view binds.
+        var found = Regex.Matches(Home(), @"(?<![\w.])(?:Action)?Command=""\{(?:Compiled)?Binding ([^}]+)\}""")
             .Select(m => Normalise(m.Groups[1].Value.Trim()))
             .ToArray();
 

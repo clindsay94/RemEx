@@ -48,6 +48,19 @@ if (-not $Out) {
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
 Add-Type -AssemblyName System.Drawing
+if (-not ('RemexSnap.NativeMethods' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+namespace RemexSnap {
+    public static class NativeMethods {
+        [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+        [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+        [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, uint flags);
+    }
+}
+'@
+}
 
 $proc = Get-Process -Name Remex.Agent -ErrorAction SilentlyContinue | Select-Object -First 1
 if (-not $proc) { throw 'Remex.Agent is not running. Start it with scripts/ui-hotreload.ps1 -Start.' }
@@ -78,9 +91,39 @@ Write-Host ("window '{0}': {1},{2} {3}x{4}" -f $target.Current.Name, [int]$r.X, 
 
 if ($Screenshot) {
     $bmp = New-Object System.Drawing.Bitmap([int]$r.Width, [int]$r.Height)
-    $g = [System.Drawing.Graphics]::FromImage($bmp)
-    $g.CopyFromScreen([int]$r.X, [int]$r.Y, 0, 0, $bmp.Size)
-    $g.Dispose()
+    $captured = $false
+    try {
+        $hwnd = [IntPtr]$target.Current.NativeWindowHandle
+        $wr = New-Object 'RemexSnap.NativeMethods+RECT'
+        if ($hwnd -ne [IntPtr]::Zero -and [RemexSnap.NativeMethods]::GetWindowRect($hwnd, [ref]$wr)) {
+            $full = New-Object System.Drawing.Bitmap(($wr.Right - $wr.Left), ($wr.Bottom - $wr.Top))
+            $fg = [System.Drawing.Graphics]::FromImage($full)
+            $hdc = $fg.GetHdc()
+            # PrintWindow reads the window's own content, so a window in front can't leak into the picture.
+            $ok = [RemexSnap.NativeMethods]::PrintWindow($hwnd, $hdc, 2)
+            $fg.ReleaseHdc($hdc)
+            if ($ok) {
+                # Crop to the UIA rectangle, the same area CopyFromScreen used to grab.
+                $g = [System.Drawing.Graphics]::FromImage($bmp)
+                $g.DrawImage($full, [int]($wr.Left - $r.X), [int]($wr.Top - $r.Y))
+                $g.Dispose()
+                # Sample on a coarse lattice: one flat colour means PrintWindow gave us a blank.
+                $seen = New-Object 'System.Collections.Generic.HashSet[int]'
+                for ($sy = 0; $sy -lt $bmp.Height; $sy += 23) {
+                    for ($sx = 0; $sx -lt $bmp.Width; $sx += 23) { [void]$seen.Add($bmp.GetPixel($sx, $sy).ToArgb()) }
+                }
+                $captured = $seen.Count -gt 1
+            }
+            $fg.Dispose(); $full.Dispose()
+        }
+    }
+    catch { Write-Verbose "PrintWindow failed: $_" }
+    if (-not $captured) {
+        Write-Warning 'Could not capture the window directly, so this picture was copied from the screen and may show whatever window is in front of RemEx.'
+        $g = [System.Drawing.Graphics]::FromImage($bmp)
+        $g.CopyFromScreen([int]$r.X, [int]$r.Y, 0, 0, $bmp.Size)
+        $g.Dispose()
+    }
     $bmp.Save($Out, [System.Drawing.Imaging.ImageFormat]::Png)
 
     # A dead-flat window is the signature of something opaque covering the shell, so say so up front

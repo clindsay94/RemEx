@@ -669,7 +669,8 @@ public partial class App : Application
     /// ALL THREE STEPS ARE LOAD-BEARING and none is implied by another. Show brings back a window
     /// hidden by close-to-tray, Activate raises and focuses it above whatever the user was doing, and
     /// WindowState resolves Minimized — a minimized window is already "shown", so Show alone leaves
-    /// it in the taskbar and the click appears to do nothing.
+    /// it in the taskbar and the click appears to do nothing. It returns to maximized if it was, and a
+    /// window that is not minimized keeps its state (<see cref="WindowPlacementRules.Reopened"/>).
     /// </para>
     /// </remarks>
     public static void BringMainWindowToFront()
@@ -680,7 +681,8 @@ public partial class App : Application
         desktop.MainWindow ??= new MainWindow { DataContext = Services.GetRequiredService<ShellViewModel>() };
         desktop.MainWindow.Show();
         desktop.MainWindow.Activate();
-        desktop.MainWindow.WindowState = WindowState.Normal;
+        desktop.MainWindow.WindowState = WindowPlacementRules.Reopened(
+            desktop.MainWindow.WindowState, desktop.MainWindow is MainWindow { WasMaximized: true });
     }
 
     private void OnExitApp(object? sender, EventArgs e) => ShutdownApplication();
@@ -707,8 +709,11 @@ public partial class App : Application
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            try { (desktop.MainWindow as MainWindow)?.SavePlacement(); } catch { /* best-effort */ }
             try { desktop.MainWindow?.Hide(); } catch { /* best-effort */ }
         }
+
+        var layout = Services?.GetService<DashboardLayoutService>(); // optional service
 
         if (Services?.GetService<ShellViewModel>() is IDisposable disposableVm) // optional service
         {
@@ -718,6 +723,15 @@ public partial class App : Application
         // Graceful, time-boxed host shutdown on a background thread, then a hard exit.
         _ = Task.Run(async () =>
         {
+            // The window placement queued above sits behind a two-second debounce that Environment.Exit
+            // would otherwise cut short (RemEx-pp4cm.6).
+            try
+            {
+                if (layout is not null)
+                    await layout.FlushAsync().WaitAsync(TimeSpan.FromSeconds(2));
+            }
+            catch { /* best-effort */ }
+
             try
             {
                 if (StopEmbeddedHostAsync is { } stopHost)

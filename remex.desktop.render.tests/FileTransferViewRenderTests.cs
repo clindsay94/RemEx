@@ -1,6 +1,9 @@
 using System.Text;
 using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.LogicalTree;
@@ -9,6 +12,7 @@ using Avalonia.VisualTree;
 using FluentAssertions;
 using Remex.Core.Messages;
 using Remex.Core.Models;
+using Remex.Desktop.Services;
 using Remex.Desktop.Services.FileTransfer;
 using Remex.Desktop.ViewModels;
 using Remex.Desktop.Views;
@@ -229,6 +233,90 @@ public sealed class FileTransferViewRenderTests
         Snapshot(window, "file-transfer-3-transfers");
         vm.TransferQueue.CancelAll();
         Pump(10);
+        window.Close();
+    }
+
+    /// <summary>L-017 (RemEx-a17sh.2): tree rows had no name and list rows read out "FileEntry { Name = … }".</summary>
+    [AvaloniaFact]
+    public void TreeAndListRows_AreNamedByWhatTheyShow()
+    {
+        var (window, view, vm) = Open();
+
+        var treeNames = view.FindControl<TreeView>("FolderTree")!.GetVisualDescendants().OfType<TreeViewItem>()
+            .Where(i => i.IsEffectivelyVisible)
+            .Select(i => ControlAutomationPeer.CreatePeerForElement(i).GetName())
+            .ToList();
+        treeNames.Should().NotBeEmpty().And.NotContain(string.Empty);
+        treeNames.Should().Contain([LocalizationService.Instance["FileTransfer_SourceThisPc"], "Documents", "Pictures"]);
+
+        var listNames = view.FindControl<ListBox>("RemoteFileList")!.GetVisualDescendants().OfType<ListBoxItem>()
+            .Select(i => ControlAutomationPeer.CreatePeerForElement(i).GetName())
+            .ToList();
+        listNames.Should().BeEquivalentTo(vm.RemoteEntries.Select(e => e.Name));
+        window.Close();
+    }
+
+    /// <summary>L-018: Material turns an expanded row's chevron 45°, which drew a corner "┘" instead of a "v".</summary>
+    [AvaloniaFact]
+    public void AnExpandedTreeRow_PointsItsChevronDown()
+    {
+        var (window, view, vm) = Open();
+
+        var thisPc = view.FindControl<TreeView>("FolderTree")!.GetVisualDescendants().OfType<TreeViewItem>()
+            .First(i => i.DataContext is FileTreeNode { IsThisPc: true });
+        thisPc.IsExpanded.Should().BeTrue();
+        var chevron = thisPc.GetVisualDescendants().OfType<ToggleButton>().First(b => b.Name == "PART_ExpanderButton")
+            .GetVisualDescendants().OfType<Panel>().First(p => p.Name == "PART_InnerPanel");
+        // Material eases the turn in, so let its transition run out.
+        for (var i = 0; i < 60; i++)
+        {
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            Pump(1);
+        }
+
+        var m = chevron.RenderTransform!.Value;
+        m.M11.Should().BeApproximately(0, 0.01, "a quarter turn, not Material's eighth");
+        m.M12.Should().BeApproximately(1, 0.01);
+        window.Close();
+    }
+
+    /// <summary>
+    /// L-019/L-020: the search placeholder was clipped to "Search this folde", the box's frame sat 8 px below the
+    /// buttons beside it, and at 1200 px the view buttons ran on under the preview pane.
+    /// </summary>
+    [AvaloniaFact]
+    public void TheToolbarSearch_ShowsItsWholePlaceholder_AndLinesUpWithTheButtons()
+    {
+        var (window, view, _) = Open();
+
+        var search = view.FindControl<TextBox>("SearchBox")!;
+        search.IsEffectivelyVisible.Should().BeTrue();
+        var placeholder = search.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "PART_PlaceholderText");
+        var natural = new TextBlock
+        {
+            Text = placeholder.Text, FontSize = placeholder.FontSize, FontFamily = placeholder.FontFamily,
+            FontWeight = placeholder.FontWeight, FontStyle = placeholder.FontStyle, LetterSpacing = placeholder.LetterSpacing,
+        };
+        natural.Measure(Size.Infinity);
+        placeholder.Bounds.Width.Should().BeGreaterThanOrEqualTo(natural.DesiredSize.Width - 0.5, "the placeholder must not be cut off");
+
+        var frame = search.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "PART_BackgroundTextField");
+        var upload = view.GetVisualDescendants().OfType<Button>()
+            .Single(b => b.Content as string == LocalizationService.Instance["FileTransfer_UploadBtn"]);
+        var frameTop = frame.TranslatePoint(default, window)!.Value.Y;
+        var uploadTop = upload.TranslatePoint(default, window)!.Value.Y;
+        frameTop.Should().BeApproximately(uploadTop, 1, "the box's frame and the buttons share one top edge");
+        frame.Bounds.Height.Should().BeApproximately(upload.Bounds.Height, 1, "and one height");
+        window.Close();
+
+        (window, view, _) = Open(width: 1200, height: 800);
+        var toolbar = view.FindControl<TextBox>("SearchBox")!.FindAncestorOfType<Border>()!;
+        var bar = new Rect(toolbar.TranslatePoint(default, window)!.Value, toolbar.Bounds.Size).Inflate(0.5);
+        foreach (var button in toolbar.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible))
+        {
+            var r = new Rect(button.TranslatePoint(default, window)!.Value, button.Bounds.Size);
+            bar.Contains(r).Should().BeTrue($"'{AutomationProperties.GetName(button)}' must sit inside the toolbar, not under the preview pane");
+        }
         window.Close();
     }
 }

@@ -4889,4 +4889,88 @@ Windows: RemEx को व्यवस्थापक (administrator) अधि�
   <data name="About_FFmpegLicenseButton" xml:space="preserve">
     <value>FFmpeg लाइसेंस</value>
   </data>
+  <data name="A11y_ScrollUp" xml:space="preserve">
+    <value>ऊपर स्क्रॉल करें</value>
+  </data>
+  <data name="A11y_ScrollDown" xml:space="preserve">
+    <value>नीचे स्क्रॉल करें</value>
+  </data>
+  <data name="A11y_ScrollLeft" xml:space="preserve">
+    <value>बाएँ स्क्रॉल करें</value>
+  </data>
+  <data name="A11y_ScrollRight" xml:space="preserve">
+    <value>दाएँ स्क्रॉल करें</value>
+  </data>
+  <data name="State_TryAgain" xml:space="preserve">
+    <value>फिर से कोशिश करें</value>
+  </data>
+  <data name="State_SearchHint" xml:space="preserve">
+    <value>कोई दूसरा शब्द आज़माएँ, या खोज साफ़ करें।</value>
+  </data>
+  <data name="Canvas_LatencyWaitingHint" xml:space="preserve">
+    <value>आपका फ़ोन कनेक्ट होते ही लेटेंसी यहाँ दिखेगी।</value>
+  </data>
+  <data name="Canvas_NoSensorCards_Title" xml:space="preserve">
+    <value>अभी कोई सेंसर कार्ड नहीं है</value>
+  </data>
+  <data name="Canvas_NoSensorCards_Hint" xml:space="preserve">
+    <value>टूलबार में सेंसर सूची खोलें और जो रीडिंग देखनी हैं उन्हें जोड़ें।</value>
+  </data>
+  <data name="Canvas_LoadFailed_Title" xml:space="preserve">
+    <value>सेंसर रीडिंग लोड नहीं हो सकीं</value>
+  </data>
+  <data name="Canvas_LoadFailed_Hint" xml:space="preserve">
+    <value>RemEx इस PC के सेंसर से फिर से जुड़ रहा है। अगर एक मिनट में यह ठीक न हो, तो RemEx फिर से शुरू करें।</value>
+  </data>
+  <data name="TaskMgr_NoProcesses_Title" xml:space="preserve">
+    <value>अभी दिखाने के लिए कोई प्रोग्राम नहीं है</value>
+  </data>
+  <data name="TaskMgr_NoProcesses_Hint" xml:space="preserve">
+    <value>RemEx के इस PC से प्रोग्राम पढ़ते ही चालू प्रोग्राम यहाँ दिखेंगे।</value>
+  </data>
+  <data name="TaskMgr_LoadFailed_Title" xml:space="preserve">
+    <value>प्रोग्राम लोड नहीं हो सके</value>
+  </data>
+  <data name="TaskMgr_LoadFailed_Hint" xml:space="preserve">
+    <value>RemEx अपने आप कोशिश करता रहता है। अभी जाँचने के लिए फिर से कोशिश करें दबाएँ।</value>
+  </data>
+  <data name="FileTransfer_LoadFailed_Title" xml:space="preserve">
+    <value>फ़ाइलें लोड नहीं हो सकीं</value>
+  </data>
+  <data name="FileTransfer_FolderEmptyHint" xml:space="preserve">
+    <value>फ़ाइलों को इस फ़ोल्डर में कॉपी करने के लिए उन्हें यहाँ खींचें।</value>
+  </data>
+  <data name="Logs_Live_Empty_Title" xml:space="preserve">
+    <value>अभी दिखाने के लिए कोई लॉग प्रविष्टि नहीं है</value>
+  </data>
+  <data name="Logs_Live_Empty_Hint" xml:space="preserve">
+    <value>RemEx के काम करते समय नई प्रविष्टियाँ यहाँ दिखती हैं। अगर आपको कुछ की उम्मीद थी, तो स्तर कम करें या खोज साफ़ करें।</value>
+  </data>
+  <data name="Logs_Service_LoadFailed_Title" xml:space="preserve">
+    <value>सिस्टम इवेंट लॉग लोड नहीं हो सके</value>
+  </data>
+  <data name="Logs_Service_Empty_Title" xml:space="preserve">
+    <value>अभी सिस्टम इवेंट लॉग में कोई प्रविष्टि नहीं है</value>
+  </data>
+  <data name="Logs_Service_NotQueried_Hint" xml:space="preserve">
+    <value>Windows या Linux ने RemEx के बारे में जो दर्ज किया है उसे पढ़ने के लिए सिस्टम इवेंट लॉग क्वेरी करें दबाएँ।</value>
+  </data>
+  <data name="Settings_TrustLoadFailed_Title" xml:space="preserve">
+    <value>फ़ाइल-साझाकरण सूची लोड नहीं हो सकी</value>
+  </data>
+  <data name="Settings_TrustLoadFailed_Hint" xml:space="preserve">
+    <value>फिर से कोशिश करें दबाएँ। अगर यह बार-बार विफल हो, तो RemEx फिर से शुरू करें।</value>
+  </data>
+  <data name="SystemStatus_Unavailable_Title" xml:space="preserve">
+    <value>इस PC की जाँच नहीं हो सकी</value>
+  </data>
+  <data name="Routines_LoadFailed_Title" xml:space="preserve">
+    <value>रूटीन लोड नहीं हो सके</value>
+  </data>
+  <data name="Custom_NoSavedPalettes_Title" xml:space="preserve">
+    <value>अभी कोई सहेजा गया पैलेट नहीं है</value>
+  </data>
+  <data name="Custom_NoSavedPalettes_Hint" xml:space="preserve">
+    <value>नीचे मौजूदा रंगों को नाम दें और उन्हें रखने के लिए वर्तमान सहेजें दबाएँ।</value>
+  </data>
 </root>

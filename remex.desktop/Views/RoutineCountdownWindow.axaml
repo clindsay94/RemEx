@@ -28,7 +28,7 @@
          removes both; this title row is the whole caption: a drag area and one Close, which is a
          Cancel like any close before the countdown ends (RoutineCountdownWindow.OnClosing). -->
     <Border BorderBrush="{DynamicResource CardBorderBrush}" BorderThickness="1">
-    <StackPanel Margin="24,0,8,24" Spacing="12">
+    <StackPanel Margin="24,0,8,24" Spacing="{DynamicResource Spacing12}">
         <Grid x:Name="TitleBar" ColumnDefinitions="*,Auto" Height="40" Background="Transparent"
               PointerPressed="OnTitleBarPressed">
             <TextBlock Grid.Column="0" Text="{local:Localize Routine_Countdown_WindowTitle}"
@@ -40,7 +40,7 @@
                 <mi:MaterialIcon Kind="Close" Width="14" Height="14" Foreground="{DynamicResource TextMutedBrush}"/>
             </Button>
         </Grid>
-        <StackPanel Orientation="Horizontal" Spacing="12">
+        <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing12}">
             <mi:MaterialIcon Kind="TimerOutline" Width="24" Height="24" VerticalAlignment="Center"
                               Foreground="{DynamicResource AccentPrimaryBrush}"/>
             <TextBlock Text="{Binding RoutineName}" Theme="{StaticResource Headline6TextBlock}"

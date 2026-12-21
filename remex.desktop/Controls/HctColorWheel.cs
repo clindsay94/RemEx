@@ -320,7 +320,10 @@ public class HctColorWheel : Control
         var radius = side / 2.0;
         context.DrawEllipse(null, new Pen(outline, 1), new Point(radius, radius), radius - 0.5, radius - 0.5);
 
+        // Two-tone, since a light ring vanished on the pale wheel a low-chroma seed paints in dark schemes (L-044).
+        var thumbHalo = ThemeResources.Brush("GlassBaseDarkBrush", new SolidColorBrush(Color.Parse("#0A0A10")));
         var thumb = HueChromaToPoint(Hue, Chroma, side);
+        context.DrawEllipse(null, new Pen(thumbHalo, 6), thumb, 7, 7);
         context.DrawEllipse(null, new Pen(thumbRing, 2), thumb, 7, 7);
 
         if (IsFocused)

@@ -26,7 +26,7 @@
         <Style Selector="TabControl">
             <Setter Property="ItemsPanel">
                 <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal" Spacing="24"/>
+                    <StackPanel Orientation="Horizontal" Spacing="{DynamicResource Spacing24}"/>
                 </ItemsPanelTemplate>
             </Setter>
         </Style>
@@ -37,6 +37,16 @@
         </Style>
         <Style Selector="TabItem /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="HorizontalAlignment" Value="Left"/>
+        </Style>
+        <!-- The sheet pads this control 4 on the right (ShellView), and each tab's ScrollViewer pads its
+             content 12 more, so the overlay scrollbar runs in that gutter instead of over the cards and
+             the cards keep 16 px on both sides (L-040). A negative margin into the gutter clipped the bar. -->
+        <Style Selector=":is(UserControl) > ScrollViewer">
+            <Setter Property="Padding" Value="0,0,12,0"/>
+        </Style>
+        <!-- The same 12 off the strip, so its separator ends where the cards do. -->
+        <Style Selector="TabControl /template/ Panel#PART_TabsPanel">
+            <Setter Property="Margin" Value="0,0,12,0"/>
         </Style>
     </UserControl.Styles>
 
@@ -77,6 +87,6 @@
              just one tab's content - moved here from the Palettes tab (RemEx-4kv0g.4.3 fix round 1) so
              it is reachable from every tab instead of undiscoverable from the other four. -->
         <Button Grid.Row="1" Classes="tertiary" Content="{local:Localize Custom_Reset}" Command="{Binding ResetToDefaultCommand}"
-                HorizontalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" Margin="0,12,0,0"/>
+                HorizontalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}" FontSize="12" Margin="0,12,12,0"/>
     </Grid>
 </UserControl>

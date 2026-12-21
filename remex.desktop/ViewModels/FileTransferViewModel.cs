@@ -47,6 +47,9 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
     /// </summary>
     private FileTransferClient _client;
 
+    /// <summary>Bumped by every browse, so only the newest one may change the listing or its error.</summary>
+    private int _browseRequest;
+
     /// <summary>Resolves the host's phone relay on every use; see the constructor.</summary>
     private readonly Func<IPhoneFileAccess?> _resolvePhoneAccess;
 
@@ -588,6 +591,7 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
         {
             IsLoading = true;
             StatusText = string.Empty;
+            HasBrowseError = false;
             var roots = await client.ListRemoteRootsAsync(CancellationToken.None);
             if (!ReferenceEquals(client, _client))
                 return; // The source changed while this was in flight; its answer is for a screen that is gone.
@@ -611,21 +615,29 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
                     IsPhoneSource ? "FileTransfer_PhoneNoSharedFolders" : "FileTransfer_NoSharedFolders"]);
             }
         }
-        catch (Exception ex) when (IsPhoneSource && ReferenceEquals(client, _client))
+        catch (Exception ex) when (!ReferenceEquals(client, _client))
+        {
+            // The error state replaces the listing, so a superseded source's failure must not reach it.
+            _logger.LogDebug(ex, "Listing the shared folders failed for a source that is no longer selected");
+        }
+        catch (Exception ex) when (IsPhoneSource)
         {
             _logger.LogWarning(ex, "Listing the phone's shared folders failed");
             ShowPhoneFailure(ex);
+            HasBrowseError = true;
         }
         catch (FileTransferHostException ex)
         {
             _logger.LogWarning(ex, "Listing the shared folders failed - the host refused it");
             // The host answers these with copy a user can act on, so show it verbatim.
             StatusText = ex.HostMessage;
+            HasBrowseError = true;
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Listing the shared folders failed");
             SetStatus(() => LocalizationService.Instance["FileTransfer_SharedFoldersUnavailableFormat"]);
+            HasBrowseError = true;
         }
         finally
         {
@@ -700,11 +712,17 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
                 return;
         }
 
+        var client = _client;
+        var request = ++_browseRequest;
+        bool IsCurrent() => request == _browseRequest && ReferenceEquals(client, _client);
         try
         {
             IsLoading = true;
             StatusText = string.Empty;
-            var entries = await _client.BrowseRemoteAsync(SelectedRemoteRoot.RootId, RemotePath, CancellationToken.None);
+            HasBrowseError = false;
+            var entries = await client.BrowseRemoteAsync(SelectedRemoteRoot.RootId, RemotePath, CancellationToken.None);
+            if (!IsCurrent())
+                return; // A newer folder or another source was asked for meanwhile.
             _rawEntries.Clear();
             if (RemotePath != "/" && RemotePath != "\\")
                 _rawEntries.Add(new FileEntry { Name = "..", IsDirectory = true });
@@ -713,6 +731,10 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
             RebuildBreadcrumbs();
             AfterBrowse();
         }
+        catch (Exception ex) when (!IsCurrent())
+        {
+            _logger.LogDebug(ex, "A superseded browse failed");
+        }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Browsing the connected device failed");
@@ -720,10 +742,12 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
                 ShowPhoneFailure(ex);
             else
                 SetStatus(() => LocalizationService.Instance["FileTransfer_BrowseErrorFormat"]);
+            HasBrowseError = true;
         }
         finally
         {
-            IsLoading = false;
+            if (request == _browseRequest)
+                IsLoading = false;
         }
     }
 
@@ -844,6 +868,7 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
     [NotifyPropertyChangedFor(nameof(ShowSearchResults))]
     [NotifyPropertyChangedFor(nameof(ShowEmptyFolder))]
     [NotifyPropertyChangedFor(nameof(ShowNoSearchResults))]
+    [NotifyPropertyChangedFor(nameof(ShowBrowseError), nameof(ShowListing))]
     private bool _isSearchActive;
 
     [ObservableProperty]
@@ -859,7 +884,20 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
     /// folder is empty" on every navigation, in the gap before the listing arrives, which looks
     /// exactly like a bug to the user. (RemEx-n69m.)
     /// </remarks>
-    public bool ShowEmptyFolder => !IsLoading && !ShowSearchResults && RemoteEntries.Count == 0;
+    public bool ShowEmptyFolder => !IsLoading && !ShowSearchResults && !HasBrowseError && RemoteEntries.Count == 0;
+
+    /// <summary>
+    /// The last listing of the shared folders or of a folder failed, and <see cref="StatusText"/> says
+    /// why. Without it a failed browse showed "This folder is empty." (RemEx-a17sh.5).
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowEmptyFolder), nameof(ShowBrowseError), nameof(ShowListing))]
+    private bool _hasBrowseError;
+
+    public bool ShowBrowseError => HasBrowseError && !IsLoading && !ShowSearchResults;
+
+    /// <summary>The folder's entries, hidden while a failure is shown so a stale listing is not taken for this folder.</summary>
+    public bool ShowListing => !ShowSearchResults && !HasBrowseError;
 
     /// <summary>True when a search finished and matched nothing.</summary>
     public bool ShowNoSearchResults => !IsLoading && ShowSearchResults && SearchResults.Count == 0;
@@ -985,6 +1023,7 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowEmptyFolder))]
     [NotifyPropertyChangedFor(nameof(ShowNoSearchResults))]
+    [NotifyPropertyChangedFor(nameof(ShowBrowseError))]
     private bool _isLoading;
 
     [ObservableProperty]
@@ -2546,6 +2585,7 @@ public sealed partial class FileTransferViewModel : ObservableObject, IDisposabl
         // Not optional: LocalizationService.Instance is a process-lifetime singleton, so staying
         // subscribed would pin this view-model for the life of the app.
         LocalizationService.Instance.PropertyChanged -= OnLocaleChanged;
+        Tree.Dispose();
 
         _connection.PropertyChanged -= OnConnectionPropertyChanged;
         TransferQueue.Changed -= OnQueueChanged;

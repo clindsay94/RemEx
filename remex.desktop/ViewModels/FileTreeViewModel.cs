@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -85,8 +87,19 @@ public sealed partial class FileTreeNode : ObservableObject
     /// <summary>A shared folder the PC may not write to (shown with a lock).</summary>
     public bool IsReadOnlyRoot => IsRoot && !IsWritable;
 
+    /// <summary>What a screen reader says for the row: the words it shows (L-017).</summary>
+    public string AccessibleName => Kind switch
+    {
+        FileTreeNodeKind.Device => FileTreeViewModel.DeviceLabel(Source),
+        FileTreeNodeKind.Placeholder => LocalizationService.Instance[LoadFailed ? "FileTransfer_TreeLoadFailed" : "FileTransfer_Loading"],
+        _ => Name,
+    };
+
+    internal void RaiseAccessibleName() => OnPropertyChanged(nameof(AccessibleName));
+
     /// <summary>True for the placeholder row of a node whose children could not be listed.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(AccessibleName))]
     private bool _loadFailed;
 
     [ObservableProperty]
@@ -116,7 +129,7 @@ public sealed partial class FileTreeNode : ObservableObject
 /// to go there (<see cref="NavigateRequested"/>); the screen, once it has, calls <see cref="RevealAsync"/> so the
 /// tree follows navigation done any other way (a double-click, a breadcrumb, Up).
 /// </summary>
-public sealed partial class FileTreeViewModel : ObservableObject
+public sealed partial class FileTreeViewModel : ObservableObject, IDisposable
 {
     private readonly Func<FileSourceOption, CancellationToken, Task<FileTransferClient?>> _clientFor;
     private readonly ILogger _logger;
@@ -131,7 +144,23 @@ public sealed partial class FileTreeViewModel : ObservableObject
     {
         _clientFor = clientFor;
         _logger = logger ?? NullLogger.Instance;
+        LocalizationService.Instance.PropertyChanged += OnLocaleChanged;
     }
+
+    // Device and placeholder rows take their spoken name from the localizer, so a language switch re-raises it.
+    private void OnLocaleChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            foreach (var node in Flatten(Devices))
+                node.RaiseAccessibleName();
+        });
+    }
+
+    private static IEnumerable<FileTreeNode> Flatten(IEnumerable<FileTreeNode> nodes) =>
+        nodes.SelectMany(n => Flatten(n.Children).Prepend(n));
+
+    public void Dispose() => LocalizationService.Instance.PropertyChanged -= OnLocaleChanged;
 
     /// <summary>One row per device, This PC first.</summary>
     public ObservableCollection<FileTreeNode> Devices { get; } = new();

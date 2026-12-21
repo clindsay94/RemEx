@@ -215,7 +215,7 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     /// <summary>True while <see cref="LoadTrustedDevicesAsync"/> is fetching the trust list — drives
     /// the skeleton-row placeholder over the card's first fill and every manual refresh (RemEx-kjdi).</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowNoTrustedDevices))]
+    [NotifyPropertyChangedFor(nameof(ShowNoTrustedDevices), nameof(ShowTrustedDevicesLoadError))]
     private bool _isLoadingTrustedDevices;
 
     /// <summary>Forwards the shell's reduced-motion setting for the busy placeholder's shimmer gate
@@ -620,7 +620,15 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
     /// loading half of this, the caption sat OUTSIDE the BusyPlaceholder and rendered on top of the
     /// skeleton rows during every refresh, since an empty list makes <see cref="HasTrustedDevices"/>
     /// false whether or not a fetch is in flight.</summary>
-    public bool ShowNoTrustedDevices => !HasTrustedDevices && !IsLoadingTrustedDevices;
+    public bool ShowNoTrustedDevices => !HasTrustedDevices && !IsLoadingTrustedDevices && !HasTrustedDevicesLoadError;
+
+    /// <summary>The last fetch of the trust list failed. Without it the card said "no devices" after a
+    /// failure, as if the list had loaded empty (RemEx-a17sh.5).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowNoTrustedDevices), nameof(ShowTrustedDevicesLoadError))]
+    private bool _hasTrustedDevicesLoadError;
+
+    public bool ShowTrustedDevicesLoadError => HasTrustedDevicesLoadError && !IsLoadingTrustedDevices;
 
     /// <summary>
     /// Test-only seam: supplies the trust service instead of resolving it from the embedded host.
@@ -1006,10 +1014,12 @@ public partial class SettingsViewModel : ObservableObject, IDisposable
         try
         {
             var records = await service.GetAllAsync(CancellationToken.None);
+            HasTrustedDevicesLoadError = false;
             Avalonia.Threading.Dispatcher.UIThread.Post(() => ReplaceTrustedDevices(records));
         }
         catch (Exception ex)
         {
+            HasTrustedDevicesLoadError = true;
             Avalonia.Threading.Dispatcher.UIThread.Post(() =>
                 ShowTransientStatus(string.Format(LocalizationService.Instance["Status_ErrorFormat"], ex.Message)));
         }
