@@ -11,6 +11,11 @@ Jump to: [Unreleased](#unreleased) · [4.0.0](#400--2026-12-13) · [3.1.0](#310-
 
 ## [Unreleased]
 
+### Changed (RemEx-3rfxm): developer tooling
+
+- Code lookups now use the C# and Kotlin language servers. The gitnexus and token-savior instructions, the
+  `check-mcp-health` scripts and the `/ralph` and `/drain` notes are gone. (RemEx-3rfxm)
+
 ### Added (RemEx-a17sh): PC app polish pass
 
 **PC**

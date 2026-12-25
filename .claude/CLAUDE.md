@@ -1,15 +1,14 @@
 # RemEx — project instructions
 
 This is the only instruction file for this repo. The global rules live in `~/.claude/CLAUDE.md`:
-environment, token-savior / gitnexus / context-mode routing, delegation, and memory ownership. This
+environment, LSP / context-mode routing, delegation, and memory ownership. This
 file covers RemEx only, and it wins where the two disagree. If an instruction here can't be
 followed, fix it here. Don't quietly obey it or ignore it.
 
 **One hand-written copy, no generated blocks.** `AGENTS.md` and the root `CLAUDE.md` were merged into
 this file on 2026-09-30 (RemEx-wcvck). `InstructionFileTests` fails the build if either one comes
 back, because that only happens when a tool regenerates them:
-- `npx gitnexus analyze` **without `--skip-agents-md`** writes both files and adds a generated block
-  that says to run `impact` before every edit. Always pass the flag.
+- `npx gitnexus analyze` writes both files. gitnexus was dropped on 2026-12-25, so don't run it here.
 - `bd setup claude` writes a beads block into a root `CLAUDE.md`. Don't run it. `bd setup claude
   --check` and `bd doctor` will report the Claude integration as missing. That's expected.
 
@@ -42,7 +41,7 @@ back, because that only happens when a tool regenerates them:
   - Pairing is ECDH P-256 plus a 6-digit PIN, then SPKI pinning.
 
   Pairing, certificate pinning, and the envelope are security-critical: change both sides together.
-- For anything finer-grained (which class does X, who calls Y), ask gitnexus or token-savior. A
+- For anything finer-grained (which class does X, who calls Y), ask LSP. A
   hand-written symbol map here goes stale: the last one listed a class that had been deleted months earlier.
 
 ## Hard rules: these mistakes keep repeating, so don't re-litigate them
@@ -89,27 +88,19 @@ back, because that only happens when a tool regenerates them:
     receipt written under WSL/Linux.
 - **Commits are standing-authorized** (Connor, 2026-09-02). When the gate passes, commit in the same
   turn with a conventional prefix and the bead ID. Pushing and `bd dolt push` still need an explicit
-  ask. gitnexus `detect_changes` is advisory, not a second gate.
+  ask.
 - **Docs travel with code.** Every change updates `docs/CHANGELOG.md` (Keep a Changelog format), plus
   any affected XML doc comments and `docs/` files.
 - **Versions.** .NET's is in `Directory.Build.props` and Android's is in
   `remex.android/app/version.properties`. `build-remex.ps1` copies the Android version into the .NET one.
-- **Headless loops.** `/ralph` (preferred, single-track) and `/drain` are installed globally, in
-  `~/.claude/skills/{ralph,drain}` and `~/.claude/ralph/`. The repo only has to provide
-  `scripts/verify.ps1` and the beads DB. `/drain` also needs a local `.ralph.psd1`, which hasn't been
-  tracked since 2026-09-10. Without one it refuses to run. With no user around, record a HIGH or
-  CRITICAL `impact` result in the bead and the journal instead of asking.
+- **Unattended runs.** With no user around, record a risky blast radius in the bead instead of
+  asking. `.ralph/` is only the verify gate's output folder; the loops it was named after
+  were removed on 2026-12-25.
 
 ## Code intelligence in this repo
 The global routing rules apply. These are the RemEx additions:
-- `impact` is mandatory for anything named in `docs/REGRESSION-GUARDS.md`.
-- Both servers, `gitnexus` and `token-savior`, are defined at user scope in `~/.claude.json`. There's
-  deliberately no repo `.mcp.json`: it carried personal paths and was dropped on 2026-09-10. A
-  SessionStart hook runs `scripts/check-mcp-health.ps1 -Hook -Quick`, and `-Full` compares mandated
-  servers against callable ones and checks index freshness. It exists because both servers were
-  missing from `~/.claude.json` for nine days in August while their hooks kept firing.
-- `analyze` regenerates the skills in `.claude/skills/gitnexus/`, and their "run `npx gitnexus analyze`"
-  lines leave out `--skip-agents-md`. Add the flag anyway.
+- Before touching anything named in `docs/REGRESSION-GUARDS.md`, run LSP `findReferences` on it, plus a
+  Grep for what LSP can't see: XAML bindings, resx keys, and the JNI names shared with Kotlin.
 - Context7 library IDs: .NET `/dotnet/docs`, Avalonia `/avaloniaui/avalonia-docs`, Kotlin
   `/jetbrains/kotlin-web-site`, Compose `/websites/developer_android_develop_ui_compose`.
 
@@ -249,8 +240,7 @@ dotnet test Remex.sln
 | `bd` issues + `bd remember` | **Authoritative** for work, decisions, and technical lessons |
 | This file + `docs/REGRESSION-GUARDS.md` | **Authoritative** for rules and invariants (guards are edited by hand only) |
 | `~/.claude/projects/Z--RemEx/memory/` | Connor's preferences and facts about his machine. Never project rules |
-| `.remember/` | Session-continuity narrative written by the remember plugin. It's automatic, so don't hand-curate it |
-| token-savior, context-mode, and gitnexus indexes | Derived caches. They get rebuilt; never edit them |
+| context-mode's index | A derived cache. It gets rebuilt; never edit it |
 
 `docs/old-docs/`, `docs/plans/`, and `docs/superpowers/` are gitignored local archives that exist only
 on Connor's machine. `memory-store` was retired on 2026-08-09, so don't reinstate it.
