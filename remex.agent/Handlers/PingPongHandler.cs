@@ -100,7 +100,7 @@ public sealed class PingPongHandler(
         // nothing attached that the presence work exists to fix.
         using var session = sessionRegistry.Register(remoteAddress, webSocket);
 
-        // Loopback is the PC's own UI talking to itself and skips pairing by construction, so it is
+        // isLoopback means the PC's own UI (HostBootstrapper.IsLocalUi), which skips pairing, so it is
         // authenticated the moment it connects — the same reasoning that seeds isPaired below. Every
         // other connection stays invisible in the registry until it clears the gate.
         if (isLoopback) sessionRegistry.MarkAuthenticated(session, identityProven: false);
@@ -1771,7 +1771,7 @@ public sealed class PingPongHandler(
 
     /// <summary>
     /// Surfaces "Phone connected" in the Home recent-activity feed when a phone authenticates
-    /// (fresh pairing or PAIR-1 reconnect proof). Loopback can never reach the call sites — it
+    /// (fresh pairing or PAIR-1 reconnect proof). The PC's own UI never reaches the call sites — it
     /// starts pre-paired — so this only ever records a real device. Throttled to once per minute
     /// process-wide: with the connect-time kickoff ping (RemEx-moqo) every reconnect authenticates,
     /// and a flapping network must not flood the 60-entry feed.

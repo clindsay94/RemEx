@@ -879,8 +879,8 @@ public static class HostBootstrapper
 
                 // VULN-2 (RemEx-s032.2): a paired-registry presence check is NOT authentication. Before any
                 // screen-capture/PipeWire session starts, require the client to prove possession of its
-                // reconnect secret via the same PAIR-1 HMAC-over-nonce handshake /ws enforces. Loopback is
-                // pre-paired and skips this. A client that can't prove is closed before capture begins.
+                // reconnect secret via the same PAIR-1 HMAC-over-nonce handshake /ws enforces. The PC's own
+                // UI (IsLocalUi) is pre-paired and skips this. A client that can't prove is closed before capture begins.
                 if (!isLocalUi
                     && !await Remex.Agent.Services.Security.ChannelReconnectAuth.ChallengeAndVerifyAsync(
                         ws, clientId, pairedClientRegistry, authLogger, context.RequestAborted))
@@ -971,7 +971,7 @@ public static class HostBootstrapper
 
         // File-transfer binary WebSocket endpoint (dedicated binary stream, plan §1.1). Bulk chunk data and
         // acks flow here; the JSON control plane (offer/ready/complete/result/control, browse, consent) stays
-        // on /ws. Auth mirrors /ws/desktop (loopback bypass + paired-registry presence check) but additionally
+        // on /ws. Auth mirrors /ws/desktop (local-UI bypass + paired-registry presence check) but additionally
         // demands protocolVersion ≥ 3 — the binary channel is a v3-only feature, so v2 peers keep the legacy
         // base64 path on /ws and are never admitted here (plan §1.5).
         app.Map("/ws/files", async (HttpContext context, PairedClientRegistry pairedClientRegistry) =>
@@ -1011,7 +1011,7 @@ public static class HostBootstrapper
             using var ws = await context.WebSockets.AcceptWebSocketAsync();
 
             // VULN-2 (RemEx-s032.2): require reconnect proof-of-possession before any bulk file data flows,
-            // mirroring /ws/desktop and the /ws control channel. Loopback is pre-paired and skips this.
+            // mirroring /ws/desktop and the /ws control channel. The PC's own UI is pre-paired and skips this.
             if (!isLocalUi
                 && !await Remex.Agent.Services.Security.ChannelReconnectAuth.ChallengeAndVerifyAsync(
                     ws, clientId, pairedClientRegistry, authLogger, context.RequestAborted))
@@ -1119,7 +1119,7 @@ public static class HostBootstrapper
 
     /// <summary>
     /// Evaluates whether an inbound /ws/desktop request is allowed, mirroring the trust model
-    /// used by /ws (loopback bypass + paired-client registry). Returns the HTTP status and a
+    /// used by /ws (local-UI bypass + paired-client registry). Returns the HTTP status and a
     /// short reason string; <see cref="StatusCodes.Status200OK"/> means "accept".
     /// </summary>
     /// <remarks>
@@ -1202,7 +1202,7 @@ public static class HostBootstrapper
 
     /// <summary>
     /// Evaluates whether an inbound /ws/files request is allowed. Mirrors <see cref="EvaluateDesktopAuth"/>
-    /// (loopback bypass + paired-client registry presence check) with one deliberate difference: because the
+    /// (local-UI bypass + paired-client registry presence check) with one deliberate difference: because the
     /// binary file channel is a v3-only feature, a supplied <paramref name="protocolVersion"/> must satisfy
     /// <see cref="Remex.Core.Messages.ProtocolVersionPolicy.SupportsBinaryFileTransfer"/> (≥ 3) rather than
     /// merely <see cref="Remex.Core.Messages.ProtocolVersionPolicy.IsSupported"/> (≥ 2). An explicit v2 is
@@ -1233,7 +1233,7 @@ public static class HostBootstrapper
 
         if (isLocalUi)
         {
-            // LOOPBACK IS AUTHENTICATED BY CONSTRUCTION, BUT IT IS NOT A PAIRING - so it may not ACT
+            // THE PC'S OWN UI IS AUTHENTICATED BY ITS TOKEN, BUT IT IS NOT A PAIRING - so it may not ACT
             // AS one (RemEx-4u0d, the /ws/files half of RemEx-4215). The bypass below used to return
             // 200 for loopback with ANY ?clientId=, before the IsClientPaired check, and the caller
             // hands that same id straight to TransferSessionManager.RunChannelAsync, which does

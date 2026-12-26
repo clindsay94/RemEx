@@ -17,7 +17,7 @@ namespace Remex.Agent.Services.Security;
 /// (see <c>PingPongHandler.TryAuthenticateReconnect</c>): the host issues a fresh 32-byte nonce, the
 /// client answers with <c>HMAC-SHA256(reconnectSecret, nonce)</c>, and the socket is serviced only when
 /// the proof verifies against the presence-checked <c>clientId</c>'s stored secret. Both sides already
-/// hold that secret from pairing, so no new secret lifecycle is introduced. Loopback callers skip this
+/// hold that secret from pairing, so no new secret lifecycle is introduced. The PC's own UI skips this
 /// entirely (they start pre-paired; see the endpoint auth evaluators).
 /// </summary>
 internal static class ChannelReconnectAuth
