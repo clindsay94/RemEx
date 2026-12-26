@@ -11,6 +11,12 @@ Jump to: [Unreleased](#unreleased) · [4.0.0](#400--2026-12-13) · [3.1.0](#310-
 
 ## [Unreleased]
 
+### Added (RemEx-so11z): developer tooling
+
+- A `verify` skill (`.claude/skills/verify`) that checks a change by really running RemEx in a cloud session: it starts
+  the PC app on a virtual screen with test data, pairs a stand-in phone, drives the part that changed and tries
+  something that must fail. (RemEx-so11z)
+
 ### Added (RemEx-ch9ax): developer tooling
 
 - The repo's checkable hard rules are now enforced: `HardRuleTests` covers optional service lookups, hex colours in
