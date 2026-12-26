@@ -24,5 +24,28 @@
         ]
       }
     ]
+  },
+  "permissions": {
+    "deny": [
+      "Bash(git checkout -- *)",
+      "PowerShell(git checkout -- *)",
+      "Bash(npx gitnexus analyze*)",
+      "PowerShell(npx gitnexus analyze*)",
+      "Bash(gitnexus analyze*)",
+      "PowerShell(gitnexus analyze*)",
+      "Bash(bd setup claude*)",
+      "PowerShell(bd setup claude*)",
+      "Edit(/docs/superpowers/**)",
+      "Edit(/AGENTS.md)",
+      "Edit(/CLAUDE.md)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "PowerShell(git push *)",
+      "Bash(bd dolt push *)",
+      "PowerShell(bd dolt push *)",
+      "Bash(./gradlew remexPublishRelease*)",
+      "PowerShell(./gradlew remexPublishRelease*)"
+    ]
   }
 }

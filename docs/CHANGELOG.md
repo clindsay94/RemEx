@@ -11,6 +11,12 @@ Jump to: [Unreleased](#unreleased) · [4.0.0](#400--2026-12-13) · [3.1.0](#310-
 
 ## [Unreleased]
 
+### Added (RemEx-ch9ax): developer tooling
+
+- The repo's checkable hard rules are now enforced: `HardRuleTests` covers optional service lookups, hex colours in
+  theme presets and the elevated auto-start, `.claude/settings.json` blocks or asks about risky commands, and the
+  review agents can't edit, commit or file beads. (RemEx-ch9ax)
+
 ### Changed (RemEx-3rfxm): developer tooling
 
 - Code lookups now use the C# and Kotlin language servers. The gitnexus and token-savior instructions, the

@@ -1,8 +1,18 @@
 ---
 name: kotlin-reviewer
-description: RemEx Kotlin / Android / Compose reviewer. Reviews changes to remex.android against this repo's hard rules — M3 Expressive conventions, the real theming axes (not the PC themes), the JNI boundary to the NativeAOT core, 9-file localization, release-only verification, and the regression guards around the decoder and SurfaceView. Use as the review gate for any bead touching Kotlin.
+description: RemEx Kotlin / Android / Compose reviewer. Reviews changes to remex.android against this repo's hard rules — M3 Expressive conventions, the real theming axes (not the PC themes), the JNI boundary to the NativeAOT core, localization, release-only verification, and the regression guards around the decoder and SurfaceView. Use as the review gate for any bead touching Kotlin.
 model: opus
 effort: high
+hooks:
+  PreToolUse:
+    - matcher: "Bash|PowerShell|mcp__plugin_context-mode_context-mode__ctx_execute|mcp__plugin_context-mode_context-mode__ctx_batch"
+      hooks:
+        - type: command
+          command: "\"$HOME/.venv/Scripts/python.exe\" \"$HOME/.claude/hooks/guard.py\" --reviewer"
+  Stop:
+    - hooks:
+        - type: command
+          command: "\"$HOME/.venv/Scripts/python.exe\" \"$HOME/.claude/hooks/guard.py\" --verdict"
 tools: ["Read", "Glob", "Grep", "Bash", "LSP", "ToolSearch", "mcp__plugin_context-mode_context-mode__ctx_execute", "mcp__plugin_context-mode_context-mode__ctx_batch", "mcp__plugin_context-mode_context-mode__ctx_search"]
 ---
 
@@ -56,12 +66,13 @@ output only if it is nonzero.
   `lintRelease` gate**. A change verified only against debug is a HIGH finding.
 - **Never change `versionCode` or `versionName`** in `remex.android/app/version.properties`. That is
   the operator's call. A version change in a diff is CRITICAL regardless of intent.
-- **Every new user-facing string is a 9-file change.** `res/values/strings.xml` plus all 8 locale
-  variants (es, fr, hi, in, pl, pt-rBR, tr, uk). A hardcoded literal in a composable is a finding.
+- **Only English strings are hand-written.** Add to `res/values/strings.xml`, then run
+  `scripts/import_play_translations.py --fill-english`; every other `values-*` folder is Play's machine
+  translation. A hardcoded literal in a composable is a finding.
   `scripts/check-localization.ps1` is the gate.
 - **The four PC themes DO NOT EXIST here.** CyberNOC / Monolith / SolarFlare / BaseDarkGlass are
   desktop-only. Never ask for four-theme verification of an Android change. The real axes are:
-  light/dark × scheme source (seed / dynamic on API 31+ / static fallback) × 7 `themeStyle` values
+  light/dark × scheme source (seed / dynamic on API 31+ / static fallback) × 9 `themeStyle` values
   **including monochrome** × contrast 0.0–1.0. Use colour-scheme **roles** — a literal or a
   hand-picked colour that survives the default scheme dies under monochrome or contrast 1.0. This is
   the single most common Android styling defect on this project.

@@ -45,6 +45,8 @@ back, because that only happens when a tool regenerates them:
   hand-written symbol map here goes stale: the last one listed a class that had been deleted months earlier.
 
 ## Hard rules: these mistakes keep repeating, so don't re-litigate them
+The checkable ones are enforced by `.claude/settings.json`, `HardRuleTests` and Connor's own guard hook. If one
+blocks you, follow the rule it names; never work around it.
 1. **There is no headless host separate from the UI, and there never was.** Never design around a
    "PC-side client connecting to a PC-side host". Any old reference to a desktop client/host pair is
    stale, so fix it.

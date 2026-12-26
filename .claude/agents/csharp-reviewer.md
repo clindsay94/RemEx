@@ -3,6 +3,16 @@ name: csharp-reviewer
 description: RemEx C# / .NET / Avalonia reviewer. Reviews changes to remex.agent, remex.core and remex.desktop against this repo's hard rules — banned ConfigureAwait, NativeAOT constraints in core, seed-palette safety, 9-file localization, and the Avalonia traps that have actually shipped bugs here. Use as the review gate for any bead touching C#.
 model: opus
 effort: high
+hooks:
+  PreToolUse:
+    - matcher: "Bash|PowerShell|mcp__plugin_context-mode_context-mode__ctx_execute|mcp__plugin_context-mode_context-mode__ctx_batch"
+      hooks:
+        - type: command
+          command: "\"$HOME/.venv/Scripts/python.exe\" \"$HOME/.claude/hooks/guard.py\" --reviewer"
+  Stop:
+    - hooks:
+        - type: command
+          command: "\"$HOME/.venv/Scripts/python.exe\" \"$HOME/.claude/hooks/guard.py\" --verdict"
 tools: ["Read", "Glob", "Grep", "Bash", "LSP", "ToolSearch", "mcp__plugin_context-mode_context-mode__ctx_execute", "mcp__plugin_context-mode_context-mode__ctx_batch", "mcp__plugin_context-mode_context-mode__ctx_search"]
 ---
 

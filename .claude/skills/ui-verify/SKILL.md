@@ -50,7 +50,7 @@ almost always in the **comparison**, not in either alone:
 
 ## Editing .axaml from a script
 
-Preserve the UTF-8 **BOM**. Every `.axaml` here carries one, and PowerShell's `Set-Content` strips it,
+Preserve the UTF-8 **BOM** where a file has one. Most `.axaml` files do, and PowerShell's `Set-Content` strips it,
 which shows up as a spurious one-line diff on the file's first line:
 
 ```powershell
