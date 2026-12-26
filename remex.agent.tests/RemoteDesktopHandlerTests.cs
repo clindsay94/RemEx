@@ -259,7 +259,7 @@ public class RemoteDesktopHandlerTests : IClassFixture<RemexHostFactory>
     public async Task DesktopStart_ReceivesMetaAndBinaryFrame()
     {
         var factory = GetFactory();
-        var wsClient = factory.Server.CreateWebSocketClient();
+        var wsClient = factory.Server.CreateLocalUiWebSocketClient();
         var ws = await wsClient.ConnectAsync(
             new Uri("ws://localhost/ws/desktop"), CancellationToken.None);
 
@@ -333,7 +333,7 @@ public class RemoteDesktopHandlerTests : IClassFixture<RemexHostFactory>
     public async Task DesktopDisplayQuery_ReturnsAvailableDisplays()
     {
         var factory = GetFactory();
-        var wsClient = factory.Server.CreateWebSocketClient();
+        var wsClient = factory.Server.CreateLocalUiWebSocketClient();
         var ws = await wsClient.ConnectAsync(
             new Uri("ws://localhost/ws/desktop"), CancellationToken.None);
 
@@ -367,7 +367,7 @@ public class RemoteDesktopHandlerTests : IClassFixture<RemexHostFactory>
     public async Task DesktopStart_WithExplicitDisplayTarget_UsesSelectedMonitorBounds()
     {
         var factory = GetFactory();
-        var wsClient = factory.Server.CreateWebSocketClient();
+        var wsClient = factory.Server.CreateLocalUiWebSocketClient();
         var ws = await wsClient.ConnectAsync(
             new Uri("ws://localhost/ws/desktop"), CancellationToken.None);
 
@@ -417,7 +417,7 @@ public class RemoteDesktopHandlerTests : IClassFixture<RemexHostFactory>
     public async Task DesktopTargetSwitch_WithEnvelopeCapabilities_SendsNewStreamMetadata()
     {
         var factory = GetFactory();
-        var wsClient = factory.Server.CreateWebSocketClient();
+        var wsClient = factory.Server.CreateLocalUiWebSocketClient();
         var ws = await wsClient.ConnectAsync(new Uri("ws://localhost/ws/desktop"), CancellationToken.None);
 
         await MessageSerializer.SendAsync(ws, new RemexMessage
@@ -500,7 +500,7 @@ public class RemoteDesktopHandlerTests : IClassFixture<RemexHostFactory>
     public async Task DesktopStop_StopsStreaming()
     {
         var factory = GetFactory();
-        var wsClient = factory.Server.CreateWebSocketClient();
+        var wsClient = factory.Server.CreateLocalUiWebSocketClient();
         var ws = await wsClient.ConnectAsync(
             new Uri("ws://localhost/ws/desktop"), CancellationToken.None);
 
@@ -574,7 +574,7 @@ public class RemoteDesktopHandlerTests : IClassFixture<RemexHostFactory>
     public async Task DesktopWindowQuery_ReturnsStructuredResult()
     {
         var factory = GetFactory();
-        var wsClient = factory.Server.CreateWebSocketClient();
+        var wsClient = factory.Server.CreateLocalUiWebSocketClient();
         var ws = await wsClient.ConnectAsync(
             new Uri("ws://localhost/ws/desktop"), CancellationToken.None);
 
@@ -637,7 +637,7 @@ public class RemoteDesktopHandlerTests : IClassFixture<RemexHostFactory>
         // Arrange: wire up a factory with the mock screen capture service.
         var capture = new MockScreenCaptureService();
         var factory = GetFactory(captureOverride: capture);
-        var wsClient = factory.Server.CreateWebSocketClient();
+        var wsClient = factory.Server.CreateLocalUiWebSocketClient();
         var ws = await wsClient.ConnectAsync(
             new Uri("ws://localhost/ws/desktop"), CancellationToken.None);
 
@@ -678,7 +678,7 @@ public class RemoteDesktopHandlerTests : IClassFixture<RemexHostFactory>
     {
         var factory = GetFactory();
         var input = factory.Services.GetRequiredService<MockInputSimulationService>();
-        var wsClient = factory.Server.CreateWebSocketClient();
+        var wsClient = factory.Server.CreateLocalUiWebSocketClient();
         var ws = await wsClient.ConnectAsync(
             new Uri("ws://localhost/ws/desktop"), CancellationToken.None);
 
@@ -736,7 +736,7 @@ public class RemoteDesktopHandlerTests : IClassFixture<RemexHostFactory>
             },
         });
 
-        var wsClient = factory.Server.CreateWebSocketClient();
+        var wsClient = factory.Server.CreateLocalUiWebSocketClient();
         // Bounded, matching the rest of the file. Without it a regression that stops sending the
         // unsolicited error does not fail here - it HANGS, because nothing else will ever arrive on
         // this socket. Verified by flipping CurrentDesktopReady to true: the run blocked indefinitely.
@@ -763,7 +763,7 @@ public class RemoteDesktopHandlerTests : IClassFixture<RemexHostFactory>
         // these as successful captures and emit a coded desktop_error rather than silently freezing the
         // stream while the cursor (a separate stream) keeps moving (RemEx-ltd).
         var factory = GetFactory(captureOverride: new StaleReplayScreenCaptureService());
-        var wsClient = factory.Server.CreateWebSocketClient();
+        var wsClient = factory.Server.CreateLocalUiWebSocketClient();
         var ws = await wsClient.ConnectAsync(new Uri("ws://localhost/ws/desktop"), CancellationToken.None);
 
         await MessageSerializer.SendAsync(ws, new RemexMessage
@@ -815,7 +815,7 @@ public class RemoteDesktopHandlerTests : IClassFixture<RemexHostFactory>
         // underlying capture returns stale frames that — with the display ON — trip the coded
         // capture-stopped error (see DesktopStart_WhenCaptureReplaysStaleFrames_SendsCodedCaptureError).
         var factory = GetFactory(captureOverride: new DisplayOffScreenCaptureService());
-        var wsClient = factory.Server.CreateWebSocketClient();
+        var wsClient = factory.Server.CreateLocalUiWebSocketClient();
         var ws = await wsClient.ConnectAsync(new Uri("ws://localhost/ws/desktop"), CancellationToken.None);
 
         await MessageSerializer.SendAsync(ws, new RemexMessage

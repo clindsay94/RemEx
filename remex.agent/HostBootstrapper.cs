@@ -1,3 +1,4 @@
+using Remex.Desktop.Services.Security;
 using System.Diagnostics;
 using System.Globalization;
 using System.Security.Authentication;
@@ -624,6 +625,9 @@ public static class HostBootstrapper
             sp.GetRequiredService<TimeProvider>(),
             sp.GetRequiredService<ILogger<Remex.Agent.Services.Diagnostics.PhoneDiagnosticsService>>()));
 
+        if (tlsCert is not null)
+            Remex.Desktop.Services.LocalUiAuth.HostSpkiHash = CertificatePinPolicy.ComputeSpkiHash(tlsCert);
+
         if (configureWebHost is null)
         {
             builder.WebHost.ConfigureKestrel(kestrel =>
@@ -794,7 +798,7 @@ public static class HostBootstrapper
             // automatically. A null RemoteIpAddress means no real socket (TestServer/in-process
             // transport) and is treated as loopback for the same reason.
             var remoteIp = context.Connection.RemoteIpAddress;
-            var isLoopback = remoteIp is null || System.Net.IPAddress.IsLoopback(remoteIp);
+            var isLoopback = IsLocalUi(context);
 
             // Whether this connection may auto-fetch the pairing PIN over /ws (pairing_pin_request).
             // Computed here from the real Kestrel connection addresses via the same
@@ -840,7 +844,8 @@ public static class HostBootstrapper
             var clientId = context.Request.Query["clientId"].ToString();
             var protocolVersion = context.Request.Query["protocolVersion"].ToString();
 
-            var evaluation = EvaluateDesktopAuth(remoteIp, clientId, protocolVersion, pairedClientRegistry);
+            var isLocalUi = IsLocalUi(context);
+            var evaluation = EvaluateDesktopAuth(isLocalUi, clientId, protocolVersion, pairedClientRegistry);
             if (evaluation.StatusCode != StatusCodes.Status200OK)
             {
                 authLogger.LogWarning(
@@ -876,8 +881,7 @@ public static class HostBootstrapper
                 // screen-capture/PipeWire session starts, require the client to prove possession of its
                 // reconnect secret via the same PAIR-1 HMAC-over-nonce handshake /ws enforces. Loopback is
                 // pre-paired and skips this. A client that can't prove is closed before capture begins.
-                var isLoopbackDesktop = remoteIp is null || System.Net.IPAddress.IsLoopback(remoteIp);
-                if (!isLoopbackDesktop
+                if (!isLocalUi
                     && !await Remex.Agent.Services.Security.ChannelReconnectAuth.ChallengeAndVerifyAsync(
                         ws, clientId, pairedClientRegistry, authLogger, context.RequestAborted))
                 {
@@ -891,7 +895,7 @@ public static class HostBootstrapper
                 // Stop on the PC holds this phone off for a minute (RemEx-vvzv5); it retries dropped
                 // streams by itself, so without this Stop would be undone seconds later. After auth, so
                 // an unproven caller learns nothing, and before any capture starts.
-                if (registry.RefusesStream(clientId, isLoopbackDesktop))
+                if (registry.RefusesStream(clientId, isLocalUi))
                 {
                     authLogger.LogInformation(
                         "Refused /ws/desktop for clientIdPrefix={ClientIdPrefix}: stopped from the PC.",
@@ -924,7 +928,7 @@ public static class HostBootstrapper
                 // The PC's watching indicator (RemEx-vvzv5). Gated on loopback, not on a blank id:
                 // loopback can arrive with a blank or an unpaired id, and is never a phone.
                 Action<Remex.Core.Models.DesktopCaptureTarget?, bool>? onViewingTarget = null;
-                if (!isLoopbackDesktop)
+                if (!isLocalUi)
                 {
                     var viewerCapture = context.RequestServices.GetRequiredService<IScreenCaptureService>();
                     var ownerDirectory = context.RequestServices
@@ -989,7 +993,8 @@ public static class HostBootstrapper
             var clientId = context.Request.Query["clientId"].ToString();
             var protocolVersion = context.Request.Query["protocolVersion"].ToString();
 
-            var evaluation = EvaluateFilesAuth(remoteIp, clientId, protocolVersion, pairedClientRegistry);
+            var isLocalUi = IsLocalUi(context);
+            var evaluation = EvaluateFilesAuth(isLocalUi, clientId, protocolVersion, pairedClientRegistry);
             if (evaluation.StatusCode != StatusCodes.Status200OK)
             {
                 authLogger.LogWarning(
@@ -1007,8 +1012,7 @@ public static class HostBootstrapper
 
             // VULN-2 (RemEx-s032.2): require reconnect proof-of-possession before any bulk file data flows,
             // mirroring /ws/desktop and the /ws control channel. Loopback is pre-paired and skips this.
-            var isLoopbackFiles = remoteIp is null || System.Net.IPAddress.IsLoopback(remoteIp);
-            if (!isLoopbackFiles
+            if (!isLocalUi
                 && !await Remex.Agent.Services.Security.ChannelReconnectAuth.ChallengeAndVerifyAsync(
                     ws, clientId, pairedClientRegistry, authLogger, context.RequestAborted))
             {
@@ -1125,7 +1129,7 @@ public static class HostBootstrapper
     /// have to be validated through this helper directly.
     /// </remarks>
     internal static (int StatusCode, string? Reason) EvaluateDesktopAuth(
-        System.Net.IPAddress? remoteIp,
+        bool isLocalUi,
         string clientId,
         string protocolVersion,
         PairedClientRegistry registry)
@@ -1149,8 +1153,7 @@ public static class HostBootstrapper
             }
         }
 
-        var isLoopback = remoteIp is null || System.Net.IPAddress.IsLoopback(remoteIp);
-        if (isLoopback)
+        if (isLocalUi)
         {
             // Same guard, same reason as EvaluateFilesAuth (RemEx-4u0d). This endpoint had the
             // identical hole one function over: loopback returned 200 with any ?clientId=, and the
@@ -1187,6 +1190,17 @@ public static class HostBootstrapper
     }
 
     /// <summary>
+    /// This PC's own UI: a loopback caller holding the in-memory token (RemEx-irbcw). Any other local
+    /// program is treated like a remote device and has to pair. A null address is the TestServer.
+    /// </summary>
+    internal static bool IsLocalUi(HttpContext context)
+    {
+        var remoteIp = context.Connection.RemoteIpAddress;
+        return (remoteIp is null || System.Net.IPAddress.IsLoopback(remoteIp))
+            && Remex.Desktop.Services.LocalUiAuth.Matches(context.Request.Headers[Remex.Desktop.Services.LocalUiAuth.HeaderName]);
+    }
+
+    /// <summary>
     /// Evaluates whether an inbound /ws/files request is allowed. Mirrors <see cref="EvaluateDesktopAuth"/>
     /// (loopback bypass + paired-client registry presence check) with one deliberate difference: because the
     /// binary file channel is a v3-only feature, a supplied <paramref name="protocolVersion"/> must satisfy
@@ -1196,7 +1210,7 @@ public static class HostBootstrapper
     /// (plan §1.5). Extracted so the auth decision can be exercised by unit tests without standing up Kestrel.
     /// </summary>
     internal static (int StatusCode, string? Reason) EvaluateFilesAuth(
-        System.Net.IPAddress? remoteIp,
+        bool isLocalUi,
         string clientId,
         string protocolVersion,
         PairedClientRegistry registry)
@@ -1217,8 +1231,7 @@ public static class HostBootstrapper
             }
         }
 
-        var isLoopback = remoteIp is null || System.Net.IPAddress.IsLoopback(remoteIp);
-        if (isLoopback)
+        if (isLocalUi)
         {
             // LOOPBACK IS AUTHENTICATED BY CONSTRUCTION, BUT IT IS NOT A PAIRING - so it may not ACT
             // AS one (RemEx-4u0d, the /ws/files half of RemEx-4215). The bypass below used to return

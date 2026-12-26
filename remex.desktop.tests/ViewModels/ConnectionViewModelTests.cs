@@ -156,7 +156,7 @@ public class ConnectionViewModelTests : IDisposable
         var method = typeof(ConnectionViewModel).GetMethod(
             "CreateConfiguredWebSocket", BindingFlags.NonPublic | BindingFlags.Instance)!;
 
-        using var socket = (ClientWebSocket)method.Invoke(_viewModel, null)!;
+        using var socket = (ClientWebSocket)method.Invoke(_viewModel, [new Uri("wss://localhost:5005/ws")])!;
 
         socket.Options.KeepAliveInterval.Should().BeGreaterThan(TimeSpan.Zero);
         // Matches Remex.Core.Native.SocketLiveness.KeepAliveTimeout (internal to remex.core, not

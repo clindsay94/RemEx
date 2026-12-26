@@ -176,8 +176,8 @@ just by copying an identifier they saw on the network.
 
 Pairing isn't just for the control channel. The **remote-desktop video stream, file transfers and the
 phone window are gated too**: another device must be in the PC's paired-device list and prove it holds
-the secret from pairing. The exception is the PC itself. A program running on the PC that connects to
-it locally ("loopback") is not asked to pair.
+the secret from pairing. The exception is RemEx's own window on the PC, which proves it is the same
+app with a random value that never leaves memory. Other programs on the PC have to pair like any device.
 
 ### The optional command port (8338)
 
@@ -365,8 +365,9 @@ will pin, so a session key derived against a different certificate cannot valida
 - `PairedClientRegistry` is the **single authentication path for non-loopback peers**, for `/ws`,
   `/ws/desktop`, `/ws/files` and `/ws/phone-screen`. The last also needs a one-time token and refuses
   loopback.
-- **Loopback is not authenticated** on `/ws`, `/ws/desktop` and `/ws/files`: a local process needs no
-  pairing (it may not claim a paired `clientId` on the last two).
+- **Loopback alone is not trusted** on `/ws`, `/ws/desktop` and `/ws/files`. The PC's UI sends a random,
+  memory-only token (`LocalUiAuth`), and only over `wss` to a server presenting this PC's certificate.
+  Any other local process is treated as a remote peer (RemEx-irbcw).
 
 ### 8338 command ingress
 
@@ -493,7 +494,6 @@ Full threat table: `docs/specs/2026-09-26-routines-design.md` §9 (T1-T24). Wire
 **Out of scope (your responsibility / not claimed):**
 
 - A host OS already compromised by malware, or physical access to an unlocked PC.
-- Other programs on the PC connecting over loopback; they are not asked to pair.
 - An impostor host present *during* pairing: it receives the phone's proof and can find the PIN from it.
 - Shoulder-surfing the PIN during the ~2-minute pairing window.
 - Direct exposure of RemEx ports to the public internet without a VPN (use Tailscale / WireGuard).

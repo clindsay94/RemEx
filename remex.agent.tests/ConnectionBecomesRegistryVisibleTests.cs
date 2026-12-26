@@ -139,7 +139,7 @@ public sealed class ConnectionBecomesRegistryVisibleTests
     }
 
     private static Task<WebSocket> ConnectAsync(RemexHostFactory factory) =>
-        factory.Server.CreateWebSocketClient().ConnectAsync(
+        factory.Server.CreateLocalUiWebSocketClient().ConnectAsync(
             new Uri(factory.Server.BaseAddress, "/ws"), CancellationToken.None);
 
     private static async Task PairAsync(WebSocket ws, PairingService pairingService, string clientId)

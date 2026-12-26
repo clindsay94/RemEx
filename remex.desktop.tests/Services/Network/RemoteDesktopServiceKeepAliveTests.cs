@@ -22,7 +22,7 @@ public sealed class RemoteDesktopServiceKeepAliveTests
         var method = typeof(RemoteDesktopService).GetMethod(
             "CreateClientWebSocket", BindingFlags.NonPublic | BindingFlags.Instance)!;
 
-        using var socket = (ClientWebSocket)method.Invoke(service, null)!;
+        using var socket = (ClientWebSocket)method.Invoke(service, [new Uri("wss://localhost:5005/ws")])!;
 
         socket.Options.KeepAliveInterval.Should().BeGreaterThan(TimeSpan.Zero);
         // Matches Remex.Core.Native.SocketLiveness.KeepAliveTimeout (internal to remex.core, not

@@ -88,6 +88,8 @@ internal sealed class LoopbackFileChannelConnector : IFileChannelConnector, IDis
                 && CertificatePinPolicy.IsCertificateAcceptable(
                     CertificatePinPolicy.ComputeSpkiHash(certificate), pins, allowFirstTimeTrust: true);
 
+            LocalUiAuth.Attach(socket, filesUri);
+
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(ConnectTimeout);
             try

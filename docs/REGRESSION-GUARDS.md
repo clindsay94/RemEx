@@ -1491,6 +1491,18 @@ connection is permanently refused until the user re-pairs** — there is no reco
 phone. `CertificateService` carries a brick canary: it logs Critical and refuses to regenerate when an
 existing `cert.pfx` is unreadable. Do not "helpfully" clear that state.
 
+### Loopback alone is never trusted — the PC's UI proves itself with a token (Connor, RemEx-irbcw)
+
+`HostBootstrapper.IsLocalUi` needs a loopback address **and** `LocalUiAuth.Token` in the
+`X-Remex-Local-Ui` header. Trusting the address alone let any unelevated program on the PC add a
+launcher entry and run it elevated, or inject input through `/ws/desktop`.
+
+- Do not go back to `IPAddress.IsLoopback` at a map site, and never write the token to disk, a log or
+  an argument list.
+- `LocalUiAuth.Attach` sends the token only over `wss` to a server presenting this process's own
+  certificate. Without that check another program can bind the port on 127.0.0.1 and collect it.
+- A new in-process client of `/ws*` must call `Attach`, or it is treated as an unpaired stranger.
+
 ### `TransportTrust` — PIN auto-fetch gate (both sides must agree)
 
 Host `TransportTrust.IsTrustedForPinAutoFetch(remote, local)` and Android
@@ -1510,8 +1522,7 @@ Host `TransportTrust.IsTrustedForPinAutoFetch(remote, local)` and Android
   the live PIN of the elevated agent's open pairing window. Nothing at the socket tells the UI apart
   from them. `LoopbackPairingPinTests` (host, incl. the real `/ws` map site) and
   `TransportTrustPinAutoFetchTest` (Android) fail if the loopback branch comes back. Note this is only
-  the PIN gate: loopback still satisfies the `/ws` pairing gate (`isLoopback` at the map site), which
-  is a separate decision (RemEx-4215 / RemEx-4u0d).
+  the PIN gate; the pairing gate is the next guard.
 - **The relay serves phone-opened sessions too — do not gate it on who opened the session (Connor,
   2026-12-14, RemEx-i9r99).** A gate that relayed the PIN only for sessions opened on the PC was
   designed and declined. Connor re-pairs his phone remotely over Tailscale with nobody at the PC (for
@@ -1827,7 +1838,7 @@ key and goes red (defect-injected 2026-10-08 with exactly that union).
 
 ### `EvaluateDesktopAuth` — pre-auth for `/ws/desktop`
 
-`HostBootstrapper.EvaluateDesktopAuth` enforces: loopback → allow unconditionally; non-loopback →
+`HostBootstrapper.EvaluateDesktopAuth` enforces: the PC's own UI (`IsLocalUi`) → allow, unless it claims a paired `clientId`; anyone else →
 must have a paired `clientId` (`PairedClientRegistry`) AND `protocolVersion >= 2`. Unknown or missing
 clientId → 401/403. Old protocol → 400. Newer-than-host → 200 (forward compat).
 

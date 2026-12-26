@@ -11,6 +11,12 @@ Jump to: [Unreleased](#unreleased) · [4.0.0](#400--2026-12-13) · [3.1.0](#310-
 
 ## [Unreleased]
 
+### Security (RemEx-irbcw): other programs on the PC can no longer act as RemEx
+
+- A program running on the PC, even without administrator rights, could connect to RemEx locally with no pairing and
+  use it to start programs as administrator or control the screen. Only RemEx's own window is let in now; anything
+  else has to pair like a phone does. (RemEx-irbcw)
+
 ### Changed (RemEx-l8wp5): documentation
 
 - Checked the docs against the code and corrected them: API contracts, security, architecture, file sharing, building,

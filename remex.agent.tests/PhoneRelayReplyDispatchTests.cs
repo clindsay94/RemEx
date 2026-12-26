@@ -282,7 +282,7 @@ public sealed class PhoneRelayReplyDispatchTests
     }
 
     internal static Task<WebSocket> ConnectAsync(RemexHostFactory factory) =>
-        factory.Server.CreateWebSocketClient().ConnectAsync(
+        factory.Server.CreateLocalUiWebSocketClient().ConnectAsync(
             new Uri(factory.Server.BaseAddress, "/ws"), CancellationToken.None);
 
     /// <summary>A real PIN pairing, the same client side as <c>ConnectionBecomesRegistryVisibleTests</c>.</summary>

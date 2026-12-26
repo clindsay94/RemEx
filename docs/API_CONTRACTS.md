@@ -35,8 +35,9 @@ A message may be at most 4 MB. permessage-deflate is on for this socket only, wi
 
 A non-loopback connection starts unpaired. Until it pairs or proves its identity, only `ping`, `pairing_request`,
 `pairing_complete`, `pairing_pin_request` and `reconnect_proof` are accepted; anything else gets a
-`command_response` with `commandSuccess: false` ("Pairing required. ..."). Loopback connections (the PC's own UI)
-pass this gate, but features that need a proven phone identity still refuse them.
+`command_response` with `commandSuccess: false` ("Pairing required. ..."). Only the PC's own UI passes this gate
+without pairing: a loopback connection carrying the host's in-memory token in the `X-Remex-Local-Ui` header
+(RemEx-irbcw). Every other program on the PC is treated like a remote device.
 
 **Reconnect (proof of possession).** When an unpaired connection sends a `clientId` that has a stored reconnect
 secret, the host sends `reconnect_challenge` `{ nonce }` (32 random bytes, base64). The client answers
@@ -157,7 +158,7 @@ The host defines "Shared Roots" (e.g., "Downloads", "Documents"). Clients browse
 
 **Endpoint:** `wss://<host>:<port>/ws/files?clientId=<id>&protocolVersion=3`. A non-loopback caller needs a paired
 `clientId` (401 if blank, 403 if unpaired) and must pass the reconnect proof. A supplied `protocolVersion` below 3
-is refused with 400. Loopback skips the proof but may not claim a paired `clientId` (403).
+is refused with 400. The PC's own UI (loopback plus token) skips the proof but may not claim a paired `clientId` (403).
 
 The control messages stay on `/ws`: `file_transfer_offer` (`transferId`, `mode` = `download`, `upload` or `push`,
 `sourcePath?`, `destRoot?`, `destRelativePath?`, `fileName`, `size`, `resumeRequested`), `file_transfer_ready`,
@@ -374,7 +375,7 @@ for RemEx-aep.)
 optional query parameter; a supplied value below 2 is refused with 400.
 
 A non-loopback caller needs a paired `clientId` (401 if blank, 403 if unpaired) and must pass the reconnect proof
-(section 1). Loopback skips the proof but may not claim a paired `clientId`. A newer connection for the same
+(section 1). The PC's own UI (loopback plus token) skips the proof but may not claim a paired `clientId`. A newer connection for the same
 `clientId` replaces the older one, and a phone the PC user has just stopped is refused for a minute.
 
 Text messages are `RemexMessage` JSON:

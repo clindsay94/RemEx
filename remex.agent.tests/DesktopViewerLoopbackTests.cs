@@ -51,7 +51,7 @@ public sealed class DesktopViewerLoopbackTests
 
         // A non-blank, non-paired id: loopback admits it and registers it under that key, so only the
         // loopback gate stands between this stream and a viewer entry.
-        using var ws = await factory.Server.CreateWebSocketClient()
+        using var ws = await factory.Server.CreateLocalUiWebSocketClient()
             .ConnectAsync(new Uri("ws://localhost/ws/desktop?clientId=loopback-not-a-phone"), timeout.Token);
 
         try
@@ -97,7 +97,7 @@ public sealed class DesktopViewerLoopbackTests
         // Anti-vacuity: the same id from a phone would be refused.
         Assert.True(registry.RefusesStream(clientId, isLoopback: false));
 
-        using var ws = await factory.Server.CreateWebSocketClient()
+        using var ws = await factory.Server.CreateLocalUiWebSocketClient()
             .ConnectAsync(new Uri($"ws://localhost/ws/desktop?clientId={clientId}"), timeout.Token);
         try
         {

@@ -150,7 +150,7 @@ public sealed class ConcurrentDesktopClientsTests
         RemexHostFactory factory, int frameCount, Stopwatch clock, CancellationToken ct,
         TaskCompletionSource? announceFirstFrame = null, Task? joinSignal = null)
     {
-        var ws = await factory.Server.CreateWebSocketClient()
+        var ws = await factory.Server.CreateLocalUiWebSocketClient()
             .ConnectAsync(new Uri("ws://localhost/ws/desktop"), ct);
 
         long firstFrameMs = -1;

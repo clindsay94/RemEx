@@ -25,7 +25,7 @@ public sealed class FilesAuthTests
     public void Loopback_BypassesAuthCheck_EvenWithoutClientId()
     {
         var (status, reason) = HostBootstrapper.EvaluateFilesAuth(
-            IPAddress.Loopback, clientId: "", protocolVersion: "", NewRegistry());
+            LocalUiRequest.At(IPAddress.Loopback), clientId: "", protocolVersion: "", NewRegistry());
 
         Assert.Equal(StatusCodes.Status200OK, status);
         Assert.Null(reason);
@@ -35,7 +35,7 @@ public sealed class FilesAuthTests
     public void NullRemoteIp_IsTreatedAsLoopback()
     {
         var (status, _) = HostBootstrapper.EvaluateFilesAuth(
-            remoteIp: null, clientId: "", protocolVersion: "", NewRegistry());
+            LocalUiRequest.At(null), clientId: "", protocolVersion: "", NewRegistry());
 
         Assert.Equal(StatusCodes.Status200OK, status);
     }
@@ -44,7 +44,7 @@ public sealed class FilesAuthTests
     public void NonLoopback_WithoutClientId_Returns401()
     {
         var (status, reason) = HostBootstrapper.EvaluateFilesAuth(
-            IPAddress.Parse("192.168.1.50"), clientId: "", protocolVersion: "", NewRegistry());
+            LocalUiRequest.At(IPAddress.Parse("192.168.1.50")), clientId: "", protocolVersion: "", NewRegistry());
 
         Assert.Equal(StatusCodes.Status401Unauthorized, status);
         Assert.Equal("Paired client ID is required.", reason);
@@ -55,7 +55,7 @@ public sealed class FilesAuthTests
     {
         // The WP4 "unpaired /ws/files connection rejected" requirement.
         var (status, reason) = HostBootstrapper.EvaluateFilesAuth(
-            IPAddress.Parse("192.168.1.50"), clientId: "unknown-client", protocolVersion: "", NewRegistry());
+            LocalUiRequest.At(IPAddress.Parse("192.168.1.50")), clientId: "unknown-client", protocolVersion: "", NewRegistry());
 
         Assert.Equal(StatusCodes.Status403Forbidden, status);
         Assert.Equal("Client is not paired.", reason);
@@ -68,7 +68,7 @@ public sealed class FilesAuthTests
         registry.RegisterClient("paired-android-device");
 
         var (status, reason) = HostBootstrapper.EvaluateFilesAuth(
-            IPAddress.Parse("192.168.1.50"), clientId: "paired-android-device", protocolVersion: "", registry);
+            LocalUiRequest.At(IPAddress.Parse("192.168.1.50")), clientId: "paired-android-device", protocolVersion: "", registry);
 
         Assert.Equal(StatusCodes.Status200OK, status);
         Assert.Null(reason);
@@ -81,7 +81,7 @@ public sealed class FilesAuthTests
         registry.RegisterClient("paired-android-device");
 
         var (status, _) = HostBootstrapper.EvaluateFilesAuth(
-            IPAddress.Parse("192.168.1.50"), clientId: "paired-android-device", protocolVersion: "3", registry);
+            LocalUiRequest.At(IPAddress.Parse("192.168.1.50")), clientId: "paired-android-device", protocolVersion: "3", registry);
 
         Assert.Equal(StatusCodes.Status200OK, status);
     }
@@ -95,7 +95,7 @@ public sealed class FilesAuthTests
         registry.RegisterClient("paired-android-device");
 
         var (status, reason) = HostBootstrapper.EvaluateFilesAuth(
-            IPAddress.Parse("192.168.1.50"), clientId: "paired-android-device", protocolVersion: "2", registry);
+            LocalUiRequest.At(IPAddress.Parse("192.168.1.50")), clientId: "paired-android-device", protocolVersion: "2", registry);
 
         Assert.Equal(StatusCodes.Status400BadRequest, status);
         Assert.NotNull(reason);
@@ -107,7 +107,7 @@ public sealed class FilesAuthTests
     {
         // Even on loopback with no clientId, a malformed handshake is a reject.
         var (status, _) = HostBootstrapper.EvaluateFilesAuth(
-            IPAddress.Loopback, clientId: "", protocolVersion: "garbage", NewRegistry());
+            LocalUiRequest.At(IPAddress.Loopback), clientId: "", protocolVersion: "garbage", NewRegistry());
 
         Assert.Equal(StatusCodes.Status400BadRequest, status);
     }
@@ -121,7 +121,7 @@ public sealed class FilesAuthTests
         registry.RegisterClient("paired-android-device");
 
         var (status, _) = HostBootstrapper.EvaluateFilesAuth(
-            IPAddress.Parse("192.168.1.50"), clientId: "paired-android-device", protocolVersion: "4", registry);
+            LocalUiRequest.At(IPAddress.Parse("192.168.1.50")), clientId: "paired-android-device", protocolVersion: "4", registry);
 
         Assert.Equal(StatusCodes.Status200OK, status);
     }
@@ -140,7 +140,7 @@ public sealed class FilesAuthTests
         registry.RegisterClient("paired-android-device");
 
         var (status, reason) = HostBootstrapper.EvaluateFilesAuth(
-            IPAddress.Loopback, clientId: "paired-android-device", protocolVersion: "3", registry);
+            LocalUiRequest.At(IPAddress.Loopback), clientId: "paired-android-device", protocolVersion: "3", registry);
 
         Assert.Equal(StatusCodes.Status403Forbidden, status);
         Assert.NotNull(reason);
@@ -156,7 +156,7 @@ public sealed class FilesAuthTests
         registry.RegisterClient("paired-android-device");
 
         var (status, _) = HostBootstrapper.EvaluateFilesAuth(
-            remoteIp: null, clientId: "paired-android-device", protocolVersion: "3", registry);
+            LocalUiRequest.At(null), clientId: "paired-android-device", protocolVersion: "3", registry);
 
         Assert.Equal(StatusCodes.Status403Forbidden, status);
     }
@@ -172,7 +172,7 @@ public sealed class FilesAuthTests
         registry.RegisterClient("paired-android-device");
 
         var (status, _) = HostBootstrapper.EvaluateFilesAuth(
-            IPAddress.Loopback, clientId: "", protocolVersion: "3", registry);
+            LocalUiRequest.At(IPAddress.Loopback), clientId: "", protocolVersion: "3", registry);
 
         Assert.Equal(StatusCodes.Status200OK, status);
     }
@@ -187,7 +187,7 @@ public sealed class FilesAuthTests
         registry.RegisterClient("paired-android-device");
 
         var (status, _) = HostBootstrapper.EvaluateFilesAuth(
-            IPAddress.Loopback, clientId: "some-local-tool", protocolVersion: "3", registry);
+            LocalUiRequest.At(IPAddress.Loopback), clientId: "some-local-tool", protocolVersion: "3", registry);
 
         Assert.Equal(StatusCodes.Status200OK, status);
     }

@@ -27,7 +27,7 @@ public sealed class RemoteDesktopAuthTests
         var registry = NewRegistry();
 
         var (status, reason) = HostBootstrapper.EvaluateDesktopAuth(
-            IPAddress.Loopback,
+            LocalUiRequest.At(IPAddress.Loopback),
             clientId: "",
             protocolVersion: "",
             registry);
@@ -44,7 +44,7 @@ public sealed class RemoteDesktopAuthTests
         var registry = NewRegistry();
 
         var (status, _) = HostBootstrapper.EvaluateDesktopAuth(
-            remoteIp: null,
+            LocalUiRequest.At(null),
             clientId: "",
             protocolVersion: "",
             registry);
@@ -58,7 +58,7 @@ public sealed class RemoteDesktopAuthTests
         var registry = NewRegistry();
 
         var (status, reason) = HostBootstrapper.EvaluateDesktopAuth(
-            IPAddress.Parse("192.168.1.50"),
+            LocalUiRequest.At(IPAddress.Parse("192.168.1.50")),
             clientId: "",
             protocolVersion: "",
             registry);
@@ -73,7 +73,7 @@ public sealed class RemoteDesktopAuthTests
         var registry = NewRegistry();
 
         var (status, reason) = HostBootstrapper.EvaluateDesktopAuth(
-            IPAddress.Parse("192.168.1.50"),
+            LocalUiRequest.At(IPAddress.Parse("192.168.1.50")),
             clientId: "unknown-client",
             protocolVersion: "",
             registry);
@@ -89,7 +89,7 @@ public sealed class RemoteDesktopAuthTests
         registry.RegisterClient("paired-android-device");
 
         var (status, reason) = HostBootstrapper.EvaluateDesktopAuth(
-            IPAddress.Parse("192.168.1.50"),
+            LocalUiRequest.At(IPAddress.Parse("192.168.1.50")),
             clientId: "paired-android-device",
             protocolVersion: "",
             registry);
@@ -105,7 +105,7 @@ public sealed class RemoteDesktopAuthTests
         registry.RegisterClient("paired-android-device");
 
         var (status, _) = HostBootstrapper.EvaluateDesktopAuth(
-            IPAddress.Parse("192.168.1.50"),
+            LocalUiRequest.At(IPAddress.Parse("192.168.1.50")),
             clientId: "paired-android-device",
             protocolVersion: "2",
             registry);
@@ -120,7 +120,7 @@ public sealed class RemoteDesktopAuthTests
         registry.RegisterClient("paired-android-device");
 
         var (status, reason) = HostBootstrapper.EvaluateDesktopAuth(
-            IPAddress.Parse("192.168.1.50"),
+            LocalUiRequest.At(IPAddress.Parse("192.168.1.50")),
             clientId: "paired-android-device",
             protocolVersion: "1",
             registry);
@@ -140,7 +140,7 @@ public sealed class RemoteDesktopAuthTests
         registry.RegisterClient("paired-android-device");
 
         var (status, _) = HostBootstrapper.EvaluateDesktopAuth(
-            IPAddress.Parse("192.168.1.50"),
+            LocalUiRequest.At(IPAddress.Parse("192.168.1.50")),
             clientId: "paired-android-device",
             protocolVersion: "3",
             registry);
@@ -156,7 +156,7 @@ public sealed class RemoteDesktopAuthTests
         var registry = NewRegistry();
 
         var (status, _) = HostBootstrapper.EvaluateDesktopAuth(
-            IPAddress.Loopback,
+            LocalUiRequest.At(IPAddress.Loopback),
             clientId: "",
             protocolVersion: "garbage",
             registry);
@@ -177,7 +177,7 @@ public sealed class RemoteDesktopAuthTests
         registry.RegisterClient("paired-android-device");
 
         var (status, reason) = HostBootstrapper.EvaluateDesktopAuth(
-            IPAddress.Loopback,
+            LocalUiRequest.At(IPAddress.Loopback),
             clientId: "paired-android-device",
             protocolVersion: "3",
             registry);
@@ -196,7 +196,7 @@ public sealed class RemoteDesktopAuthTests
         registry.RegisterClient("paired-android-device");
 
         var (status, _) = HostBootstrapper.EvaluateDesktopAuth(
-            remoteIp: null,
+            LocalUiRequest.At(null),
             clientId: "paired-android-device",
             protocolVersion: "3",
             registry);
@@ -213,7 +213,7 @@ public sealed class RemoteDesktopAuthTests
         registry.RegisterClient("paired-android-device");
 
         var (status, _) = HostBootstrapper.EvaluateDesktopAuth(
-            IPAddress.Loopback,
+            LocalUiRequest.At(IPAddress.Loopback),
             clientId: "some-local-tool",
             protocolVersion: "3",
             registry);

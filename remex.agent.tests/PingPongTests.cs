@@ -57,7 +57,7 @@ public class PingPongTests : IClassFixture<RemexHostFactory>
     {
         var factory = GetFactory();
 
-        var wsClient = factory.Server.CreateWebSocketClient();
+        var wsClient = factory.Server.CreateLocalUiWebSocketClient();
         var ws = await wsClient.ConnectAsync(
             new Uri($"ws://localhost{RemexConstants.WebSocketPath}"), CancellationToken.None);
 
@@ -88,7 +88,7 @@ public class PingPongTests : IClassFixture<RemexHostFactory>
             "Access denied. Run the host as Administrator or retry with KillProcessElevated.",
             true));
 
-        var wsClient = factory.Server.CreateWebSocketClient();
+        var wsClient = factory.Server.CreateLocalUiWebSocketClient();
         var ws = await wsClient.ConnectAsync(
             new Uri($"ws://localhost{RemexConstants.WebSocketPath}"), CancellationToken.None);
 
@@ -148,7 +148,7 @@ public class PingPongTests : IClassFixture<RemexHostFactory>
         var monitor = new MockProcessMonitorService(new Remex.Core.Models.ProcessKillResult(true, "Process killed."));
         var factory = GetFactory(monitor);
 
-        var wsClient = factory.Server.CreateWebSocketClient();
+        var wsClient = factory.Server.CreateLocalUiWebSocketClient();
         var ws = await wsClient.ConnectAsync(
             new Uri($"ws://localhost{RemexConstants.WebSocketPath}"), CancellationToken.None);
 
@@ -186,7 +186,7 @@ public class PingPongTests : IClassFixture<RemexHostFactory>
         var monitor = new MockProcessMonitorService(new Remex.Core.Models.ProcessKillResult(true, "Process killed."));
         var factory = GetFactory(monitor);
 
-        var wsClient = factory.Server.CreateWebSocketClient();
+        var wsClient = factory.Server.CreateLocalUiWebSocketClient();
         var ws = await wsClient.ConnectAsync(
             new Uri($"ws://localhost{RemexConstants.WebSocketPath}"), CancellationToken.None);
 
@@ -220,7 +220,7 @@ public class PingPongTests : IClassFixture<RemexHostFactory>
     [Fact]
     public async Task PingPong_SendPing_ReceivesPong()
     {
-        var wsClient = GetFactory().Server.CreateWebSocketClient();
+        var wsClient = GetFactory().Server.CreateLocalUiWebSocketClient();
         var ws = await wsClient.ConnectAsync(
             new Uri($"ws://localhost{RemexConstants.WebSocketPath}"), CancellationToken.None);
 
@@ -238,7 +238,7 @@ public class PingPongTests : IClassFixture<RemexHostFactory>
     [Fact]
     public async Task PingPong_EchoesTimestamp()
     {
-        var wsClient = GetFactory().Server.CreateWebSocketClient();
+        var wsClient = GetFactory().Server.CreateLocalUiWebSocketClient();
         var ws = await wsClient.ConnectAsync(
             new Uri($"ws://localhost{RemexConstants.WebSocketPath}"), CancellationToken.None);
 
@@ -255,7 +255,7 @@ public class PingPongTests : IClassFixture<RemexHostFactory>
     [Fact]
     public async Task PingPong_MultiplePings_AllGetPongs()
     {
-        var wsClient = GetFactory().Server.CreateWebSocketClient();
+        var wsClient = GetFactory().Server.CreateLocalUiWebSocketClient();
         var ws = await wsClient.ConnectAsync(
             new Uri($"ws://localhost{RemexConstants.WebSocketPath}"), CancellationToken.None);
 

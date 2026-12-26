@@ -89,7 +89,7 @@ public sealed class MjpegUnchangedFrameSkipTests
 
     private static async Task<WebSocket> StartAsync(RemexHostFactory factory, CancellationToken ct)
     {
-        var ws = await factory.Server.CreateWebSocketClient()
+        var ws = await factory.Server.CreateLocalUiWebSocketClient()
             .ConnectAsync(new Uri("ws://localhost/ws/desktop"), ct);
         await MessageSerializer.SendAsync(
             ws,

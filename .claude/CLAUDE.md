@@ -18,7 +18,8 @@ back, because that only happens when a tool regenerates them:
   starts it at sign-in. There's no Windows Service, no Session 0, no second process, and no named pipes.
 - `remex.android` is the **only** network client (Kotlin + Compose + JNI → `libRemexCore.so`). The
   connection always runs Android → PC and is never loopback. Any loopback on the PC side is local UI
-  plumbing, not a client.
+  plumbing, not a client, and it proves that with `LocalUiAuth`'s token: a loopback address alone is
+  trusted for nothing (RemEx-irbcw).
   - The PC may send `file_*` requests (roots, browse, volumes, search, manifest, metadata, thumbnail,
     and `file_manage_request`) and PC-started transfer offers DOWN a paired phone's existing session, so
     its File Transfer screen can browse the phone (`PhoneFileRelay`, RemEx-xt0af) and, only while the

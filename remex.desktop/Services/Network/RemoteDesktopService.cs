@@ -57,8 +57,9 @@ public class RemoteDesktopService : IDisposable
         Disconnect();
 
         await PrepareTlsValidationAsync(hostAddress);
-        _webSocket = CreateClientWebSocket();
-        await _webSocket.ConnectAsync(BuildDesktopUri(hostAddress), ct);
+        var uri = BuildDesktopUri(hostAddress);
+        _webSocket = CreateClientWebSocket(uri);
+        await _webSocket.ConnectAsync(uri, ct);
 
         _receiveCts = new CancellationTokenSource();
         _ = Task.Run(() => ReceiveLoopAsync(_receiveCts.Token));
@@ -67,8 +68,9 @@ public class RemoteDesktopService : IDisposable
     public async Task<DesktopDisplayCatalog> QueryDisplaysAsync(string hostAddress, CancellationToken ct = default)
     {
         await PrepareTlsValidationAsync(hostAddress);
-        using var socket = CreateClientWebSocket();
-        await socket.ConnectAsync(BuildDesktopUri(hostAddress), ct);
+        var uri = BuildDesktopUri(hostAddress);
+        using var socket = CreateClientWebSocket(uri);
+        await socket.ConnectAsync(uri, ct);
 
         try
         {
@@ -456,7 +458,7 @@ public class RemoteDesktopService : IDisposable
         _pinSnapshot = store is null ? null : await store.GetAllPinsAsync();
     }
 
-    private ClientWebSocket CreateClientWebSocket()
+    private ClientWebSocket CreateClientWebSocket(Uri uri)
     {
         var socket = new ClientWebSocket();
         // RemEx-kjk8f: this socket had no keep-alive Ping/Pong at all (not even an interval, let alone
@@ -465,6 +467,7 @@ public class RemoteDesktopService : IDisposable
         // every RD socket in the process detects a drop on the same budget.
         SocketLiveness.ApplyKeepAlive(socket.Options);
         socket.Options.RemoteCertificateValidationCallback = AcceptSelfSignedCertificate;
+        LocalUiAuth.Attach(socket, uri);
         return socket;
     }
 

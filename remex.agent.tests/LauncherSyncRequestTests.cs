@@ -78,7 +78,7 @@ public class LauncherSyncRequestTests
         // enough not to stall CI for half a minute when it does.
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
 
-        var ws = await factory.Server.CreateWebSocketClient()
+        var ws = await factory.Server.CreateLocalUiWebSocketClient()
             .ConnectAsync(new Uri($"ws://localhost{RemexConstants.WebSocketPath}"), cts.Token);
 
         // The proactive on-connect push. Consuming it first is what makes the second sync below

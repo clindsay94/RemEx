@@ -1033,7 +1033,7 @@ public partial class ConnectionViewModel : ObservableValidator, IDisposable, IFi
         {
             StatusText = LocalizationService.Instance["Status_Connecting"];
             var uri = await PrepareTlsValidationForConnectAsync(allowTrustOnFirstUseForEmptyStore: true);
-            _webSocket = CreateConfiguredWebSocket();
+            _webSocket = CreateConfiguredWebSocket(uri);
 
             await _webSocket.ConnectAsync(uri, linkedCts.Token);
 
@@ -1352,7 +1352,7 @@ public partial class ConnectionViewModel : ObservableValidator, IDisposable, IFi
                 {
                     Dispatcher.UIThread.Post(() => StatusText = LocalizationService.Instance["Status_Connecting"]);
                     var uri = await PrepareTlsValidationForConnectAsync(allowTrustOnFirstUseForEmptyStore: false);
-                    ws = CreateConfiguredWebSocket();
+                    ws = CreateConfiguredWebSocket(uri);
 
                     using var connectCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
                     connectCts.CancelAfter(TimeSpan.FromSeconds(10));
@@ -1921,7 +1921,7 @@ public partial class ConnectionViewModel : ObservableValidator, IDisposable, IFi
         return uri;
     }
 
-    private ClientWebSocket CreateConfiguredWebSocket()
+    private ClientWebSocket CreateConfiguredWebSocket(Uri uri)
     {
         var socket = new ClientWebSocket();
         socket.Options.KeepAliveInterval = TimeSpan.FromSeconds(15);
@@ -1931,6 +1931,7 @@ public partial class ConnectionViewModel : ObservableValidator, IDisposable, IFi
         // socket and RemexDesktopClient's on the same detection budget.
         socket.Options.KeepAliveTimeout = SocketLiveness.KeepAliveTimeout;
         socket.Options.RemoteCertificateValidationCallback = AcceptSelfSignedCertificate;
+        Remex.Desktop.Services.LocalUiAuth.Attach(socket, uri);
         return socket;
     }
 
