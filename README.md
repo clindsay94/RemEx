@@ -345,7 +345,7 @@ Please don't open a public issue for a vulnerability. See [docs/SECURITY.md](doc
 | [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) | How to contribute |
 | [docs/CODE_OF_CONDUCT.md](docs/CODE_OF_CONDUCT.md) | Code of conduct |
 | [docs/REGRESSION-GUARDS.md](docs/REGRESSION-GUARDS.md) | Guards against known silent-failure regressions |
-| [docs/FAQ-PARITY.md](docs/FAQ-PARITY.md) | Developer doc: the 16 FAQ questions both apps must answer, and the parity rule |
+| [docs/FAQ-PARITY.md](docs/FAQ-PARITY.md) | Developer doc: the 22 FAQ questions both apps must answer, and the parity rule |
 | [docs/ASYNC_GUIDELINES.md](docs/ASYNC_GUIDELINES.md) | Async coding conventions |
 | [docs/NULL_SAFETY_GUIDELINES.md](docs/NULL_SAFETY_GUIDELINES.md) | Null-safety conventions |
 | [docs/VALIDATION_GUIDELINES.md](docs/VALIDATION_GUIDELINES.md) | Input validation conventions |

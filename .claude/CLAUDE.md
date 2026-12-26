@@ -187,8 +187,9 @@ dotnet test Remex.sln
     derive the same roles from a seed. `McuVectorTests` and `ThemeParityTest` pin both platforms.
   - The presets in `SeedPresetCatalog.All` are only starting seeds: BaseDarkGlass (default), CyberNOC,
     SolarFlare, Monolith, Daybreak, Voltage, Sorbet, and Dynamic. There's no finite list of themes to check.
-  - To verify, run the 13-cell sweep defined in `scripts/ui-palette-sweep.ps1` (`-ListCells`, `-DryRun`):
-    the default preset plus the Chalk, Ink, and Chroma seeds, each × light/dark × contrast 0/1.
+  - To verify, run the 15-cell sweep defined in `scripts/ui-palette-sweep.ps1` (`-ListCells`, `-DryRun`):
+    the default preset plus the Chalk, Ink, and Chroma seeds, each × light/dark × contrast 0/1, plus
+    the two background cells (Aurora, Wallpaper).
   - Open a view with `--view <Name>` and capture it with the `ui-verify` skill (`scripts/ui-snapshot.ps1`).
     **Never** inject keystrokes, Tab, or focus changes from a script. `--view` and UIA `InvokePattern`
     on RemEx's own buttons are the only levers.
@@ -211,7 +212,7 @@ dotnet test Remex.sln
 - Running the Linux tests from Windows through WSL needs a self-contained build. WSL's .NET has no
   `Microsoft.AspNetCore.App`, so a bare `dotnet test` dies with "You must install or update .NET",
   which looks like a broken machine but isn't.
-  `wsl -- bash -lc "cd /mnt/z/RemEx && dotnet test remex.agent.tests/remex.agent.tests.csproj -c Release -p:RuntimeIdentifier=linux-x64 -p:SelfContained=true"`.
+  `wsl -- bash -lc "cd /mnt/z/Projects/RemEx/repo && dotnet test remex.agent.tests/remex.agent.tests.csproj -c Release -p:RuntimeIdentifier=linux-x64 -p:SelfContained=true"`.
   The same flags work for `remex.core.tests` and `remex.desktop.tests`, and `verify.ps1` adds them
   itself. This shares `artifacts/` with the Windows build, so rebuild on Windows afterwards.
 - On Linux, expect more skips and zero failures. Windows-only tests are marked
@@ -241,7 +242,7 @@ dotnet test Remex.sln
 |---|---|
 | `bd` issues + `bd remember` | **Authoritative** for work, decisions, and technical lessons |
 | This file + `docs/REGRESSION-GUARDS.md` | **Authoritative** for rules and invariants (guards are edited by hand only) |
-| `~/.claude/projects/Z--RemEx/memory/` | Connor's preferences and facts about his machine. Never project rules |
+| `~/.claude/projects/Z--Projects-RemEx-repo/memory/` | Connor's preferences and facts about his machine. Never project rules |
 | context-mode's index | A derived cache. It gets rebuilt; never edit it |
 
 `docs/old-docs/`, `docs/plans/`, and `docs/superpowers/` are gitignored local archives that exist only

@@ -28,7 +28,7 @@ Both platforms must answer all twenty-two. The pairing below is by MEANING, not 
 | 22 | How do NFC tags work with routines? | Faq_Q22 | faq_q22 |
 
 **Routines (RemEx-pp0rt.11):** rows 17-22 shipped on the PC first and are now on Android too
-(`faq_q17`..`faq_q22` in all 9 `values*/strings.xml`, six more `FaqItem`s in `FaqScreen.kt`), using
+(`faq_q17`..`faq_q22` in every `values*/strings.xml`, six more `FaqItem`s in `FaqScreen.kt`), using
 the Android copy drafted in `docs/specs/2026-09-26-routines-design.md` §5.4 with the same D1/D3/D8
 adjustments the PC copy made (the countdown still runs for a phone-started or NFC routine; lock and
 display-off never count down; the PC can block a phone's routines but not delete them). A future

@@ -139,15 +139,12 @@ public partial class ShellViewModel : ObservableObject
 Mark parameters as nullable with default value:
 
 ```csharp
-public partial class ShellViewModel : ObservableObject
+public partial class RemoteDesktopViewModel : ObservableObject
 {
     private readonly IImmersiveModeService? _immersiveMode;
     
-    public ShellViewModel(
-        DashboardLayoutService layoutService,
-        IImmersiveModeService? immersiveMode = null)
+    public RemoteDesktopViewModel(IImmersiveModeService? immersiveMode = null)
     {
-        _layoutService = Guard.NotNull(layoutService);
         _immersiveMode = immersiveMode; // Keep nullable
     }
     
@@ -156,7 +153,7 @@ public partial class ShellViewModel : ObservableObject
         // Always check before use
         if (_immersiveMode is not null)
         {
-            _immersiveMode.Enter();
+            _immersiveMode.EnterImmersiveMode();
         }
     }
 }
@@ -198,7 +195,7 @@ if (customService is not null)
 // ✅ Platform-specific service (may not exist on all platforms)
 if (services.GetService<IImmersiveModeService>() is { } immersiveMode)
 {
-    immersiveMode.Enable();
+    immersiveMode.EnterImmersiveMode();
 }
 ```
 
@@ -336,7 +333,7 @@ if (telemetry is not null)
 // ✅ Pattern matching with property check
 if (services.GetService<ThemeService>() is { } themeService)
 {
-    themeService.ApplyTheme();
+    themeService.ApplyCustomization(settings);
 }
 
 // ✅ Property pattern
@@ -411,23 +408,10 @@ public static IServiceProvider Services { get; private set; } = null!;
 
 ## Compiler Warnings
 
-### Enable Stricter Warnings
+### Warnings Are Errors
 
-Consider enabling these in `Directory.Build.props`:
-
-```xml
-<PropertyGroup>
-  <!-- Warn on nullable reference type mismatches -->
-  <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-  
-  <!-- Specific nullable warnings -->
-  <WarningsAsErrors>CS8600;CS8602;CS8603</WarningsAsErrors>
-  
-  <!-- CS8600: Converting null literal or possible null value to non-nullable type -->
-  <!-- CS8602: Dereference of a possibly null reference -->
-  <!-- CS8603: Possible null reference return -->
-</PropertyGroup>
-```
+`Directory.Build.props` sets `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`, so the nullable
+warnings below fail the build.
 
 ### Common Nullable Warnings
 

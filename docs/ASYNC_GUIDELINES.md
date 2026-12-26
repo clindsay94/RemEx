@@ -46,11 +46,11 @@ correction: reasons 1 and 2 above hold regardless.
 
 *"The flag is unnecessary because nothing here blocks on a task."* There are blocking calls:
 `RemexDesktopClient.Dispose` and several Linux host paths use `GetAwaiter().GetResult()`,
-`PinnedCertStore` takes a semaphore synchronously, and the JNI pairing exports block by design
-because a native export cannot be async. They sit where no context is captured — the Android JNI
-layer and the ASP.NET Core host — which is why they are not deadlocks. But "no context is captured
-*there*" is a different statement from "no context exists", and collapsing those two is precisely
-how the original error in this document was made. RemEx-r9tv audits them.
+`PinnedCertStore.GetPin` takes a semaphore synchronously, and the JNI pairing exports block by design
+because a native export cannot be async. RemEx-r9tv audited them and found only one that could
+deadlock: `PinnedCertStore.GetPin`, if called on the UI thread during the first load. It has no
+production caller. "No context is captured *there*" is a different statement from "no context
+exists", and collapsing those two is precisely how the original error in this document was made.
 
 *"Capturing the context buys nothing, so the flag is just noise."* Reason 1 above is the
 counter-example, from this codebase: remove capture and a bound-property write leaves the UI thread.

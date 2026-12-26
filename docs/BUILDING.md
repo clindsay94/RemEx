@@ -11,10 +11,13 @@ The primary entry point for packaging is the `build-remex.ps1` script located at
 | All targets (Release)   | `pwsh ./build-remex.ps1 -c release -t all` | Builds all platforms (Windows, Linux, Android) in Release mode. |
 | Windows (Unified)       | `pwsh ./build-remex.ps1 -c release -t windows` | Publishes Windows binaries and builds the Inno Setup installer. |
 | Windows Client Only     | `pwsh ./build-remex.ps1 -c release -t windows-client` | Publishes the client (`dotnet publish` step only) and skips the installer. |
-| Windows Installer Only  | `pwsh ./build-remex.ps1 -c release -t installer` | Runs the Inno Setup compiler only (skips `publish` if already built). |
-| Android (Unified)       | `pwsh ./build-remex.ps1 -c release -t android` | Compiles the Android APK via the unified build pipeline. |
+| Windows Installer Only  | `pwsh ./build-remex.ps1 -c release -t installer` | Builds the installer. Add `-NoClean` to reuse an existing publish; without it the clean step deletes that publish first. |
+| Android (Unified)       | `pwsh ./build-remex.ps1 -c release -t android` | Compiles the Android APK and AAB via the unified build pipeline. |
 | Android APK (Alias)     | `pwsh ./build-remex.ps1 -c release -t apk` | Alias target that compiles the Android APK. |
-| Linux Package           | `pwsh ./build-remex.ps1 -c release -t linux` | Compiles and packages the single `remex-agent` Linux package. |
+| Linux Package           | `pwsh ./build-remex.ps1 -c release -t linux` | Compiles and packages the single `remex-agent` Linux package (through WSL on Windows). |
+
+Add `-NoClean` for a faster incremental build. The script also offers to change the version before
+building; the answer defaults to no.
 
 ## Development Commands
 
@@ -24,6 +27,7 @@ Use the standard .NET CLI to run or test local code during development.
 |---|---|
 | Run the PC app in dev mode | `dotnet run --project remex.agent` |
 | Run entire test suite | `dotnet test Remex.sln` |
+| Verify finished work (clean rebuild, tests, translations) | `pwsh ./scripts/verify.ps1` (`-Scope all` adds Android) |
 | Run Linux host Doctor | `dotnet run --project remex.agent -- --doctor` |
 
 > `remex.desktop` is a legacy folder — it is compiled into `remex.agent` as a library and has

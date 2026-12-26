@@ -14,8 +14,8 @@ using Remex.Desktop.Services;
 namespace Remex.Agent.Services.PhoneScreen;
 
 /// <summary>
-/// The PC side of a phone screen session (RemEx-lycq5, spec §3 and the cross-unit contract in
-/// docs/PLAN-PHONE-WINDOW-PHASE-1.md): asks down the phone's <c>/ws</c>, reads its <c>/ws/phone-screen</c>
+/// The PC side of a phone screen session (RemEx-lycq5, spec §3 and
+/// docs/specs/phone-window-contract.md): asks down the phone's <c>/ws</c>, reads its <c>/ws/phone-screen</c>
 /// uplink, and decodes what arrives.
 /// </summary>
 /// <remarks>

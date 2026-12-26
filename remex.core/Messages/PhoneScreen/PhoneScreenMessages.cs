@@ -1,6 +1,6 @@
 namespace Remex.Core.Messages.PhoneScreen;
 
-// The phone's screen on the PC (RemEx-lycq5, docs/SPEC-PHONE-MIRROR.md §3.3). Field names are the spec's,
+// The phone's screen on the PC (RemEx-lycq5, docs/specs/SPEC-PHONE-MIRROR.md §3.3). Field names are the spec's,
 // camelCased by the context, and the Kotlin side builds and parses them by hand, so a rename here is a
 // wire break. Every slot is read through the lenient converter: a wrong-typed field nulls its own slot,
 // never the envelope (a null envelope drops the phone's whole session).

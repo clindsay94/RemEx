@@ -25,11 +25,11 @@ why it's safe.
   again for each upload.
 - Anything more than that **asks you first**: the phone browsing the PC's whole
   file system asks on the PC, and the PC sending files to your phone asks on the
-  phone. You tap **Allow** or **Deny**.
+  phone (unless you turned on auto-accept there). You tap **Allow** or **Deny**.
 - If you don't answer within **60 seconds**, RemEx treats that as **Deny** and
   nothing happens.
-- You can tick **"Remember this device"** so a device you trust doesn't have to
-  ask every time. You can undo that at any point (see *Taking access back*).
+- You can tick **"Always allow this device"** (on the PC) or **"Remember my
+  choice for this PC"** (on the phone) so you aren't asked every time. You can undo that at any point (see *Taking access back*).
 - Your files never leave your own network — the phone and the PC talk directly to
   each other over an encrypted connection.
 
@@ -41,11 +41,11 @@ RemEx pops up a request and waits for your answer in two cases:
 
 - **On the PC: full‑device browse.** Your phone wants to look at more than the
   PC's shared folders (see section 2). The PC shows a dialog box with **Allow**
-  and **Deny** buttons and a *"Remember this device"* checkbox.
+  and **Deny** buttons and an *"Always allow this device"* checkbox.
 - **On the phone: files from the PC.** The PC wants to *send* files to your phone.
   The phone asks two ways at once so you never miss it:
   - a **notification** with **Allow** / **Deny** buttons, and
-  - a **pop‑up in the app** with the same choice, a *"Remember"* checkbox, and a
+  - a **pop‑up in the app** with the same choice, a *"Remember my choice for this PC"* checkbox, and a
     live countdown.
 
   Whichever one you tap first wins. The prompt tells you **which files** are
@@ -54,6 +54,10 @@ RemEx pops up a request and waits for your answer in two cases:
 
 If you ignore a request, it quietly expires after 60 seconds and is treated as
 **Deny**.
+
+Turning on **Auto-accept incoming files** on the phone skips this prompt. Uploading
+from the PC's Files page into a folder your phone already shares doesn't prompt
+either: sharing the folder was your answer.
 
 **Files from your phone to the PC do not prompt.** They can only land in a shared
 folder you marked as writable, and marking it writable is the permission. To stop
@@ -77,14 +81,19 @@ only turns on when you explicitly enable it.
 picker lists **This PC** and every paired phone that is connected right now. Pick
 your phone to see the folders it shares. You can search, look at details and
 thumbnails, **download** files and folders to the PC, and **upload** files into a
-phone folder that is shared for writing.
+phone folder that is shared for writing. Uploading a whole folder also needs
+**Let your PC change files** (below).
 
 What the PC can see is decided **on the phone**, under **Settings → "Access from
 your PC"**: the folders you add there, plus the whole phone's storage only if you
 turn on *Allow full‑device browsing* (you pick that folder tree with Android's own
 folder picker, and that picker *is* the permission). The phone doesn't ask again
-while the PC browses — those settings are your answer. The PC can't rename,
-delete or move anything on the phone.
+while the PC browses — those settings are your answer.
+
+The PC can't rename, move, copy, delete or make folders on the phone unless you
+turn on **Let your PC change files** in the same place. It's off by default. With
+it on, those changes work inside the folders you share, deleting is permanent, and
+whole-device browsing stays read-only.
 
 **Some places are always off‑limits, even with full browse on.** RemEx permanently
 blocks the internal system folders that keep a computer running (on Linux:
@@ -132,7 +141,7 @@ kind of file — a photo in your gallery, a PDF in your reader, and so on.
 
 ## 4. The Files screen: both devices in one place
 
-On the PC (**File Transfer**) and on the phone (**Files**), one screen shows both devices:
+On the PC and on the phone (both call it **Files**), one screen shows both devices:
 
 - **A folder tree** on the left: **This PC** (or **This phone**) and each connected
   device, with their shared folders. Tap a folder to open it; use the arrow next to it to
@@ -154,7 +163,7 @@ Settings — that list is still the one place that decides what the PC sees. Tur
 
 ### Fingerprints (SHA‑256)
 
-Every transfer is checked with a SHA‑256 fingerprint. When the check really ran and
+Transfers are checked with a SHA‑256 fingerprint. When the check really ran and
 matched, the transfer says **Verified** (on both devices), and you can copy its
 fingerprint. If the other side sent nothing to compare against, it says **Done**
 instead — RemEx doesn't claim a check it didn't do.
@@ -175,12 +184,12 @@ A phone's file is fingerprinted on the phone and a PC's file on the PC; only the
 
 You stay in control. You can change your mind at any time:
 
-- **On the PC**, open **Settings → File-sharing trust**. Each paired phone has an
-  *Allow full-device browsing* switch and a **Revoke** button. To stop uploads,
+- **On the PC**, open **Settings → File-sharing trust**. Each phone with file
+  permissions has an *Allow full-device browsing* switch and a **Revoke** button. To stop uploads,
   make the folder read‑only in **Settings → Shared folders**.
 - **On the phone**, open **Settings → "Access from your PC"** to remove a shared
-  folder, turn off full‑device browsing, or turn off auto‑accept for files the PC
-  sends. On the **Files** screen, a folder's **Share with PC** switch does the same
+  folder, turn off full‑device browsing, **Let your PC change files**, or
+  auto‑accept for files the PC sends. On the **Files** screen, a folder's **Share with PC** switch does the same
   for that folder. The PC stops seeing anything you take away straight away.
 - **Unpairing a device removes all of its file‑sharing permissions automatically.**
 
@@ -205,8 +214,8 @@ Yes. In summary:
 - **You approve** anything beyond your chosen shared folders, and approvals time
   out to *deny* if you don't respond.
 - **System‑critical paths are permanently blocked.**
-- Every transferred file is **verified with SHA‑256**, so a corrupted or tampered
-  file is rejected rather than saved.
+- Transferred files are **checked with SHA‑256**: a file that doesn't match is
+  rejected rather than saved.
 - Your **pairing secrets are never included** in savefile backups (see the export
   note in the changelog), so a backup can never leak the keys that authorize a
   device.

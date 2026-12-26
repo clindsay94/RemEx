@@ -18,7 +18,7 @@ public readonly record struct PhoneKeyResult(PhoneKeyAction Action, PhoneScreenI
 
 /// <summary>
 /// Turns keys and typed text over the phone picture into <see cref="PhoneScreenInput"/> (key repeat and
-/// shortcuts in <c>docs/PLAN-PHONE-WINDOW-PHASE-2.md</c>, cross-unit contract). Pure; UI thread only.
+/// shortcuts in <c>docs/specs/phone-window-contract.md</c>). Pure; UI thread only.
 /// </summary>
 public sealed class PhoneKeyMapper
 {

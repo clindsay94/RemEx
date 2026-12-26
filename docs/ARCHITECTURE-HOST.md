@@ -1,6 +1,6 @@
 # Host Architecture (PC side)
 
-> **Status: current (2026-07, RemEx-aep / RemEx-u0oc).** The PC side is **one process** —
+> **Status: current (2026-12, RemEx 4.0).** The PC side is **one process** —
 > `remex.agent` — that contains both the dashboard UI and the embedded host. It runs **inside the
 > signed-in user's interactive desktop session, always elevated**. There is **no Windows Service, no
 > systemd unit, no Session 0, and no named-pipe IPC**. The `remex.desktop` folder is a legacy library
@@ -15,8 +15,8 @@ all in a single process.
 
 | Platform | How it starts | Privilege | Config location |
 |---|---|---|---|
-| **Windows** | Task Scheduler **logon task** `RemEx` (`LogonType=InteractiveToken`, `RunLevel=Highest`), registered by `scripts/autostart-remex.ps1`. Manifest declares `requestedExecutionLevel=requireAdministrator`. | Elevated (high integrity), no UAC prompt at sign-in | Machine-wide `ProgramData` + `HKLM` for security-sensitive state (`cert.pfx`, `paired_clients.json`, `CaptureBackendPreference`) |
-| **Linux** | XDG **autostart** entry `~/.config/autostart/remex-agent.desktop` (`Exec=… --minimized`), installed by `installer/linux/agent-install.sh` to `~/.local/share/remex-agent`. | Per-user session; `pkexec` used only for privileged task-manager actions | Per-user `~/.local/share/Remex/` (`cert.pfx`, `paired_clients.json`) |
+| **Windows** | Task Scheduler **logon task** `RemEx` (`LogonType=InteractiveToken`, `RunLevel=Highest`), registered by `scripts/autostart-remex.ps1` (a uiAccess-signed host is started through `rundll32`, because Windows refuses to start it directly). Manifest declares `requestedExecutionLevel=requireAdministrator`. | Elevated (high integrity), no UAC prompt at sign-in | Machine-wide `ProgramData` + `HKLM` for security-sensitive state (`cert.pfx`, `paired_clients.json`, `CaptureBackendPreference`) |
+| **Linux** | XDG **autostart** entry `~/.config/autostart/remex-agent.desktop` (`Exec=… --minimized`), installed by `installer/linux/agent-install.sh` to `~/.local/share/remex-agent`. | Per-user session, not elevated | Per-user `~/.local/share/Remex/` (`cert.pfx`, `paired_clients.json`) |
 
 ### Why one elevated in-session process
 
@@ -68,6 +68,47 @@ it" (`UserLaunchFailedException`, `UserLauncher.LaunchOrNotify`) instead of an a
 guard in `AppLauncherService`) runs first and is unchanged. Linux registers a pass-through and launches
 exactly as before. Internal helper processes (schtasks, netsh, PowerShell, ffmpeg) are not
 user-facing and still start directly.
+
+## What the host serves
+
+One Kestrel listener (HTTPS, TLS 1.2/1.3, port 5005 by default) plus a separate TCP listener. The
+phone opens every connection; the PC never dials out. Wiring is in `remex.agent/HostBootstrapper.cs`.
+
+| Surface | Used for |
+|---|---|
+| `/ws` | Control channel: pairing, telemetry, power, file requests, phone window control messages |
+| `/ws/desktop` | Remote desktop: the PC's screen to the phone, input back |
+| `/ws/files` | File transfer data |
+| `/ws/phone-screen` | Phone window: the phone's screen to the PC, control input back |
+| `GET /`, `GET /pairing-qr` | Unauthenticated health check; host ID, port and certificate pin for pairing |
+| TCP + TLS 8338 (`Remex:CommandPort`) | External scripts, gated by a paired `clientId` |
+
+Message shapes and admission rules are in [API_CONTRACTS.md](API_CONTRACTS.md).
+
+Besides capture, input and telemetry, the same process runs routines (`Services/Routines/`), sensor
+alerts and read-only diagnostics for phones (`Services/Alerts/`, `Services/Diagnostics/`), browsing a
+paired phone's files (`PhoneFileRelay`), the record of who is viewing the screen, with **Stop**
+(`DesktopSessionRegistry`), and an opt-in, Windows-only keep-awake while a phone is connected
+(`Services/Session/`).
+
+## The phone window
+
+The reverse of remote desktop: the phone's screen in its own window on the PC. It starts from the card
+on the PC's Remote Desktop page, or from the phone offering to share.
+
+1. The PC sends `phone_screen_request` down the phone's `/ws` session with a single-use token, and the
+   phone's owner accepts or declines on the phone.
+2. The phone opens `/ws/phone-screen`. There is no loopback bypass: the host checks for a paired
+   `clientId`, proof of the pairing secret, then the token.
+3. The phone sends H.264. `PhoneScreenSessionService` (`remex.agent/Services/PhoneScreen/`) reads it
+   and decodes it through an `ffmpeg` process (`Services/Video/FFmpegH264Decoder.cs`; see
+   [BUILDING.md](BUILDING.md#ffmpeg)).
+4. `PhoneWindow` (`remex.desktop/Views/`) draws the frames. It reaches the session in-process through
+   `IPhoneScreenService`.
+
+Mouse and keyboard control travels back as `phone_screen_input` on the same uplink. It works only if
+the phone's owner has turned on **Let your PC control this phone**, which uses an Android
+accessibility service. There is one phone screen session per PC.
 
 ## Discovery and port binding
 

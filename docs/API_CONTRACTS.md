@@ -8,11 +8,14 @@ Full API documentation for the communication protocols used in RemEx.
 
 ### Protocol Version
 
-RemEx 2.0 introduces the `protocolVersion` field. Clients and hosts MUST support `protocolVersion: 2` or higher. Legacy 1.x messages without this field are rejected.
+Every message carries `protocolVersion`. The minimum accepted is `2`, the current version is `3`
+(`ProtocolVersionPolicy`), and the phone stamps `2` on the control channel. A `/ws` message below the minimum
+(1.x) gets a failed `command_response` and the socket closes. The binary file channel needs `3`.
 
-### Encryption (TLS 1.3)
+### Encryption (TLS)
 
-All network communication is encrypted via TLS 1.3. 
+All network communication is encrypted with TLS. The HTTPS/WSS listener accepts TLS 1.2 and 1.3; the TCP
+listener uses the operating system's defaults.
 - **WebSocket:** Use `wss://`
 - **TCP:** Use `SslStream` wrapping the TCP socket
 - **HTTP:** Use `https://`
@@ -23,7 +26,25 @@ All network communication is encrypted via TLS 1.3.
 
 The WebSocket endpoint provides real-time bidirectional communication. It is primarily used for streaming hardware telemetry and issuing remote commands between the UI client and the host service.
 
-**Endpoint:** `wss://<host>:<port>/ws` (Default port: 5005)
+**Endpoint:** `wss://<host>:<port>/ws` (Default port: 5005; if it is taken and cannot be reclaimed from a stale
+`Remex.Agent`, the host tries up to 5009). The host advertises itself over mDNS as `_remex._tcp`.
+
+A message may be at most 4 MB. permessage-deflate is on for this socket only, without server context takeover.
+
+### Authentication
+
+A non-loopback connection starts unpaired. Until it pairs or proves its identity, only `ping`, `pairing_request`,
+`pairing_complete`, `pairing_pin_request` and `reconnect_proof` are accepted; anything else gets a
+`command_response` with `commandSuccess: false` ("Pairing required. ..."). Loopback connections (the PC's own UI)
+pass this gate, but features that need a proven phone identity still refuse them.
+
+**Reconnect (proof of possession).** When an unpaired connection sends a `clientId` that has a stored reconnect
+secret, the host sends `reconnect_challenge` `{ nonce }` (32 random bytes, base64). The client answers
+`reconnect_proof` `{ proofHmac, clientId }`, where `proofHmac` = base64 `HMAC-SHA256(secret, nonce)` and the
+secret is the pairing `SessionKey`. Success gets `reconnect_result` `{ success: true }`; a failed proof gets no
+reply and the connection stays unpaired. A bare `clientId` never authenticates. The secondary sockets
+(`/ws/desktop`, `/ws/files`, `/ws/phone-screen`) run the same exchange themselves, with a 10 s limit, and close
+with `1008` on failure.
 
 ### Envelope: `RemexMessage`
 
@@ -32,7 +53,7 @@ All messages exchanged over the WebSocket use the `RemexMessage` JSON envelope.
 | Property | Type | Description |
 | :--- | :--- | :--- |
 | `type` | `string` | **Required.** Message type discriminator (e.g., `"ping"`, `"telemetry"`, `"command"`). |
-| `protocolVersion` | `int` | **Required.** Must be `2` for RemEx 2.0. |
+| `protocolVersion` | `int` | **Required.** `2` or higher (see section 0). |
 | `clientId` | `string?` | Stable client installation identifier. Required for reconnectable paired sessions so the host can bind a later socket to the client that completed PIN pairing. |
 | `timestamp` | `long?` | UTC ticks when the message was created, used for latency measurement. |
 | `telemetry` | `TelemetryPayload?` | Optional payload attached for telemetry streaming. |
@@ -40,6 +61,10 @@ All messages exchanged over the WebSocket use the `RemexMessage` JSON envelope.
 | `commandParameters` | `Dictionary<string, string>?` | Command parameters (e.g., for WoL MAC address). |
 | `commandSuccess` | `bool?` | Whether the command succeeded (for response messages). |
 | `commandMessage` | `string?` | Response message from command execution. |
+| `correlationId` | `string?` | Set by a requester; echoed on the reply. |
+| `errorText` | `string?` | Error detail on error messages. |
+| `clientCapabilities` | `ClientCapabilities?` | The phone stamps it on every message it sends. |
+| `hostCapabilities` | `HostCapabilities?` | Sent in `host_info`. |
 | `pairingRequest` | `PairingRequest?` | Payload for the pairing handshake. |
 | `pairingResponse` | `PairingResponse?` | Payload for the pairing handshake. |
 | `pairingComplete` | `PairingComplete?` | Payload for the pairing handshake. |
@@ -50,21 +75,27 @@ All messages exchanged over the WebSocket use the `RemexMessage` JSON envelope.
 | `fileBrowseRequest` | `FileBrowseRequest?` | Request to browse remote files. |
 | `fileBrowseResponse` | `FileBrowseResponse?` | Response with remote file list. |
 
+The other payload slots are listed with their message types below and in sections 3 and 8 to 13. All names are
+camelCase. The source of truth is `remex.core/Messages/RemexMessage.cs`.
 
-### Message Types (New in 2.0)
 
-- `pairing_request`: Initiate ECDH pairing (`pairingVersion: 2`).
-- `pairing_response`: Host ephemeral key and certificate hash; nothing derived from the PIN.
-- `pairing_complete`: Client proof of the PIN; the host's success reply carries its own proof in `pairingResult`.
-- `pairing_error`: The host refused the request or the proof.
-- `file_browse_request`: Request a directory listing.
-- `file_browse_response`: Directory listing response.
-- `file_transfer_start`: Initiate an upload/download.
-- `file_transfer_chunk`: Data packet (base64 encoded).
-- `file_transfer_end`: Signal transfer completion and verify hash.
-- `file_transfer_progress`: Update transfer status.
+### Message Types
 
----
+| Area | Types (→ is phone to PC, ← is PC to phone) | Envelope slots |
+| :--- | :--- | :--- |
+| Keepalive, telemetry | → `ping`, ← `pong`; ← `telemetry`; → `telemetry_pause`, `telemetry_resume`; ← `host_info` | `timestamp`, `telemetry`, `hostCapabilities` |
+| Commands | → `command`, ← `command_response` | `commandAction`, `commandParameters`, `commandSuccess`, `commandMessage` |
+| Launcher | → `launcher_sync_request`, `launcher_add`, `launcher_remove`; both ways `launcher_sync` | `launcherEntries`, `launcherEntry` |
+| Processes | → `process_list_request`, ← `process_list_sync` | `processList`, `processListSlim` |
+| Pairing | → `pairing_request`, `pairing_complete`, `pairing_pin_request`, `reconnect_proof`; ← `pairing_response`, `pairing_complete`, `pairing_error`, `pairing_pin_response`, `reconnect_challenge`, `reconnect_result` | `pairingRequest`, `pairingResponse`, `pairingComplete`, `pairingResult`, `pairingErrorInfo`, `pairingPin`, `reconnectChallenge`, `reconnectProof`, `reconnectResult` |
+| Input | → `desktop_input` (also accepted on `/ws/desktop`) | `inputEvent` |
+| Clipboard | → `clipboard_push`, ← `clipboard_push_result`; → `clipboard_request`, ← `clipboard_content` | `clipboardPush`, `clipboardPushResult`, `clipboardContent` |
+| Media | ← `media_state`; → `media_artwork_request`, ← `media_artwork`; → `media_seek` | `mediaState`, `mediaArtworkRequest`, `mediaArtwork`, `mediaSeek` |
+| Theme | → `theme_sync` | `themeSync` |
+| Files | section 3 | `file*` |
+| Routines, Home pins, diagnostics, alerts, peek, phone screen | sections 8 to 13 | see each section |
+
+A slot is the camelCase form of its type unless the table or section says otherwise.
 
 ## 2. Pairing Protocol (Handshake)
 
@@ -76,7 +107,8 @@ are Tailscale addresses, for any session (`docs/REGRESSION-GUARDS.md`, Transport
 `SessionKey` = HKDF-SHA256(ECDH secret, salt = certificate SPKI hash, info `remex-pair-v1`), unchanged
 from v1; it becomes the reconnect secret.
 
-1. **Client → Host:** `pairing_request` with `ClientPublicKeyBase64`, `clientId` and `pairingVersion: 2`.
+1. **Client → Host:** `pairing_request` with `clientPublicKey`, `clientName`, `clientVersion`, `clientId` and
+   `pairingVersion: 2`.
    - A request whose `pairingVersion` is not 2 (an absent field reads as 0) gets `pairing_error`, then a
      `pairing_response` with no payload, and the host closes the socket. It never opens or changes a
      session, so a pairing opened on the PC survives it. The bare `pairing_response` is what makes a
@@ -85,11 +117,11 @@ from v1; it becomes the reconnect secret.
      `pairing_error` with the same text and opens nothing, and the socket stays open. To a v2 request this
      refusal adds `pairingErrorInfo: { "code": "blocked", "retryAfterSeconds": 1..900 }`, the whole seconds left
      rounded up. A non-v2 request never gets it.
-2. **Host → Client:** `pairing_response` with `HostPublicKeyBase64`, `HostId`, `HostName`,
-   `CertificateSpkiHashBase64`, `supportsPinAutoFetch` and `pairingVersion: 2`. No `pinHmac`.
+2. **Host → Client:** `pairing_response` with `hostPublicKey`, `hostId`, `hostName`,
+   `certificateSpkiHash`, `supportsPinAutoFetch` and `pairingVersion: 2`. No `pinHmac`.
    - Host displays the 6-digit PIN to the user.
-3. **Client → Host:** `pairing_complete` with `ClientPinHmacBase64` and the same `clientId`.
-   - `ClientPinHmac` is `HMAC-SHA256(SessionKey, "ack:" + PIN)`.
+3. **Client → Host:** `pairing_complete` with `clientPinHmac` and the same `clientId`.
+   - `clientPinHmac` is `HMAC-SHA256(SessionKey, "ack:" + PIN)`.
    - The host checks it only when this connection's own `pairing_request` was answered for the active
      session; otherwise the reply is the generic `pairing_error` and nothing is counted.
 4. **Host → Client:** on a correct proof, `pairing_complete` with `commandSuccess: true` and
@@ -112,7 +144,7 @@ from v1; it becomes the reconnect secret.
 before. An updated phone therefore still pairs with a PC that has not updated; an older phone cannot pair
 afresh with an updated PC, though it keeps reconnecting.
 
-Once paired, the client pins the `CertificateSpkiHashBase64` and uses it to validate the host in future TLS handshakes. The client must also keep sending the same top-level `clientId` on subsequent WebSocket messages so the host can recognize a fresh session socket as belonging to the paired client.
+Once paired, the client pins the `certificateSpkiHash` and uses it to validate the host in future TLS handshakes. The client must also keep sending the same top-level `clientId` on subsequent WebSocket messages so the host can recognize a fresh session socket as belonging to the paired client.
 
 ---
 
@@ -120,6 +152,27 @@ Once paired, the client pins the `CertificateSpkiHashBase64` and uses it to vali
 
 ### Shared Roots
 The host defines "Shared Roots" (e.g., "Downloads", "Documents"). Clients browse and transfer files relative to these roots.
+
+### Binary transfers (protocol 3, `/ws/files`)
+
+**Endpoint:** `wss://<host>:<port>/ws/files?clientId=<id>&protocolVersion=3`. A non-loopback caller needs a paired
+`clientId` (401 if blank, 403 if unpaired) and must pass the reconnect proof. A supplied `protocolVersion` below 3
+is refused with 400. Loopback skips the proof but may not claim a paired `clientId` (403).
+
+The control messages stay on `/ws`: `file_transfer_offer` (`transferId`, `mode` = `download`, `upload` or `push`,
+`sourcePath?`, `destRoot?`, `destRelativePath?`, `fileName`, `size`, `resumeRequested`), `file_transfer_ready`,
+`file_transfer_complete`, `file_transfer_result` and `file_transfer_control` (`pause`, `resume`, `cancel`).
+
+Each binary message on `/ws/files` is `[int32 little-endian header length][JSON header][payload]`, header
+`{ kind, transferId, offset, length, final, committedOffset?, error? }` with `kind` `data`, `ack` or `error`.
+Data payloads are 256 KiB, the receiver acks every 4 MiB, and a sender holds at most 8 MiB unacked
+(`FileTransferLimits`).
+
+Related `/ws` pairs: `file_roots_request`/`_response`, `file_browse_*`, `file_volumes_*`, `file_search_*`,
+`file_manifest_*`, `file_metadata_*`, `file_thumbnail_*`, `file_read_range_*`, `file_hash_*`, `file_manage_*`,
+`file_root_manage_*`, `file_consent_request`/`_response` (the PC asks the phone) and `file_push_offer`/`_response`.
+
+The two flows below are the legacy protocol 2 path (base64 chunks on `/ws`), still accepted.
 
 ### Message Flow (Download)
 1. **Client → Host:** `file_browse_request` to locate the file.
@@ -259,17 +312,18 @@ only while the phone allows changes.
 
 ## 4. TCP Command Ingress (External Network Listener)
 
-The external TCP listener is encrypted via TLS 1.3 (server-only certificate) and is **default-deny**: it
+The external TCP listener is encrypted via TLS (server-only certificate) and is **default-deny**: it
 authenticates every command against the paired-client registry (PROTO-1 / RemEx-htt).
 
-**Endpoint:** TCP Socket on Port `8338` (Configurable via `Remex:CommandPort`)
+**Endpoint:** TCP Socket on Port `8338` (Configurable via `Remex:CommandPort`; up to 5 consecutive ports are
+tried if it is in use)
 
 ⚠️ **Security Warning:** Because the 8338 channel uses server-only TLS, the transport cannot identify the
 caller. Authentication is therefore performed at the application layer: every `CommandRequest` **must**
-carry a `ClientId` that has completed pairing over `/ws` and is present in the host's paired-client
-registry. A request with a missing or unrecognized `ClientId` is rejected with an `Unauthorized`
+carry a `clientId` that has completed pairing over `/ws` and is present in the host's paired-client
+registry. A request with a missing or unrecognized `clientId` is rejected with an `Unauthorized`
 `CommandResponse` and the connection is closed — **no power action is executed**. External automation
-scripts that drove 8338 before 2.0 must be updated to pair first and then include their paired `ClientId`
+scripts that drove 8338 before 2.0 must be updated to pair first and then include their paired `clientId`
 on every command; an unauthenticated sender no longer works.
 
 ### Request Payload: `CommandRequest`
@@ -281,22 +335,25 @@ because the buffer is allocated from the declared length before the sender has b
 (RemEx-ga503). It is far above anything this port dispatches: the widest command here is `WAKEONLAN`
 with its MAC, broadcast address, port and delay.
 
-The client must send a UTF-8 encoded JSON string matching the following structure:
+Each message, both ways, is a 4-byte big-endian length followed by UTF-8 JSON. One request per connection. Field
+names are camelCase and case-sensitive:
 
 ```json
 {
-  "Action": "string",
-  "Parameters": {
+  "action": "string",
+  "parameters": {
     "Key": "Value"
   },
-  "ClientId": "<paired-client-id>"
+  "clientId": "<paired-client-id>"
 }
 ```
+
+The reply is `{ "success": bool, "message": "string", "errorDetails": "string?" }`.
 
 > **Note:** No first-party RemEx client uses the 8338 channel — the Android app connects over `/ws`
 > (port 5005) and the dashboard UI runs *in the same process* as the host (so it uses no network
 > channel at all). Port 8338 exists solely for third-party/external script ingress, which is why the
-> `ClientId` requirement is a documentation and integration concern rather than a coordinated client
+> `clientId` requirement is a documentation and integration concern rather than a coordinated client
 > release.
 
 ---
@@ -313,52 +370,67 @@ for RemEx-aep.)
 
 ## 6. WebSocket Remote Desktop (`/ws/desktop`)
 
-**Endpoint:** `wss://<host>:<port>/ws/desktop` (Default port: 5005)
+**Endpoint:** `wss://<host>:<port>/ws/desktop?clientId=<id>` (Default port: 5005). `protocolVersion` is an
+optional query parameter; a supplied value below 2 is refused with 400.
 
-Requires TLS 1.3 and a completed pairing session.
+A non-loopback caller needs a paired `clientId` (401 if blank, 403 if unpaired) and must pass the reconnect proof
+(section 1). Loopback skips the proof but may not claim a paired `clientId`. A newer connection for the same
+`clientId` replaces the older one, and a phone the PC user has just stopped is refused for a minute.
 
-### Video Streaming Pipeline (v2.0+)
+Text messages are `RemexMessage` JSON:
 
-The remote desktop channel auto-negotiates between two streaming modes:
+- Client → host: `desktop_display_query`, `desktop_start`, `desktop_stop`, `desktop_config`, `desktop_input`,
+  `desktop_pointer_batch`, `desktop_target_switch`, `desktop_window_query`, `desktop_window_action`,
+  `desktop_keyframe_request`, `desktop_input_permission_retry`.
+- Host → client: `desktop_display_list` (`desktopDisplayCatalog`), `desktop_stream_descriptor`, `desktop_meta`,
+  `desktop_error`, `desktop_cursor_state`, `desktop_cursor_shape`, `desktop_window_result`.
 
-| Mode | Description | Fallback condition |
+### Video Streaming Pipeline
+
+| Mode | Description | Used when |
 | :--- | :--- | :--- |
-| **H.264 (hardware)** | Host encodes frames with NVENC / QSV / AMF (Windows) or VAAPI / libx264 (Linux). Client decodes via `MediaCodec` hardware decoder. Zero-copy surface delivery via `TextureView`. | Default when FFmpeg + hardware encoders are available |
-| **MJPEG** | High-performance JPEG frame stream. Lower CPU than H.264 software encode. | FFmpeg absent, no hardware encoder, or H.264 negotiation fails |
+| **H.264** | Host encodes with NVENC / QSV / AMF (Windows) or VAAPI / libx264 (Linux). Android decodes with `MediaCodec` onto a `SurfaceView`. | Negotiated, and FFmpeg has a working encoder |
+| **MJPEG** | JPEG frame stream. The baseline. | Otherwise |
 
-#### Frame Packet Format (H.264 mode)
+#### Frame Packet Format (both modes)
 
-Frames are sent as raw Annex B NAL units, sliced using Access Unit Delimiter (`0x00 0x00 0x00 0x01 0x09`) markers for sub-millisecond delivery. Each WebSocket binary message contains one complete access unit.
+Each binary message is one H.264 access unit (Annex B) or one JPEG. A client that sets
+`desktopConfig.clientCapabilities.supportsFrameEnvelope` gets a 28-byte little-endian header first
+(`DesktopFrameEnvelope`); otherwise the message is
+the bare frame.
 
-#### Frame Packet Format (MJPEG mode)
+| Bytes | Field | Value |
+| :--- | :--- | :--- |
+| 0 to 3 | magic | `RDXF` |
+| 4 | version | `1` |
+| 5 | codec | `0` = MJPEG, `1` = H.264 |
+| 6 | flags | bit 0 = keyframe |
+| 7 | reserved | `0` |
+| 8 to 15 | `streamSerial` | `int64` |
+| 16 to 23 | `sequence` | `int64` |
+| 24 to 27 | `payloadLength` | `int32` |
 
-Each WebSocket binary message is a complete JPEG frame. The host appends a lightweight header:
-
-```
-[4 bytes: frame width (big-endian int32)]
-[4 bytes: frame height (big-endian int32)]
-[remaining bytes: JPEG data]
-```
+Cursor shapes may also arrive as binary messages starting `RDXC` (`DesktopCursorBinaryEnvelope`).
 
 #### Pointer / Input Events
 
-Input events (mouse move, click, scroll, keyboard) are sent from client → host as JSON messages over the same `/ws/desktop` connection using the flattened structure introduced in 2.0:
+`desktop_input` carries one `inputEvent`: `{ eventType, x?, y?, button?, keyCode?, text?, deltaX?, deltaY? }`,
+with `eventType` `mouseMove`, `mouseDown`, `mouseUp`, `mouseClick`, `mouseScroll`, `keyDown`, `keyUp` or
+`typeText`.
 
-```json
-{
-  "type": "pointer_batch",
-  "events": [
-    { "kind": "move", "x": 0.42, "y": 0.61 },
-    { "kind": "click", "button": 1, "x": 0.42, "y": 0.61 }
-  ]
-}
-```
+`desktop_pointer_batch` carries `desktopPointerBatch` `{ streamMappingId?, samples: [...] }` for touch and pen.
+Each sample has `timestamp`, `pointerId`, `deviceKind`, `toolKind`, `phase`, `logicalX`, `logicalY`, `dx`, `dy`,
+`pressure`, `buttonMask` and optional `hoverDistance`, `tiltX`, `tiltY`, `orientation`, `coalescedHistory`
+(`DesktopPointerSample.cs`; the three enums travel as their C# names).
 
 ---
 
 ## 7. REST / Minimal APIs
 
 **Endpoint:** `https://<host>:<port>/` (Default port: 5005)
+
+Both routes are unauthenticated. The only other routes are the WebSockets: `/ws`, `/ws/desktop`, `/ws/files` and
+`/ws/phone-screen`.
 
 ### Health Check (`/`)
 - **Method:** `GET`
@@ -376,12 +448,13 @@ Input events (mouse move, click, scroll, keyboard) are sent from client → host
 - **Response:**
   ```json
   {
-    "host": "string",
+    "host": "0.0.0.0",
     "port": 5005,
     "hostId": "string",
     "spkiHashBase64": "string (base64)"
   }
   ```
+  `host` is a placeholder; the client substitutes the address it reached.
 
 ---
 

@@ -10,7 +10,7 @@ namespace Remex.Core.Validation;
 
 /// <summary>
 /// What the PC lets onto the wire as <c>phone_screen_input</c> (RemEx-lycq5, the cross-unit contract in
-/// <c>docs/PLAN-PHONE-WINDOW-PHASE-2.md</c>). The phone re-checks every rule itself.
+/// <c>docs/specs/phone-window-contract.md</c>). The phone re-checks every rule itself.
 /// </summary>
 /// <remarks>
 /// Errors are short English for the log, never shown to the user. NativeAOT-safe: no reflection, no regex.

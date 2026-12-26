@@ -6,7 +6,7 @@ using Remex.Desktop.Services.PhoneScreen;
 namespace Remex.Desktop.Tests.Services.PhoneScreen;
 
 /// <summary>
-/// The code-to-text table in docs/PLAN-PHONE-WINDOW-PHASE-1.md ("What the PC shows for each code"), and every
+/// The code-to-text table in docs/specs/phone-window-contract.md ("End reasons"), and every
 /// PhoneWindow_ string in all nine PC languages.
 /// </summary>
 public class PhoneEndReasonTextTests

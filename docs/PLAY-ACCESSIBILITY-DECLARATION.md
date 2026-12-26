@@ -3,7 +3,7 @@
 **Status: wording revised on 2026-12-16 after Play rejected the first submission; awaiting Connor's approval.**
 The revision names the AccessibilityService API and the data it accesses (none) in the disclosure, and puts the
 disclosure one tap from Home with no menu (RemEx-n4fut). Wording approved on 2026-12-13 is superseded. Submitting
-the declaration in the Play Console is still Connor's step and needs his go-ahead (`docs/SPEC-PHONE-MIRROR.md`
+the declaration in the Play Console is still Connor's step and needs his go-ahead (`docs/specs/SPEC-PHONE-MIRROR.md`
 §8.1, Phase 2). The text below matches `remex.android/app/src/main/res/values/strings.xml` as of 2026-12-16.
 
 Policy: Google Play "Use of the AccessibilityService API" (Play Console Help answer 10964491, read 2026-12-09).

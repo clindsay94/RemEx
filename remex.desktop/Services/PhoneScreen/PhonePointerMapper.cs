@@ -9,7 +9,7 @@ public enum PhonePointerButton { Left, Right, Middle, XButton1, XButton2 }
 
 /// <summary>
 /// Turns mouse input over the phone picture into <see cref="PhoneScreenInput"/> (the pointer thresholds in
-/// <c>docs/PLAN-PHONE-WINDOW-PHASE-2.md</c>, cross-unit contract). Pure and single-threaded: the caller passes
+/// <c>docs/specs/phone-window-contract.md</c>). Pure and single-threaded: the caller passes
 /// the clock, and arms a timer for <see cref="DueMs"/> that calls <see cref="Elapsed"/> until it returns null.
 /// </summary>
 /// <remarks>

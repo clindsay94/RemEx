@@ -212,7 +212,7 @@ update-desktop-database ~/.local/share/applications
 
 If it still doesn't appear, log out and back in.
 
-### "PipeWire native library not available" in the log
+### "libremex_linux_bridge.so not found" in the log
 
 The native capture library is missing from the install. Re-run `install.sh` (it verifies
 the file and warns if a system library is missing). To check manually:
@@ -275,6 +275,7 @@ PC's Tailscale IP (starts with `100.`) in the RemEx phone app.
 | pkg-config | `sudo pacman -S pkgconf` | `sudo apt install pkg-config` |
 | PipeWire dev headers | `sudo pacman -S pipewire` | `sudo apt install libpipewire-0.3-dev` |
 | gcc / clang | `sudo pacman -S base-devel` | `sudo apt install build-essential` |
+| libsystemd dev headers (recommended) | `sudo pacman -S systemd-libs` | `sudo apt install libsystemd-dev` |
 
 **Checkpoint:** `dotnet --version`, `cmake --version`, `pkg-config --version`, and
 `gcc --version` all print a version. ✓

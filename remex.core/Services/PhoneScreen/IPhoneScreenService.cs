@@ -1,7 +1,7 @@
 namespace Remex.Core.Services.PhoneScreen;
 
-// The PC side of the phone window (RemEx-lycq5, docs/SPEC-PHONE-MIRROR.md and the cross-unit contract in
-// docs/PLAN-PHONE-WINDOW-PHASE-1.md). Unit A implements it in remex.agent; Unit C's window consumes it.
+// The PC side of the phone window (RemEx-lycq5, docs/specs/SPEC-PHONE-MIRROR.md and
+// docs/specs/phone-window-contract.md). remex.agent implements it; the phone window consumes it.
 
 public enum PhoneScreenPhase { Idle, Requesting, WaitingForPhone, Live, Ended }
 
@@ -28,8 +28,8 @@ public static class PhoneScreenControlBlockedReasons
 }
 
 /// <summary>
-/// One input from the phone window, in the wire's units (<c>docs/PLAN-PHONE-WINDOW-PHASE-2.md</c>, cross-unit
-/// contract). Kind and key names come from <c>Remex.Core.Messages.PhoneScreen</c>; the service stamps the
+/// One input from the phone window, in the wire's units (<c>docs/specs/phone-window-contract.md</c>).
+/// Kind and key names come from <c>Remex.Core.Messages.PhoneScreen</c>; the service stamps the
 /// session, sequence and stream serial.
 /// </summary>
 public sealed record PhoneScreenInput(string Kind, float? X = null, float? Y = null, float? X2 = null, float? Y2 = null, int? DurationMs = null, float? Dy = null, float? Scale = null, string? KeyName = null, int Meta = 0, string? Text = null, string? Phase = null);

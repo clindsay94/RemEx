@@ -74,7 +74,7 @@ with deferred init, or whose size can differ from DXGI, MUST override it.**
 ### `PrecisionPacer` — hybrid frame pacing
 
 Single source of truth for stream and cursor pacing
-(`remex.agent/Services/RemoteDesktop/PrecisionPacer`). Coarse-sleeps the bulk of each interval, then
+(`remex.agent/Services/RemoteDesktop/PrecisionPacer.cs`). Coarse-sleeps the bulk of each interval, then
 busy-spins with `Thread.SpinWait` for the final **~2 ms**, beating the ~15.6 ms Windows timer floor
 that would otherwise cap a bare `Task.Delay(8)` at ~60 FPS instead of 120.
 
@@ -169,9 +169,9 @@ reintroduce `Bitmap` or `Graphics.DrawImage` on the hot capture path. (RD-C)
 ### Watching indicator: "viewing" starts at `DesktopStart`, never at take-over (RemEx-vvzv5)
 
 The PC's "a phone is viewing this screen" pill and tray state read `DesktopSessionRegistry.Snapshot()`.
-A viewer is added only by `ReportViewing` (`remex.agent/Services/RemoteDesktop/DesktopSessionRegistry.cs:233`),
+A viewer is added only by `ReportViewing` (`remex.agent/Services/RemoteDesktop/DesktopSessionRegistry.cs:355`),
 which the handler calls through `NotifyViewingTarget` after the stream bootstrap is sent
-(`remex.agent/Handlers/RemoteDesktopHandler.cs:318`) and after a successful target switch (`:1615`).
+(`remex.agent/Handlers/RemoteDesktopHandler.cs:322`) and after a successful target switch (`:1655`).
 
 - **Do not add the viewer in `TakeOverAsync`.** It runs before the socket is accepted and before
   proof-of-possession, so the indicator would light for an unauthenticated attempt, and for a session that
@@ -339,7 +339,7 @@ the RemEx-892l review 2026-07-25)
 
 The decoder is driven by a single dedicated thread,
 `Thread({ runDecodeLoop() }, "H264DecodeLoop")` (`:89`, started at `:124`), which polls
-`dequeueInputBuffer` / `dequeueOutputBuffer` itself (`:245`, `:199`).
+`dequeueInputBuffer` / `dequeueOutputBuffer` itself (`:287`, `:154`).
 
 Async mode (`MediaCodec.setCallback`) is **deliberately not used and must not be reintroduced.** On
 this app's deferred-configure path the Qualcomm `c2` decoder reaches RUNNING with input buffers ready
@@ -409,7 +409,7 @@ decoder's native graphic buffers. A TextureView's GL `SurfaceTexture` does not.
 
 ### SurfaceView zoom/pan MUST use `Modifier.layout`, never `graphicsLayer` (INVARIANT)
 
-`graphicsLayer { scaleX/scaleY = zoomFactor; translationX/Y = panOffset }` does **not** scale or move
+`graphicsLayer { scaleX/scaleY = zoomFactor; translationX/Y = panOffsetX/Y }` does **not** scale or move
 a SurfaceView's native surface. The system composites the surface at its **layout bounds**;
 `graphicsLayer` is a draw-time transform affecting only the Compose placeholder rectangle.
 
@@ -418,7 +418,7 @@ mapping (`mapLocalToHost`), the cursor overlay, and pan-follow all track correct
 correct but the video renders too small / cropped."*
 
 **Correct approach:** apply zoom/pan via `Modifier.layout { measurable, constraints -> ... }` —
-measure the SurfaceView at `contentRect() * zoomFactor` and `place()` it centered plus `panOffset`.
+measure the SurfaceView at `contentRect() * zoomFactor` and `place()` it centered plus `panOffsetX/Y`.
 This sizing matches `mapHostToLocal` exactly, keeping video, cursor overlay, input and pan-follow
 aligned. The decode buffer is pinned by `holder.setFixedSize(streamPixelWidth, streamPixelHeight)` and
 the compositor scales that fixed buffer to the layout bounds with no surface churn.
@@ -428,10 +428,10 @@ needs layout-based scaling. This was latent until fit-to-height (RD-A3) made the
 
 ### Two fingers ALWAYS scroll the PC — the zoom level never gates it (RemEx-pp4cm.10)
 
-`remex.android/.../ui/screens/RemoteDesktopScreen.kt:1628-1735` (`when (TwoFingerRouting.route(twoFingerIntent))`)
+`remex.android/.../ui/screens/RemoteDesktopScreen.kt:1682-1792` (`when (TwoFingerRouting.route(twoFingerIntent))`)
 sends a classified `Scroll` gesture to `onSendMouseScroll` unconditionally; only a `Pinch`
-(`TwoFingerRoute.ZoomAndPan`, `:1630`) touches `zoomFactor`/`panOffset`, and it pans by the fingers'
-midpoint travel (`:1669`). The decision lives in `TwoFingerGestureClassifier.kt` (`TwoFingerRouting`).
+(`TwoFingerRoute.ZoomAndPan`, `:1684`) touches `zoomFactor`/`panOffsetX/Y`, and it pans by the fingers'
+midpoint travel (`:1723`). The decision lives in `TwoFingerGestureClassifier.kt` (`TwoFingerRouting`).
 
 **Symptom when violated:** "two-finger scroll stopped working" in PORTRAIT only. Portrait opens
 fit-to-height at about 3x, and the old `if (zoomFactor > 1.05f)` branch on the Scroll intent turned
@@ -492,8 +492,8 @@ passing unit tests proves nothing here — the failure is in the delivery path, 
 ### `desktop_peek_response` has its own route line (RemEx-xxz5f)
 
 `desktop_peek_response` starts with no routed prefix, so `OnNativeMessageReceived` has one line just for it
-(`remex.core/Native/AndroidNativeExports.cs:2253`) forwarding the **payload** to `onDesktopPeek`, looked up at
-registration (`:515`). Delete that line and every peek the host answers is dropped one layer above the socket:
+(`remex.core/Native/AndroidNativeExports.cs:2282`) forwarding the **payload** to `onDesktopPeek`, looked up at
+registration (`:523`). Delete that line and every peek the host answers is dropped one layer above the socket:
 the phone shows its placeholder forever and both logs look healthy. `MessageAudienceTests` (the type is declared
 `AndroidControl` in `MessageAudience`) and `HostToClientRoutingTests.ThePeekReplyIsForwardedAsItsPayloadToItsOwnCallback`
 go red. `onDesktopPeek` is a required callback: a Kotlin `RemexCallback` without it fails registration whole.
@@ -528,7 +528,7 @@ header layout on purpose, and a shared magic would let a frame from one be accep
 reader. The phone's envelope writer and the PC's parser are separate code in two languages; change the
 header in one and the stream is dropped as malformed with a black window.
 
-**Every phone-screen type starts with `phone_screen_`** (`remex.core/Messages/RemexMessage.cs:937`):
+**Every phone-screen type starts with `phone_screen_`** (`remex.core/Messages/RemexMessage.cs:950`):
 they reach Kotlin only through that one prefix forward to `RemexCallback.onPhoneScreenMessage`. That
 callback is looked up outside the all-or-nothing registration gate on purpose, so a Kotlin class
 without it loses phone-screen messages only, not every callback. The host never sends a `phone_screen_*`
@@ -536,8 +536,8 @@ type to a phone that did not report `ClientCapabilities.supportsPhoneScreen`.
 
 ### Phone screen: the PC sends no input until this session's phone said `control: true`
 
-`remex.agent/Services/PhoneScreen/PhoneScreenSessionService.cs`: `SendInput` (`:286`), `Refusal` (`:356`), the
-re-check in `NextInput` (`:704`). Pinned by `InputIsRefusedUntilThePhoneSaysControlTrue`,
+`remex.agent/Services/PhoneScreen/PhoneScreenSessionService.cs`: `SendInput` (`:286`), `Refusal` (`:409`), the
+re-check in `NextInput` (`:803`). Pinned by `InputIsRefusedUntilThePhoneSaysControlTrue`,
 `AnAppScopedSessionRefusesControl`, `ASessionThatDidNotAskForControlRefusesInput`,
 `QueuedInputIsDiscardedWhenAMetaTurnsControlOff`, `QueuedKeyIsDiscardedWhenAMetaTurnsTypingOff`,
 `QueuedInputIsDiscardedWhenTheShareBecomesOneApp`, `QueuedInputIsDiscardedWhenTheStreamRestarts` and the source
@@ -558,7 +558,7 @@ the PC must not rely on that.
 ### Phone screen: the control service never reads the screen, and the switch is read fresh for every input
 
 `remex.android/app/src/main/res/xml/remex_control_service.xml:4-10`; under
-`remex.android/app/src/main/java/com/clindsay94/remex/`: `service/RemexControlService.kt:34` (`onAccessibilityEvent` is empty, `:70`); `screenmirror/ControlGate.kt:95`
+`remex.android/app/src/main/java/com/clindsay94/remex/`: `service/RemexControlService.kt:35` (`onAccessibilityEvent` is empty, `:78`); `screenmirror/ControlGate.kt:95`
 (`onInput`) and `:140` (`liveRefusal`); `data/SettingsManager.kt:996` (`pcMayControlNow`), wired in
 `service/ScreenMirror.kt:170`. Pinned by `ControlServiceConfigTest` (`config_doesNotRequestWindowContent`,
 `config_requestsNoEventTypes`, `config_gesturesAndInputMethodFlagOnly`, `config_isNotAccessibilityTool`,
@@ -581,8 +581,8 @@ app-scoped share, while the service is unbound, and when it did not report `cont
 
 ### Routines: every host→phone type rides the `routine_` prefix forward
 
-`remex.core/Native/AndroidNativeExports.cs:2084` (`OnNativeMessageReceived`), audience entries at
-`remex.core/Messages/MessageAudience.cs:140-143`; pinned by `HostToClientRoutingTests`,
+`remex.core/Native/AndroidNativeExports.cs:2136` (`OnNativeMessageReceived`), audience entries at
+`remex.core/Messages/MessageAudience.cs:174-177`; pinned by `HostToClientRoutingTests`,
 `MessageAudienceTests` and the Kotlin `RoutineMessageRoutingTest` — RemEx-pp0rt.3.
 
 `routine_sync_result`, `routine_step_result`, `routine_notify` and `routine_run_report` reach Kotlin
@@ -596,7 +596,7 @@ no such forward and drops it in silence.
 
 ### Routines: no `required` members on routine wire payloads, and every slot is lenient
 
-`remex.core/Messages/RemexMessage.cs:416-450` (the nine `[JsonConverter(LenientRoutinePayloadConverter<…>)]`
+`remex.core/Messages/RemexMessage.cs:441-475` (the nine `[JsonConverter(LenientRoutinePayloadConverter<…>)]`
 slots), `remex.core/Messages/Routines/LenientRoutineConverters.cs`; pinned by
 `RoutinesSyncMalformedPayloadTests` and `RoutineNoRequiredMembersTests` — RemEx-pp0rt.3, spec T18.
 
@@ -710,7 +710,7 @@ closes. Never key the rule on who called `Close()`. The window also has no Minim
 
 ### Routines: a test run never issues a destructive verb
 
-`remex.agent/Services/Routines/RoutineStepExecutor.cs:234` (`if (execution.TestRun)` returns `simulated`)
+`remex.agent/Services/Routines/RoutineStepExecutor.cs:241` (`if (execution.TestRun)` returns `simulated`)
 before the pre-issue announcement and before `IRoutinePowerExecutor`), and
 `RoutineStepRequestHandler.cs:140` (`PresenceConfirmed: false` for every wire request); pinned by
 `TestRunSimulationTests` and `CountdownCancelTests.EveryWireInitiatedStepCountsDown` — RemEx-pp0rt.4,
@@ -727,8 +727,8 @@ now (S4).
 ### Routines: Run now's presence flag has no wire representation
 
 `remex.desktop/Services/Routines/IRoutinesHost.cs:89` (`RunNowAsync(…, bool presenceConfirmed)`, the only
-entry that can set it), `remex.agent/Services/Routines/RoutineHostService.cs:284` (passes it through as
-`manual.pcRunNow`) and `:507` (`PresenceConfirmed: false` for `routine_run_request`); pinned by
+entry that can set it), `remex.agent/Services/Routines/RoutineHostService.cs:321` (passes it through as
+`manual.pcRunNow`) and `:584` (`PresenceConfirmed: false` for `routine_run_request`); pinned by
 `RunNowCountdownBypassTests` (`NoWirePayloadCanExpressPresence`, `APhoneRunRequestAlwaysCountsDown`,
 `ATriggerAlwaysCountsDown`) — RemEx-pp0rt.9, spec D3, T21.
 
@@ -759,7 +759,7 @@ source's collected delegate, which terminated the test host ("callback on a garb
 ### Routines: logind Lock/Unlock signals are requests, not state
 
 `remex.agent/Services/Routines/RoutineLinuxSources.cs:33` (`LogindParsing.ParseLockedHint`, only the
-`LockedHint` property of `org.freedesktop.login1.Session`) and `:396` (the `PropertiesChanged` match
+`LockedHint` property of `org.freedesktop.login1.Session`) and `:434` (the `PropertiesChanged` match
 rule); pinned by `LogindSessionSourceTests` — RemEx-pp0rt.9, spec §8.5.3.
 
 logind's Session `Lock()` / `Unlock()` signals are logind asking the screen locker to act: they are sent
@@ -771,8 +771,8 @@ happened and misses real ones, and the only symptom is routines running at the w
 
 ### Routines: the PC Routines page resolves its host on every use, never caching "no host"
 
-`remex.desktop/ViewModels/RoutinesViewModel.cs:240` (`AttachHost`: `_resolveHost()` until it returns a
-host, then one `Changed` subscription) and `remex.desktop/ViewModels/ShellViewModel.cs:1801`
+`remex.desktop/ViewModels/RoutinesViewModel.cs:262` (`AttachHost`: `_resolveHost()` until it returns a
+host, then one `Changed` subscription) and `remex.desktop/ViewModels/ShellViewModel.cs:1848`
 (`EnsureRoutinesViewModel`, resolving through `EmbeddedHostServiceLocator.TryResolve`); pinned by
 `RoutinesViewModelTests.AHostPublishedAfterThePageWasBuiltIsPickedUpOnTheNextRefresh` — RemEx-pp0rt.9, S4b.
 
@@ -786,8 +786,8 @@ once. `Changed` fires on a background thread: every refresh goes through the pos
 
 ### Routines: the page passes presence only after a confirmation that actually showed
 
-`remex.desktop/ViewModels/RoutinesViewModel.cs:535` (`RunNowAsync`: `OnConfirmationRequested is null` or a
-false result returns before `host.RunNowAsync`; `presenceConfirmed = true` at `:560` only after a true
+`remex.desktop/ViewModels/RoutinesViewModel.cs:557` (`RunNowAsync`: `OnConfirmationRequested is null` or a
+false result returns before `host.RunNowAsync`; `presenceConfirmed = true` at `:582` only after a true
 result) and `remex.desktop/Views/RoutinesView.axaml.cs` (`ConfirmationDialogHost.ForTinted(this)`, which
 returns false with no visible parent window); pinned by `RoutinesViewModelTests` (`ADeclinedConfirmationRunsNothing`,
 `NoConfirmationWiredMeansNoRunFailClosed`, `RunNowWithADestructiveStepConfirmsAndAConfirmationIsPresence`) —
@@ -802,7 +802,7 @@ routine runs from this page only after a dialog the person answered Yes to; anyt
 ### Routines: the drawer page is five edits that must agree
 
 `remex.desktop/Views/ShellView.axaml:941` (the `Tag="10"` item after Sensors) and `:1207` (the
-`RoutinesViewModel` DataTemplate), `remex.desktop/Views/ShellView.axaml.cs:923` (`case 10`),
+`RoutinesViewModel` DataTemplate), `remex.desktop/Views/ShellView.axaml.cs:966` (`case 10`),
 `remex.desktop/ViewModels/ShellViewModel.cs:431` (`_drawerNavOrder`) and
 `remex.desktop/Converters/NavIndexToTitleConverter.cs` (`10 => "Nav_Routines"`, or the app-bar title goes
 blank on the page); pinned by `NavIndexToTitleConverterTests`, `ShellNavRoutinesTests`,
@@ -913,7 +913,7 @@ bump, but document them in `CHANGELOG.md`.
 
 ### PC transfer queue: the pump must survive a throwing item or handler
 
-`FileTransferQueue.PumpLoopAsync` (`FileTransferQueue.cs:590`) guards each run and resets `_pumping` in a `finally`. An escaped throw once ended the fire-and-forget pump with `_pumping` still set, and every later transfer sat at "Queued" forever with no error or log (RemEx-ostqe).
+`FileTransferQueue.PumpLoopAsync` (`FileTransferQueue.cs:619`) guards each run and resets `_pumping` in a `finally`. An escaped throw once ended the fire-and-forget pump with `_pumping` still set, and every later transfer sat at "Queued" forever with no error or log (RemEx-ostqe).
 
 ### Never announce `file_transfer_complete` before the peer has acked the data
 
@@ -925,9 +925,9 @@ bytes. The receiver then tears its sink down and finalizes a zero-byte transfer,
 
 **All three senders must drain first, and all three now do:**
 
-- C# host → phone: `TransferSessionManager.WaitForFinalAckAsync` (`TransferSessionManager.cs:1729`),
-  called at `TransferSessionManager.cs:1640` before the completion is sent.
-- Kotlin phone → host, upload: `FileTransferEngine.runUpload` (`FileTransferEngine.kt:317`).
+- C# host → phone: `TransferSessionManager.WaitForFinalAckAsync` (`TransferSessionManager.cs:2376`),
+  called at `TransferSessionManager.cs:2274` before the completion is sent.
+- Kotlin phone → host, upload: `FileTransferEngine.runUpload` (`FileTransferEngine.kt:350`).
 - Kotlin phone → host, **download-serving**: `FileHostHandler.beginHostSend`, the
   `while (session.committedOffset < sent)` loop before `sendComplete`. Added by `RemEx-xrb2v`; this
   sender had the defect for three beads after the other two were fixed. It was the only one never
@@ -944,7 +944,7 @@ length larger than the file waited forever, because there is deliberately no dea
 **A DECLARED SIZE OF ZERO MEANS "UNKNOWN", NOT "EMPTY". Do not reconcile against it.** This is a
 contract with the other end, written down there: `TransferSessionManager.cs:59` — *"a declared size of
 ZERO is legitimate — a phone reports it for a content URI whose length it cannot read"* — and the PC
-gates both its overshoot bound (`:509`) and its completion check (`:555`) on `ExpectedSize > 0`. So
+gates both its overshoot bound (`:655`) and its completion check (`:715`) on `ExpectedSize > 0`. So
 `beginHostSend` reconciles only a length that was actually reported:
 
 ```kotlin
@@ -958,7 +958,7 @@ Bounding the drain on `sent` is what makes the unknown-size case correct without
 length at all.
 
 **The `final` flag comes from a one-chunk read-ahead**, not from `size`, and the two halves depend on
-each other: the PC acks on `Final || interval` (`TransferSessionManager.cs:1375`), so on an
+each other: the PC acks on `Final || interval` (`TransferSessionManager.cs:2038`), so on an
 unknown-size transfer a wrongly-flagged last frame would strand a sub-interval tail even with the
 drain bounded correctly. The old `sent + read >= size` marked the *first* frame final on a provider
 reporting 0, and no frame final at all on a stale larger size.
@@ -1006,10 +1006,10 @@ next ack arrives — the "token arrives with nobody waiting" case the buffer exi
 unreachable that way, and reaching it re-entrantly deadlocked the test thread instead of failing.
 The buffer is load-bearing regardless of any test: without it an ack landing between the condition
 check and the park is dropped and the transfer freezes mid-file with no error either side. It is now
-pinned two ways. The capacity is a named constant, `ACK_SIGNAL_CAPACITY` at `FileHostHandler.kt:124`,
-which `HostSendSession.ackSignal` (`FileHostHandler.kt:1555`) is built from rather than from a
+pinned two ways. The capacity is a named constant, `ACK_SIGNAL_CAPACITY` at `FileHostHandler.kt:178`,
+which `HostSendSession.ackSignal` (`FileHostHandler.kt:1959`) is built from rather than from a
 literal, and which the wait itself — extracted into the free function `awaitAck` at
-`FileHostHandler.kt:142` — takes as a parameter so the no-waiter race can be driven directly and
+`FileHostHandler.kt:196` — takes as a parameter so the no-waiter race can be driven directly and
 synchronously: `FileHostHandlerTest.ackSignalGap_conflatedDoesNotLoseATokenThatArrivesBeforeAnyoneParks`
 builds a channel from that same constant, delivers a token via `trySend` before anything is parked in
 `receive()`, and asserts it survives; it goes red under the `RENDEZVOUS` flip. Because that test pins
@@ -1020,7 +1020,7 @@ the constant and not the call site, a second test,
 directly at the call site, which the first test cannot.
 
 **The upload direction remains note-guarded only, and covering it is out of scope for RemEx-3uv7s.**
-`FileTransferEngine.kt:336` builds its own `ackSignal` as `Channel<Unit>(Channel.CONFLATED)` for
+`FileTransferEngine.kt:369` builds its own `ackSignal` as `Channel<Unit>(Channel.CONFLATED)` for
 `UploadSendLoop`, and since `RemEx-yi7id`, `UploadSendLoopTest` runs under `Dispatchers.Unconfined`
 too, so the same flip on that channel also stays green today. Treat that one channel's capacity as
 guarded by this note, not by a test, until it gets the same treatment.
@@ -1036,7 +1036,7 @@ trip. On the Kotlin sender that cap is now an injectable constructor parameter d
 `FileTransferLimits.MAX_UNACKED_BYTES`, so the branch is reachable from a test (`RemEx-68wwl`); the
 C# sender's cap is now the same shape: an injectable init-only seam, `MaxUnackedBytes` at
 `TransferSessionManager.cs:96`, defaulting to `FileTransferLimits.MaxUnackedBytes` and compared
-against in `StreamSenderAsync` at `TransferSessionManager.cs:1554`. `HostSendBackpressureTests`
+against in `StreamSenderAsync` at `TransferSessionManager.cs:2232`. `HostSendBackpressureTests`
 covers both halves — the sender stopping at the cap and resuming once an ack lowers outstanding
 bytes back under it (`RemEx-xefvb`). `FileTransferEngine.runUpload` on the upload path is now covered
 the same way: the loop is extracted into `UploadSendLoop`, an injectable collaborator (the object
@@ -1069,7 +1069,7 @@ existence check, and both hardened a store that no running host ever constructed
 
 **The failure presents as a full green suite.** `TransferQueueServiceTests` and
 `HostStateAtomicWriteTests` both instantiate the service directly, so every property of the store was
-covered while the store itself was unreachable — the "stranded pure half" AGENTS.md warns about,
+covered while the store itself was unreachable — the "stranded pure half" `.claude/CLAUDE.md` warns about,
 with the defect at the join rather than in either half. A test that calls `Enqueue` itself cannot see
 this; `remex.agent.tests/TransferQueueWiringTests.cs` drives the real transfer path and then reads the
 FILE, and pins the constructor parameter by reflection so dropping the join fails even though every
@@ -1089,7 +1089,7 @@ bytes travel.
 
 ### An unset property is not a neutral property (INVARIANT)
 
-`remex.desktop/Views/ShellView.axaml:1169-1171` — `material:SideSheet#SettingsSideSheet` **must**
+`remex.desktop/Views/ShellView.axaml:1299-1300` — `material:SideSheet#SettingsSideSheet` **must**
 carry `Background="Transparent"`.
 
 The sheet spans the whole shell (`Grid.Row="0" Grid.RowSpan="3"`) and is declared *after* the app
@@ -1117,7 +1117,7 @@ click-to-dismiss. Same reason `WindowChrome.axaml:37`'s `PART_TitleBar` is `Tran
 
 **The general rule for every Material.Avalonia template-part override:** before concluding a
 property should be *absent*, check what the theme puts there in your absence. This is the same trap
-as the scrim's priority bug (`ShellView.axaml:162-176`) on a different axis — there the override lost
+as the scrim's priority bug (`ShellView.axaml:181-208`) on a different axis — there the override lost
 to an activated selector, here the absence lost to a plain default.
 
 ### Mica is requested as `Transparent` + our own DWM call, never the `Mica` hint (INVARIANT)
@@ -1161,8 +1161,8 @@ crash so nobody re-tries the `RenderTransform` shortcut.
 
 ### Palette-transition suppression must carry an activator AND be declared after the crossfade
 
-`remex.desktop/App.axaml:231` (`Window.palette-crossfade.palette-transition-suppressed`) and `:1265`
-(the "chrome drag suppression … MUST STAY LAST" block, suppressor styles at :1288-1302) — RemEx-zgtn1.
+`remex.desktop/App.axaml:234` (`Window.palette-crossfade.palette-transition-suppressed`) and `:1321`
+(the "chrome drag suppression … MUST STAY LAST" block, suppressor styles at :1343-1357) — RemEx-zgtn1.
 
 Avalonia's `StyleInstance.GetPriority` returns `StyleTrigger` for any style carrying a class activator
 and `Style` otherwise, and PRIORITY IS COMPARED BEFORE APPLICATION ORDER. A suppression selector with
@@ -1180,20 +1180,20 @@ added ABOVE this block, never after it.
 
 ### Aurora's static `Opacity` must equal its first keyframe, and its animation must be class-gated
 
-`remex.desktop/Controls/DashboardBackgroundControl.axaml:127-180` — the three `AuroraLayerN` rectangles
+`remex.desktop/Controls/DashboardBackgroundControl.axaml:143-200` — the three `AuroraLayerN` rectangles
 and their `.aurora-animated` styles (RemEx-ddynd). Reduced motion is implemented by REMOVING the `aurora-animated` class (bound to
 `!IsReducedMotion`), which stops the keyframe animation and lets the property fall back to the
 rectangle's own `Opacity`. If that static value drifts from the first keyframe, switching reduced
 motion on visibly jumps the mesh; if the `Style` selector loses `.aurora-animated`, the mesh keeps
 animating with the setting supposedly off — silently, exactly like the chrome-suppression failure
 above. `AuroraMeshTests.ReducedMotionFreezesTheMeshAtItsFirstKeyframeInsteadOfHidingIt`
-(`remex.desktop.tests/Controls/AuroraMeshTests.cs:137`) pins both halves; a layer added later must
+(`remex.desktop.tests/Controls/AuroraMeshTests.cs:162`) pins both halves; a layer added later must
 satisfy the same pairing.
 The arrival swell (`AuroraSwell`, `DashboardBackgroundControl.axaml:209`, RemEx-d1od5) keeps the same pairing at 0, animates `Opacity` only behind `.swell-playing`, and must never take the `AuroraLayer` prefix (`AuroraMeshTests.cs:204`).
 
 ### Theme switch removes only the tracked base-theme dictionary, never the whole `Themes/` folder
 
-`remex.desktop/Services/ThemeService.cs` — `ThemeDictionaryPrefix` (:861), `BaseThemeSources` (:874), `SwapBaseTheme` (:922) — RemEx-gcqw5.
+`remex.desktop/Services/ThemeService.cs` — `ThemeDictionaryPrefix` (:978), `BaseThemeSources` (:991), `SwapBaseThemeDictionary` (:960) — RemEx-gcqw5.
 
 A theme switch may remove exactly the base-theme file it is replacing (matched against the literal set
 of base-theme URIs), never anything else living under `Themes/` — that folder also holds
@@ -1209,8 +1209,8 @@ would not have caught.
 
 ### Profile writes to disk must be atomic, and a fallback profile must never be persisted
 
-`remex.desktop/Services/DashboardLayoutService.cs` — `LoadAsyncCore` (:377), `SaveAsync` (:546),
-`WriteProfileAtomicallyAsync` (:832); `DashboardLayoutClobberTests.cs` — RemEx-8y3qy.
+`remex.desktop/Services/DashboardLayoutService.cs` — `LoadAsyncCore` (:412), `SaveAsync` (:602),
+`WriteProfileAtomicallyAsync` (:888); `DashboardLayoutClobberTests.cs` — RemEx-8y3qy.
 
 A profile write goes to a temp sibling file, `Flush(true)`s it, then `File.Move`s it over the real
 path with retry, because `File.Move` onto a locked destination throws `UnauthorizedAccessException` on
@@ -1235,7 +1235,7 @@ racing the sweep's own restore-from-backup step in `finally`.
 
 ### The overlay drawer is closed at launch — anything armed "at attach" inside it runs unseen
 
-`remex.desktop/Views/ShellView.axaml.cs` — `ArmNavEntranceOnFirstOpen` (:105);
+`remex.desktop/Views/ShellView.axaml.cs` — `ArmNavEntranceOnFirstOpen` (:125);
 `remex.desktop.tests/Views/ShellNavEntranceTests.cs` — RemEx-alwfa.2 slice 2.
 
 The nav entrance animation is a once-per-process effect, and the drawer is not open when `ShellView`
@@ -1249,7 +1249,7 @@ state, so attaching then produces a visible snap back to the 0% frame before it 
 
 ### A posted focus move-in must re-check the overlay is still effectively visible before landing
 
-`remex.desktop/Views/ShellView.axaml.cs` — `OnOverlayToggled` (:511);
+`remex.desktop/Views/ShellView.axaml.cs` — `OnOverlayToggled` (:720);
 `remex.desktop.tests/Views/ShellOverlayFocusTests.cs` — RemEx-ddk6b.
 
 Focus restoration on an overlay closing is posted (`Dispatcher.UIThread.Post`), so by the time it runs
@@ -1262,7 +1262,7 @@ user had already clicked into it while the overlay was mid-close.
 
 ### A ripple started in `PointerPressed` never draws if the same handler hides the window synchronously
 
-`remex.desktop/Views/TrayBalloonWindow.axaml.cs` — `PressSettleDuration` (:53);
+`remex.desktop/Views/TrayBalloonWindow.axaml.cs` — `PressSettleDuration` (:57);
 `remex.desktop.tests/Views/TrayBalloonMaterialToastTests.cs` — RemEx-alwfa.3 review.
 
 Material's ripple effect is scheduled to draw on a later compositor frame, not synchronously inside
@@ -1275,8 +1275,8 @@ and settle, so the click still visibly registers before the window goes away.
 ### The tray flyout's cards `ScrollViewer` AND toolbar `ItemsControl` must keep an explicit `MaxHeight` IN TRANSIENT MODE (INVARIANT)
 
 `remex.desktop/Views/TrayFlyoutWindow.axaml` — the cards row's `ScrollViewer`, named `CardsScrollViewer`
-(:139-144, `MaxHeight="{x:Static svc:TrayFlyoutGeometry.CardsMaxHeight}"` as its XAML/transient default),
-and the toolbar row's `ItemsControl` (:201-203, `MaxHeight="{x:Static svc:TrayFlyoutGeometry.ToolbarContentMaxHeight}"`,
+(:159-164, `MaxHeight="{x:Static svc:TrayFlyoutGeometry.CardsMaxHeight}"` as its XAML/transient default),
+and the toolbar row's `ItemsControl` (:230-232, `MaxHeight="{x:Static svc:TrayFlyoutGeometry.ToolbarContentMaxHeight}"`,
 `ClipToBounds="True"`, Flyout D2 .2, RemEx-4kv0g.18.6);
 `remex.desktop/Views/TrayFlyoutWindow.axaml.cs` — `ApplyMode` sets `CardsScrollViewer.MaxHeight` at
 runtime, per mode (the toolbar row's cap is NOT relaxed by `ApplyMode` — it applies in both pinned and
@@ -1401,7 +1401,7 @@ keep using a `Grid` with a star row for the `TabControl`, never a `StackPanel`.
 
 ### `ApplyPersistedSensorState` — a null `CardTheme` keeps the live theme (INVARIANT)
 
-`remex.desktop/ViewModels/CanvasDashboardViewModel.cs:1457` (`ApplyPersistedSensorState`). A
+`remex.desktop/ViewModels/CanvasDashboardViewModel.cs:1531` (`ApplyPersistedSensorState`). A
 `CardState.CardTheme` of `null` means *this source carries no colour information* and the loader
 must leave `SensorViewModel.Theme` alone. Only an explicit theme changes it: the `"Default"` preset
 (`SensorCardTheme.Presets[0]`, the follow-theme state) resets a card to the palette, any other preset
@@ -1422,7 +1422,7 @@ removed the button, the mirror and its messages. `ApplyProfile` is now reached o
 `ReloadFromPersistedLayout` after a savefile import, and an older savefile can still carry theme-less
 cards, so every write path below still assumes such a profile can arrive.
 
-**The other half.** `remex.desktop/ViewModels/CanvasCardViewModel.cs:293` (`ToCardState`) writes a
+**The other half.** `remex.desktop/ViewModels/CanvasCardViewModel.cs:297` (`ToCardState`) writes a
 themed card as the explicit `"Default"` preset, **never as null** — null would make "themed"
 indistinguishable from "unknown" on the way back in. Pinned by
 `remex.desktop.tests/ViewModels/CardThemePersistenceTests.cs`
@@ -1434,7 +1434,7 @@ to mean something else, it must first make every layout source carry themes. (Re
 
 `ApplyProfile`'s trailing save
 (`remex.desktop/ViewModels/CanvasDashboardViewModel.cs`, the `_layoutService.RequestSave(localBase with
-{ Cards = carried, … })` at the end of the method, ≈:1870) used to write the incoming cards verbatim
+{ Cards = carried, … })` at the end of the method, ≈:1937) used to write the incoming cards verbatim
 into the per-user file. Pre-spec-B that was survivable only because the ViewModels still held the
 presets and the next `TriggerSave` pushed them back — a latent hazard the loader change turned into
 a wipe.
@@ -1538,8 +1538,8 @@ Keystore-backed; no deprecated `EncryptedSharedPreferences` or `MasterKey` APIs.
 ### Routine store — its own keyset, a REPORTED reset, and an unreadable store is never overwritten
 
 `remex.android/.../routines/RoutineAndroidStorage.kt:118` (`recover`, the `KEY_LOSS_MARKER` at
-`:166`), `routines/RoutineRepository.kt:178` (unreadable → no writes), `:219` (`reportKeyLoss`),
-`routines/RoutineStoreDocument.kt:90` (`decode` returns null, never a default); pinned by
+`:172`), `routines/RoutineRepository.kt:250` (unreadable → no writes), `:291` (`reportKeyLoss`),
+`routines/RoutineStoreDocument.kt:98` (`decode` returns null, never a default); pinned by
 `RoutineRepositoryTest`, `RoutineStoreDocumentTest`, `BackupRulesRoutineExclusionTest` —
 RemEx-pp0rt.5, spec §6.7, §6.8, T12.
 
@@ -1557,8 +1557,8 @@ device transfer in both rule files; a routine store restored without its keyset 
 
 ### `NfcRoutineActivity` must keep `DISPATCH_NFC_MESSAGE` (INVARIANT)
 
-`remex.android/app/src/main/AndroidManifest.xml:212-221` (the activity, its
-`android:permission` at `:214`), `routines/nfc/NfcRoutineActivity.kt`, `routines/nfc/NfcRoutineTag.kt:78`
+`remex.android/app/src/main/AndroidManifest.xml:224-237` (the activity, its
+`android:permission` at `:227`), `routines/nfc/NfcRoutineActivity.kt`, `routines/nfc/NfcRoutineTag.kt:78`
 (`NfcTokenVerifier.verify`); pinned by `RoutineManifestExportTest`, `NfcTokenVerifierTest` —
 RemEx-pp0rt.7, spec §8.3.2, T1-T3.
 
@@ -1609,8 +1609,8 @@ leave routine exists.
 
 ### Home presence: registrations die on reboot and on update (INVARIANT)
 
-`AndroidManifest.xml:245` (`RoutineNetworkReceiver`: BOOT_COMPLETED, MY_PACKAGE_REPLACED),
-`AndroidManifest.xml:63` (`RemexApplication`), `routines/home/HomePresence.kt:78` (`onProcessStart`),
+`AndroidManifest.xml:258` (`RoutineNetworkReceiver`: BOOT_COMPLETED, MY_PACKAGE_REPLACED),
+`AndroidManifest.xml:61` (`RemexApplication`), `routines/home/HomePresence.kt:78` (`onProcessStart`),
 `:243` (`sync`, `force`), `:357` (the receiver; `forgetPresence` at `:382`),
 `routines/home/PresenceRegistrations.kt:62` (`PresenceRegistrar.apply`), `:110`
 (`PresenceEventRouter.actionsFor`); pinned by `NetworkRegistrationTest`, `PresenceStateMachineTest` —
@@ -1718,7 +1718,7 @@ production path.
 ### `PhoneFileRelay` — the PC browsing a phone accepts replies only from the phone it asked
 
 `remex.agent/Services/FileTransfer/PhoneFileRelay.cs` (`TryDeliverReply`, `Connection.SendAsync`),
-called from the eight `file_*_response` cases in `PingPongHandler.HandleAsync` — RemEx-xt0af,
+called from the ten `file_*_response` cases in `PingPongHandler.HandleAsync` — RemEx-xt0af,
 widened to `file_manage_request` in RemEx-fgmne.
 
 The PC's File Transfer screen sends `file_*` requests down a paired phone's session: the read-only ones,
@@ -1765,18 +1765,18 @@ owner never agreed:
 - **Outbound requests carry no `ClientId`.**
 - **A `file_manage_request` goes out only after THIS phone's own roots reply said `pcChanges: true`**
   (`Connection.SendAsync`, the `_phoneAllowsChanges` gate at `PhoneFileRelay.cs:596-606`, set in `TryComplete`
-  at `PhoneFileRelay.cs:678`, which only a reply that already passed `TryDeliverReply`'s loopback, proven and
+  at `PhoneFileRelay.cs:682`, which only a reply that already passed `TryDeliverReply`'s loopback, proven and
   paired checks can reach). Delete the gate and the PC offers and sends renames and deletes to a phone whose
   owner never turned them on, and to every older phone. `Manage_BeforeThePhoneHasSaidItAllowsChanges_...`,
   `Manage_WhenThePhoneSwitchIsOff_...` and `APlantedRootsReply_FromLoopbackOrAnUnprovenSession_CannotTurnManageOn`
   go red (gate defect-injected in RemEx-fgmne).
 - **And its operation, names and paths are validated before the wire** (`ManageRefusal`,
-  `PhoneFileRelay.cs:505`): one of five operations, a root id, `FilePathValidation.IsValidRemoteName` /
+  `PhoneFileRelay.cs:509`): one of five operations, a root id, `FilePathValidation.IsValidRemoteName` /
   `IsValidRemoteRelativePath`, and never the shared folder itself.
   `Manage_WithAnUnsafeNameOrPathOrOperation_IsRefusedEvenWhenThePhoneAllowsChanges` covers each case.
 
 **On the phone, the switch is the guard, and it is checked first.** `FileHostHandler.handleManage`
-(`FileHostHandler.kt:411`, `if (!rootsProvider.isPcChangeAllowed())`) refuses every operation, mkdir
+(`FileHostHandler.kt:426`, `if (!rootsProvider.isPcChangeAllowed())`) refuses every operation, mkdir
 included, BEFORE anything is resolved, and `AndroidFileTransferHost` reads the person's
 `pcMayChangeFilesFlow` into `pcMayChangeFiles` (`AndroidFileTransferHost.kt:68`, default `false`) and serves
 it through `isPcChangeAllowed()` (`:176`), which also gates `canRename/canMove/canDelete` on each root
@@ -1786,8 +1786,8 @@ PC's relay gate becomes the only thing standing between a PC and the phone's fil
 stale (the person turned the switch off while the screen was open) and cannot be trusted by a forged request.
 `FileHostHandlerTest.everyManageOperation_withTheSwitchOff_isRefusedWithAPlainReasonAndChangesNothing` and
 `theSwitch_isReadOnEveryRequest_notOnceAtStartup` go red (defect-injected in RemEx-fgmne). The same function
-refuses `..`/backslash/NUL/empty-segment paths (`SharedPathPolicy.segments`, `:432`) and the shared folder
-itself (`SHARED_FOLDER_ITSELF_MESSAGE`, `:443`) before the resolver runs. It also refuses the whole-device
+refuses `..`/backslash/NUL/empty-segment paths (`SharedPathPolicy.segments`, `:447`) and the shared folder
+itself (`SHARED_FOLDER_ITSELF_MESSAGE`, `:458`) before the resolver runs. It also refuses the whole-device
 (full-browse) volume (`FULL_BROWSE_READ_ONLY_MESSAGE`: only folders the person shared by name are writable
 from the PC; `theWholeDeviceView_isReadOnlyFromThePc_forEveryOperation`), and never sends a SAF provider's
 exception text to the PC (`reportManageFailure`; the text can hold `/storage/emulated/0/...`).
@@ -1812,7 +1812,7 @@ SAF-bound and have no unit test, so a removed call there stays green — check t
 ### Phone-only bookmarks never reach the PC (file-browser redesign, 2026-10-08)
 
 The phone's Files screen lets the person add folders to browse ON THE PHONE ("Add folder"). They live in their
-own DataStore key, `phone_bookmark_uris` (`SettingsManager.kt:918`), and only `PhoneBookmarksRepository` reads it.
+own DataStore key, `phone_bookmark_uris` (`SettingsManager.kt:935`), and only `PhoneBookmarksRepository` reads it.
 Everything that answers the PC reads `shared_folder_uris` alone: `AndroidFileTransferHost` collects
 `sharedFolderUrisFlow` into `sharedFolderUris` (`AndroidFileTransferHost.kt:120`) and serves it as
 `allowedRootIds()`, which `SharedPathPolicy` and `facade.resolve` check every PC request against. "Share with PC"

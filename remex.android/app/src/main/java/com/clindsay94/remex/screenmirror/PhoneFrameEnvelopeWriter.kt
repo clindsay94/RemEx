@@ -2,7 +2,7 @@ package com.clindsay94.remex.screenmirror
 
 /**
  * Builds one binary `/ws/phone-screen` message: the 28-byte `RPXF` header and one Annex B access
- * unit. The layout is the cross-unit contract in `docs/PLAN-PHONE-WINDOW-PHASE-1.md`; the PC reads
+ * unit. The layout is the cross-unit contract in `docs/specs/phone-window-contract.md`; the PC reads
  * it with `PhoneFrameEnvelope` in remex.core, so both sides change together.
  */
 object PhoneFrameEnvelopeWriter {

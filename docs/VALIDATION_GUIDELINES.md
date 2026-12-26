@@ -118,6 +118,14 @@ private string _hostname = "example.com";
 
 ---
 
+## Network Input
+
+Attributes cover view-model fields. Input arriving over the network is checked by the static classes in
+the same folder, `remex.core/Validation/` (`FilePathValidation`, `CoordinateValidation`,
+`ClipboardValidation` and the others). Add to those rather than checking inline.
+
+---
+
 ## Validation Workflow
 
 ### 1. In ViewModel Constructor/Initialization
@@ -139,7 +147,7 @@ private async Task ConnectAsync()
     if (HasErrors)
     {
         var errors = GetErrors(nameof(HostAddress))
-            .Cast<string>()
+            .Select(e => e.ErrorMessage)
             .FirstOrDefault();
         StatusText = errors ?? "Invalid connection settings";
         return;
@@ -166,21 +174,17 @@ if (HasErrors)
 
 ### XAML Binding
 
-Avalonia automatically shows validation errors with ErrorTemplate:
+Avalonia picks up `INotifyDataErrorInfo` errors from the binding itself; no extra attribute is needed:
 
 ```xml
 <TextBox Text="{Binding HostAddress}" 
-         Watermark="ws://hostname:port/path"
-         (DataValidationErrors.Errors)="{Binding (DataValidationErrors.Errors)}"/>
+         PlaceholderText="ws://hostname:port/path"/>
 ```
 
 ### Custom Error Display
 
-```xml
-<TextBlock Text="{Binding HostAddress.(DataValidationErrors.Errors)[0].ErrorContent}"
-           IsVisible="{Binding HostAddress.(DataValidationErrors.HasErrors)}"
-           Foreground="Red"/>
-```
+Put the message in a view-model string (as `StatusText` above) and bind to that. User-facing text
+and colours follow the localization and theme rules in `.claude/CLAUDE.md`.
 
 ### Disable Button on Validation Errors
 
@@ -191,7 +195,8 @@ private bool CanConnect() => !IsConnected && !IsConnecting && !HasErrors;
 private async Task ConnectAsync() { }
 ```
 
-The Connect button automatically disables when `HasErrors` is true.
+`CanExecute` is only re-read when the command is told to, so call `ConnectCommand.NotifyCanExecuteChanged()`
+when the errors change (for example from `ErrorsChanged`).
 
 ---
 
@@ -236,7 +241,7 @@ public partial class ConnectionViewModel : ObservableValidator
         if (HasErrors)
         {
             var errors = GetErrors(nameof(HostAddress))
-                .Cast<string>()
+                .Select(e => e.ErrorMessage)
                 .FirstOrDefault();
             StatusText = errors ?? "Invalid settings";
             return;
@@ -303,7 +308,7 @@ public partial class SettingsViewModel : ObservableValidator
         {
             // Collect all error messages
             var allErrors = GetErrors()
-                .SelectMany(e => e.Cast<string>())
+                .Select(e => e.ErrorMessage)
                 .ToList();
             
             StatusText = $"Validation failed: {string.Join(", ", allErrors)}";
@@ -334,7 +339,7 @@ public void HostAddress_InvalidUri_SetsValidationError()
     
     // Assert
     Assert.True(vm.HasErrors);
-    var errors = vm.GetErrors(nameof(vm.HostAddress)).Cast<string>();
+    var errors = vm.GetErrors(nameof(vm.HostAddress)).Select(e => e.ErrorMessage);
     Assert.Contains("Invalid URI format", errors.First());
 }
 
@@ -349,7 +354,7 @@ public void WolMacAddress_InvalidFormat_SetsValidationError()
     
     // Assert
     Assert.True(vm.HasErrors);
-    var errors = vm.GetErrors(nameof(vm.WolMacAddress)).Cast<string>();
+    var errors = vm.GetErrors(nameof(vm.WolMacAddress)).Select(e => e.ErrorMessage);
     Assert.Contains("Invalid MAC address", errors.First());
 }
 ```

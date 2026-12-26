@@ -8,6 +8,10 @@ This guide helps you configure the Android SDK for building the RemEx Android ap
 - .NET SDK 10.0 or higher
 - Java Development Kit (JDK) 17 or higher
 - Android SDK Command Line Tools
+- The .NET Android workload (`dotnet workload install android`), which builds `libRemexCore.so`
+
+Gradle runs its own daemon on the Java version set in `remex.android/gradle/gradle-daemon-jvm.properties`
+and downloads it if you don't have it.
 
 ---
 
@@ -65,10 +69,10 @@ This guide helps you configure the Android SDK for building the RemEx Android ap
    yes | sdkmanager --licenses
    
    # Install required SDK components
-   sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0"
+   sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;30.0.14904198"
    
    # Optional: Install additional components for emulator
-   # sdkmanager "emulator" "system-images;android-37;google_apis;x86_64"
+   # sdkmanager "emulator" "system-images;android-37.0;google_apis;x86_64"
    ```
 
 5. **Create `local.properties`:**
@@ -119,7 +123,7 @@ This guide helps you configure the Android SDK for building the RemEx Android ap
    sdkmanager --licenses
    
    # Install required components
-   sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0"
+   sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;30.0.14904198"
    ```
 
 5. **Create `local.properties`:**
@@ -181,7 +185,7 @@ This guide helps you configure the Android SDK for building the RemEx Android ap
    yes | sdkmanager --licenses
    
    # Install components
-   sdkmanager "platform-tools" "platforms;android-37" "build-tools;37.0.0"
+   sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;30.0.14904198"
    ```
 
 5. **Create `local.properties`:**
@@ -226,7 +230,7 @@ cp local.properties.example local.properties
 ### Test the build:
 ```bash
 cd remex.android
-dotnet build
+./gradlew remexFreshAssembleRelease
 ```
 
 **Expected output:** Build succeeds without SDK errors.
@@ -292,10 +296,10 @@ sdkmanager --licenses
 **Solution:**
 ```bash
 # Install the target Android platform
-sdkmanager "platforms;android-37"
+sdkmanager "platforms;android-37.0"
 
 # For emulator testing, also install:
-sdkmanager "emulator" "system-images;android-37;google_apis;x86_64"
+sdkmanager "emulator" "system-images;android-37.0;google_apis;x86_64"
 ```
 
 ---
@@ -316,13 +320,16 @@ This script handles:
 - License acceptance
 - `local.properties` creation
 
+> **Note:** the script still installs `platforms;android-34` and `build-tools;34.0.0`, and no NDK. After
+> running it, install the components listed above with `sdkmanager`.
+
 See [scripts/setup-android-sdk.sh](../scripts/setup-android-sdk.sh) for details.
 
 ## Security & Credentials
 
 ### Encrypted Storage
 RemEx stores its **pinned host SPKI hashes** and **per-host reconnect secrets** in two separate Jetpack **DataStore** files (`remex_pinned_hosts` and `remex_reconnect_secrets`). Every value is encrypted with **Tink AES-256-GCM AEAD** before it is written, and the Tink keyset is itself sealed by an **Android Keystore**–backed key (`android-keystore://remex_pinned_host_key`) — so your paired-device list cannot be read off the device.
-- **Dependencies:** `com.google.crypto.tink:tink-android:1.21.0`, `androidx.datastore:datastore-preferences:1.3.0-alpha09`
+- **Dependencies:** `com.google.crypto.tink:tink-android:1.23.0`, `androidx.datastore:datastore-preferences:1.3.0-alpha09`
 - **Note:** The deprecated `androidx.security:security-crypto` (`EncryptedSharedPreferences` / `MasterKey`) is intentionally **not** used.
 
 ---
@@ -456,8 +463,8 @@ has to start with its legend.
 | `sdkmanager --uninstall "package-name"` | Remove package |
 | `adb devices` | List connected devices |
 | `./gradlew tasks` | List available Gradle tasks |
-| `sdkmanager "platforms;android-37"` | Install target SDK 37 |
+| `sdkmanager "platforms;android-37.0"` | Install target SDK 37 |
 
 ---
 
-If you encounter issues not covered here, please [open an issue](https://github.com/clindsay94/RemEx/issues) or ask in our community channels.
+If you encounter issues not covered here, please [open an issue](https://github.com/clindsay94/RemEx/issues).

@@ -27,26 +27,26 @@ default. This document explains *how*, and you get to choose how deep you go:
 
 ### The short version
 
-RemEx only ever talks to **your phone**, only **after you personally approve it**, and everything it
-sends is **scrambled** so nobody else on your network can read it. Nothing goes to the internet or to
-any company — it's just your phone and your PC, talking directly.
+RemEx takes orders from **your phone**, only **after you approve it** by pairing, and what the two send
+each other is **scrambled** so others on your network can't read it. There is no company server in the
+middle: your phone and your PC talk directly.
 
 ### Only your phone, and only after you say yes
 
 The very first time your phone connects to your PC, your PC shows a **6-digit code** (a PIN) on its
 screen. You type that code into your phone. That's the moment you say *"yes, this phone is allowed."*
-Until you do that, your PC ignores the phone completely.
+Until you do that, your PC won't take any commands from it. (One exception, on purpose: if both devices
+are on your own Tailscale network, the PC hands the code to the phone for you.)
 
-Think of it like the code you enter to connect a new remote to a smart TV — except here the code also
-proves the connection is genuinely between *your* two devices and not a stranger pretending to be one
-of them.
+Think of it like the code you enter to connect a new remote to a smart TV. Do it on a network you trust:
+a fake "PC" set up by someone on the same network during pairing is the one thing the code can't stop.
 
 ### Nobody in the middle can listen
 
 Everything between your phone and PC travels through a **locked, scrambled tunnel** (the same kind of
 encryption your bank's website uses). Even someone connected to the same Wi-Fi can't peek at your
-screen, your keystrokes, or your files. If anything ever tried to sneak in between your phone and PC,
-the connection simply **refuses to open** rather than risk it.
+screen, your keystrokes, or your files. Once paired, if something else ever poses as your PC, the
+connection simply **refuses to open** rather than risk it.
 
 ### You only do the code once
 
@@ -55,18 +55,18 @@ then on it reconnects on its own — you won't type the code again unless you de
 
 ### Guessing the code doesn't work
 
-The 6-digit code is only valid for about **two minutes**, then your PC throws it away and shows a new
+The 6-digit code is only valid for about **two minutes**, then it expires and you need a new
 one. And if someone tries to guess codes over and over, RemEx **slows them down more and more** with
 each wrong try. Between the short timer and the slow-down, guessing your way in isn't realistic.
 
 ### Nothing goes to the cloud
 
-There's no RemEx account, no company server in the middle, and no data leaving your home network. Your
-phone connects **straight to your PC**. If you want to use RemEx away from home, you add a private,
+There's no RemEx account and no company server in the middle. Your phone connects **straight to your
+PC**. The PC app does ask GitHub whether a newer version exists (you can turn that off in Settings). If you want to use RemEx away from home, you add a private,
 encrypted network of your own (like **Tailscale** or **WireGuard**) — RemEx never does that silently.
 
-The phone window (RemEx 4.0) works the same way: your phone opens the connection, proves its pairing key and shows a
-one-time code from the PC before a single frame is accepted. Using the phone from the PC is off by default, needs
+The phone window (RemEx 4.0) works the same way: your phone opens the connection, proves its pairing key and hands back a
+one-time code the PC sent it before a single frame is accepted. Using the phone from the PC is off by default, needs
 your agreement on the phone and Android's accessibility permission, and works only while you share your whole
 screen. The PC sends nothing until the phone says control is on, and the phone checks every input again.
 
@@ -107,10 +107,11 @@ RemEx protects the *connection*. A few things are still up to you:
 
 ### Encrypted transport (TLS 1.3)
 
-Every connection — telemetry, power commands, pairing, file transfer, and the remote-desktop video
-stream — runs over **TLS 1.3** (or TLS 1.2 if the client does not support 1.3), over secure
-WebSockets (`wss://`). Plain, unencrypted connections are **switched off** on the Android side
-entirely, so there is no accidental "fall back to cleartext."
+The app's connections (telemetry, power commands, pairing, file transfer, the remote-desktop video
+stream and the phone window) run over **TLS 1.3** (or TLS 1.2 if the client does not support 1.3), over
+secure WebSockets (`wss://`). Plain, unencrypted connections are **switched off** on the Android side,
+so there is no accidental "fall back to cleartext." Two small things on your local network are not
+encrypted: the announcement that lets your phone find your PC, and the Wake-on-LAN "wake up" packet.
 
 ### Certificate pinning, sealed by the PIN
 
@@ -119,10 +120,10 @@ records a fingerprint of that certificate (its **SPKI hash**) and *pins* it: fro
 will only trust a PC that presents **that exact certificate**. If the certificate ever changes
 unexpectedly, the phone **refuses to connect** rather than trust a possible impostor.
 
-Because the certificate is self-signed, pinning alone is "trust the first one you see." RemEx closes
-that gap with the **6-digit PIN**: the PIN mathematically proves that the phone and PC that pinned each
-other are the *same two devices that ran the pairing* — so an attacker can't slip in during that first
-handshake. (This is why the PIN matters even though everything is already encrypted.)
+Because the certificate is self-signed, pinning alone is "trust the first one you see." The **6-digit
+PIN** strengthens that first meeting: your PC will not pair with a device that can't prove it knows the
+PIN, and your phone checks that the answering side knows it too. The one gap is described under
+*Why brute-forcing the PIN fails* below.
 
 ### The pairing handshake (ECDH + PIN)
 
@@ -173,15 +174,17 @@ just by copying an identifier they saw on the network.
 
 ### Every channel is gated
 
-Pairing isn't just for the control channel — the **remote-desktop video stream is gated too**. In
-production there is exactly **one** thing that decides whether a connection is allowed: the host's
-paired-client registry. There is no back door or "loopback exception" in normal operation.
+Pairing isn't just for the control channel. The **remote-desktop video stream, file transfers and the
+phone window are gated too**: another device must be in the PC's paired-device list and prove it holds
+the secret from pairing. The exception is the PC itself. A program running on the PC that connects to
+it locally ("loopback") is not asked to pair.
 
 ### The optional command port (8338)
 
 RemEx also exposes a TCP port (8338) so *external automation scripts* can send power commands
 (shutdown, restart, etc.). No RemEx app uses it — it's for your own scripts. It is **default-deny**:
-every command must include the ID of a device that has already paired, or it is rejected and the
+every command must include the ID of a device that has already paired (the ID is all it asks for, so
+keep it as private as a password), or it is rejected and the
 connection closed **before any action runs**. If the authentication component somehow isn't loaded, the
 port **fails closed** (rejects everything) rather than open.
 
@@ -268,7 +271,7 @@ takes the PC away from its user.
 
 | Purpose | Primitive / parameters |
 |---|---|
-| Transport | TLS 1.3 or TLS 1.2 (server accepts both), secure WebSockets (`wss://`) on `/ws` and `/ws/desktop`; `SslStream` over TCP on `8338`; HTTPS on the REST surface |
+| Transport | TLS 1.3 or TLS 1.2 (server accepts both), secure WebSockets (`wss://`) on `/ws`, `/ws/desktop`, `/ws/files` and `/ws/phone-screen`; `SslStream` over TCP on `8338`; HTTPS on the REST surface |
 | Host identity | Self-signed **RSA-2048** X.509 certificate, **SHA-256** signature (PKCS#1 v1.5), **5-year** validity, generated on first host start |
 | Certificate pin | **SHA-256** over the certificate's `SubjectPublicKeyInfo` (SPKI), base64-encoded |
 | Key agreement | **ECDH** on **NIST P-256** (`nistP256`), ephemeral host key pair per pairing session |
@@ -285,9 +288,9 @@ takes the PC away from its user.
 - The SPKI hash is computed as `SHA256.HashData(spki)` and exposed as
   `ICertificateService.GetSpkiSha256Base64()`.
 - The client pins that base64 SPKI hash at pairing time and validates it on every subsequent TLS
-  handshake. Trust model: **trust-on-first-use, authenticated by the pairing PIN.** The self-signed cert
-  provides confidentiality + a stable pinned identity; the PIN authenticates the otherwise-anonymous
-  ECDH exchange against a first-connection MITM.
+  handshake. Trust model: **trust-on-first-use, checked by the pairing PIN.** The self-signed cert
+  provides confidentiality + a stable pinned identity; the PIN stops a peer without it from pairing with
+  the host. It does not stop an impostor host during pairing (see *Threat model*).
 - **Never rotate/regenerate silently.** `CertificateService` carries a brick canary: if an existing
   `cert.pfx` is present but unreadable it logs `Critical` and **refuses to regenerate**, because a new
   cert would invalidate every pinned client.
@@ -339,17 +342,17 @@ will pin, so a session key derived against a different certificate cannot valida
 
 ### PIN confirmation
 
-- Host proof: `HMAC-SHA256(sessionKey, PIN)` (`ComputeHostHmac`).
-- Client ack: `HMAC-SHA256(sessionKey, "ack:" + PIN)`; the host recomputes the expected value and
-  compares with a **constant-time** equality check (`CryptographicOperations.FixedTimeEquals` on raw
-  bytes, after base64-decoding the client value). Mismatches increment a bounded attempt counter and
-  are logged.
+- Client proof: `HMAC-SHA256(sessionKey, "ack:" + PIN)`, sent first. The host compares with a
+  **constant-time** equality check (`CryptographicOperations.FixedTimeEquals` on raw bytes, after
+  base64-decoding the client value). Mismatches are counted and logged.
+- Host proof: `HMAC-SHA256(sessionKey, "remex-pair-v2-host:" + PIN)`, sent only after the client proof
+  verifies.
 
 ### Anti-brute-force
 
 - PIN TTL: **120 s** (`PairingService.PairingTimeoutSeconds`), then discarded/regenerated.
-- A bounded per-session HMAC-mismatch cap of **5 attempts** (`PairingService.MaxFailedHmacAttempts`)
-  rejects the session after too many failures.
+- A host-wide wrong-proof count (`PairingService.MaxFailedHmacAttempts` = **5**): every 5th discards the
+  PIN and blocks phone-opened sessions, 30 s doubling to 15 min (see *Pairing protocol* above).
 - Per-remote-IP throttling on `/ws` is not implemented yet; it is tracked as future work
   (RemEx-tr1s).
 
@@ -359,8 +362,11 @@ will pin, so a session key derived against a different certificate cannot valida
 - Reconnection is authenticated by **HMAC over a fresh server nonce** proving possession of that secret
   (`TryGetReconnectSecret` + HMAC verification), *not* by presenting a bare `clientId` (a guessable
   identifier). A later socket rebinds to the paired client only on a valid proof.
-- `PairedClientRegistry` is the **single production authentication path** (non-loopback), for both `/ws`
-  and `/ws/desktop`.
+- `PairedClientRegistry` is the **single authentication path for non-loopback peers**, for `/ws`,
+  `/ws/desktop`, `/ws/files` and `/ws/phone-screen`. The last also needs a one-time token and refuses
+  loopback.
+- **Loopback is not authenticated** on `/ws`, `/ws/desktop` and `/ws/files`: a local process needs no
+  pairing (it may not claim a paired `clientId` on the last two).
 
 ### 8338 command ingress
 
@@ -368,7 +374,8 @@ will pin, so a session key derived against a different certificate cannot valida
   identify the caller, so authentication is at the application layer.
 - **Default-deny:** every `CommandRequest` must carry a `ClientId` present in `PairedClientRegistry`
   (`PairedClientChannelAuthenticator`); a missing/unknown ID returns `Unauthorized` and the socket
-  closes **before** any power action executes. When no authenticator is registered the channel
+  closes **before** any power action executes. The `ClientId` is not proven, so it works as a bearer
+  secret on this port. When no authenticator is registered the channel
   **fails closed**. No first-party client uses this port. See
   [API_CONTRACTS.md §4](API_CONTRACTS.md#4-tcp-command-ingress-external-network-listener).
 
@@ -470,12 +477,12 @@ Full threat table: `docs/specs/2026-09-26-routines-design.md` §9 (T1-T24). Wire
 
 **In scope (mitigated):**
 
-- Passive eavesdropping / traffic capture on the local network → TLS 1.3.
-- First-connection MITM / impostor host → PIN-authenticated ECDH + SPKI pinning, fail-closed on cert
-  change.
-- Unauthenticated control, including of the video stream and the 8338 power port → paired-registry gate,
-  default-deny, fail-closed.
-- PIN brute force → 120 s TTL + escalating per-IP throttle + bounded attempts.
+- Passive eavesdropping / traffic capture on the local network → TLS 1.3 / 1.2.
+- Pairing with the PC without the PIN → PIN proof first (except the Tailscale relay).
+- Impostor host after pairing → SPKI pinning, fail-closed on cert change.
+- Unauthenticated control from the network, including the video stream, file channel and 8338 power
+  port → paired-registry gate, default-deny, fail-closed.
+- PIN brute force → 120 s TTL + host-wide wrong-PIN count with escalating block.
 - Device-ID spoofing on reconnect → HMAC-over-nonce proof of the reconnect secret.
 - Local secret theft by a non-privileged process / off-device extraction → ACL/`0600` at rest on the
   host; Keystore-sealed AES-256-GCM on Android.
@@ -486,6 +493,8 @@ Full threat table: `docs/specs/2026-09-26-routines-design.md` §9 (T1-T24). Wire
 **Out of scope (your responsibility / not claimed):**
 
 - A host OS already compromised by malware, or physical access to an unlocked PC.
+- Other programs on the PC connecting over loopback; they are not asked to pair.
+- An impostor host present *during* pairing: it receives the phone's proof and can find the PIN from it.
 - Shoulder-surfing the PIN during the ~2-minute pairing window.
 - Direct exposure of RemEx ports to the public internet without a VPN (use Tailscale / WireGuard).
 - Endpoint compromise of the Android device itself.

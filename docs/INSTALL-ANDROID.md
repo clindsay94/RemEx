@@ -51,7 +51,7 @@ or [LINUX_INSTALL.md](LINUX_INSTALL.md) for the full Linux walkthrough.
 1. Get your phone and PC on the same Wi-Fi / LAN.
 2. Open the app on your phone. On a fresh install, a short first-run tutorial walks you through the
    basics; you can watch it again later. The in-app FAQ (the More tab on the phone, the About page
-   on the PC) covers that under "Can I watch the tutorial again?".
+   on the PC) covers that under "Can I re-watch the tutorial?".
 3. On the Connection screen, tap **Add a PC**, then **Discover automatically** to find your PC on
    the network. If it isn't found, scan the QR code the PC shows (**Scan QR code**), or choose
    **Add manually** and type the address the PC's dashboard displays (FAQ: "How do I find my PC's IP
@@ -65,14 +65,15 @@ or [LINUX_INSTALL.md](LINUX_INSTALL.md) for the full Linux walkthrough.
 
 By default this is a same-LAN tool: your phone and PC need to be able to reach each other directly.
 To reach your PC from elsewhere, run a VPN of your own, such as Tailscale, and connect both devices
-to it (FAQ: "How do I set up Tailscale?"). The Linux host setup guide covers the host side of that:
+to it (FAQ: "How do I set up secure remote access with Tailscale?"). The Linux host setup guide covers
+the host side of that:
 see the Tailscale section in [LINUX_INSTALL.md](LINUX_INSTALL.md). RemEx itself has no relay server
 of its own.
 
 ## If something goes wrong
 
-If your phone refuses to connect, or the PC suddenly asks it to re-pair (FAQ: "Phone refuses to
-connect / asks to re-pair"), unpair and pair again. The PC's Settings lists paired phones with
+If your phone refuses to connect, or the PC suddenly asks it to re-pair (FAQ: "RemEx suddenly refuses
+to connect / asks me to re-pair. Why?"), unpair and pair again. The PC's Settings lists paired phones with
 rename and unpair controls; the phone lists its paired PCs the same way.
 
 To report a problem, open a GitHub issue:

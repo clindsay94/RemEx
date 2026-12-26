@@ -2,7 +2,7 @@ namespace Remex.Desktop.Services.PhoneScreen;
 
 /// <summary>
 /// Which string the phone window shows when a session ends, from its machine <c>EndReason</c> code
-/// (the code-to-text table in <c>docs/PLAN-PHONE-WINDOW-PHASE-1.md</c>).
+/// (the code-to-text table in <c>docs/specs/phone-window-contract.md</c>).
 /// </summary>
 public static class PhoneEndReasonText
 {

@@ -11,6 +11,13 @@ Jump to: [Unreleased](#unreleased) · [4.0.0](#400--2026-12-13) · [3.1.0](#310-
 
 ## [Unreleased]
 
+### Changed (RemEx-l8wp5): documentation
+
+- Checked the docs against the code and corrected them: API contracts, security, architecture, file sharing, building,
+  install and setup guides, coding guidelines and the regression-guard line anchors. The phone window's wire contract is
+  now `docs/specs/phone-window-contract.md`, the two `SPEC-*` files moved to `docs/specs/`, and finished plans and old
+  Play Store text were archived. (RemEx-l8wp5)
+
 ### Added (RemEx-so11z): developer tooling
 
 - A `verify` skill (`.claude/skills/verify`) that checks a change by really running RemEx in a cloud session: it starts
